@@ -1,10 +1,10 @@
 # Uses an existing PostgreSQL database. Set DATABASE_URL on the API service
-# (Render Dashboard -> loopliii-crm-api -> Environment) to the connection
+# (Render Dashboard -> looply-crm-api -> Environment) to the connection
 # string of your existing database, e.g. another Render Postgres instance's
 # "External Database URL" or "Internal Database URL".
 services:
   - type: web
-    name: loopliii-crm-api
+    name: looply-crm-api
     runtime: node
     region: oregon
     plan: free
@@ -26,15 +26,25 @@ services:
       - key: CORS_ORIGINS
         fromService:
           type: web
-          name: loopliii-crm-web
+          name: looply-crm-web
           property: host
-      - key: ADMIN_PASSWORD
+      - key: BOOTSTRAP_TEAM_PASSWORD
+        sync: false
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false
+      - key: BOOTSTRAP_MANAGER_PASSWORD
+        sync: false
+      - key: BOOTSTRAP_HR_PASSWORD
+        sync: false
+      - key: BOOTSTRAP_EMPLOYEE_PASSWORD
+        sync: false
+      - key: BOOTSTRAP_CLIENT_PASSWORD
         sync: false
       - key: PURGE_SEED_DATA
         sync: false
 
   - type: web
-    name: loopliii-crm-web
+    name: looply-crm-web
     runtime: node
     region: oregon
     plan: free
@@ -48,8 +58,8 @@ services:
       - key: NODE_ENV
         value: production
       - key: NEXT_PUBLIC_API_URL
-        sync: false
+        value: https://looply-crm-api.onrender.com
       - key: NEXT_PUBLIC_SHOW_LOGIN_HELPER
         value: "true"
       - key: NEXT_PUBLIC_APP_URL
-        value: https://loopliii-crm-web.onrender.com
+        value: https://looply-crm-web.onrender.com
