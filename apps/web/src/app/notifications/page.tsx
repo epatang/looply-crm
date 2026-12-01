@@ -13,7 +13,7 @@ export default function NotificationsPage() {
 
   const { data: notifications, isLoading } = useQuery({
     queryKey: ['notifications', 'list'],
-    queryFn: () => api.get('/notifications').then((r) => r.data),
+    queryFn: () => api.get('/notifications').then((r) => r.data?.items ?? r.data),
   });
 
   const readOne = useMutation({

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import api from '@/lib/api-client';
 import { playNotificationChime, isNotifyMuted } from '@/lib/sound';
+import { connectSocket, getSocket, isSocketReady } from '@/lib/socket';
 import { BellRing, Volume2, VolumeX, X } from 'lucide-react';
 
 interface AlarmToast {
@@ -60,9 +61,32 @@ export function NotificationAlarms() {
     };
   }, []);
 
+  // Real-time push: server emits notification:new over socket.io → refresh instantly
+  useEffect(() => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
+    if (!token) return;
+    const socket = connectSocket(token);
+    const onNew = (payload: any) => {
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      if (payload?.title) {
+        if (!mutedRef.current) playNotificationChime(0.45);
+        setToasts((prev) => [{
+          id: `rt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          title: payload.title,
+          message: payload.message ?? '',
+          link: payload.link,
+        }, ...prev].slice(0, MAX_TOASTS));
+      }
+    };
+    socket.on('notification:new', onNew);
+    return () => { socket.off('notification:new', onNew); };
+  }, [queryClient]);
+
   const { data } = useQuery({
     queryKey: ['notifications', 'alarms'],
-    queryFn: () => api.get('/notifications').then((r) => r.data as any[]),
+    queryFn: () => api.get('/notifications').then((r) => (r.data?.items ?? r.data) as any[]),
     refetchInterval: () =>
       typeof document !== 'undefined' && document.visibilityState === 'visible' ? 5000 : false,
   });
@@ -84,12 +108,10 @@ export function NotificationAlarms() {
     queryClient.invalidateQueries({ queryKey: ['tasks'] });
     queryClient.invalidateQueries({ queryKey: ['dashboard'] });
 
-    const taskArrivals = arrivals.filter((n) => n.type === 'task_assigned');
-    if (!taskArrivals.length) return;
-
+    // Toast every new arrival (task, message, project, approval, etc.)
     if (!mutedRef.current) playNotificationChime(0.45);
     setToasts((prev) => [
-      ...taskArrivals.slice(0, MAX_TOASTS).map((n) => ({
+      ...arrivals.slice(0, MAX_TOASTS).map((n) => ({
         id: n.id,
         title: n.title,
         message: n.message,

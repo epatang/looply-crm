@@ -70,7 +70,7 @@ function NotificationsMenu() {
   });
   const { data: notifications, isLoading } = useQuery({
     queryKey: ['notifications', 'list'],
-    queryFn: () => api.get('/notifications').then((r) => r.data as any[]),
+    queryFn: () => api.get('/notifications').then((r) => (r.data?.items ?? r.data) as any[]),
     enabled: open,
   });
 
