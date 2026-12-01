@@ -26,6 +26,21 @@ function isPendingApproval(err: any): boolean {
   return body?.code === 'ACCOUNT_PENDING_APPROVAL';
 }
 
+/** Resolve the Zoho accounts base URL — honors the data-center hint Zoho may
+ *  pass back on the callback, then ZOHO_ACCOUNTS_URL, defaulting to .in. */
+function zohoAccountsBase(hint?: string): string {
+  const fallback = (process.env.ZOHO_ACCOUNTS_URL || 'https://accounts.zoho.in').replace(/\/+$/, '');
+  const candidate = (hint || '').trim();
+  if (/^https:\/\/accounts\.zoho\.[a-z.]+$/i.test(candidate)) return candidate;
+  return fallback;
+}
+
+/** Map an accounts.zoho.* host to the matching mail.zoho.* API host. */
+function zohoMailBase(accountsBase: string): string {
+  const m = accountsBase.match(/^https:\/\/accounts\.zoho\.([a-z.]+)$/i);
+  return m ? `https://mail.zoho.${m[1]}` : 'https://mail.zoho.in';
+}
+
 class FirebaseLoginDto {
   @IsString()
   firebaseIdToken: string;
@@ -211,9 +226,9 @@ export class AuthController {
   /** Step 1 of direct Zoho OAuth: 302 redirect to Zoho's authorize endpoint. */
   @Get('zoho')
   zohoLogin(@Res() res: Response) {
-    const accounts = process.env.ZOHO_ACCOUNTS_URL || 'https://accounts.zoho.in';
+    const accounts = zohoAccountsBase();
     const params = new URLSearchParams({
-      scope: 'AaaServer.profile.READ',
+      scope: 'openid,profile,email,AaaServer.profile.READ,ZohoMail.accounts.READ',
       client_id: process.env.ZOHO_CLIENT_ID ?? '',
       response_type: 'code',
       redirect_uri: process.env.ZOHO_REDIRECT_URI ?? '',
@@ -227,6 +242,8 @@ export class AuthController {
   async zohoCallback(
     @Query('code') code: string,
     @Query('error') oauthError: string,
+    @Query('location') location: string,
+    @Query('accounts-server') accountsServer: string,
     @Res() res: Response,
   ) {
     const webUrl = (process.env.APP_URL || process.env.WEB_URL || 'http://localhost:3000').replace(/\/+$/, '');
@@ -236,7 +253,8 @@ export class AuthController {
     if (oauthError) return fail(oauthError);
     if (!code) return fail('missing_authorization_code');
     try {
-      const accounts = process.env.ZOHO_ACCOUNTS_URL || 'https://accounts.zoho.in';
+      // Zoho may tell us which data center handled the login via callback params
+      const accounts = zohoAccountsBase(location || accountsServer);
       const tokenRes = await fetch(`${accounts}/oauth/v2/token`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -254,10 +272,45 @@ export class AuthController {
       }
       const infoRes = await fetch(`${accounts}/oauth/user/info?access_token=${encodeURIComponent(tokenData.access_token)}`);
       const info: any = await infoRes.json().catch(() => ({}));
-      const email = String(info?.Email ?? info?.email ?? '').toLowerCase();
-      if (!email) return fail('zoho_profile_missing_email');
+      const profile = info?.Email || info?.email ? info : (info?.profile ?? info?.data ?? info);
+
+      // Email extraction fallback chain:
+      // 1) userinfo profile fields (any casing / alternate names)
+      let email = String(
+        profile?.email ?? profile?.Email ?? profile?.primary_email ?? profile?.email_id ?? '',
+      ).toLowerCase();
+      // 2) id_token JWT payload (returned when openid scope is granted)
+      if (!email && tokenData?.id_token) {
+        try {
+          const payload = JSON.parse(Buffer.from(String(tokenData.id_token).split('.')[1], 'base64url').toString());
+          email = String(payload?.email ?? payload?.Email ?? '').toLowerCase();
+        } catch { /* malformed id_token */ }
+      }
+      // 3) Zoho Mail accounts API on the matching data center
+      if (!email && tokenData?.access_token) {
+        try {
+          const mailBase = zohoMailBase(accounts);
+          const mailRes = await fetch(`${mailBase}/api/accounts`, {
+            headers: { Authorization: `Zoho-oauthtoken ${tokenData.access_token}` },
+          });
+          const mailData: any = await mailRes.json().catch(() => ({}));
+          const acct = mailData?.data?.[0];
+          email = String(
+            acct?.primaryEmailAddress ?? acct?.mailboxAddress ?? acct?.incomingUserName ?? '',
+          ).toLowerCase();
+        } catch { /* mail API unavailable for this account */ }
+      }
+      if (!email) {
+        console.warn('[zoho-oauth] missing email — profile keys:', Object.keys(profile ?? {}).join(','));
+        return fail('zoho_profile_missing_email');
+      }
+      const displayName =
+        profile?.Display_Name ??
+        [profile?.First_Name, profile?.Last_Name].filter(Boolean).join(' ').trim() ??
+        profile?.name ??
+        email.split('@')[0];
       try {
-        const result = await this.authService.loginWithZoho(email, info?.Display_Name ?? info?.display_name);
+        const result = await this.authService.loginWithZoho(email, displayName || undefined);
         if ((result as any)?.pendingApproval) return pending(email);
         return res.redirect(`${webUrl}/login?oauth_token=${encodeURIComponent((result as any).token)}`);
       } catch (err: any) {
