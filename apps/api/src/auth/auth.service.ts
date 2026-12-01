@@ -581,10 +581,19 @@ export class AuthService {
     return this.completeLogin(user);
   }
 
+  /** Direct Google OAuth 2.0 sign-in — same find-or-create flow as Zoho. */
+  async loginWithGoogle(email: string, displayName?: string) {
+    return this.loginWithOAuthProfile(email, displayName);
+  }
+
   /** Direct Zoho OAuth 2.0 sign-in: finds the user by verified Zoho email or
    *  auto-provisions an active, pre-approved Employee account (the Zoho IdP
    *  vouches for the email), then issues the standard Looply session. */
   async loginWithZoho(email: string, displayName?: string) {
+    return this.loginWithOAuthProfile(email, displayName);
+  }
+
+  private async loginWithOAuthProfile(email: string, displayName?: string) {
     const normalized = email.trim().toLowerCase();
     const include = {
       organization: true,

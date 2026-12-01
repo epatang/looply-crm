@@ -267,29 +267,10 @@ export default function LoginPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const signInWithGoogle = async () => {
-    setSuErr(''); setGoogleLoading(true);
-    try {
-      const { signInWithPopup, signInWithRedirect } = await import('firebase/auth');
-      const { auth, googleProvider } = await import('@/lib/firebase');
-      try {
-        const cred = await signInWithPopup(auth, googleProvider);
-        applyGoogleCred(cred);
-      } catch (popupErr: any) {
-        const code = popupErr?.code ?? 'unknown';
-        if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'].includes(code)) {
-          await signInWithRedirect(auth, googleProvider);
-          return;
-        }
-        if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
-          setSuErr(await fbError(popupErr, 'Google sign-in failed — please try again or use email verification below.'));
-        }
-      }
-    } catch (err: unknown) {
-      setSuErr(await fbError(err, 'Google sign-in failed.'));
-    } finally {
-      setGoogleLoading(false);
-    }
+  // "Continue with Google" — direct backend OAuth 2.0 redirect.
+  const signInWithGoogle = () => {
+    setSuErr('');
+    window.location.href = `${API_URL}/api/v1/auth/google`;
   };
 
   // Zoho OAuth success → verified email + locked signup fields (signup mode)

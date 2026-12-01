@@ -140,6 +140,60 @@ export class AuthController {
     return this.authService.registeredAccounts();
   }
 
+  /** Step 1 of direct Google OAuth: 302 redirect to Google's authorize endpoint. */
+  @Get('google')
+  googleLogin(@Res() res: Response) {
+    const params = new URLSearchParams({
+      client_id: process.env.GOOGLE_CLIENT_ID ?? '',
+      redirect_uri: process.env.GOOGLE_REDIRECT_URI ?? 'https://looply.epatang.com/api/v1/auth/google/callback',
+      response_type: 'code',
+      scope: 'openid email profile',
+      access_type: 'online',
+      prompt: 'select_account',
+    });
+    res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+  }
+
+  /** Step 2: exchange code → fetch Google profile → Looply JWT → frontend. */
+  @Get('google/callback')
+  async googleCallback(
+    @Query('code') code: string,
+    @Query('error') oauthError: string,
+    @Res() res: Response,
+  ) {
+    const webUrl = (process.env.APP_URL || process.env.WEB_URL || 'http://localhost:3000').replace(/\/+$/, '');
+    const fail = (msg: string) => res.redirect(`${webUrl}/login?oauth_error=${encodeURIComponent(msg)}`);
+    if (oauthError) return fail(oauthError);
+    if (!code) return fail('missing_authorization_code');
+    try {
+      const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          code,
+          client_id: process.env.GOOGLE_CLIENT_ID ?? '',
+          client_secret: process.env.GOOGLE_CLIENT_SECRET ?? '',
+          redirect_uri: process.env.GOOGLE_REDIRECT_URI ?? 'https://looply.epatang.com/api/v1/auth/google/callback',
+          grant_type: 'authorization_code',
+        }),
+      });
+      const tokenData: any = await tokenRes.json().catch(() => ({}));
+      if (!tokenRes.ok || !tokenData?.access_token) {
+        return fail(tokenData?.error ?? 'token_exchange_failed');
+      }
+      const infoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${tokenData.access_token}` },
+      });
+      const info: any = await infoRes.json().catch(() => ({}));
+      const email = String(info?.email ?? '').toLowerCase();
+      if (!email) return fail('google_profile_missing_email');
+      const result = await this.authService.loginWithGoogle(email, info?.name);
+      return res.redirect(`${webUrl}/login?oauth_token=${encodeURIComponent(result.token)}`);
+    } catch {
+      return fail('google_signin_failed');
+    }
+  }
+
   /** Step 1 of direct Zoho OAuth: 302 redirect to Zoho's authorize endpoint. */
   @Get('zoho')
   zohoLogin(@Res() res: Response) {
