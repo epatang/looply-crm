@@ -581,6 +581,46 @@ export class AuthService {
     return this.completeLogin(user);
   }
 
+  /** Direct Zoho OAuth 2.0 sign-in: finds the user by verified Zoho email or
+   *  auto-provisions an active, pre-approved Employee account (the Zoho IdP
+   *  vouches for the email), then issues the standard Looply session. */
+  async loginWithZoho(email: string, displayName?: string) {
+    const normalized = email.trim().toLowerCase();
+    const include = {
+      organization: true,
+      roles: { include: { role: true } },
+      clientProfile: { select: { id: true } },
+    } as const;
+    let user = await this.prisma.user.findUnique({ where: { email: normalized }, include });
+    if (!user) {
+      const org =
+        (await this.prisma.organization.findUnique({ where: { slug: DEFAULT_ORG_SLUG } })) ??
+        (await this.prisma.organization.findFirst({ orderBy: { createdAt: 'asc' } }));
+      if (!org) throw new UnauthorizedException('No workspace configured');
+      const parts = (displayName ?? normalized.split('@')[0]).trim().split(/\s+/).filter(Boolean);
+      const created = await this.prisma.user.create({
+        data: {
+          email: normalized,
+          passwordHash: await bcrypt.hash(randomBytes(32).toString('hex'), 12),
+          firstName: parts[0] || 'Zoho',
+          lastName: parts.slice(1).join(' ') || 'User',
+          organizationId: org.id,
+          emailVerified: new Date(),
+          approvedAt: new Date(),
+          hrApprovedAt: new Date(),
+          adminApprovedAt: new Date(),
+        },
+      });
+      const employeeRole = await this.prisma.role.findFirst({ where: { name: 'Employee' } });
+      if (employeeRole) {
+        await this.prisma.userRole.create({ data: { userId: created.id, roleId: employeeRole.id } }).catch(() => {});
+      }
+      user = await this.prisma.user.findUnique({ where: { id: created.id }, include });
+    }
+    if (!user) throw new UnauthorizedException('Could not sign in with Zoho');
+    return this.completeLogin(user);
+  }
+
   private async completeLogin(user: any) {
     // Email verification is informational only — approval (HR + admin) is the real gate.
     // Self-heal: mark approved users as verified so records stay consistent.

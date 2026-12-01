@@ -204,6 +204,36 @@ export default function LoginPage() {
   // Complete an OAuth redirect sign-in when the page loads
   useEffect(() => {
     (async () => {
+      // Direct Zoho OAuth callback lands here with ?oauth_token= or ?oauth_error=
+      const params = new URLSearchParams(window.location.search);
+      const oauthToken = params.get('oauth_token');
+      const oauthError = params.get('oauth_error');
+      if (oauthError) {
+        setError(`Zoho sign-in failed: ${oauthError.replace(/_/g, ' ')}`);
+        window.history.replaceState({}, '', window.location.pathname);
+        return;
+      }
+      if (oauthToken) {
+        window.history.replaceState({}, '', window.location.pathname);
+        setLoading(true);
+        try {
+          const { ok, data } = await fetchWithTimeout(`${API_URL}/api/v1/auth/validate`, {
+            headers: { Authorization: `Bearer ${oauthToken}` },
+          });
+          const u = data?.user;
+          if (!ok || !data?.valid || !u) throw new Error('Session could not be verified');
+          const roles = Array.isArray(u.roles)
+            ? u.roles.map((r: any) => (typeof r === 'string' ? r : r?.role?.name ?? r?.name)).filter(Boolean)
+            : [];
+          await login(oauthToken, { ...u, roles, primaryRole: u.primaryRole ?? roles[0] });
+          router.push(homeFor(panelRoleOf(roles, u.primaryRole ?? roles[0])));
+        } catch {
+          setError('Zoho sign-in failed — please try again.');
+        } finally {
+          setLoading(false);
+        }
+        return;
+      }
       try {
         const { getRedirectResult } = await import('firebase/auth');
         const { auth } = await import('@/lib/firebase');
@@ -282,30 +312,10 @@ export default function LoginPage() {
     })();
   };
 
-  // "Verify & Sign up with Zoho" — clean Zoho OIDC popup (redirect fallback).
-  const signInWithZoho = async () => {
-    setSuErr(''); setZohoLoading(true);
-    try {
-      const { signInWithPopup, signInWithRedirect } = await import('firebase/auth');
-      const { auth, zohoProvider } = await import('@/lib/firebase');
-      try {
-        const cred = await signInWithPopup(auth, zohoProvider);
-        applyZohoCred(cred);
-      } catch (popupErr: any) {
-        const code = popupErr?.code ?? 'unknown';
-        if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'].includes(code)) {
-          await signInWithRedirect(auth, zohoProvider);
-          return;
-        }
-        if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
-          setSuErr(await fbError(popupErr, 'Zoho sign-in failed — please try again.'));
-        }
-      }
-    } catch (err: unknown) {
-      setSuErr(await fbError(err, 'Zoho sign-in failed. Please try again.'));
-    } finally {
-      setZohoLoading(false);
-    }
+  // "Verify & Sign up with Zoho" — direct backend OAuth 2.0 redirect.
+  const signInWithZoho = () => {
+    setSuErr('');
+    window.location.href = `${API_URL}/api/v1/auth/zoho`;
   };
 
   // Exchanges a verified Firebase user for a LOOPLY session; unknown emails
@@ -336,34 +346,10 @@ export default function LoginPage() {
     router.push(homeFor(panelRoleOf(data.user.roles, data.user.primaryRole)));
   };
 
-  // "Continue with Zoho" on the login form: clean Zoho OIDC popup → backend session.
-  const continueWithZoho = async () => {
-    setError(''); setZohoLoginLoading(true);
-    try {
-      const { signInWithPopup, signInWithRedirect } = await import('firebase/auth');
-      const { auth, zohoProvider } = await import('@/lib/firebase');
-      let cred;
-      try {
-        cred = await signInWithPopup(auth, zohoProvider);
-      } catch (popupErr: any) {
-        const code = popupErr?.code ?? 'unknown';
-        if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'].includes(code)) {
-          await signInWithRedirect(auth, zohoProvider);
-          return;
-        }
-        if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
-        throw popupErr;
-      }
-      await completeFirebaseLogin(cred.user, 'zoho');
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error && err.message
-          ? err.message
-          : await fbError(err, 'Zoho sign-in failed. Please try again.'),
-      );
-    } finally {
-      setZohoLoginLoading(false);
-    }
+  // "Continue with Zoho" on the login form: direct backend OAuth 2.0 redirect.
+  const continueWithZoho = () => {
+    setError('');
+    window.location.href = `${API_URL}/api/v1/auth/zoho`;
   };
 
   const submitSignup = async (e: React.FormEvent) => {

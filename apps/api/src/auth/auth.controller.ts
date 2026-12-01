@@ -1,4 +1,5 @@
-import { Controller, Post, Body, HttpCode, HttpStatus, Get, Query, UseGuards, Request, UploadedFile, UseInterceptors, BadRequestException } from '@nestjs/common';
+import { Controller, Post, Body, HttpCode, HttpStatus, Get, Query, UseGuards, Request, UploadedFile, UseInterceptors, BadRequestException, Res } from '@nestjs/common';
+import { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname, join } from 'path';
@@ -137,6 +138,59 @@ export class AuthController {
   @Get('registered-accounts')
   registeredAccounts() {
     return this.authService.registeredAccounts();
+  }
+
+  /** Step 1 of direct Zoho OAuth: 302 redirect to Zoho's authorize endpoint. */
+  @Get('zoho')
+  zohoLogin(@Res() res: Response) {
+    const accounts = process.env.ZOHO_ACCOUNTS_URL || 'https://accounts.zoho.in';
+    const params = new URLSearchParams({
+      scope: 'AaaServer.profile.READ',
+      client_id: process.env.ZOHO_CLIENT_ID ?? '',
+      response_type: 'code',
+      redirect_uri: process.env.ZOHO_REDIRECT_URI ?? '',
+      access_type: 'online',
+    });
+    res.redirect(`${accounts}/oauth/v2/auth?${params.toString()}`);
+  }
+
+  /** Step 2: exchange code → fetch Zoho profile → Looply JWT → frontend. */
+  @Get('zoho/callback')
+  async zohoCallback(
+    @Query('code') code: string,
+    @Query('error') oauthError: string,
+    @Res() res: Response,
+  ) {
+    const webUrl = (process.env.APP_URL || process.env.WEB_URL || 'http://localhost:3000').replace(/\/+$/, '');
+    const fail = (msg: string) => res.redirect(`${webUrl}/login?oauth_error=${encodeURIComponent(msg)}`);
+    if (oauthError) return fail(oauthError);
+    if (!code) return fail('missing_authorization_code');
+    try {
+      const accounts = process.env.ZOHO_ACCOUNTS_URL || 'https://accounts.zoho.in';
+      const tokenRes = await fetch(`${accounts}/oauth/v2/token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          code,
+          client_id: process.env.ZOHO_CLIENT_ID ?? '',
+          client_secret: process.env.ZOHO_CLIENT_SECRET ?? '',
+          redirect_uri: process.env.ZOHO_REDIRECT_URI ?? '',
+          grant_type: 'authorization_code',
+        }),
+      });
+      const tokenData: any = await tokenRes.json().catch(() => ({}));
+      if (!tokenRes.ok || !tokenData?.access_token) {
+        return fail(tokenData?.error ?? 'token_exchange_failed');
+      }
+      const infoRes = await fetch(`${accounts}/oauth/user/info?access_token=${encodeURIComponent(tokenData.access_token)}`);
+      const info: any = await infoRes.json().catch(() => ({}));
+      const email = String(info?.Email ?? info?.email ?? '').toLowerCase();
+      if (!email) return fail('zoho_profile_missing_email');
+      const result = await this.authService.loginWithZoho(email, info?.Display_Name ?? info?.display_name);
+      return res.redirect(`${webUrl}/login?oauth_token=${encodeURIComponent(result.token)}`);
+    } catch {
+      return fail('zoho_signin_failed');
+    }
   }
 
   @Post('login')
