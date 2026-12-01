@@ -72,7 +72,7 @@ export const BOOTSTRAP_ACCOUNTS: BootstrapAccount[] = [
   },
   {
     env: 'BOOTSTRAP_CLIENT_PASSWORD',
-    email: 'client@acme.com',
+    email: 'client@epatang.com',
     firstName: 'Client',
     lastName: 'User',
     roleNames: ['Client'],

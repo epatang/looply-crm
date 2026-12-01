@@ -347,7 +347,7 @@ export class AuthService {
       { role: 'Employee', emails: ['employee@epatang.com'] },
       { role: 'Project Manager', emails: ['pm@epatang.com'] },
       { role: 'Strategist', emails: ['strategist@epatang.com'] },
-      { role: 'Client', emails: ['client@acme.com', 'client@epatang.com'] },
+      { role: 'Client', emails: ['client@epatang.com', 'client@acme.com'] },
     ];
     const candidates = PREFERRED.flatMap((p) => p.emails);
     const users = await this.prisma.user.findMany({

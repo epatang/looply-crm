@@ -739,7 +739,7 @@ export default function LoginPage() {
                         {copied === `${account.role}-email` ? <Check className={compact ? 'h-2.5 w-2.5 text-brand-600' : 'h-3 w-3 text-brand-600'} /> : <Copy className={compact ? 'h-2.5 w-2.5' : 'h-3 w-3'} />}
                       </button>
                     </div>
-                    {account.password ? (
+                    {account.password && (
                     <div className="flex items-center gap-1">
                       <p className={`min-w-0 flex-1 truncate font-mono text-gray-600 ${compact ? 'text-[9px]' : 'text-[10px]'}`} title={account.password}>{account.password}</p>
                       <button
@@ -752,8 +752,6 @@ export default function LoginPage() {
                         {copied === `${account.role}-password` ? <Check className={compact ? 'h-2.5 w-2.5 text-brand-600' : 'h-3 w-3 text-brand-600'} /> : <Copy className={compact ? 'h-2.5 w-2.5' : 'h-3 w-3'} />}
                       </button>
                     </div>
-                    ) : (
-                      <p className={`text-gray-400 italic ${compact ? 'text-[9px]' : 'text-[10px]'}`}>password hidden</p>
                     )}
                   </div>
                 </div>
