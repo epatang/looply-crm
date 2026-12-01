@@ -59,22 +59,20 @@ export default function LoginPage() {
   const [suDoneEmail, setSuDoneEmail] = useState('');
   const [suPhoto, setSuPhoto] = useState<File | null>(null);
   const [suPreview, setSuPreview] = useState('');
-  // Extra accounts the visitor just registered — email + role only, never passwords.
-  const [extraCreds, setExtraCreds] = useState<{ role: string; email: string }[]>(() => {
-    try {
-      return (JSON.parse(localStorage.getItem('looply_extra_creds') || '[]') as any[])
-        .map(({ role, email }) => ({ role, email }))
-        .filter((c) => c.email);
-    } catch { return []; }
+  // Accounts this browser registered or was given a password for — kept locally so "Use" can autofill.
+  const [extraCreds, setExtraCreds] = useState<{ role: string; email: string; password?: string }[]>(() => {
+    try { return JSON.parse(localStorage.getItem('looply_extra_creds') || '[]'); } catch { return []; }
   });
-  // Real registered accounts from the API (email + role, no passwords)
-  const [registeredAccounts, setRegisteredAccounts] = useState<{ role: string; email: string }[]>([]);
+  // Real registered accounts from the API (email + role; password only for bootstrap accounts when enabled)
+  const [registeredAccounts, setRegisteredAccounts] = useState<{ role: string; email: string; password?: string }[]>([]);
   useEffect(() => {
     if (!SHOW_LOGIN_HELPER) return;
     let alive = true;
     fetchWithTimeout(`${API_URL}/api/v1/auth/registered-accounts`, {}, 10000)
       .then(({ ok, data }) => {
-        if (alive && ok && Array.isArray(data)) setRegisteredAccounts(data.map((a: any) => ({ role: a.role ?? 'Employee', email: a.email })));
+        if (alive && ok && Array.isArray(data)) {
+          setRegisteredAccounts(data.map((a: any) => ({ role: a.role ?? 'Employee', email: a.email, password: a.password })));
+        }
       })
       .catch(() => {});
     return () => { alive = false; };
@@ -175,9 +173,13 @@ export default function LoginPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fbSent, emailProof]);
 
-  // Helper card shows real registered accounts + any just-signed-up emails — never passwords
+  // Helper card: real registered accounts + locally-known passwords for this device's signups
+  const localPw = new Map(extraCreds.filter((c) => c.password).map((c) => [c.email, c.password!]));
   const allCredentials = SHOW_LOGIN_HELPER
-    ? [...registeredAccounts, ...extraCreds.filter((c) => !registeredAccounts.some((r) => r.email === c.email))]
+    ? [
+        ...registeredAccounts.map((a) => ({ ...a, password: a.password ?? localPw.get(a.email) })),
+        ...extraCreds.filter((c) => !registeredAccounts.some((r) => r.email === c.email)),
+      ]
     : [];
 
   const applyGoogleCred = (cred: any) => {
@@ -385,9 +387,9 @@ export default function LoginPage() {
       if (suPhoto) fd.append('photo', suPhoto);
       const { ok, data } = await fetchWithTimeout(`${API_URL}/api/v1/auth/signup`, { method: 'POST', body: fd }, 45000);
       if (!ok) throw new Error(Array.isArray(data?.message) ? data.message[0] : data?.message || 'Registration failed');
-      // Remember the new account's email + role for the helper card (never the password)
+      // Remember the new account locally so "Use" can autofill on this device
       const roleLabel = { employee: 'Employee', client: 'Client', hr: 'HR', manager: 'Manager', admin: 'Admin' }[su.accountType as 'employee'];
-      const cred = { role: roleLabel, email: su.email };
+      const cred = { role: roleLabel, email: su.email, password: su.password };
       const next = [...extraCreds.filter((c) => c.email !== su.email), cred];
       setExtraCreds(next);
       localStorage.setItem('looply_extra_creds', JSON.stringify(next));
@@ -715,7 +717,10 @@ export default function LoginPage() {
                     <p className={`${compact ? 'text-[10px]' : 'text-[11px]'} font-semibold text-gray-800`}>{account.role}</p>
                     <button
                       type="button"
-                      onClick={() => setEmail(account.email)}
+                      onClick={() => {
+                        setEmail(account.email);
+                        if (account.password) setPassword(account.password);
+                      }}
                       className={`rounded font-semibold text-brand-700 ${compact ? 'bg-brand-50 px-1 py-px text-[8px] hover:bg-brand-100' : 'bg-brand-50 px-1.5 py-0.5 text-[9px] hover:bg-brand-100'}`}
                     >
                       Use
@@ -734,6 +739,22 @@ export default function LoginPage() {
                         {copied === `${account.role}-email` ? <Check className={compact ? 'h-2.5 w-2.5 text-brand-600' : 'h-3 w-3 text-brand-600'} /> : <Copy className={compact ? 'h-2.5 w-2.5' : 'h-3 w-3'} />}
                       </button>
                     </div>
+                    {account.password ? (
+                    <div className="flex items-center gap-1">
+                      <p className={`min-w-0 flex-1 truncate font-mono text-gray-600 ${compact ? 'text-[9px]' : 'text-[10px]'}`} title={account.password}>{account.password}</p>
+                      <button
+                        type="button"
+                        aria-label={`Copy ${account.role} password`}
+                        title="Copy password"
+                        onClick={() => copyCredential(`${account.role}-password`, account.password!)}
+                        className={`shrink-0 rounded text-gray-400 hover:bg-gray-100 hover:text-brand-700 ${compact ? 'p-px' : 'p-0.5'}`}
+                      >
+                        {copied === `${account.role}-password` ? <Check className={compact ? 'h-2.5 w-2.5 text-brand-600' : 'h-3 w-3 text-brand-600'} /> : <Copy className={compact ? 'h-2.5 w-2.5' : 'h-3 w-3'} />}
+                      </button>
+                    </div>
+                    ) : (
+                      <p className={`text-gray-400 italic ${compact ? 'text-[9px]' : 'text-[10px]'}`}>password hidden</p>
+                    )}
                   </div>
                 </div>
                 );

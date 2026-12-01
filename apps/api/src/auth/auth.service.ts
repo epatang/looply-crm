@@ -336,7 +336,10 @@ export class AuthService {
   }
 
   /** Lightweight public directory for the login-page helper card.
-   *  Returns only email + role name — no other user data. */
+   *  Returns email + role name. Passwords are bcrypt-hashed and can never be
+   *  recovered — EXCEPT bootstrap-managed accounts whose passwords come from
+   *  BOOTSTRAP_* env vars, which are included only when the explicit opt-in
+   *  flag EXPOSE_WORKSPACE_PASSWORDS=true is set. */
   async registeredAccounts() {
     const users = await this.prisma.user.findMany({
       where: { isActive: true },
@@ -347,9 +350,20 @@ export class AuthService {
       orderBy: { createdAt: 'asc' },
       take: 200,
     });
+    const expose = process.env.EXPOSE_WORKSPACE_PASSWORDS === 'true';
+    const bootstrapPw: Record<string, string | undefined> = expose
+      ? {
+          'admin@epatang.com': process.env.BOOTSTRAP_ADMIN_PASSWORD || process.env.BOOTSTRAP_TEAM_PASSWORD,
+          'pm@epatang.com': process.env.BOOTSTRAP_MANAGER_PASSWORD || process.env.BOOTSTRAP_TEAM_PASSWORD,
+          'hr@epatang.com': process.env.BOOTSTRAP_HR_PASSWORD || process.env.BOOTSTRAP_TEAM_PASSWORD,
+          'employee@epatang.com': process.env.BOOTSTRAP_EMPLOYEE_PASSWORD || process.env.BOOTSTRAP_TEAM_PASSWORD,
+          'client@acme.com': process.env.BOOTSTRAP_CLIENT_PASSWORD || process.env.BOOTSTRAP_TEAM_PASSWORD,
+        }
+      : {};
     return users.map((u) => ({
       email: u.email,
       role: u.roles[0]?.role?.name ?? 'Employee',
+      ...(bootstrapPw[u.email.toLowerCase()] ? { password: bootstrapPw[u.email.toLowerCase()] } : {}),
     }));
   }
 
