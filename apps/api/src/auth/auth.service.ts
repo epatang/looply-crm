@@ -1,9 +1,9 @@
-import { Injectable, UnauthorizedException, ConflictException, BadRequestException, NotFoundException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, ConflictException, BadRequestException, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from '../common/mail.service';
 import { NotificationsService } from '../notifications/notifications.service';
-import { HR_ROLES } from '../common/roles';
+import { HR_ROLES, PRIVILEGED_ROLES } from '../common/roles';
 import * as bcrypt from 'bcrypt';
 import { randomBytes, createHash, createPublicKey, verify as verifySignature } from 'crypto';
 import { resolveMx } from 'dns/promises';
@@ -325,7 +325,7 @@ export class AuthService {
       reviewerIds,
       'registration_submitted',
       `New ${roleName} registration`,
-      `${user.firstName} ${user.lastName} submitted a ${roleName} registration request (${email})`,
+      `${user.firstName} ${user.lastName} submitted a ${roleName} registration request via Email (${email}) — pending Admin approval`,
       '/employees',
     );
 
@@ -583,17 +583,19 @@ export class AuthService {
 
   /** Direct Google OAuth 2.0 sign-in — same find-or-create flow as Zoho. */
   async loginWithGoogle(email: string, displayName?: string) {
-    return this.loginWithOAuthProfile(email, displayName);
+    return this.loginWithOAuthProfile(email, displayName, 'Google');
   }
 
   /** Direct Zoho OAuth 2.0 sign-in: finds the user by verified Zoho email or
-   *  auto-provisions an active, pre-approved Employee account (the Zoho IdP
-   *  vouches for the email), then issues the standard Looply session. */
+   *  creates a PENDING account that requires Admin approval before login. */
   async loginWithZoho(email: string, displayName?: string) {
-    return this.loginWithOAuthProfile(email, displayName);
+    return this.loginWithOAuthProfile(email, displayName, 'Zoho');
   }
 
-  private async loginWithOAuthProfile(email: string, displayName?: string) {
+  /** Returns { pendingApproval: true } for brand-new OAuth users so the
+   *  controller can redirect to /login?approval_pending=1 instead of issuing
+   *  a session token. Existing users go through the normal approval gates. */
+  private async loginWithOAuthProfile(email: string, displayName?: string, provider = 'OAuth') {
     const normalized = email.trim().toLowerCase();
     const include = {
       organization: true,
@@ -611,22 +613,31 @@ export class AuthService {
         data: {
           email: normalized,
           passwordHash: await bcrypt.hash(randomBytes(32).toString('hex'), 12),
-          firstName: parts[0] || 'Zoho',
+          firstName: parts[0] || 'User',
           lastName: parts.slice(1).join(' ') || 'User',
           organizationId: org.id,
           emailVerified: new Date(),
-          approvedAt: new Date(),
-          hrApprovedAt: new Date(),
-          adminApprovedAt: new Date(),
+          // NO approvedAt / hrApprovedAt / adminApprovedAt — Admin approval required
         },
       });
       const employeeRole = await this.prisma.role.findFirst({ where: { name: 'Employee' } });
       if (employeeRole) {
         await this.prisma.userRole.create({ data: { userId: created.id, roleId: employeeRole.id } }).catch(() => {});
       }
-      user = await this.prisma.user.findUnique({ where: { id: created.id }, include });
+      // Notify every Admin / Super Admin — real-time bell + toast via socket emit
+      const adminIds = await this.notifications.userIdsWithRoles(org.id, PRIVILEGED_ROLES);
+      const display = `${created.firstName} ${created.lastName}`.trim();
+      await this.notifications.notifyMany(
+        adminIds,
+        'login_approval_request',
+        'New login approval request',
+        `${display} (${normalized}) requested access via ${provider} — approve or reject in Team Management.`,
+        '/employees',
+        { userId: created.id, email: normalized, provider },
+      );
+      return { pendingApproval: true as const, email: normalized, name: display };
     }
-    if (!user) throw new UnauthorizedException('Could not sign in with Zoho');
+    if (!user) throw new UnauthorizedException('Could not sign in');
     return this.completeLogin(user);
   }
 
@@ -647,11 +658,11 @@ export class AuthService {
     if (!user.isActive) {
       throw new UnauthorizedException('User account is inactive');
     }
-    if (!user.hrApprovedAt) {
-      throw new UnauthorizedException('Your registration is pending HR review');
-    }
-    if (!user.approvedAt) {
-      throw new UnauthorizedException('Your registration is pending admin approval');
+    if (!user.hrApprovedAt || !user.approvedAt) {
+      throw new ForbiddenException({
+        code: 'ACCOUNT_PENDING_APPROVAL',
+        message: 'Your account is pending Admin approval. You will be able to log in once approved.',
+      });
     }
 
     // Update last login

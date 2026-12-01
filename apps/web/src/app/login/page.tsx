@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Mail, Lock, AlertCircle, CheckCircle2, Loader2, Copy, Check, Camera } from 'lucide-react';
+import { Mail, Lock, AlertCircle, CheckCircle2, Loader2, Copy, Check, Camera, Clock } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { panelRoleOf, homeFor } from '@/lib/roles';
 import Link from 'next/link';
@@ -45,6 +45,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [pendingNotice, setPendingNotice] = useState('');
   const [copied, setCopied] = useState('');
   const [copyError, setCopyError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -208,6 +209,15 @@ export default function LoginPage() {
       const params = new URLSearchParams(window.location.search);
       const oauthToken = params.get('oauth_token');
       const oauthError = params.get('oauth_error');
+      const approvalPending = params.get('approval_pending');
+      if (approvalPending) {
+        const pendingEmail = params.get('email') ?? '';
+        setPendingNotice(
+          `Approval Request Sent${pendingEmail ? ` — ${pendingEmail}` : ''}. Your login request has been sent to the Admin. Please wait for approval before accessing the workspace.`,
+        );
+        window.history.replaceState({}, '', window.location.pathname);
+        return;
+      }
       if (oauthError) {
         setError(`Zoho sign-in failed: ${oauthError.replace(/_/g, ' ')}`);
         window.history.replaceState({}, '', window.location.pathname);
@@ -444,13 +454,16 @@ export default function LoginPage() {
       await login(data.token, data.user);
       router.push(homeFor(panelRoleOf(data.user.roles, data.user.primaryRole)));
     } catch (err: unknown) {
-      setError(
-        err instanceof TypeError
-          ? `Unable to reach the API at ${API_URL}. Check that the API server is running, then try again.`
-          : err instanceof Error
-            ? err.message || 'Login failed. Please try again.'
-            : 'Login failed. Please try again.',
-      );
+      const msg = err instanceof Error ? err.message : '';
+      if (/pending admin approval|awaiting admin approval|pending approval/i.test(msg)) {
+        setPendingNotice(msg || 'Your account is pending Admin approval. You will be able to log in once approved.');
+      } else {
+        setError(
+          err instanceof TypeError
+            ? `Unable to reach the API at ${API_URL}. Check that the API server is running, then try again.`
+            : msg || 'Login failed. Please try again.',
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -550,6 +563,14 @@ export default function LoginPage() {
 
           {authMode === 'login' && (<>
           <form onSubmit={handleSubmit} className="space-y-5">
+            {pendingNotice && (
+              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 animate-fade-in">
+                <div className="flex items-center gap-2.5">
+                  <Clock className="h-4 w-4 text-amber-600 shrink-0 animate-icon-pop" />
+                  <p className="text-[13px] font-medium text-amber-800">{pendingNotice}</p>
+                </div>
+              </div>
+            )}
             {error && (
               <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200/80 animate-fade-in">
                 <div className="flex items-center gap-2.5">

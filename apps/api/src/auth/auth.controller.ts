@@ -20,6 +20,12 @@ class VerifyEmailDto {
   token: string;
 }
 
+/** True when the thrown Nest exception is the ACCOUNT_PENDING_APPROVAL gate. */
+function isPendingApproval(err: any): boolean {
+  const body = typeof err?.getResponse === 'function' ? err.getResponse() : err?.response;
+  return body?.code === 'ACCOUNT_PENDING_APPROVAL';
+}
+
 class FirebaseLoginDto {
   @IsString()
   firebaseIdToken: string;
@@ -163,6 +169,8 @@ export class AuthController {
   ) {
     const webUrl = (process.env.APP_URL || process.env.WEB_URL || 'http://localhost:3000').replace(/\/+$/, '');
     const fail = (msg: string) => res.redirect(`${webUrl}/login?oauth_error=${encodeURIComponent(msg)}`);
+    const pending = (email: string) =>
+      res.redirect(`${webUrl}/login?approval_pending=1&email=${encodeURIComponent(email)}`);
     if (oauthError) return fail(oauthError);
     if (!code) return fail('missing_authorization_code');
     try {
@@ -187,8 +195,14 @@ export class AuthController {
       const info: any = await infoRes.json().catch(() => ({}));
       const email = String(info?.email ?? '').toLowerCase();
       if (!email) return fail('google_profile_missing_email');
-      const result = await this.authService.loginWithGoogle(email, info?.name);
-      return res.redirect(`${webUrl}/login?oauth_token=${encodeURIComponent(result.token)}`);
+      try {
+        const result = await this.authService.loginWithGoogle(email, info?.name);
+        if ((result as any)?.pendingApproval) return pending(email);
+        return res.redirect(`${webUrl}/login?oauth_token=${encodeURIComponent((result as any).token)}`);
+      } catch (err: any) {
+        if (isPendingApproval(err)) return pending(email);
+        throw err;
+      }
     } catch {
       return fail('google_signin_failed');
     }
@@ -217,6 +231,8 @@ export class AuthController {
   ) {
     const webUrl = (process.env.APP_URL || process.env.WEB_URL || 'http://localhost:3000').replace(/\/+$/, '');
     const fail = (msg: string) => res.redirect(`${webUrl}/login?oauth_error=${encodeURIComponent(msg)}`);
+    const pending = (email: string) =>
+      res.redirect(`${webUrl}/login?approval_pending=1&email=${encodeURIComponent(email)}`);
     if (oauthError) return fail(oauthError);
     if (!code) return fail('missing_authorization_code');
     try {
@@ -240,8 +256,14 @@ export class AuthController {
       const info: any = await infoRes.json().catch(() => ({}));
       const email = String(info?.Email ?? info?.email ?? '').toLowerCase();
       if (!email) return fail('zoho_profile_missing_email');
-      const result = await this.authService.loginWithZoho(email, info?.Display_Name ?? info?.display_name);
-      return res.redirect(`${webUrl}/login?oauth_token=${encodeURIComponent(result.token)}`);
+      try {
+        const result = await this.authService.loginWithZoho(email, info?.Display_Name ?? info?.display_name);
+        if ((result as any)?.pendingApproval) return pending(email);
+        return res.redirect(`${webUrl}/login?oauth_token=${encodeURIComponent((result as any).token)}`);
+      } catch (err: any) {
+        if (isPendingApproval(err)) return pending(email);
+        throw err;
+      }
     } catch {
       return fail('zoho_signin_failed');
     }
