@@ -34,10 +34,9 @@ async function fetchWithTimeout(url: string, init: RequestInit = {}, ms = 15000)
   }
 }
 
-// "Registered Workspace Accounts" helper card — lists real accounts fetched
-// from the API (email + role only, never passwords). Hidden unless the flag
-// is on; set NEXT_PUBLIC_SHOW_LOGIN_HELPER=false to remove it entirely.
-const SHOW_LOGIN_HELPER = process.env.NEXT_PUBLIC_SHOW_LOGIN_HELPER !== 'false';
+// "Registered Workspace Accounts" helper card — always visible; lists the 6
+// canonical role accounts fetched from the API (email + role; password for
+// bootstrap accounts when the API exposes it).
 
 export default function LoginPage() {
   const router = useRouter();
@@ -66,7 +65,6 @@ export default function LoginPage() {
   // Real registered accounts from the API (email + role; password only for bootstrap accounts when enabled)
   const [registeredAccounts, setRegisteredAccounts] = useState<{ role: string; email: string; password?: string }[]>([]);
   useEffect(() => {
-    if (!SHOW_LOGIN_HELPER) return;
     let alive = true;
     fetchWithTimeout(`${API_URL}/api/v1/auth/registered-accounts`, {}, 10000)
       .then(({ ok, data }) => {
@@ -175,12 +173,10 @@ export default function LoginPage() {
 
   // Helper card: real registered accounts + locally-known passwords for this device's signups
   const localPw = new Map(extraCreds.filter((c) => c.password).map((c) => [c.email, c.password!]));
-  const allCredentials = SHOW_LOGIN_HELPER
-    ? [
-        ...registeredAccounts.map((a) => ({ ...a, password: a.password ?? localPw.get(a.email) })),
-        ...extraCreds.filter((c) => !registeredAccounts.some((r) => r.email === c.email)),
-      ]
-    : [];
+  const allCredentials = [
+    ...registeredAccounts.map((a) => ({ ...a, password: a.password ?? localPw.get(a.email) })),
+    ...extraCreds.filter((c) => !registeredAccounts.some((r) => r.email === c.email)),
+  ];
 
   const applyGoogleCred = (cred: any) => {
     setEmailProof(''); // replaced below once token resolves
