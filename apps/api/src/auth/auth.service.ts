@@ -335,36 +335,49 @@ export class AuthService {
     };
   }
 
-  /** Lightweight public directory for the login-page helper card.
-   *  Returns email + role name. Passwords are bcrypt-hashed and can never be
-   *  recovered — EXCEPT bootstrap-managed accounts whose passwords come from
-   *  BOOTSTRAP_* env vars, which are included only when the explicit opt-in
-   *  flag EXPOSE_WORKSPACE_PASSWORDS=true is set. */
+  /** Public directory for the login-page helper card: exactly the 6 canonical
+   *  role accounts (one per role), email + role. Passwords are bcrypt-hashed
+   *  and unrecoverable — except bootstrap-managed accounts whose passwords
+   *  come from BOOTSTRAP_* env vars, included only when
+   *  EXPOSE_WORKSPACE_PASSWORDS=true. */
   async registeredAccounts() {
+    const PREFERRED: { role: string; emails: string[] }[] = [
+      { role: 'Super Admin', emails: ['admin@epatang.com'] },
+      { role: 'HR Manager', emails: ['hr@epatang.com'] },
+      { role: 'Employee', emails: ['employee@epatang.com'] },
+      { role: 'Project Manager', emails: ['pm@epatang.com'] },
+      { role: 'Strategist', emails: ['strategist@epatang.com'] },
+      { role: 'Client', emails: ['client@acme.com', 'client@epatang.com'] },
+    ];
+    const candidates = PREFERRED.flatMap((p) => p.emails);
     const users = await this.prisma.user.findMany({
-      where: { isActive: true },
+      where: { isActive: true, email: { in: candidates, mode: 'insensitive' } },
       select: {
         email: true,
         roles: { select: { role: { select: { name: true } } } },
       },
-      orderBy: { createdAt: 'asc' },
-      take: 200,
     });
+    const byEmail = new Map(users.map((u) => [u.email.toLowerCase(), u]));
     const expose = process.env.EXPOSE_WORKSPACE_PASSWORDS === 'true';
-    const bootstrapPw: Record<string, string | undefined> = expose
-      ? {
-          'admin@epatang.com': process.env.BOOTSTRAP_ADMIN_PASSWORD || process.env.BOOTSTRAP_TEAM_PASSWORD,
-          'pm@epatang.com': process.env.BOOTSTRAP_MANAGER_PASSWORD || process.env.BOOTSTRAP_TEAM_PASSWORD,
-          'hr@epatang.com': process.env.BOOTSTRAP_HR_PASSWORD || process.env.BOOTSTRAP_TEAM_PASSWORD,
-          'employee@epatang.com': process.env.BOOTSTRAP_EMPLOYEE_PASSWORD || process.env.BOOTSTRAP_TEAM_PASSWORD,
-          'client@acme.com': process.env.BOOTSTRAP_CLIENT_PASSWORD || process.env.BOOTSTRAP_TEAM_PASSWORD,
-        }
-      : {};
-    return users.map((u) => ({
-      email: u.email,
-      role: u.roles[0]?.role?.name ?? 'Employee',
-      ...(bootstrapPw[u.email.toLowerCase()] ? { password: bootstrapPw[u.email.toLowerCase()] } : {}),
-    }));
+    const envFor: Record<string, string | undefined> = {
+      'admin@epatang.com': 'BOOTSTRAP_ADMIN_PASSWORD',
+      'pm@epatang.com': 'BOOTSTRAP_MANAGER_PASSWORD',
+      'hr@epatang.com': 'BOOTSTRAP_HR_PASSWORD',
+      'employee@epatang.com': 'BOOTSTRAP_EMPLOYEE_PASSWORD',
+      'strategist@epatang.com': 'BOOTSTRAP_STRATEGIST_PASSWORD',
+      'client@acme.com': 'BOOTSTRAP_CLIENT_PASSWORD',
+      'client@epatang.com': 'BOOTSTRAP_CLIENT_PASSWORD',
+    };
+    const shared = process.env.BOOTSTRAP_TEAM_PASSWORD;
+    const out: { email: string; role: string; password?: string }[] = [];
+    for (const pref of PREFERRED) {
+      const user = pref.emails.map((e) => byEmail.get(e)).find(Boolean);
+      if (!user) continue;
+      const pwEnv = envFor[user.email.toLowerCase()];
+      const pw = expose ? process.env[pwEnv ?? ''] || shared : undefined;
+      out.push({ email: user.email, role: pref.role, ...(pw ? { password: pw } : {}) });
+    }
+    return out;
   }
 
   async verifyEmail(email: string, token: string) {

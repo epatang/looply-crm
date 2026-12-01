@@ -61,6 +61,16 @@ export const BOOTSTRAP_ACCOUNTS: BootstrapAccount[] = [
     designation: 'Software Developer',
   },
   {
+    env: 'BOOTSTRAP_STRATEGIST_PASSWORD',
+    email: 'strategist@epatang.com',
+    firstName: 'Aarav',
+    lastName: 'Strategist',
+    roleNames: ['Strategist'],
+    departmentName: 'SMM',
+    employeeId: 'DD-008',
+    designation: 'Content Strategist',
+  },
+  {
     env: 'BOOTSTRAP_CLIENT_PASSWORD',
     email: 'client@acme.com',
     firstName: 'Client',
