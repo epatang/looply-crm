@@ -13,13 +13,11 @@ import * as nodemailer from 'nodemailer';
 export class MailService {
   private readonly logger = new Logger(MailService.name);
   private transporter: nodemailer.Transporter | null = null;
+  private transporterHost = '';
 
-  private getTransporter() {
-    if (this.transporter) return this.transporter;
-    const host = process.env.SMTP_HOST;
-    if (!host) return null;
+  private buildTransporter(host: string) {
     const port = Number(process.env.SMTP_PORT || 587);
-    this.transporter = nodemailer.createTransport({
+    return nodemailer.createTransport({
       host,
       port,
       secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : port === 465,
@@ -27,32 +25,61 @@ export class MailService {
         ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD || process.env.SMTP_PASS }
         : undefined,
     });
-    return this.transporter;
+  }
+
+  private getTransporter(hostOverride?: string) {
+    const host = (hostOverride ?? process.env.SMTP_HOST ?? '').trim();
+    if (!host) return null;
+    if (!hostOverride && this.transporter && this.transporterHost === host) return this.transporter;
+    const transporter = this.buildTransporter(host);
+    if (!hostOverride) {
+      this.transporter = transporter;
+      this.transporterHost = host;
+    }
+    return transporter;
+  }
+
+  /** Zoothosts are region-split — retry once on the sibling datacenter
+   *  (smtp.zoho.in ↔ smtp.zoho.com) when the primary rejects auth. */
+  private zohoSiblingHost(host: string): string | null {
+    if (/zoho\.in$/i.test(host)) return host.replace(/zoho\.in$/i, 'zoho.com');
+    if (/zoho\.com$/i.test(host)) return host.replace(/zoho\.com$/i, 'zoho.in');
+    return null;
   }
 
   async send(to: string, subject: string, text: string, html?: string) {
-    const transporter = this.getTransporter();
+    const primaryHost = (process.env.SMTP_HOST ?? '').trim();
     const from = process.env.SMTP_FROM || 'LOOPLY <no-reply@looply.app>';
-    if (!transporter) {
+    if (!primaryHost) {
       this.logger.log(`[mail:dev] To: ${to} | Subject: ${subject}\n${text}`);
       return { delivered: false as const };
     }
-    try {
-      await transporter.sendMail({
-        from,
-        to,
-        replyTo: process.env.SMTP_USER || undefined,
-        subject,
-        text,
-        html: html ?? text,
-      });
-      return { delivered: true as const };
-    } catch (err: any) {
-      this.logger.error(
-        `SMTP send failed to=${to} host=${process.env.SMTP_HOST}:${process.env.SMTP_PORT} — ${err?.message || err}`,
-      );
-      return { delivered: false as const, error: String(err?.message || err) };
+    const attempts = [primaryHost];
+    const sibling = this.zohoSiblingHost(primaryHost);
+    if (sibling) attempts.push(sibling);
+
+    let lastError = '';
+    for (const host of attempts) {
+      const transporter = this.getTransporter(host);
+      if (!transporter) continue;
+      try {
+        await transporter.sendMail({
+          from,
+          to,
+          replyTo: process.env.SMTP_USER || undefined,
+          subject,
+          text,
+          html: html ?? text,
+        });
+        return { delivered: true as const };
+      } catch (err: any) {
+        lastError = String(err?.message || err);
+        this.logger.error(
+          `SMTP send failed to=${to} host=${host}:${process.env.SMTP_PORT || 587} — ${lastError}`,
+        );
+      }
     }
+    return { delivered: false as const, error: lastError };
   }
 
   /** Branded 6-digit OTP email (HTML + plain text). */
