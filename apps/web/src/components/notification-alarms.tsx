@@ -43,6 +43,16 @@ export function NotificationAlarms() {
     };
   }, []);
 
+  // Service-worker push → chime in any open tab
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    const onMsg = (e: MessageEvent) => {
+      if (e.data?.type === 'PLAY_SOUND' && !mutedRef.current) playNotificationChime(0.45);
+    };
+    navigator.serviceWorker.addEventListener('message', onMsg);
+    return () => navigator.serviceWorker.removeEventListener('message', onMsg);
+  }, []);
+
   // Unlock Web Audio on the first user interaction anywhere in the app
   useEffect(() => {
     const unlock = () => {

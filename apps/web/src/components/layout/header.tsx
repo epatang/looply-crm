@@ -1,6 +1,7 @@
 'use client';
 
-import { Bell, Search, Plus, Menu, Command, CheckCheck, Clock, LogOut, Settings, User as UserIcon, ChevronDown, Download, Volume2, VolumeX } from 'lucide-react';
+import { Bell, Search, Plus, Menu, Command, CheckCheck, Clock, LogOut, Settings, User as UserIcon, ChevronDown, Download, Volume2, VolumeX, BellRing, Smartphone } from 'lucide-react';
+import { enablePushNotifications, sendTestPush, pushSupported } from '@/lib/push';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useAnimationControls } from 'motion/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -49,7 +50,44 @@ function NotificationsMenu() {
   const bell = useAnimationControls();
   const prevUnread = useRef<number | undefined>(undefined);
   const [soundMuted, setSoundMuted] = useState(false);
+  const [pushState, setPushState] = useState<'unknown' | 'on' | 'off' | 'denied'>('unknown');
+  const [pushBusy, setPushBusy] = useState(false);
   useClickOutside(ref, () => setOpen(false));
+
+  useEffect(() => {
+    if (!pushSupported() || typeof Notification === 'undefined') { setPushState('off'); return; }
+    if (Notification.permission === 'denied') { setPushState('denied'); return; }
+    navigator.serviceWorker?.ready
+      .then((reg) => reg.pushManager.getSubscription())
+      .then((sub) => setPushState(sub ? 'on' : 'off'))
+      .catch(() => setPushState('off'));
+  }, []);
+
+  const enableAlerts = async () => {
+    setPushBusy(true);
+    try {
+      const ok = await enablePushNotifications();
+      setPushState(ok ? 'on' : Notification.permission === 'denied' ? 'denied' : 'off');
+      if (ok) toast.success('Alerts enabled', 'You will get lock-screen notifications with sound.');
+      else toast.error('Could not enable alerts', 'Notification permission was not granted.');
+    } catch {
+      toast.error('Could not enable alerts', 'Please try again.');
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const testPush = async () => {
+    setPushBusy(true);
+    try {
+      await sendTestPush();
+      toast.success('Test sent', 'Check your notifications — a test push was dispatched to your devices.');
+    } catch (e) {
+      toast.error('Test failed', errorMessage(e));
+    } finally {
+      setPushBusy(false);
+    }
+  };
 
   useEffect(() => {
     setSoundMuted(isNotifyMuted());
@@ -158,6 +196,22 @@ function NotificationsMenu() {
                 options={[{ value: 'all', label: 'All' }, { value: 'unread', label: 'Unread', count: unreadCount }]}
               />
             </div>
+            {pushState !== 'on' && pushState !== 'unknown' && (
+              <button
+                onClick={enableAlerts}
+                disabled={pushBusy || pushState === 'denied'}
+                className="mx-3 mt-2.5 flex w-[calc(100%-1.5rem)] items-center gap-2.5 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2.5 text-left transition hover:bg-brand-100 disabled:opacity-60"
+              >
+                <Smartphone className="h-4 w-4 shrink-0 text-brand-600" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[12px] font-semibold text-brand-800">Enable Mobile &amp; Desktop Alerts</span>
+                  <span className="block text-[10.5px] text-brand-600">
+                    {pushState === 'denied' ? 'Blocked in browser settings — enable notifications for this site' : 'Get lock-screen banners with sound, even when the app is closed'}
+                  </span>
+                </span>
+                {pushState !== 'denied' && <BellRing className="h-4 w-4 shrink-0 text-brand-600" />}
+              </button>
+            )}
             <div className="max-h-[24rem] overflow-y-auto p-1.5">
               {isLoading ? (
                 <div className="space-y-2 p-2">
@@ -210,6 +264,16 @@ function NotificationsMenu() {
                 >
                   <CheckCheck className="h-3.5 w-3.5" /> Mark all read
                 </button>
+                {pushState === 'on' && (
+                  <button
+                    onClick={testPush}
+                    disabled={pushBusy}
+                    className="flex items-center gap-1.5 text-xs font-semibold text-gray-500 transition hover:text-gray-700 disabled:opacity-40"
+                    title="Send a test lock-screen notification to this device"
+                  >
+                    <BellRing className="h-3.5 w-3.5" /> Test push
+                  </button>
+                )}
               </div>
               <Link href="/notifications" onClick={() => setOpen(false)} className="text-xs font-semibold text-gray-600 hover:text-gray-900">
                 View all →

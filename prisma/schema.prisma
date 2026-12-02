@@ -75,6 +75,7 @@ model User {
   team              Team?         @relation("TeamMember", fields: [teamId], references: [id], onDelete: SetNull)
   preferences       UserPreference?
   notifications     Notification[]
+  pushSubscriptions  PushSubscription[]
   announcements     Announcement[]
   headedDepartments Department[]   @relation("DepartmentHead")
   ledTeams          Team[]         @relation("TeamLead")
@@ -1602,4 +1603,17 @@ model EmailOtp {
   verifiedToken String?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+}
+
+model PushSubscription {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }

@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Patch, Post, Query, Request, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, Request, UseGuards } from '@nestjs/common';
 import { NotificationsService } from './notifications.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ClientAccess } from '../common/client-access';
@@ -33,5 +33,33 @@ export class NotificationsController {
   @Patch('read-all')
   markAllRead(@Request() req: any) {
     return this.notifications.markAllRead(req.user.id);
+  }
+
+  /* ---------- Web Push (VAPID) ---------- */
+
+  @Get('push/vapid-key')
+  vapidKey() {
+    return { publicKey: (process.env.VAPID_PUBLIC_KEY || '').trim() };
+  }
+
+  @Post('push/subscribe')
+  subscribe(@Request() req: any, @Body() body: any) {
+    return this.notifications.subscribePush(req.user.id, body, req.headers?.['user-agent']);
+  }
+
+  @Post('push/unsubscribe')
+  unsubscribe(@Request() req: any, @Body() body: any) {
+    return this.notifications.unsubscribePush(req.user.id, body?.endpoint);
+  }
+
+  @Post('push/test')
+  async testPush(@Request() req: any) {
+    await this.notifications.pushToUser(req.user.id, {
+      type: 'test',
+      title: 'LOOPLY test notification',
+      message: 'Push notifications are working — you will see this on your lock screen.',
+      link: '/',
+    });
+    return { ok: true };
   }
 }
