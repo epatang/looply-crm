@@ -3,9 +3,9 @@
 import { useState, useRef, useMemo, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Plus, Search, List, LayoutGrid, X, CalendarDays, MoreVertical, Eye, Pencil, Trash2, UserPlus } from 'lucide-react';
+import { Plus, Search, List, LayoutGrid, X, CalendarDays, MoreVertical, Eye, Pencil, Trash2, UserPlus, Send } from 'lucide-react';
 import api from '@/lib/api-client';
 import { Card, CardContent } from '@/components/ui/card';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
@@ -70,6 +70,9 @@ function TaskMenu({ task, manager, onEdit, onDelete }: { task: any; manager: boo
             <Link href={`/tasks/${task.id}`} onClick={close} className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-gray-700 hover:bg-gray-50">
               <Eye className="h-3.5 w-3.5 text-gray-400" /> View Details
             </Link>
+            <Link href="/creative?new=1" onClick={close} className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-brand-700 hover:bg-brand-50">
+              <Send className="h-3.5 w-3.5 text-brand-500" /> Submit for Approval
+            </Link>
             {manager && (
               <>
                 <button type="button" onClick={() => { close(); onEdit(task); }} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[13px] text-gray-700 hover:bg-gray-50">
@@ -92,6 +95,7 @@ function TasksPageInner() {
   const { role, user } = useAuth();
   const manager = isManager(role);
   const searchParams = useSearchParams();
+  const router = useRouter();
   const [view, setView] = useState<'list' | 'kanban'>('list');
   const [status, setStatus] = useState(searchParams.get('status') ?? 'all');
   const [search, setSearch] = useState(searchParams.get('search') ?? '');
@@ -112,7 +116,7 @@ function TasksPageInner() {
   const queryClient = useQueryClient();
 
   const params: any = { limit: 100 };
-  if (status !== 'all') params.status = status;
+  if (status !== 'all' && status !== 'pending_approval') params.status = status;
   if (debouncedSearch) params.search = debouncedSearch;
   if (departmentId !== 'all') params.departmentId = departmentId;
   if (projectId !== 'all') params.projectId = projectId;
@@ -230,6 +234,7 @@ function TasksPageInner() {
   const effectiveQuick = quick ?? (viewFilter === 'overdue' ? 'overdue' : viewFilter === 'completed' ? 'done' : viewFilter === 'open' ? 'active' : null);
   const displayTasks = useMemo(() => {
     return tasks.filter((t: any) => {
+      if (status === 'pending_approval' && !['in_review', 'changes_requested', 'approved'].includes(t.status)) return false;
       if (effectiveQuick === 'done' && !DONE_STATUSES.includes(t.status)) return false;
       if (effectiveQuick === 'active' && (DONE_STATUSES.includes(t.status) || t.status === 'cancelled')) return false;
       if (effectiveQuick === 'overdue' && (DONE_STATUSES.includes(t.status) || !t.deadline || new Date(t.deadline).getTime() >= Date.now())) return false;
@@ -325,6 +330,13 @@ function TasksPageInner() {
           <p className="text-sm text-gray-500 mt-1">{data?.pagination?.total ?? 0} tasks</p>
         </div>
         <div className="flex items-center gap-2 animate-slide-in-right">
+          <Button
+            onClick={() => router.push('/creative?new=1')}
+            className="gradient-brand-btn text-white border-0 rounded-xl shadow-md shadow-brand-500/25 btn-micro"
+            title="Submit a deliverable for Admin approval (paste screenshots, upload video/PDF/Excel)"
+          >
+            <Plus className="h-4 w-4 mr-1" /> Task Approval
+          </Button>
           <div className="flex rounded-xl border border-gray-200 bg-white p-0.5 shadow-sm smooth-transition hover:shadow-md">
             <button onClick={() => setView('list')} className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-200 active:scale-95 btn-micro ${view === 'list' ? 'bg-gray-900 text-white shadow-md' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`}>
               <List className="h-3.5 w-3.5" /> List
@@ -379,6 +391,7 @@ function TasksPageInner() {
           </select>
           <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40">
             <option value="all">All statuses</option>
+            <option value="pending_approval">Pending Approval</option>
             {Object.entries(COLUMN_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             <option value="client_review">Client Review</option>
             <option value="on_hold">On Hold</option>

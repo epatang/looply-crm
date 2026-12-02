@@ -288,7 +288,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
                   <p className="mt-1.5 text-xs font-semibold text-gray-700">
                     Paste Screenshot <span className="font-normal text-gray-400">(Ctrl+V)</span> or Upload Image / Video / PDF
                   </p>
-                  <input ref={fileRef} type="file" accept="image/*,video/*,application/pdf" className="hidden" onChange={(e) => { handleFile(e.target.files?.[0]); e.target.value = ''; }} />
+                  <input ref={fileRef} type="file" accept="image/*,video/*,application/pdf,.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" className="hidden" onChange={(e) => { handleFile(e.target.files?.[0]); e.target.value = ''; }} />
                 </div>
                 {pasteFlash && <p className="mt-1.5 text-center text-[11px] font-bold text-emerald-700">Pasted via Ctrl+V ✓</p>}
 

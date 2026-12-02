@@ -384,6 +384,15 @@ export function CreativeApprovalBoard() {
   });
   const [submissionFile, setSubmissionFile] = useState<File | null>(null);
 
+  // Auto-open the submit modal when navigated here with ?new=1
+  // (e.g. the "Task Approval" button on the My Tasks page)
+  useEffect(() => {
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('new') === '1') {
+      setShowCreate(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     const timer = window.setTimeout(() => setSearchQuery(search.trim()), 250);
     return () => window.clearTimeout(timer);
