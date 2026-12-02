@@ -1,4 +1,4 @@
-import { Body, ConflictException, Controller, Delete, ForbiddenException, Get, Injectable, Module, NotFoundException, Param, Post, Put, Query, Request, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Injectable, Module, NotFoundException, Param, Patch, Post, Put, Query, Request, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname, join } from 'path';
@@ -22,6 +22,29 @@ const USER_SELECT = {
   employeeProfile: true,
 };
 
+/** Admin-facing role codes → canonical DB role names. */
+const ROLE_ALIASES: Record<string, string> = {
+  ADMIN: 'Admin',
+  'SUPER_ADMIN': 'Super Admin',
+  'SUPER ADMIN': 'Super Admin',
+  MANAGER: 'Project Manager',
+  'PROJECT_MANAGER': 'Project Manager',
+  'PROJECT MANAGER': 'Project Manager',
+  HR: 'HR Manager',
+  'HR_MANAGER': 'HR Manager',
+  'HR MANAGER': 'HR Manager',
+  STRATEGIST: 'Strategist',
+  EMPLOYEE: 'Employee',
+  DEVELOPER: 'Employee',
+  CLIENT: 'Client',
+};
+
+function resolveRoleName(input: string | undefined | null): string | null {
+  const raw = (input ?? '').trim();
+  if (!raw) return null;
+  return ROLE_ALIASES[raw.toUpperCase()] ?? ROLE_ALIASES[raw] ?? null;
+}
+
 @Injectable()
 export class UsersService {
   constructor(
@@ -29,6 +52,14 @@ export class UsersService {
     private notifications: NotificationsService,
     private mail: MailService,
   ) {}
+
+  /** Replace a user's roles with exactly one canonical role. */
+  private async setUserRole(userId: string, roleName: string) {
+    const role = await this.prisma.role.findFirst({ where: { name: roleName } });
+    if (!role) throw new BadRequestException(`Unknown role: ${roleName}`);
+    await this.prisma.userRole.deleteMany({ where: { userId } });
+    await this.prisma.userRole.create({ data: { userId, roleId: role.id } }).catch(() => {});
+  }
 
   async findAll(organizationId: string, query: any) {
     const { departmentId, search, status, role, pending, stage } = query;
@@ -280,6 +311,66 @@ export class UsersService {
     return { id, stage: 'rejected' };
   }
 
+  /** One-step Admin approval with an explicit role assignment.
+   *  Accepts role codes (ADMIN/MANAGER/HR/STRATEGIST/EMPLOYEE/CLIENT) or
+   *  canonical DB role names; activates the account and notifies the user. */
+  async approveWithRole(id: string, roleInput: string | undefined, actorId: string, actor: any, organizationId: string) {
+    const user = await this.prisma.user.findFirst({ where: { id, organizationId } });
+    if (!user) throw new NotFoundException('User not found');
+    const roleName = resolveRoleName(roleInput);
+    if (!roleName) throw new BadRequestException('A valid role is required (ADMIN, MANAGER, HR, STRATEGIST, EMPLOYEE, or CLIENT)');
+
+    const updated = await this.prisma.user.update({
+      where: { id },
+      data: {
+        hrApprovedAt: user.hrApprovedAt ?? new Date(),
+        adminApprovedAt: user.adminApprovedAt ?? new Date(),
+        approvedAt: user.approvedAt ?? new Date(),
+        isActive: true,
+        emailVerified: user.emailVerified ?? new Date(),
+        rejectedAt: null,
+        rejectionReason: null,
+      },
+    });
+    await this.setUserRole(id, roleName);
+    await this.prisma.auditLog.create({
+      data: { organizationId, userId: actorId, action: 'admin_approve_with_role', resource: 'user', resourceId: id, changes: { email: user.email, role: roleName } },
+    });
+    await this.notifications.notify(
+      user.id,
+      'account_approved',
+      'Your account is active',
+      `Your LOOPLY account has been approved as ${roleName} — you can now sign in.`,
+      roleName === 'Client' ? '/client' : '/employee',
+    );
+    return { id, approvedAt: updated.approvedAt, role: roleName, stage: 'approved' };
+  }
+
+  /** Admin changes any user's role at any time (pending or approved). */
+  async updateRole(id: string, roleInput: string | undefined, actorId: string, organizationId: string) {
+    const user = await this.prisma.user.findFirst({
+      where: { id, organizationId },
+      include: { roles: { include: { role: { select: { name: true } } } } },
+    });
+    if (!user) throw new NotFoundException('User not found');
+    if (id === actorId) throw new ForbiddenException('You cannot change your own role');
+    const roleName = resolveRoleName(roleInput);
+    if (!roleName) throw new BadRequestException('A valid role is required (ADMIN, MANAGER, HR, STRATEGIST, EMPLOYEE, or CLIENT)');
+    const previous = user.roles.map((r) => r.role.name).join(', ') || 'none';
+    await this.setUserRole(id, roleName);
+    await this.prisma.auditLog.create({
+      data: { organizationId, userId: actorId, action: 'role_update', resource: 'user', resourceId: id, changes: { email: user.email, from: previous, to: roleName } },
+    });
+    await this.notifications.notify(
+      user.id,
+      'role_updated',
+      'Your role was updated',
+      `An admin changed your LOOPLY role from ${previous} to ${roleName}.`,
+      '/employee',
+    );
+    return { id, role: roleName, previous };
+  }
+
   async deactivate(id: string, actorId: string, organizationId: string) {
     if (id === actorId) throw new ForbiddenException('You cannot deactivate your own account');
     const user = await this.prisma.user.findFirst({ where: { id, organizationId } });
@@ -524,6 +615,32 @@ export class UsersController {
   @Roles(...PRIVILEGED_ROLES)
   adminApprove(@Param('id') id: string, @Request() req: any) {
     return this.users.adminReview(id, true, undefined, req.user.id, req.user, req.user.organizationId);
+  }
+
+  /** One-step approval with explicit role. */
+  @Post(':id/approve')
+  @Roles(...PRIVILEGED_ROLES)
+  approvePost(@Param('id') id: string, @Body() body: any, @Request() req: any) {
+    return this.users.approveWithRole(id, body?.role, req.user.id, req.user, req.user.organizationId);
+  }
+
+  @Patch(':id/approve')
+  @Roles(...PRIVILEGED_ROLES)
+  approvePatch(@Param('id') id: string, @Body() body: any, @Request() req: any) {
+    return this.users.approveWithRole(id, body?.role, req.user.id, req.user, req.user.organizationId);
+  }
+
+  /** Change any user's role. */
+  @Post(':id/role')
+  @Roles(...PRIVILEGED_ROLES)
+  setRolePost(@Param('id') id: string, @Body() body: any, @Request() req: any) {
+    return this.users.updateRole(id, body?.role, req.user.id, req.user.organizationId);
+  }
+
+  @Patch(':id/role')
+  @Roles(...PRIVILEGED_ROLES)
+  setRolePatch(@Param('id') id: string, @Body() body: any, @Request() req: any) {
+    return this.users.updateRole(id, body?.role, req.user.id, req.user.organizationId);
   }
 
   @Post(':id/admin-reject')

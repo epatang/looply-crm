@@ -11,6 +11,24 @@ import { Search, Plus, X, Pencil, UserX, UserCheck, Trash2, CheckCircle2, XCircl
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value';
 import { TeamProgressOverview, buildEmployeeStats } from '@/components/team-progress-overview';
 
+const ROLE_OPTIONS = [
+  { code: 'ADMIN', label: 'Admin' },
+  { code: 'MANAGER', label: 'Manager' },
+  { code: 'HR', label: 'HR' },
+  { code: 'STRATEGIST', label: 'Strategist' },
+  { code: 'EMPLOYEE', label: 'Employee' },
+  { code: 'CLIENT', label: 'Client' },
+] as const;
+
+const DB_TO_ROLE_CODE: Record<string, string> = {
+  'Super Admin': 'ADMIN', 'Admin': 'ADMIN',
+  'Project Manager': 'MANAGER', 'HR Manager': 'HR',
+  'Strategist': 'STRATEGIST', 'Employee': 'EMPLOYEE',
+  'Developer': 'EMPLOYEE', 'Client': 'CLIENT',
+};
+
+const roleCodeOf = (u: any) => DB_TO_ROLE_CODE[(u.roleNames ?? [])[0]] ?? 'EMPLOYEE';
+
 export default function EmployeesPage() {
   const { role } = useAuth();
   const canManage = role === 'admin' || role === 'hr';
@@ -21,6 +39,7 @@ export default function EmployeesPage() {
   const [stageFilter, setStageFilter] = useState('all');
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<any>(null);
+  const [roleDrafts, setRoleDrafts] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [form, setForm] = useState({
     email: '', firstName: '', lastName: '', password: '', departmentId: '', teamId: '',
@@ -89,6 +108,16 @@ export default function EmployeesPage() {
   const adminApprove = useMutation({ mutationFn: (id: string) => api.post(`/users/${id}/admin-approve`), onSuccess: invalidate, onError: reviewError });
   const hrReject = useMutation({ mutationFn: ({ id, reason }: any) => api.post(`/users/${id}/hr-reject`, { reason }), onSuccess: invalidate, onError: reviewError });
   const adminReject = useMutation({ mutationFn: ({ id, reason }: any) => api.post(`/users/${id}/admin-reject`, { reason }), onSuccess: invalidate, onError: reviewError });
+  const approveWithRole = useMutation({
+    mutationFn: ({ id, role: rc }: { id: string; role: string }) => api.post(`/users/${id}/approve`, { role: rc }),
+    onSuccess: invalidate,
+    onError: reviewError,
+  });
+  const changeRole = useMutation({
+    mutationFn: ({ id, role: rc }: { id: string; role: string }) => api.patch(`/users/${id}/role`, { role: rc }),
+    onSuccess: invalidate,
+    onError: reviewError,
+  });
   const projectAccess = useMutation({
     mutationFn: ({ id, approve }: { id: string; approve: boolean }) => api.post(`/users/${id}/project-access`, { approve }).then((r) => r.data),
     onSuccess: invalidate,
@@ -100,6 +129,13 @@ export default function EmployeesPage() {
     : u.approvedAt ? 'approved'
     : !u.hrApprovedAt ? 'hr_pending'
     : 'admin_pending';
+
+  const approveAs = (u: any) => {
+    const rc = roleDrafts[u.id] ?? roleCodeOf(u);
+    const label = ROLE_OPTIONS.find((o) => o.code === rc)?.label ?? rc;
+    if (!window.confirm(`Approve ${fullName(u)} as ${label}?`)) return;
+    approveWithRole.mutate({ id: u.id, role: rc });
+  };
 
   const review = (kind: 'hr' | 'admin', u: any, approve: boolean) => {
     const name = fullName(u);
@@ -235,6 +271,24 @@ export default function EmployeesPage() {
                     </span>
                   )}
                 </div>
+                {role === 'admin' && stageOf(u) !== 'rejected' && (
+                  <div className="mt-2.5 flex items-center gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wide text-gray-400">Role</span>
+                    <select
+                      value={roleDrafts[u.id] ?? roleCodeOf(u)}
+                      onChange={(e) => {
+                        const rc = e.target.value;
+                        setRoleDrafts((d) => ({ ...d, [u.id]: rc }));
+                        if (stageOf(u) === 'approved') changeRole.mutate({ id: u.id, role: rc });
+                      }}
+                      disabled={changeRole.isPending}
+                      className="rounded-lg border border-gray-200 bg-white px-2 py-1 text-[11px] font-semibold text-gray-700 outline-none focus:border-brand-400"
+                    >
+                      {ROLE_OPTIONS.map((o) => <option key={o.code} value={o.code}>{o.label}</option>)}
+                    </select>
+                    {stageOf(u) !== 'approved' && <span className="text-[10px] text-gray-400">applies on approve</span>}
+                  </div>
+                )}
                 {(u.roleNames ?? []).includes('HR Manager') && role === 'admin' && (
                   <button
                     onClick={() => projectAccess.mutate({ id: u.id, approve: u.projectAccessStatus !== 'approved' })}
@@ -251,7 +305,7 @@ export default function EmployeesPage() {
                 )}
                 {stageOf(u) === 'hr_pending' && canManage && (
                   <div className="mt-3 flex gap-2">
-                    <button onClick={() => review(role === 'admin' ? 'admin' : 'hr', u, true)} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-brand-50 px-2 py-1.5 text-[11px] font-semibold text-brand-700 hover:bg-brand-100">
+                    <button onClick={() => (role === 'admin' ? approveAs(u) : review('hr', u, true))} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-brand-50 px-2 py-1.5 text-[11px] font-semibold text-brand-700 hover:bg-brand-100">
                       <CheckCircle2 className="h-3.5 w-3.5" /> {role === 'admin' ? 'Admin Approve' : 'HR Approve'}
                     </button>
                     <button onClick={() => review(role === 'admin' ? 'admin' : 'hr', u, false)} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-rose-50 px-2 py-1.5 text-[11px] font-semibold text-rose-600 hover:bg-rose-100">
@@ -262,7 +316,7 @@ export default function EmployeesPage() {
                 {stageOf(u) === 'admin_pending' && (
                   role === 'admin' ? (
                     <div className="mt-3 flex gap-2">
-                      <button onClick={() => review('admin', u, true)} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-brand-50 px-2 py-1.5 text-[11px] font-semibold text-brand-700 hover:bg-brand-100">
+                      <button onClick={() => approveAs(u)} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-brand-50 px-2 py-1.5 text-[11px] font-semibold text-brand-700 hover:bg-brand-100">
                         <CheckCircle2 className="h-3.5 w-3.5" /> Admin Approve
                       </button>
                       <button onClick={() => review('admin', u, false)} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-rose-50 px-2 py-1.5 text-[11px] font-semibold text-rose-600 hover:bg-rose-100">
