@@ -266,6 +266,7 @@ export class AuthService {
       : accountType === 'hr' ? 'HR Manager'
       : accountType === 'manager' ? 'Project Manager'
       : accountType === 'admin' ? 'Admin'
+      : accountType === 'strategist' ? 'Strategist'
       : 'Employee';
 
     const role = await this.prisma.role.upsert({
@@ -330,7 +331,7 @@ export class AuthService {
     );
 
     return {
-      message: 'Registration submitted — HR and an admin will review your account. You\'ll get an email once approved.',
+      message: 'Account created! Your request has been sent to the Admin for approval.',
       userId: user.id,
     };
   }
@@ -551,26 +552,9 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const result = await this.completeLogin(user);
-
-    // Optional role gate: when the login screen sends a selected role it must
-    // match the user's assigned database role.
-    if (loginDto.role) {
-      const actual = this.loginRoleCode(user);
-      const wanted = loginDto.role.trim().toUpperCase();
-      if (actual !== wanted) {
-        const labels: Record<string, string> = {
-          ADMIN: 'Admin', MANAGER: 'Manager', HR: 'HR', STRATEGIST: 'Strategist',
-          EMPLOYEE: 'Employee', CLIENT: 'Client',
-        };
-        throw new ForbiddenException({
-          code: 'ROLE_MISMATCH',
-          message: `Your account is assigned as ${labels[actual] ?? actual}, not ${labels[wanted] ?? wanted}. Please select the correct role.`,
-        });
-      }
-    }
-
-    return result;
+    // Approved users always get in — the dashboard routes by their actual
+    // database role regardless of any role pill selected on /login.
+    return this.completeLogin(user);
   }
 
   /** Canonical role code for a user record — same priority as the web
@@ -696,20 +680,11 @@ export class AuthService {
     }
     if (!user) throw new UnauthorizedException('Could not sign in');
 
-    // Existing user + a selected role pill: approved users must match their
-    // assigned DB role; pending users get their requested role recorded so the
+    // Approved users always get in — their assigned DB role decides the
+    // dashboard. Pending users get their requested role recorded so the
     // Admin sees it when approving.
     if (requestedCode) {
       const approved = !!(user.approvedAt || user.hrApprovedAt || user.adminApprovedAt);
-      const actual = this.loginRoleCode(user);
-      const wantedCmp = requestedCode === 'SUPER_ADMIN' ? 'ADMIN' : requestedCode;
-      const actualCmp = actual === 'SUPER_ADMIN' ? 'ADMIN' : actual;
-      if (approved && actualCmp !== wantedCmp) {
-        throw new ForbiddenException({
-          code: 'ROLE_MISMATCH',
-          message: `Your account is assigned as ${AuthService.OAUTH_ROLE_LABEL[actual] ?? actual}, not ${AuthService.OAUTH_ROLE_LABEL[requestedCode]}. Please select the correct role.`,
-        });
-      }
       if (!approved) await this.assignRoleCode(user.id, requestedCode);
     }
 

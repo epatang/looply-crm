@@ -105,6 +105,10 @@ export default function LoginPage() {
   const [fbLoading, setFbLoading] = useState(false);
   const [fbMsg, setFbMsg] = useState('');
   const [emailProof, setEmailProof] = useState(''); // Firebase ID token proving a verified inbox
+  const [suOtpSent, setSuOtpSent] = useState(false);
+  const [suOtpCode, setSuOtpCode] = useState('');
+  const [suOtpToken, setSuOtpToken] = useState('');
+  const [suFallbackToken, setSuFallbackToken] = useState('');
   const [emailLocked, setEmailLocked] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [zohoLoading, setZohoLoading] = useState(false);
@@ -117,34 +121,73 @@ export default function LoginPage() {
   const resetEmailVerification = () => {
     setFbSent(false); setFbLoading(false); setFbMsg('');
     setEmailProof(''); setEmailLocked(false); setGoogleVerified(false); setZohoVerified(false);
+    setSuOtpSent(false); setSuOtpCode(''); setSuOtpToken(''); setSuFallbackToken('');
     fbUser.current = null;
   };
 
   const fbError = async (err: unknown, fallback: string) =>
     (await import('@/lib/firebase')).firebaseErrorMessage(err, fallback);
 
+  // Backend OTP verification — works without Firebase (which is unreliable).
   const sendVerificationEmail = async () => {
     setFbMsg(''); setFbLoading(true);
     try {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(su.email)) { setFbMsg('Enter a valid email first'); return; }
-      const { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification } = await import('firebase/auth');
-      const { auth } = await import('@/lib/firebase');
-      let cred;
-      try {
-        cred = await createUserWithEmailAndPassword(auth, su.email, su.password);
-      } catch (e: any) {
-        if (e?.code === 'auth/email-already-in-use') {
-          cred = await signInWithEmailAndPassword(auth, su.email, su.password);
-        } else {
-          throw e;
-        }
+      const { ok, data } = await fetchWithTimeout(`${API_URL}/api/v1/auth/send-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: su.email }),
+      }, 20000);
+      if (!ok) throw new Error(data?.message || 'Could not send verification code');
+      if (data?.sent) {
+        setSuOtpSent(true);
+        setFbSent(true);
+        setFbMsg('Verification code sent to your email — enter the 6-digit code below.');
+      } else if (data?.fallbackToken) {
+        setSuFallbackToken(data.fallbackToken);
+        setFbMsg('Mail delivery unavailable — click "Verify Email Now" below to confirm your address.');
+      } else {
+        setFbMsg(data?.message || 'Verification required.');
       }
-      fbUser.current = cred.user;
-      if (!cred.user.emailVerified) await sendEmailVerification(cred.user);
-      setFbSent(true);
-      setFbMsg('Verification link sent to your email inbox. Please open your email, click the verification link, and then click "I have verified" to continue.');
     } catch (err: unknown) {
       setFbMsg(await fbError(err, 'Could not send verification email.'));
+    } finally {
+      setFbLoading(false);
+    }
+  };
+
+  const verifySignupOtp = async () => {
+    setFbMsg(''); setFbLoading(true);
+    try {
+      const { ok, data } = await fetchWithTimeout(`${API_URL}/api/v1/auth/verify-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: su.email, code: suOtpCode.trim() }),
+      }, 20000);
+      if (!ok || !data?.otpToken) throw new Error(data?.message || 'Incorrect verification code');
+      setSuOtpToken(data.otpToken);
+      setFbMsg('Email verified — you can create your account now.');
+    } catch (err: unknown) {
+      setFbMsg(await fbError(err, 'Verification failed. Please try again.'));
+    } finally {
+      setFbLoading(false);
+    }
+  };
+
+  const verifySignupFallback = async () => {
+    setFbMsg(''); setFbLoading(true);
+    try {
+      const { ok, data } = await fetchWithTimeout(`${API_URL}/api/v1/auth/verify-fallback`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: su.email, token: suFallbackToken }),
+      }, 20000);
+      if (!ok || !data?.otpToken) throw new Error(data?.message || 'Verification failed');
+      setSuOtpToken(data.otpToken);
+      setSuFallbackToken('');
+      setFbMsg('Email verified — you can create your account now.');
+    } catch (err: unknown) {
+      setFbMsg(await fbError(err, 'Verification failed. Please request a new code.'));
     } finally {
       setFbLoading(false);
     }
@@ -365,7 +408,7 @@ export default function LoginPage() {
     if (parts.length < 2) { setSuErr('Please enter your full name (first and last name)'); return; }
     if (su.password !== su.confirm) { setSuErr('Passwords do not match'); return; }
     if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(su.password)) { setSuErr('Password needs 8+ chars with upper, lower case and a number'); return; }
-    if (!emailProof) { setSuErr('Please verify your email via the link sent to your inbox first'); return; }
+    if (!emailProof && !suOtpToken) { setSuErr('Please verify your email first — enter the code sent to your inbox'); return; }
     setSuLoading(true);
     try {
       const fd = new FormData();
@@ -375,12 +418,13 @@ export default function LoginPage() {
       fd.append('password', su.password);
       fd.append('phone', '');
       fd.append('accountType', su.accountType);
-      fd.append('firebaseIdToken', emailProof);
+      if (suOtpToken) fd.append('otpToken', suOtpToken);
+      else if (emailProof) fd.append('firebaseIdToken', emailProof);
       if (suPhoto) fd.append('photo', suPhoto);
       const { ok, data } = await fetchWithTimeout(`${API_URL}/api/v1/auth/signup`, { method: 'POST', body: fd }, 45000);
       if (!ok) throw new Error(Array.isArray(data?.message) ? data.message[0] : data?.message || 'Registration failed');
       // Remember the new account locally so "Use" can autofill on this device
-      const roleLabel = { employee: 'Employee', client: 'Client', hr: 'HR', manager: 'Manager', admin: 'Admin' }[su.accountType as 'employee'];
+      const roleLabel = { employee: 'Employee', client: 'Client', hr: 'HR', manager: 'Manager', admin: 'Admin', strategist: 'Strategist' }[su.accountType as 'employee'];
       const cred = { role: roleLabel, email: su.email, password: su.password };
       const next = [...extraCreds.filter((c) => c.email !== su.email), cred];
       setExtraCreds(next);
@@ -912,9 +956,9 @@ export default function LoginPage() {
                 <label className="text-[13px] font-medium text-gray-700">Work email</label>
                 <div className="flex gap-2">
                   <input required type="email" value={su.email} onChange={(e) => { if (emailLocked) return; setSu({ ...su, email: e.target.value }); resetEmailVerification(); }} readOnly={emailLocked} placeholder="you@company.com" className={`h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-4 py-2.5 text-base sm:text-sm shadow-sm transition-all focus:bg-white focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 ${emailLocked ? 'bg-brand-50/50 text-gray-600' : ''}`} />
-                  {!emailProof ? (
+                  {!(emailProof || suOtpToken) ? (
                     <button type="button" onClick={sendVerificationEmail} disabled={fbLoading} className="shrink-0 rounded-xl border border-brand-200 bg-brand-50 px-3 text-[12px] font-semibold text-brand-700 hover:bg-brand-100 disabled:opacity-50">
-                      {fbLoading ? '...' : fbSent ? 'Resend email' : 'Verify Email'}
+                      {fbLoading ? '...' : fbSent ? 'Resend code' : 'Verify Email'}
                     </button>
                   ) : (
                     <span className="flex shrink-0 items-center gap-1 rounded-xl bg-emerald-50 px-3 text-[12px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
@@ -922,15 +966,36 @@ export default function LoginPage() {
                     </span>
                   )}
                 </div>
-                {fbSent && !emailProof && (
+                {suOtpSent && !suOtpToken && (
+                  <div className="flex gap-2">
+                    <input
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={suOtpCode}
+                      onChange={(e) => setSuOtpCode(e.target.value.replace(/\D/g, ''))}
+                      placeholder="6-digit code"
+                      className="h-10 w-32 rounded-xl border border-slate-200/90 bg-slate-50/60 px-3 text-center font-mono text-sm tracking-[0.3em] shadow-sm transition-all focus:bg-white focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+                    />
+                    <button
+                      type="button"
+                      onClick={verifySignupOtp}
+                      disabled={fbLoading || suOtpCode.trim().length !== 6}
+                      className="flex h-10 items-center justify-center gap-1.5 rounded-xl gradient-brand-btn px-4 text-[12px] font-semibold text-white shadow-md shadow-brand-500/25 disabled:opacity-50"
+                    >
+                      {fbLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+                      Verify
+                    </button>
+                  </div>
+                )}
+                {suFallbackToken && !suOtpToken && (
                   <button
                     type="button"
-                    onClick={confirmVerified}
+                    onClick={verifySignupFallback}
                     disabled={fbLoading}
                     className="flex w-full items-center justify-center gap-2 rounded-xl gradient-brand-btn px-4 py-2.5 text-[12px] font-semibold text-white shadow-md shadow-brand-500/25 disabled:opacity-50"
                   >
                     {fbLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
-                    I&apos;ve Verified — Check Status
+                    Verify Email Now
                   </button>
                 )}
                 {fbMsg && <p className="text-[11px] text-brand-700">{fbMsg}</p>}
@@ -942,6 +1007,7 @@ export default function LoginPage() {
                   <option value="client">Client</option>
                   <option value="hr">HR Manager</option>
                   <option value="manager">Manager</option>
+                  <option value="strategist">Strategist</option>
                   <option value="admin">Admin</option>
                 </select>
               </div>
@@ -955,8 +1021,8 @@ export default function LoginPage() {
                   <input required type="password" value={su.confirm} onChange={(e) => setSu({ ...su, confirm: e.target.value })} placeholder="Repeat" className="h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-4 py-2.5 text-base sm:text-sm shadow-sm transition-all focus:bg-white focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10" />
                 </div>
               </div>
-              <Button type="submit" disabled={suLoading || !emailProof} className="h-12 w-full rounded-xl border-0 bg-gradient-to-b from-emerald-500 to-emerald-600 text-sm font-semibold text-white shadow-[0_8px_20px_-4px_rgba(5,150,105,0.45)] transition-all hover:from-emerald-600 hover:to-emerald-700 active:scale-[0.99] disabled:opacity-60">
-                {suLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Creating...</> : emailProof ? 'Create Account' : 'Verify email to continue'}
+              <Button type="submit" disabled={suLoading || !(emailProof || suOtpToken)} className="h-12 w-full rounded-xl border-0 bg-gradient-to-b from-emerald-500 to-emerald-600 text-sm font-semibold text-white shadow-[0_8px_20px_-4px_rgba(5,150,105,0.45)] transition-all hover:from-emerald-600 hover:to-emerald-700 active:scale-[0.99] disabled:opacity-60">
+                {suLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Creating...</> : (emailProof || suOtpToken) ? 'Create Account' : 'Verify email to continue'}
               </Button>
               <button type="button" onClick={() => setAuthMode('login')} className="w-full text-center text-[13px] font-medium text-brand-600 hover:underline">
                 Already have an account? Sign in

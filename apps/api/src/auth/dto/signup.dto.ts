@@ -21,8 +21,8 @@ export class SignupDto {
   phone?: string;
 
   @IsOptional()
-  @IsIn(['employee', 'client', 'hr', 'manager', 'admin'])
-  accountType?: 'employee' | 'client' | 'hr' | 'manager' | 'admin';
+  @IsIn(['employee', 'client', 'hr', 'manager', 'admin', 'strategist'])
+  accountType?: 'employee' | 'client' | 'hr' | 'manager' | 'admin' | 'strategist';
 
   @IsOptional()
   @IsString()
