@@ -13,6 +13,7 @@ import {
   Clock3,
   ExternalLink,
   FileImage,
+  FileSpreadsheet,
   History,
   MessageSquare,
   Plus,
@@ -21,6 +22,7 @@ import {
   ClipboardPaste,
   Upload,
   X,
+  Zap,
 } from 'lucide-react';
 import api from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
@@ -229,13 +231,22 @@ function CreativePreview({ version, title }: { version?: CreativeVersion; title:
   if (/\.pdf($|\?)/i.test(src ?? '') || version.mimeType === 'application/pdf') {
     return <iframe src={src} title={`${title} preview`} className="h-[420px] w-full rounded-xl border border-gray-100" />;
   }
+  if (/\.(xlsx|xls|csv)($|\?)/i.test(src ?? '') || /spreadsheet|excel|csv/i.test(version.mimeType ?? '')) {
+    return (
+      <a href={src} target="_blank" rel="noreferrer" className="flex h-52 flex-col items-center justify-center gap-2 rounded-xl bg-emerald-50/60 text-sm font-medium text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-50">
+        <FileSpreadsheet className="h-8 w-8" />
+        <span>Download spreadsheet ({version.fileName ?? 'file'})</span>
+      </a>
+    );
+  }
   if (src) {
     return <a href={src} target="_blank" rel="noreferrer" className="flex h-52 items-center justify-center gap-2 rounded-xl bg-gray-50 text-sm font-medium text-brand-700"><ExternalLink className="h-4 w-4" />Open creative link</a>;
   }
   return <div className="flex h-52 items-center justify-center rounded-xl bg-gray-50 text-sm text-gray-400">No preview uploaded</div>;
 }
 
-const SUPPORTED_CREATIVE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.mp4', '.mov', '.webm', '.pdf']);
+const SUPPORTED_CREATIVE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.mp4', '.mov', '.webm', '.pdf', '.xlsx', '.xls', '.csv']);
+const SPREADSHEET_EXTENSIONS = new Set(['.xlsx', '.xls', '.csv']);
 
 function isSupportedCreativeFile(file: File) {
   const extension = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
@@ -246,6 +257,7 @@ function SelectedCreativeFile({ file, previewUrl, onRemove, pasted }: { file: Fi
   const extension = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
   const image = file.type.startsWith('image/') || ['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(extension);
   const video = file.type.startsWith('video/') || ['.mp4', '.mov', '.webm'].includes(extension);
+  const sheet = SPREADSHEET_EXTENSIONS.has(extension);
   const sizeKb = file.size > 1024 * 1024 ? `${(file.size / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(file.size / 1024))} KB`;
   return (
     <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
@@ -253,6 +265,10 @@ function SelectedCreativeFile({ file, previewUrl, onRemove, pasted }: { file: Fi
         <Image src={previewUrl} alt={file.name} width={1200} height={800} unoptimized className="max-h-56 w-full bg-gray-50 object-contain" />
       ) : video ? (
         <video src={previewUrl} controls playsInline className="max-h-56 w-full bg-gray-950" />
+      ) : sheet ? (
+        <div className="flex h-24 items-center justify-center gap-2 bg-emerald-50/60 text-sm font-medium text-emerald-700">
+          <FileSpreadsheet className="h-6 w-6" /> Spreadsheet
+        </div>
       ) : (
         <div className="flex h-24 items-center justify-center text-sm text-gray-500">{file.name}</div>
       )}
@@ -380,7 +396,7 @@ export function CreativeApprovalBoard() {
 
   const selectFile = (file: File | null, revision = false, viaPaste = false) => {
     if (file && !isSupportedCreativeFile(file)) {
-      setFormError('Choose a JPG, PNG, WebP, GIF, MP4, MOV, WebM, or PDF file.');
+      setFormError('Choose a JPG, PNG, WebP, GIF, MP4, MOV, WebM, PDF, XLSX, XLS, or CSV file.');
       return;
     }
     setFormError('');
@@ -685,6 +701,24 @@ export function CreativeApprovalBoard() {
                 <label><span className="mb-1.5 block text-xs font-medium text-gray-600">Campaign name</span><input value={form.campaign} onChange={(event) => setForm({ ...form, campaign: event.target.value })} className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm" placeholder="Summer product launch" /></label>
                 <label><span className="mb-1.5 block text-xs font-medium text-gray-600">Strategy approver *</span><select required value={form.strategyApproverId} onChange={(event) => setForm({ ...form, strategyApproverId: event.target.value })} className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm"><option value="">Select strategy approver</option>{(approvers?.strategyApprovers ?? []).map((approver) => <option key={approver.id} value={approver.id} disabled={approver.id === form.managerApproverId}>{fullName(approver)}</option>)}</select></label>
                 <label><span className="mb-1.5 block text-xs font-medium text-gray-600">Manager approver *</span><select required value={form.managerApproverId} onChange={(event) => setForm({ ...form, managerApproverId: event.target.value })} className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm"><option value="">Select manager</option>{(approvers?.managerApprovers ?? []).map((approver) => <option key={approver.id} value={approver.id} disabled={approver.id === form.strategyApproverId}>{fullName(approver)}</option>)}</select></label>
+                <div className="flex items-end sm:col-span-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const isAdmin = (p: any) => (p.roles ?? []).some((r: any) => ['Super Admin', 'Admin'].includes(r.role?.name ?? r.name));
+                      const sAdmins = (approvers?.strategyApprovers ?? []).filter(isAdmin);
+                      const mAdmins = (approvers?.managerApprovers ?? []).filter(isAdmin);
+                      const s = sAdmins[0]?.id;
+                      const m = (mAdmins.find((a) => a.id !== s) ?? mAdmins[0])?.id;
+                      if (s && m) { setForm({ ...form, strategyApproverId: s, managerApproverId: m }); setFormError(''); }
+                      else setFormError('No Admin approver found — pick approvers manually.');
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 transition hover:bg-brand-100"
+                  >
+                    <Zap className="h-3.5 w-3.5" /> Route directly to Admin
+                  </button>
+                  <span className="ml-2 text-[10.5px] text-gray-400">Auto-fills both approver slots with Admin users</span>
+                </div>
                 <label><span className="mb-1.5 block text-xs font-medium text-gray-600">Creative team member</span><select value={form.assigneeId || user?.id || ''} onChange={(event) => setForm({ ...form, assigneeId: event.target.value })} className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm">{(resources?.assignees ?? []).map((assignee) => <option key={assignee.id} value={assignee.id}>{fullName(assignee)}{assignee.department?.name ? ` · ${assignee.department.name}` : ''}</option>)}</select></label>
                 <label className="sm:col-span-2"><span className="mb-1.5 block text-xs font-medium text-gray-600">Creative link (optional)</span><input type="url" value={form.sourceLink} onChange={(event) => setForm({ ...form, sourceLink: event.target.value })} className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm" placeholder="https://…" /></label>
                 <div className="sm:col-span-2">
@@ -706,7 +740,7 @@ export function CreativeApprovalBoard() {
                     <input
                       id="creative-submission-file"
                       type="file"
-                      accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.mov,.webm,.pdf"
+                      accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.mov,.webm,.pdf,.xlsx,.xls,.csv"
                       className="sr-only"
                       onChange={(event) => {
                         selectFile(event.currentTarget.files?.[0] ?? null);
@@ -725,7 +759,7 @@ export function CreativeApprovalBoard() {
                       <label htmlFor="creative-submission-file" className="flex cursor-pointer flex-col items-center justify-center gap-2 py-5 text-center">
                         <Upload className="h-5 w-5 text-gray-400" />
                         <span className="text-xs font-medium text-gray-700">Drop a file here, click to browse, or press <kbd className="rounded border border-gray-300 bg-white px-1 py-px font-mono text-[10px]">Ctrl</kbd>+<kbd className="rounded border border-gray-300 bg-white px-1 py-px font-mono text-[10px]">V</kbd> to paste screenshot</span>
-                        <span className="text-[10px] text-gray-400">JPG, JPEG, PNG, WebP, GIF, MP4, MOV, WebM, PDF</span>
+                        <span className="text-[10px] text-gray-400">JPG, JPEG, PNG, WebP, GIF, MP4, MOV, WebM, PDF, XLSX, XLS, CSV</span>
                         <button
                           type="button"
                           onClick={(event) => { event.preventDefault(); event.stopPropagation(); void pasteFromClipboardButton(); }}
@@ -852,7 +886,7 @@ export function CreativeApprovalBoard() {
                           <input
                             id="creative-revision-file"
                             type="file"
-                            accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.mov,.webm,.pdf"
+                            accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.mov,.webm,.pdf,.xlsx,.xls,.csv"
                             className="sr-only"
                             onChange={(event) => {
                               selectFile(event.currentTarget.files?.[0] ?? null, true);
@@ -871,7 +905,7 @@ export function CreativeApprovalBoard() {
                             <label htmlFor="creative-revision-file" className="flex cursor-pointer flex-col items-center justify-center gap-2 py-4 text-center">
                               <Upload className="h-5 w-5 text-gray-400" />
                               <span className="text-xs font-medium text-gray-700">Drop the revised file here, click to browse, or press Ctrl+V to paste screenshot</span>
-                              <span className="text-[10px] text-gray-400">JPG, JPEG, PNG, WebP, GIF, MP4, MOV, WebM, PDF</span>
+                              <span className="text-[10px] text-gray-400">JPG, JPEG, PNG, WebP, GIF, MP4, MOV, WebM, PDF, XLSX, XLS, CSV</span>
                               <button
                                 type="button"
                                 onClick={(event) => { event.preventDefault(); event.stopPropagation(); void pasteFromClipboardButton(); }}

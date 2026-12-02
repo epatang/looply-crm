@@ -26,13 +26,16 @@ const ALLOWED_CREATIVE_FILES: Record<string, string[]> = {
   'video/webm': ['.webm'],
   'video/quicktime': ['.mov'],
   'application/pdf': ['.pdf'],
-  'application/octet-stream': ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.mp4', '.mov'],
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+  'application/vnd.ms-excel': ['.xls'],
+  'text/csv': ['.csv'],
+  'application/octet-stream': ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.mp4', '.mov', '.webm', '.xlsx', '.xls', '.csv'],
 };
 
 function creativeFileFilter(_req: unknown, file: { mimetype: string; originalname: string }, callback: (error: Error | null, acceptFile: boolean) => void) {
   const extension = extname(file.originalname).toLowerCase();
   if (!ALLOWED_CREATIVE_FILES[file.mimetype]?.includes(extension)) {
-    callback(new BadRequestException('Supported files are JPG, PNG, WebP, GIF, MP4, WebM, MOV, and PDF.'), false);
+    callback(new BadRequestException('Supported files are JPG, PNG, WebP, GIF, MP4, WebM, MOV, PDF, XLSX, XLS, and CSV.'), false);
     return;
   }
   callback(null, true);
