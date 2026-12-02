@@ -21,6 +21,7 @@ import { ZohoTaskGrid } from '@/components/zoho-task-grid';
 import Link from 'next/link';
 
 const STATUS_COLUMNS = ['todo', 'in_progress', 'in_review', 'changes_requested', 'completed'];
+const TASK_CATEGORIES = ['Design', 'Video / Reel', 'Social Media', 'Content / Copywriting', 'Paid Ads', 'Web / Tech', 'SEO', 'Strategy', 'Client Revision', 'Other'];
 const COLUMN_LABELS: Record<string, string> = {
   todo: 'To Do',
   in_progress: 'In Progress',
@@ -104,6 +105,10 @@ function TasksPageInner() {
   const [viewFilter, setViewFilter] = useState<'all' | 'open' | 'overdue' | 'completed'>('all');
   const [ownerId, setOwnerId] = useState('all');
   const [quick, setQuick] = useState<'active' | 'done' | 'overdue' | null>(null);
+  const [approvalView, setApprovalView] = useState<'all' | 'toApprove' | 'raised'>('all');
+  const [formError, setFormError] = useState('');
+  const [catChoice, setCatChoice] = useState('');
+  const [customCategory, setCustomCategory] = useState('');
   const queryClient = useQueryClient();
 
   const params: any = { limit: 100 };
@@ -112,6 +117,8 @@ function TasksPageInner() {
   if (departmentId !== 'all') params.departmentId = departmentId;
   if (projectId !== 'all') params.projectId = projectId;
   if (searchParams.get('overdue') === 'true') params.overdue = 'true';
+  if (approvalView === 'toApprove') params.approverId = 'me';
+  if (approvalView === 'raised') params.createdById = 'me';
 
   const { data, isLoading } = useQuery({
     queryKey: ['tasks', params],
@@ -136,7 +143,7 @@ function TasksPageInner() {
   const emptyForm = {
     title: '', description: '', priority: 'medium', category: '', status: 'todo',
     departmentId: '', projectId: '', deadline: '', estimatedHours: '',
-    requiresApproval: true, clientVisible: false, assigneeIds: [] as string[],
+    requiresApproval: true, clientVisible: false, assigneeIds: [] as string[], approverId: '',
   };
   const [form, setForm] = useState(emptyForm);
 
@@ -170,7 +177,8 @@ function TasksPageInner() {
   const closeModal = () => {
     setShowCreate(false);
     setEditing(null);
-    setForm({ ...emptyForm, assigneeIds: [] });
+    setForm({ ...emptyForm, assigneeIds: [], approverId: '' });
+    setCatChoice(''); setCustomCategory(''); setFormError('');
     saveTask.reset();
   };
 
@@ -184,7 +192,12 @@ function TasksPageInner() {
       estimatedHours: task.estimatedHours != null ? String(task.estimatedHours) : '',
       requiresApproval: task.requiresApproval ?? true, clientVisible: task.clientVisible ?? false,
       assigneeIds: (task.assignees ?? []).map((a: any) => a.userId ?? a.user?.id).filter(Boolean),
+      approverId: task.approverId ?? '',
     });
+    const cat = task.category ?? '';
+    setCatChoice(TASK_CATEGORIES.includes(cat) ? cat : cat ? 'Other' : '');
+    setCustomCategory(cat && !TASK_CATEGORIES.includes(cat) ? cat : '');
+    setFormError('');
     setShowCreate(true);
   };
 
@@ -200,7 +213,8 @@ function TasksPageInner() {
     projectId: form.projectId || undefined,
     deadline: form.deadline ? new Date(form.deadline).toISOString() : undefined,
     estimatedHours: form.estimatedHours ? Number(form.estimatedHours) : undefined,
-    category: form.category || undefined,
+    category: (catChoice === 'Other' ? customCategory.trim() : catChoice) || undefined,
+    approverId: form.approverId || undefined,
   });
 
   const tasks: any[] = data?.tasks ?? [];
@@ -243,6 +257,33 @@ function TasksPageInner() {
 
   // Analytics scope: quick-filtered list
   const analyticsTasks = displayTasks;
+
+  // userId → display name for requester/approver badges
+  const userNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const u of users?.users ?? users ?? []) map.set(u.id, fullName(u));
+    return map;
+  }, [users]);
+
+  // Internal assignee candidates grouped by department → role
+  const assigneeGroups = useMemo(() => {
+    const groups = new Map<string, Map<string, any[]>>();
+    for (const u of users ?? []) {
+      if (!u.isActive) continue;
+      const roleNames: string[] = u.roleNames ?? u.roles ?? [];
+      if (roleNames.some((r: string) => r === 'Client')) continue;
+      const dept = u.department?.name ?? u.departmentName ?? 'No Department';
+      const role = roleNames[0] ?? 'Employee';
+      if (!groups.has(dept)) groups.set(dept, new Map());
+      const byRole = groups.get(dept)!;
+      if (!byRole.has(role)) byRole.set(role, []);
+      byRole.get(role)!.push(u);
+    }
+    return [...groups.entries()].map(([dept, byRole]) => ({
+      dept,
+      roles: [...byRole.entries()].map(([role, members]) => ({ role, members })),
+    }));
+  }, [users]);
   const GROUP_LABELS: Record<string, string> = { tasklist: 'Task List', project: 'Project-Wise', employee: 'Employee-Wise', strategist: 'Strategist-Wise', manager: 'Manager-Wise' };
 
   // Projects with unassigned tasks → one-click auto-assign to the project team
@@ -293,7 +334,7 @@ function TasksPageInner() {
             </button>
           </div>
           {manager && (
-            <Button onClick={() => { setEditing(null); setForm({ ...emptyForm, assigneeIds: [] }); saveTask.reset(); setShowCreate(true); }} className="gradient-brand-btn text-white border-0 rounded-xl shadow-md shadow-brand-500/25 btn-micro">
+            <Button onClick={() => { setEditing(null); setForm({ ...emptyForm, assigneeIds: [], approverId: '' }); setCatChoice(''); setCustomCategory(''); setFormError(''); saveTask.reset(); setShowCreate(true); }} className="gradient-brand-btn text-white border-0 rounded-xl shadow-md shadow-brand-500/25 btn-micro">
               <Plus className="h-4 w-4 mr-1" /> New Task
             </Button>
           )}
@@ -313,6 +354,11 @@ function TasksPageInner() {
               className="w-full rounded-lg border border-gray-200 bg-gray-50/60 py-2 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:bg-white focus:shadow-md focus:shadow-brand-500/10 transition-all duration-200 smooth-transition"
             />
           </div>
+          <select value={approvalView} onChange={(e) => setApprovalView(e.target.value as any)} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-slate-600 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40">
+            <option value="all">All Tasks</option>
+            <option value="toApprove">⏳ To Approve</option>
+            <option value="raised">✋ Raised by Me</option>
+          </select>
           <select value={viewFilter} onChange={(e) => { setViewFilter(e.target.value as any); setQuick(null); }} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-slate-600 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40">
             <option value="all">All Tasks</option>
             <option value="open">All Open</option>
@@ -429,7 +475,31 @@ function TasksPageInner() {
                         <div className="mt-2.5">
                           <TaskProgressBar status={task.status} progress={task.progress} creativeStage={task.creativeStage} compact />
                         </div>
+                        {(task.approverId || (task.requiresApproval && task.createdById)) && (
+                          <p className="mt-1.5 truncate text-[10px] text-gray-400">
+                            {task.approverId ? `⏳ Approver: ${userNameById.get(task.approverId) ?? 'Assigned'}` : '⏳ Approval required'}
+                            {task.createdById ? ` • by ${userNameById.get(task.createdById) ?? 'teammate'}` : ''}
+                          </p>
+                        )}
                       </Link>
+                      {(task.approverId === user?.id || (manager && task.approverId)) && !DONE_STATUSES.includes(task.status) && task.status !== 'approved' && (
+                        <div className="mt-2 flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => updateStatus.mutate({ id: task.id, status: 'approved' })}
+                            className="flex-1 rounded-lg bg-emerald-600 px-2 py-1 text-[10px] font-semibold text-white transition hover:bg-emerald-700"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => updateStatus.mutate({ id: task.id, status: 'changes_requested' })}
+                            className="flex-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700 transition hover:bg-amber-100"
+                          >
+                            Request changes
+                          </button>
+                        </div>
+                      )}
                       <div className="absolute right-2 top-2 rounded-lg bg-white/90 opacity-70 backdrop-blur-sm transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                         <TaskMenu task={task} manager={manager} onEdit={openEdit} onDelete={confirmDelete} />
                       </div>
@@ -454,6 +524,9 @@ function TasksPageInner() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
+                  setFormError('');
+                  if (!form.deadline) { setFormError('Deadline is required'); return; }
+                  if (catChoice === 'Other' && !customCategory.trim()) { setFormError('Please enter a custom category or pick one'); return; }
                   saveTask.mutate(buildPayload());
                 }}
                 className="flex min-h-0 flex-1 flex-col"
@@ -470,7 +543,13 @@ function TasksPageInner() {
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-medium text-gray-600">Category</label>
-                    <input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="e.g. design" className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm" />
+                    <select value={catChoice} onChange={(e) => setCatChoice(e.target.value)} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm">
+                      <option value="">Select category…</option>
+                      {TASK_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                    {catChoice === 'Other' && (
+                      <input value={customCategory} onChange={(e) => setCustomCategory(e.target.value)} placeholder="Custom category" className="mt-1.5 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm" />
+                    )}
                   </div>
                   {editing && (
                     <div>
@@ -498,8 +577,8 @@ function TasksPageInner() {
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-gray-600">Deadline</label>
-                    <input type="datetime-local" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm" />
+                    <label className="mb-1 block text-xs font-medium text-gray-600">Deadline <span className="text-rose-500">*</span></label>
+                    <input required type="datetime-local" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm" />
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-medium text-gray-600">Est. hours</label>
@@ -520,21 +599,46 @@ function TasksPageInner() {
                       Will auto-assign to <span className="font-semibold">{autoSuggestion.candidate.name}</span> ({autoSuggestion.role})
                     </p>
                   )}
-                  <div className="flex flex-wrap gap-1.5">
-                    {(users ?? []).filter((u: any) => u.isActive).map((u: any) => {
-                      const selected = form.assigneeIds.includes(u.id);
-                      return (
-                        <button
-                          key={u.id}
-                          type="button"
-                          onClick={() => setForm({ ...form, assigneeIds: selected ? form.assigneeIds.filter((id) => id !== u.id) : [...form.assigneeIds, u.id] })}
-                          className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-150 active:scale-95 ${selected ? 'border-brand-500 bg-brand-50 text-brand-700 shadow-sm shadow-brand-200' : 'border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50'}`}
-                        >
-                          {fullName(u)}
-                        </button>
-                      );
-                    })}
+                  <div className="max-h-56 space-y-3 overflow-y-auto rounded-xl border border-gray-100 bg-gray-50/50 p-2.5">
+                    {assigneeGroups.map((g) => (
+                      <div key={g.dept}>
+                        <p className="px-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">{g.dept}</p>
+                        {g.roles.map((r) => (
+                          <div key={r.role} className="mb-1.5">
+                            <p className="px-1.5 pb-0.5 text-[10px] font-semibold text-gray-500">{r.role}</p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {r.members.map((u: any) => {
+                                const selected = form.assigneeIds.includes(u.id);
+                                return (
+                                  <button
+                                    key={u.id}
+                                    type="button"
+                                    onClick={() => setForm({ ...form, assigneeIds: selected ? form.assigneeIds.filter((id) => id !== u.id) : [...form.assigneeIds, u.id] })}
+                                    className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-150 active:scale-95 ${selected ? 'border-brand-500 bg-brand-50 text-brand-700 shadow-sm shadow-brand-200' : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:bg-gray-50'}`}
+                                  >
+                                    {fullName(u)}
+                                    <span className={`ml-1.5 rounded-full px-1.5 py-px text-[9px] font-semibold ${selected ? 'bg-brand-100 text-brand-700' : 'bg-gray-100 text-gray-500'}`}>{r.role}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ))}
+                    {form.assigneeIds.length > 0 && (
+                      <button type="button" onClick={() => setForm({ ...form, assigneeIds: [] })} className="px-1.5 text-[11px] font-medium text-gray-400 hover:text-rose-600">Clear selection</button>
+                    )}
                   </div>
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-gray-600">Send for Approval to <span className="font-normal text-gray-400">(optional)</span></label>
+                  <select value={form.approverId} onChange={(e) => setForm({ ...form, approverId: e.target.value })} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm">
+                    <option value="">No specific approver</option>
+                    {(users ?? []).filter((u: any) => u.isActive && u.id !== user?.id).map((u: any) => (
+                      <option key={u.id} value={u.id}>{fullName(u)}{(u.roleNames ?? u.roles ?? [])[0] ? ` — ${(u.roleNames ?? u.roles ?? [])[0]}` : ''}</option>
+                    ))}
+                  </select>
                 </div>
                 <label className="flex items-center gap-2.5 cursor-pointer">
                   <input type="checkbox" checked={form.requiresApproval} onChange={(e) => setForm({ ...form, requiresApproval: e.target.checked })} className="h-4 w-4 rounded border-gray-300 text-brand-600" />
@@ -552,6 +656,7 @@ function TasksPageInner() {
                       {saveTask.isPending ? (editing ? 'Saving...' : 'Creating...') : (editing ? 'Save changes' : 'Create task')}
                     </Button>
                   </div>
+                  {formError && <p className="text-xs font-medium text-rose-600">{formError}</p>}
                   {saveTask.isError && <p className="text-xs text-rose-600">{(saveTask.error as any)?.response?.data?.message || `Failed to ${editing ? 'update' : 'create'} task`}</p>}
                 </div>
               </form>

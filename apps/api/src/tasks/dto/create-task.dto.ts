@@ -60,6 +60,11 @@ export class CreateTaskDto {
   @IsBoolean()
   isIndividual?: boolean;
 
+  /** Specific user asked to approve this task/request (additive, optional). */
+  @IsOptional()
+  @IsUUID()
+  approverId?: string;
+
   /** Day offset within a project cycle / standalone schedule (Day 1 = startDate). */
   @IsOptional()
   @IsInt()

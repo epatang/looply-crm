@@ -454,6 +454,7 @@ model Task {
   department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   moduleId    String?
   createdById String?
+  approverId   String?
   organizationId String?
   isIndividual Boolean @default(false)
   isOverdue    Boolean @default(false)

@@ -204,6 +204,11 @@ export class TasksService {
       start.setDate(start.getDate() + dayOffset - 1);
       deadline = start.toISOString();
     }
+    // Standalone tasks must have a deadline (project-cycle tasks inherit schedules)
+    const standalone = dto.isIndividual === true || !dto.projectId;
+    if (standalone && !deadline) {
+      throw new BadRequestException('Deadline is required');
+    }
     const task = await this.prisma.task.create({
       data: {
         ...fields,
@@ -240,6 +245,21 @@ export class TasksService {
       );
     }
 
+    // Notify the designated approver (approval queue beyond the bell)
+    if (fields.approverId && fields.approverId !== user.id) {
+      await this.notifications
+        .notify(
+          fields.approverId,
+          'approval_request',
+          'Approval requested',
+          `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || user.email || 'A teammate' +
+            ` asked you to approve "${task.title}"${task.category ? ` (${task.category})` : ''}` +
+            `${task.deadline ? ` • Due ${new Date(task.deadline).toLocaleDateString()}` : ''}`,
+          `/tasks/${task.id}`,
+        )
+        .catch(() => {});
+    }
+
     await this.prisma.auditLog.create({
       data: { organizationId, userId: user.id, action: 'create', resource: 'task', resourceId: task.id, changes: { title: task.title } },
     });
@@ -249,7 +269,7 @@ export class TasksService {
 
   async findAll(query: any, user: any) {
     const organizationId = user.organizationId;
-    const { status, priority, projectId, departmentId, assigneeId, category, moduleId, search, overdue, individual, page = 1, limit = 50 } = query;
+    const { status, priority, projectId, departmentId, assigneeId, category, moduleId, search, overdue, individual, page = 1, limit = 50, approverId, createdById } = query;
 
     await this.escalateOverdue(user);
 
@@ -267,6 +287,10 @@ export class TasksService {
     if (category) where.category = category;
     if (moduleId) where.moduleId = moduleId;
     if (assigneeId) where.assignees = { some: { userId: assigneeId } };
+    if (approverId === 'me') where.approverId = user.id;
+    else if (approverId) where.approverId = approverId;
+    if (createdById === 'me') where.createdById = user.id;
+    else if (createdById) where.createdById = createdById;
     if (overdue === 'true') {
       where.deadline = { lt: new Date() };
       where.status = { notIn: ['completed', 'cancelled', 'approved'] };
