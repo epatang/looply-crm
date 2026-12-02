@@ -11,7 +11,7 @@ import { getTaskDeliverableCategory } from '@/components/deliverable-zone';
 import { fullName, fmtDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-const STORE_KEY = 'looply_content_posts_v4';
+const STORE_KEY = 'looply_content_posts_v5';
 const NUELINK_KEY = 'looply_nuelink_v1';
 
 const CHANNELS = ['Instagram', 'Facebook', 'LinkedIn', 'X', 'YouTube', 'TikTok', 'Google My Business'];
@@ -139,56 +139,13 @@ function taskEntries(tasks: any[]): CalendarEntry[] {
   return out;
 }
 
-/* ---------- realistic demo seed (first run only) ---------- */
-function seedDemoPosts(): CalendarEntry[] {
-  const today = new Date();
-  const d = (offset: number, time?: string) => {
-    const x = new Date(today.getTime() + offset * 86400000);
-    return { date: toDateKey(x), time };
-  };
-  const mk = (i: number, title: string, type: string, channel: string, client: string, project: string, status: PostStatus, offset: number, time?: string, extra?: Partial<CalendarEntry>): CalendarEntry => ({
-    id: `demo-${i}`, title, type, channel, client, project, status, source: 'post', nuelink: status === 'Scheduled', ...d(offset, time), ...extra,
-  });
-  const VID = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample';
-  return [
-    // ---- Published (Done) earlier this week / last month ----
-    mk(1, 'Morning Brew IG Reel — solar savings', 'Reel', 'Instagram', 'SunPower Co', 'Solar Brand Campaign', 'Published', -6, '09:30 AM', { postUrl: 'https://instagram.com/p/demo1', hashtags: '#solar #savemoney', videoUrl: `${VID}/ForBiggerBlazes.mp4`, approval: 'approved' }),
-    mk(2, 'Ayurvedic launch teaser carousel', 'Carousel', 'Instagram', 'VedaVeda', 'Ayurvedic Wellness Launch', 'Published', -5, '11:00 AM', { postUrl: 'https://instagram.com/p/demo2', approval: 'approved' }),
-    mk(3, 'LinkedIn: 24-day SMM results post', 'Post', 'LinkedIn', 'Looply', 'Looply SaaS Growth', 'Published', -4, '08:15 AM', { postUrl: 'https://linkedin.com/feed/update/demo3', approval: 'approved' }),
-    mk(4, 'Festive jewelry unboxing Short', 'Short', 'YouTube', 'Aarav Gems', 'Luxury Jewelry Festive Push', 'Published', -3, '06:00 PM', { postUrl: 'https://youtube.com/shorts/demo4', videoUrl: `${VID}/ForBiggerEscapes.mp4`, approval: 'approved' }),
-    mk(5, 'Facebook: Diwali offer static', 'Static', 'Facebook', 'SunPower Co', 'Solar Brand Campaign', 'Published', -2, '10:00 AM', { postUrl: 'https://facebook.com/demo5', approval: 'approved' }),
-    mk(6, 'X thread: sustainability tips', 'Post', 'X', 'Looply', 'Looply SaaS Growth', 'Published', -1, '01:30 PM', { postUrl: 'https://x.com/demo6', approval: 'approved' }),
-    mk(7, 'GMB: store holiday hours update', 'Post', 'Google My Business', 'VedaVeda', 'Ayurvedic Wellness Launch', 'Published', -8, '09:00 AM', { approval: 'approved' }),
-    mk(8, 'Reel: behind-the-scenes jewelry shoot', 'Reel', 'Instagram', 'Aarav Gems', 'Luxury Jewelry Festive Push', 'Published', -12, '05:30 PM', { postUrl: 'https://instagram.com/p/demo8', videoUrl: `${VID}/ForBiggerFun.mp4`, approval: 'approved' }),
-    // ---- Scheduled today & upcoming ----
-    mk(9, 'Solar ROI calculator Story', 'Story', 'Instagram', 'SunPower Co', 'Solar Brand Campaign', 'Scheduled', 0, '10:30 AM', { nuelink: true, hashtags: '#renewable #roi', approval: 'approved' }),
-    mk(10, 'LinkedIn carousel: case study highlights', 'Carousel', 'LinkedIn', 'Looply', 'Looply SaaS Growth', 'Pending Approval', 0, '01:00 PM', { approval: 'pending', hashtags: '#casestudy' }),
-    mk(11, 'YT Short: 15-sec product demo', 'Short', 'YouTube', 'VedaVeda', 'Ayurvedic Wellness Launch', 'Scheduled', 1, '11:00 AM', { nuelink: true, videoUrl: `${VID}/ForBiggerJoyrides.mp4`, approval: 'approved' }),
-    mk(12, 'Festive gift-guide carousel', 'Carousel', 'Instagram', 'Aarav Gems', 'Luxury Jewelry Festive Push', 'Pending Approval', 1, '04:00 PM', { approval: 'pending', hashtags: '#festive #gifting' }),
-    mk(13, 'FB post: weekend solar camp', 'Post', 'Facebook', 'SunPower Co', 'Solar Brand Campaign', 'Scheduled', 2, '09:00 AM', { nuelink: true, approval: 'approved' }),
-    mk(14, 'X post: thread on agency ops', 'Post', 'X', 'Looply', 'Looply SaaS Growth', 'Scheduled', 3, '10:00 AM', { nuelink: true, approval: 'approved' }),
-    mk(15, 'Reel: customer testimonial cut', 'Reel', 'Instagram', 'VedaVeda', 'Ayurvedic Wellness Launch', 'Scheduled', 4, '07:30 PM', { nuelink: true, videoUrl: `${VID}/ForBiggerMeltdowns.mp4`, approval: 'approved' }),
-    mk(16, 'GMB post: new arrival announcement', 'Post', 'Google My Business', 'Aarav Gems', 'Luxury Jewelry Festive Push', 'Scheduled', 5, '08:00 AM', { approval: 'pending' }),
-    // ---- Drafts ----
-    mk(17, 'Diwali mega-sale announcement (draft)', 'Post', 'Instagram', 'SunPower Co', 'Solar Brand Campaign', 'Draft', 6, '', { notes: 'Awaiting client approval on discount copy', approval: 'pending' }),
-    mk(18, 'Behind-the-scenes team reel (draft)', 'Reel', 'Instagram', 'Looply', 'Looply SaaS Growth', 'Draft', 7, '', { videoUrl: `${VID}/BigBuckBunny.mp4`, approval: 'pending' }),
-    mk(19, 'Webinar promo static (draft)', 'Static', 'LinkedIn', 'VedaVeda', 'Ayurvedic Wellness Launch', 'Draft', 8, '', { approval: 'pending' }),
-  ].map((p, i) => ({
-    ...p,
-    caption: p.caption ?? p.title,
-    imageUrl: p.imageUrl ?? (p.videoUrl ? undefined : `https://picsum.photos/seed/looply${i + 3}/640/360`),
-    likes: p.likes ?? 40 + i * 13,
-    views: p.views ?? 900 + i * 240,
-  }));
-}
-
 function loadPosts(): CalendarEntry[] {
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (raw === null) return seedDemoPosts();
+    if (raw === null) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
-  } catch { return seedDemoPosts(); }
+  } catch { return []; }
 }
 function loadNuelink(): NuelinkConfig {
   try { return { apiKey: '', collectionId: '', autoSync: true, connected: false, ...JSON.parse(localStorage.getItem(NUELINK_KEY) || '{}') }; }

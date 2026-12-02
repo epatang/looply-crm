@@ -551,7 +551,39 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    return this.completeLogin(user);
+    const result = await this.completeLogin(user);
+
+    // Optional role gate: when the login screen sends a selected role it must
+    // match the user's assigned database role.
+    if (loginDto.role) {
+      const actual = this.loginRoleCode(user);
+      const wanted = loginDto.role.trim().toUpperCase();
+      if (actual !== wanted) {
+        const labels: Record<string, string> = {
+          ADMIN: 'Admin', MANAGER: 'Manager', HR: 'HR', STRATEGIST: 'Strategist',
+          EMPLOYEE: 'Employee', CLIENT: 'Client',
+        };
+        throw new ForbiddenException({
+          code: 'ROLE_MISMATCH',
+          message: `Your account is assigned as ${labels[actual] ?? actual}, not ${labels[wanted] ?? wanted}. Please select the correct role.`,
+        });
+      }
+    }
+
+    return result;
+  }
+
+  /** Canonical role code for a user record — same priority as the web
+   *  panelRoleOf() so login routing and role-gate checks agree. */
+  private loginRoleCode(user: any): string {
+    const names = (user.roles ?? []).map((ur: any) => ur?.role?.name ?? ur?.name ?? '').filter(Boolean);
+    const has = (r: string) => names.includes(r);
+    if (has('Client')) return 'CLIENT';
+    if (has('Super Admin') || has('Admin')) return 'ADMIN';
+    if (has('Project Manager')) return 'MANAGER';
+    if (has('HR Manager')) return 'HR';
+    if (has('Strategist')) return 'STRATEGIST';
+    return 'EMPLOYEE';
   }
 
   /** OAuth sign-in (Google / Zoho OIDC via Firebase): verifies the Firebase ID

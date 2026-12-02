@@ -39,6 +39,15 @@ async function fetchWithTimeout(url: string, init: RequestInit = {}, ms = 15000)
 // setting NEXT_PUBLIC_SHOW_LOGIN_HELPER=true at build time.
 const SHOW_LOGIN_HELPER = process.env.NEXT_PUBLIC_SHOW_LOGIN_HELPER === 'true';
 
+const LOGIN_ROLES = [
+  { code: 'ADMIN', label: 'Admin' },
+  { code: 'MANAGER', label: 'Manager' },
+  { code: 'HR', label: 'HR' },
+  { code: 'STRATEGIST', label: 'Strategist' },
+  { code: 'EMPLOYEE', label: 'Employee' },
+  { code: 'CLIENT', label: 'Client' },
+] as const;
+
 export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
@@ -46,6 +55,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [pendingNotice, setPendingNotice] = useState('');
+  const [loginRole, setLoginRole] = useState('');
   const [copied, setCopied] = useState('');
   const [copyError, setCopyError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -441,13 +451,19 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
 
+    if (!loginRole) {
+      setError('Please select your workspace role to continue.');
+      setLoading(false);
+      return;
+    }
+
     try {
       const { ok, data } = await fetchWithTimeout(`${API_URL}/api/v1/auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, role: loginRole }),
       }, 15000); // strict timeout — never spin forever on a cold/unreachable API
 
       if (!ok) {
@@ -614,6 +630,26 @@ export default function LoginPage() {
                 )}
               </div>
             )}
+
+            <div className="space-y-1.5">
+              <label className="text-[13px] font-medium text-gray-700">I am signing in as</label>
+              <div className="flex flex-wrap gap-1.5">
+                {LOGIN_ROLES.map((r) => (
+                  <button
+                    key={r.code}
+                    type="button"
+                    onClick={() => setLoginRole(r.code)}
+                    className={`rounded-full px-3 py-1.5 text-[12px] font-semibold ring-1 transition-all ${
+                      loginRole === r.code
+                        ? 'bg-emerald-600 text-white ring-emerald-600 shadow-sm'
+                        : 'bg-white text-gray-600 ring-gray-200 hover:bg-emerald-50 hover:text-emerald-700 hover:ring-emerald-200'
+                    }`}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
             <div className="space-y-1.5">
               <label htmlFor="email" className="text-[13px] font-medium text-gray-700">
