@@ -127,6 +127,30 @@ function navFor(role: string, opts?: { hrProjects?: boolean }): NavSection[] {
           ],
         },
       ];
+    case 'strategist':
+      return [
+        {
+          title: 'Main',
+          items: [
+            { name: 'Dashboard', href: '/creative', icon: Palette },
+            { name: 'Chat', href: '/chat', icon: MessageCircle },
+            { name: 'Tasks', href: '/tasks', icon: CheckSquare },
+            { name: 'Projects', href: '/projects', icon: FolderKanban },
+            { name: 'Meetings', href: '/meetings', icon: Video },
+            { name: 'Templates', href: '/templates', icon: Layers },
+          ],
+        },
+        {
+          title: 'Workspace',
+          items: [
+            { name: 'Issues', href: '/issues', icon: AlertCircle },
+            { name: 'Leave', href: '/leave', icon: CalendarOff },
+            { name: 'Attendance', href: '/attendance', icon: Clock },
+            { name: 'Announcements', href: '/announcements', icon: Megaphone },
+            { name: 'Settings', href: '/settings', icon: Settings },
+          ],
+        },
+      ];
     case 'hr':
       return [
         {

@@ -1,13 +1,41 @@
 export type PanelRole = 'admin' | 'manager' | 'employee' | 'hr' | 'client' | 'strategist';
 
+/** Normalize any role spelling (DB names, UI codes, aliases) to a panel code. */
+const ROLE_CODE: Record<string, PanelRole> = {
+  ADMIN: 'admin',
+  'SUPER ADMIN': 'admin',
+  'SUPER_ADMIN': 'admin',
+  MANAGER: 'manager',
+  'PROJECT MANAGER': 'manager',
+  'PROJECT_MANAGER': 'manager',
+  PM: 'manager',
+  HR: 'hr',
+  'HR MANAGER': 'hr',
+  'HR_MANAGER': 'hr',
+  STRATEGIST: 'strategist',
+  EMPLOYEE: 'employee',
+  DEVELOPER: 'employee',
+  CLIENT: 'client',
+};
+
+function codeOf(name: string | undefined | null): PanelRole | null {
+  if (!name) return null;
+  const key = String(name).trim().toUpperCase().replace(/_/g, ' ');
+  return ROLE_CODE[key] ?? ROLE_CODE[key.replace(/ /g, '_')] ?? null;
+}
+
+const PRIORITY: PanelRole[] = ['client', 'admin', 'manager', 'hr', 'strategist', 'employee'];
+
 export function panelRoleOf(roleNames: string[] | undefined, primaryRole?: string): PanelRole {
   const names = roleNames ?? [];
-  const pick = (r: string) => (primaryRole === r || names.includes(r));
-  if (pick('Client')) return 'client';
-  if (pick('Super Admin') || pick('Admin')) return 'admin';
-  if (pick('Project Manager')) return 'manager';
-  if (pick('HR Manager')) return 'hr';
-  if (pick('Strategist')) return 'strategist';
+  const codes = new Set<PanelRole>();
+  for (const n of names) {
+    const c = codeOf(n);
+    if (c) codes.add(c);
+  }
+  const primary = codeOf(primaryRole);
+  if (primary) codes.add(primary);
+  for (const p of PRIORITY) if (codes.has(p)) return p;
   return 'employee';
 }
 

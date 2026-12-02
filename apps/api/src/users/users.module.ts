@@ -522,10 +522,18 @@ export class UsersService {
     });
     if (!user) throw new NotFoundException('User not found');
     const { clientProfile, ...safeUser } = user;
+    const roleNames = user.roles.map((r) => r.role.name);
+    const primaryRole =
+      roleNames.includes('Client')
+        ? 'Client'
+        : ['Super Admin', 'Admin', 'Project Manager', 'HR Manager', 'Strategist'].find((r) => roleNames.includes(r)) ??
+          roleNames[0] ??
+          'Employee';
     return {
       ...safeUser,
       clientId: clientProfile?.id ?? null,
-      roleNames: user.roles.map((r) => r.role.name),
+      roleNames,
+      primaryRole,
     };
   }
 }

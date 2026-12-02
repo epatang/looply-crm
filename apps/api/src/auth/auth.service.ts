@@ -750,7 +750,7 @@ export class AuthService {
     const primaryRole =
       roleNames.includes('Client')
         ? 'Client'
-        : ['Super Admin', 'Admin', 'Project Manager', 'HR Manager'].find((r) => roleNames.includes(r)) ??
+        : ['Super Admin', 'Admin', 'Project Manager', 'HR Manager', 'Strategist'].find((r) => roleNames.includes(r)) ??
       roleNames[0] ??
       'Employee';
 
