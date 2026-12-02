@@ -614,21 +614,46 @@ export class AuthService {
   }
 
   /** Direct Google OAuth 2.0 sign-in — same find-or-create flow as Zoho. */
-  async loginWithGoogle(email: string, displayName?: string) {
-    return this.loginWithOAuthProfile(email, displayName, 'Google');
+  async loginWithGoogle(email: string, displayName?: string, roleHint?: string) {
+    return this.loginWithOAuthProfile(email, displayName, 'Google', roleHint);
   }
 
   /** Direct Zoho OAuth 2.0 sign-in: finds the user by verified Zoho email or
    *  creates a PENDING account that requires Admin approval before login. */
-  async loginWithZoho(email: string, displayName?: string) {
-    return this.loginWithOAuthProfile(email, displayName, 'Zoho');
+  async loginWithZoho(email: string, displayName?: string, roleHint?: string) {
+    return this.loginWithOAuthProfile(email, displayName, 'Zoho', roleHint);
   }
 
   /** Returns { pendingApproval: true } for brand-new OAuth users so the
    *  controller can redirect to /login?approval_pending=1 instead of issuing
    *  a session token. Existing users go through the normal approval gates. */
-  private async loginWithOAuthProfile(email: string, displayName?: string, provider = 'OAuth') {
+  /** Canonical role code → DB role name / display label for OAuth flows. */
+  private static readonly OAUTH_ROLE_DB: Record<string, string> = {
+    ADMIN: 'Admin', SUPER_ADMIN: 'Super Admin', MANAGER: 'Project Manager',
+    HR: 'HR Manager', STRATEGIST: 'Strategist', EMPLOYEE: 'Employee', CLIENT: 'Client',
+  };
+  private static readonly OAUTH_ROLE_LABEL: Record<string, string> = {
+    ADMIN: 'Admin', SUPER_ADMIN: 'Super Admin', MANAGER: 'Manager',
+    HR: 'HR', STRATEGIST: 'Strategist', EMPLOYEE: 'Employee', CLIENT: 'Client',
+  };
+
+  private normalizeRoleHint(roleHint?: string): string | null {
+    const r = (roleHint ?? '').trim().toUpperCase();
+    return AuthService.OAUTH_ROLE_DB[r] ? r : null;
+  }
+
+  /** Replace a user's roles with the single role matching a role code. */
+  private async assignRoleCode(userId: string, code: string) {
+    const roleName = AuthService.OAUTH_ROLE_DB[code];
+    const role = await this.prisma.role.findFirst({ where: { name: roleName } });
+    if (!role) return;
+    await this.prisma.userRole.deleteMany({ where: { userId } });
+    await this.prisma.userRole.create({ data: { userId, roleId: role.id } }).catch(() => {});
+  }
+
+  private async loginWithOAuthProfile(email: string, displayName?: string, provider = 'OAuth', roleHint?: string) {
     const normalized = email.trim().toLowerCase();
+    const requestedCode = this.normalizeRoleHint(roleHint);
     const include = {
       organization: true,
       roles: { include: { role: true } },
@@ -652,10 +677,10 @@ export class AuthService {
           // NO approvedAt / hrApprovedAt / adminApprovedAt — Admin approval required
         },
       });
-      const employeeRole = await this.prisma.role.findFirst({ where: { name: 'Employee' } });
-      if (employeeRole) {
-        await this.prisma.userRole.create({ data: { userId: created.id, roleId: employeeRole.id } }).catch(() => {});
-      }
+      // New OAuth users get the role they selected on the login screen
+      // (pending Admin approval regardless — admin can still change it).
+      await this.assignRoleCode(created.id, requestedCode ?? 'EMPLOYEE');
+      const roleLabel = AuthService.OAUTH_ROLE_LABEL[requestedCode ?? 'EMPLOYEE'];
       // Notify every Admin / Super Admin — real-time bell + toast via socket emit
       const adminIds = await this.notifications.userIdsWithRoles(org.id, PRIVILEGED_ROLES);
       const display = `${created.firstName} ${created.lastName}`.trim();
@@ -663,13 +688,31 @@ export class AuthService {
         adminIds,
         'login_approval_request',
         'New login approval request',
-        `${display} (${normalized}) requested access via ${provider} — approve or reject in Team Management.`,
+        `New ${roleLabel} approval request from ${display} (${normalized}) via ${provider} — approve or reject in Team Management.`,
         '/employees',
-        { userId: created.id, email: normalized, provider },
+        { userId: created.id, email: normalized, provider, requestedRole: roleLabel },
       );
       return { pendingApproval: true as const, email: normalized, name: display };
     }
     if (!user) throw new UnauthorizedException('Could not sign in');
+
+    // Existing user + a selected role pill: approved users must match their
+    // assigned DB role; pending users get their requested role recorded so the
+    // Admin sees it when approving.
+    if (requestedCode) {
+      const approved = !!(user.approvedAt || user.hrApprovedAt || user.adminApprovedAt);
+      const actual = this.loginRoleCode(user);
+      const wantedCmp = requestedCode === 'SUPER_ADMIN' ? 'ADMIN' : requestedCode;
+      const actualCmp = actual === 'SUPER_ADMIN' ? 'ADMIN' : actual;
+      if (approved && actualCmp !== wantedCmp) {
+        throw new ForbiddenException({
+          code: 'ROLE_MISMATCH',
+          message: `Your account is assigned as ${AuthService.OAUTH_ROLE_LABEL[actual] ?? actual}, not ${AuthService.OAUTH_ROLE_LABEL[requestedCode]}. Please select the correct role.`,
+        });
+      }
+      if (!approved) await this.assignRoleCode(user.id, requestedCode);
+    }
+
     return this.completeLogin(user);
   }
 

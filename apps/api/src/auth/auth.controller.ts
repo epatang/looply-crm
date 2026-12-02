@@ -169,7 +169,7 @@ export class AuthController {
 
   /** Step 1 of direct Google OAuth: 302 redirect to Google's authorize endpoint. */
   @Get('google')
-  googleLogin(@Res() res: Response) {
+  googleLogin(@Query('role') role: string | undefined, @Res() res: Response) {
     const params = new URLSearchParams({
       client_id: envTrim('GOOGLE_CLIENT_ID'),
       redirect_uri: envTrim('GOOGLE_REDIRECT_URI', 'https://looply.epatang.com/api/v1/auth/google/callback'),
@@ -178,6 +178,8 @@ export class AuthController {
       access_type: 'online',
       prompt: 'select_account',
     });
+    const roleCode = (role ?? '').trim().toUpperCase();
+    if (/^[A-Z_]{2,20}$/.test(roleCode)) params.set('state', roleCode);
     res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
   }
 
@@ -186,6 +188,7 @@ export class AuthController {
   async googleCallback(
     @Query('code') code: string,
     @Query('error') oauthError: string,
+    @Query('state') state: string,
     @Res() res: Response,
   ) {
     const webUrl = (process.env.APP_URL || process.env.WEB_URL || 'http://localhost:3000').trim().replace(/\/+$/, '');
@@ -217,11 +220,14 @@ export class AuthController {
       const email = String(info?.email ?? '').toLowerCase();
       if (!email) return fail('google_profile_missing_email');
       try {
-        const result = await this.authService.loginWithGoogle(email, info?.name);
+        const roleHint = /^[A-Z_]{2,20}$/.test((state ?? '').trim().toUpperCase()) ? state!.trim().toUpperCase() : undefined;
+        const result = await this.authService.loginWithGoogle(email, info?.name, roleHint);
         if ((result as any)?.pendingApproval) return pending(email);
         return res.redirect(`${webUrl}/login?oauth_token=${encodeURIComponent((result as any).token)}`);
       } catch (err: any) {
         if (isPendingApproval(err)) return pending(email);
+        const body = err?.getResponse?.();
+        if (body?.code === 'ROLE_MISMATCH') return fail(body.message);
         throw err;
       }
     } catch {
@@ -231,7 +237,7 @@ export class AuthController {
 
   /** Step 1 of direct Zoho OAuth: 302 redirect to Zoho's authorize endpoint. */
   @Get('zoho')
-  zohoLogin(@Res() res: Response) {
+  zohoLogin(@Query('role') role: string | undefined, @Res() res: Response) {
     const accounts = zohoAccountsBase();
     const params = new URLSearchParams({
       scope: 'openid,profile,email,AaaServer.profile.READ,ZohoMail.accounts.READ',
@@ -240,6 +246,8 @@ export class AuthController {
       redirect_uri: envTrim('ZOHO_REDIRECT_URI'),
       access_type: 'online',
     });
+    const roleCode = (role ?? '').trim().toUpperCase();
+    if (/^[A-Z_]{2,20}$/.test(roleCode)) params.set('state', roleCode);
     res.redirect(`${accounts}/oauth/v2/auth?${params.toString()}`);
   }
 
@@ -250,6 +258,7 @@ export class AuthController {
     @Query('error') oauthError: string,
     @Query('location') location: string,
     @Query('accounts-server') accountsServer: string,
+    @Query('state') state: string,
     @Res() res: Response,
   ) {
     const webUrl = (process.env.APP_URL || process.env.WEB_URL || 'http://localhost:3000').trim().replace(/\/+$/, '');
@@ -316,11 +325,14 @@ export class AuthController {
         profile?.name ??
         email.split('@')[0];
       try {
-        const result = await this.authService.loginWithZoho(email, displayName || undefined);
+        const roleHint = /^[A-Z_]{2,20}$/.test((state ?? '').trim().toUpperCase()) ? state!.trim().toUpperCase() : undefined;
+        const result = await this.authService.loginWithZoho(email, displayName || undefined, roleHint);
         if ((result as any)?.pendingApproval) return pending(email);
         return res.redirect(`${webUrl}/login?oauth_token=${encodeURIComponent((result as any).token)}`);
       } catch (err: any) {
         if (isPendingApproval(err)) return pending(email);
+        const body = err?.getResponse?.();
+        if (body?.code === 'ROLE_MISMATCH') return fail(body.message);
         throw err;
       }
     } catch {

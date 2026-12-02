@@ -40,12 +40,12 @@ async function fetchWithTimeout(url: string, init: RequestInit = {}, ms = 15000)
 const SHOW_LOGIN_HELPER = process.env.NEXT_PUBLIC_SHOW_LOGIN_HELPER === 'true';
 
 const LOGIN_ROLES = [
-  { code: 'ADMIN', label: 'Admin' },
-  { code: 'MANAGER', label: 'Manager' },
-  { code: 'HR', label: 'HR' },
-  { code: 'STRATEGIST', label: 'Strategist' },
-  { code: 'EMPLOYEE', label: 'Employee' },
-  { code: 'CLIENT', label: 'Client' },
+  { code: 'ADMIN', label: 'Admin', placeholder: 'admin@epatang.com' },
+  { code: 'MANAGER', label: 'Manager', placeholder: 'pm@epatang.com' },
+  { code: 'HR', label: 'HR', placeholder: 'hr@epatang.com' },
+  { code: 'STRATEGIST', label: 'Strategist', placeholder: 'strategist@epatang.com' },
+  { code: 'EMPLOYEE', label: 'Employee', placeholder: 'employee@epatang.com' },
+  { code: 'CLIENT', label: 'Client', placeholder: 'client@epatang.com' },
 ] as const;
 
 export default function LoginPage() {
@@ -291,9 +291,11 @@ export default function LoginPage() {
   }, []);
 
   // "Continue with Google" — direct backend OAuth 2.0 redirect.
+  const oauthRoleParam = loginRole ? `?role=${encodeURIComponent(loginRole)}` : '';
+
   const signInWithGoogle = () => {
     setSuErr('');
-    window.location.href = `${API_URL}/api/v1/auth/google`;
+    window.location.href = `${API_URL}/api/v1/auth/google${oauthRoleParam}`;
   };
 
   // Zoho OAuth success → verified email + locked signup fields (signup mode)
@@ -319,7 +321,7 @@ export default function LoginPage() {
   // "Verify & Sign up with Zoho" — direct backend OAuth 2.0 redirect.
   const signInWithZoho = () => {
     setSuErr('');
-    window.location.href = `${API_URL}/api/v1/auth/zoho`;
+    window.location.href = `${API_URL}/api/v1/auth/zoho${oauthRoleParam}`;
   };
 
   // Exchanges a verified Firebase user for a LOOPLY session; unknown emails
@@ -662,7 +664,7 @@ export default function LoginPage() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@epatang.com"
+                  placeholder={LOGIN_ROLES.find((r) => r.code === loginRole)?.placeholder ?? 'name@company.com'}
                   className="h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 py-2.5 pl-10 pr-4 text-base sm:text-sm text-slate-900 placeholder-slate-400 shadow-sm transition-all focus:bg-white focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
                   required
                 />
