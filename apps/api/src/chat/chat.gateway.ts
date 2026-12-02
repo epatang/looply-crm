@@ -9,10 +9,12 @@ import {
 } from '@nestjs/websockets';
 import { JwtService } from '@nestjs/jwt';
 import { Logger } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import { Server, Socket } from 'socket.io';
 import { PrismaService } from '../prisma/prisma.service';
 import { ChatService } from './chat.service';
 import { getJwtSecret } from '../auth/jwt-secret';
+import { NotificationsService } from '../notifications/notifications.service';
 
 interface SocketUser {
   id: string;
@@ -61,7 +63,18 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   constructor(
     private prisma: PrismaService,
     private chat: ChatService,
+    private moduleRef: ModuleRef,
   ) {}
+
+  /** Lazy lookup — NotificationsModule is @Global; avoids a circular
+   *  provider dependency with NotificationsService → ChatGateway. */
+  private notifications(): NotificationsService | null {
+    try {
+      return this.moduleRef.get(NotificationsService, { strict: false });
+    } catch {
+      return null;
+    }
+  }
 
   async handleConnection(client: Socket) {
     try {
@@ -129,18 +142,33 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         where: { id: senderId },
         select: { firstName: true, lastName: true },
       });
+      const senderName = `${sender?.firstName ?? ''} ${sender?.lastName ?? ''}`.trim() || 'Someone';
+      const msgText = message.content?.slice(0, 140) || 'Sent an attachment';
+      const link = `/chat?c=${conversationId}`;
       await this.prisma.notification.createMany({
         data: others.map((uid) => ({
           userId: uid,
           type: 'chat_message',
-          title: `New message from ${sender?.firstName ?? ''} ${sender?.lastName ?? ''}`.trim(),
-          message: message.content?.slice(0, 140) || 'Sent an attachment',
-          data: { link: `/chat?c=${conversationId}` },
+          title: `New message from ${senderName}`,
+          message: msgText,
+          data: { link },
         })),
       });
       for (const uid of others) {
-        this.server.to(`user:${uid}`).emit('notification:new', { conversationId });
+        this.server.to(`user:${uid}`).emit('notification:new', {
+          type: 'chat_message',
+          title: `New message from ${senderName}`,
+          message: msgText,
+          link,
+        });
       }
+      // Web Push to every subscribed device (lock-screen banner + sound)
+      void this.notifications()?.pushToUsers(others, {
+        type: 'chat_message',
+        title: `New message from ${senderName}`,
+        message: msgText,
+        link,
+      });
     }
   }
 
