@@ -29,10 +29,16 @@ function isPendingApproval(err: any): boolean {
 /** Resolve the Zoho accounts base URL — honors the data-center hint Zoho may
  *  pass back on the callback, then ZOHO_ACCOUNTS_URL, defaulting to .in. */
 function zohoAccountsBase(hint?: string): string {
-  const fallback = (process.env.ZOHO_ACCOUNTS_URL || 'https://accounts.zoho.in').replace(/\/+$/, '');
+  const fallback = (process.env.ZOHO_ACCOUNTS_URL || 'https://accounts.zoho.in').trim().replace(/\/+$/, '');
   const candidate = (hint || '').trim();
   if (/^https:\/\/accounts\.zoho\.[a-z.]+$/i.test(candidate)) return candidate;
   return fallback;
+}
+
+/** Trimmed env read — stray whitespace/newlines in .env files cause
+ *  invalid_client errors at the OAuth providers. */
+function envTrim(key: string, fallback = ''): string {
+  return (process.env[key] ?? fallback).trim();
 }
 
 /** Map an accounts.zoho.* host to the matching mail.zoho.* API host. */
@@ -165,8 +171,8 @@ export class AuthController {
   @Get('google')
   googleLogin(@Res() res: Response) {
     const params = new URLSearchParams({
-      client_id: process.env.GOOGLE_CLIENT_ID ?? '',
-      redirect_uri: process.env.GOOGLE_REDIRECT_URI ?? 'https://looply.epatang.com/api/v1/auth/google/callback',
+      client_id: envTrim('GOOGLE_CLIENT_ID'),
+      redirect_uri: envTrim('GOOGLE_REDIRECT_URI', 'https://looply.epatang.com/api/v1/auth/google/callback'),
       response_type: 'code',
       scope: 'openid email profile',
       access_type: 'online',
@@ -182,10 +188,10 @@ export class AuthController {
     @Query('error') oauthError: string,
     @Res() res: Response,
   ) {
-    const webUrl = (process.env.APP_URL || process.env.WEB_URL || 'http://localhost:3000').replace(/\/+$/, '');
-    const fail = (msg: string) => res.redirect(`${webUrl}/login?oauth_error=${encodeURIComponent(msg)}`);
+    const webUrl = (process.env.APP_URL || process.env.WEB_URL || 'http://localhost:3000').trim().replace(/\/+$/, '');
+    const fail = (msg: string) => res.redirect(`${webUrl}/login?oauth_error=${encodeURIComponent(msg)}&oauth_provider=google`);
     const pending = (email: string) =>
-      res.redirect(`${webUrl}/login?approval_pending=1&email=${encodeURIComponent(email)}`);
+      res.redirect(`${webUrl}/login?approval_pending=1&email=${encodeURIComponent(email)}&oauth_provider=google`);
     if (oauthError) return fail(oauthError);
     if (!code) return fail('missing_authorization_code');
     try {
@@ -194,9 +200,9 @@ export class AuthController {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({
           code,
-          client_id: process.env.GOOGLE_CLIENT_ID ?? '',
-          client_secret: process.env.GOOGLE_CLIENT_SECRET ?? '',
-          redirect_uri: process.env.GOOGLE_REDIRECT_URI ?? 'https://looply.epatang.com/api/v1/auth/google/callback',
+          client_id: envTrim('GOOGLE_CLIENT_ID'),
+          client_secret: envTrim('GOOGLE_CLIENT_SECRET'),
+          redirect_uri: envTrim('GOOGLE_REDIRECT_URI', 'https://looply.epatang.com/api/v1/auth/google/callback'),
           grant_type: 'authorization_code',
         }),
       });
@@ -229,9 +235,9 @@ export class AuthController {
     const accounts = zohoAccountsBase();
     const params = new URLSearchParams({
       scope: 'openid,profile,email,AaaServer.profile.READ,ZohoMail.accounts.READ',
-      client_id: process.env.ZOHO_CLIENT_ID ?? '',
+      client_id: envTrim('ZOHO_CLIENT_ID'),
       response_type: 'code',
-      redirect_uri: process.env.ZOHO_REDIRECT_URI ?? '',
+      redirect_uri: envTrim('ZOHO_REDIRECT_URI'),
       access_type: 'online',
     });
     res.redirect(`${accounts}/oauth/v2/auth?${params.toString()}`);
@@ -246,10 +252,10 @@ export class AuthController {
     @Query('accounts-server') accountsServer: string,
     @Res() res: Response,
   ) {
-    const webUrl = (process.env.APP_URL || process.env.WEB_URL || 'http://localhost:3000').replace(/\/+$/, '');
-    const fail = (msg: string) => res.redirect(`${webUrl}/login?oauth_error=${encodeURIComponent(msg)}`);
+    const webUrl = (process.env.APP_URL || process.env.WEB_URL || 'http://localhost:3000').trim().replace(/\/+$/, '');
+    const fail = (msg: string) => res.redirect(`${webUrl}/login?oauth_error=${encodeURIComponent(msg)}&oauth_provider=zoho`);
     const pending = (email: string) =>
-      res.redirect(`${webUrl}/login?approval_pending=1&email=${encodeURIComponent(email)}`);
+      res.redirect(`${webUrl}/login?approval_pending=1&email=${encodeURIComponent(email)}&oauth_provider=zoho`);
     if (oauthError) return fail(oauthError);
     if (!code) return fail('missing_authorization_code');
     try {
@@ -260,9 +266,9 @@ export class AuthController {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({
           code,
-          client_id: process.env.ZOHO_CLIENT_ID ?? '',
-          client_secret: process.env.ZOHO_CLIENT_SECRET ?? '',
-          redirect_uri: process.env.ZOHO_REDIRECT_URI ?? '',
+          client_id: envTrim('ZOHO_CLIENT_ID'),
+          client_secret: envTrim('ZOHO_CLIENT_SECRET'),
+          redirect_uri: envTrim('ZOHO_REDIRECT_URI'),
           grant_type: 'authorization_code',
         }),
       });

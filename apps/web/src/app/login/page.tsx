@@ -209,17 +209,20 @@ export default function LoginPage() {
       const params = new URLSearchParams(window.location.search);
       const oauthToken = params.get('oauth_token');
       const oauthError = params.get('oauth_error');
+      const oauthProvider = params.get('oauth_provider');
       const approvalPending = params.get('approval_pending');
       if (approvalPending) {
         const pendingEmail = params.get('email') ?? '';
+        const pendingProvider = oauthProvider === 'google' ? 'Google' : oauthProvider === 'zoho' ? 'Zoho' : '';
         setPendingNotice(
-          `Approval Request Sent${pendingEmail ? ` — ${pendingEmail}` : ''}. Your login request has been sent to the Admin. Please wait for approval before accessing the workspace.`,
+          `Approval Request Sent${pendingEmail ? ` — ${pendingEmail}` : ''}${pendingProvider ? ` via ${pendingProvider}` : ''}. Your login request has been sent to the Admin. Please wait for approval before accessing the workspace.`,
         );
         window.history.replaceState({}, '', window.location.pathname);
         return;
       }
       if (oauthError) {
-        setError(`Zoho sign-in failed: ${oauthError.replace(/_/g, ' ')}`);
+        const label = oauthProvider === 'google' ? 'Google' : oauthProvider === 'zoho' ? 'Zoho' : 'Sign-in';
+        setError(`${label} sign-in failed: ${oauthError.replace(/_/g, ' ')}`);
         window.history.replaceState({}, '', window.location.pathname);
         return;
       }
