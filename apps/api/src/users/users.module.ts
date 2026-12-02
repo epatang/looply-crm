@@ -529,11 +529,19 @@ export class UsersService {
         : ['Super Admin', 'Admin', 'Project Manager', 'HR Manager', 'Strategist'].find((r) => roleNames.includes(r)) ??
           roleNames[0] ??
           'Employee';
+    const roleCode =
+      roleNames.includes('Client') ? 'CLIENT'
+      : roleNames.includes('Super Admin') || roleNames.includes('Admin') ? 'ADMIN'
+      : roleNames.includes('Project Manager') ? 'MANAGER'
+      : roleNames.includes('HR Manager') ? 'HR'
+      : roleNames.includes('Strategist') ? 'STRATEGIST'
+      : 'EMPLOYEE';
     return {
       ...safeUser,
       clientId: clientProfile?.id ?? null,
       roleNames,
       primaryRole,
+      role: roleCode,
     };
   }
 }

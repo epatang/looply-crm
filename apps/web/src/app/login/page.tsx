@@ -291,6 +291,7 @@ export default function LoginPage() {
           const roles = Array.isArray(u.roles)
             ? u.roles.map((r: any) => (typeof r === 'string' ? r : r?.role?.name ?? r?.name)).filter(Boolean)
             : [];
+          if (typeof u.role === 'string' && u.role && !roles.includes(u.role)) roles.push(u.role);
           await login(oauthToken, { ...u, roles, primaryRole: u.primaryRole ?? roles[0] });
           router.push(homeFor(panelRoleOf(roles, u.primaryRole ?? roles[0])));
         } catch {

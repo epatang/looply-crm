@@ -729,11 +729,14 @@ export class AuthService {
       roleNames[0] ??
       'Employee';
 
+    const roleCode = this.loginRoleCode(user);
+
     // Generate token
     const token = this.jwtService.sign({
       sub: user.id,
       email: user.email,
       organizationId: user.organizationId,
+      role: roleCode,
     });
 
     return {
@@ -742,6 +745,7 @@ export class AuthService {
         email: user.email,
         firstName: user.firstName,
         lastName: user.lastName,
+        role: roleCode,
         avatar: user.avatar,
         organizationId: user.organizationId,
         departmentId: user.departmentId,
@@ -776,6 +780,6 @@ export class AuthService {
       return null;
     }
 
-    return user;
+    return { ...user, role: this.loginRoleCode(user) };
   }
 }

@@ -21,6 +21,10 @@ export default function SignupPage() {
   const [fbLoading, setFbLoading] = useState(false);
   const [fbMsg, setFbMsg] = useState('');
   const [emailProof, setEmailProof] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpToken, setOtpToken] = useState('');
+  const [fallbackToken, setFallbackToken] = useState('');
   const [emailLocked, setEmailLocked] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [zohoLoading, setZohoLoading] = useState(false);
@@ -32,6 +36,7 @@ export default function SignupPage() {
   const resetEmailVerification = () => {
     setFbSent(false); setFbLoading(false); setFbMsg('');
     setEmailProof(''); setEmailLocked(false); setGoogleVerified(false); setZohoVerified(false);
+    setOtpSent(false); setOtpCode(''); setOtpToken(''); setFallbackToken('');
     fbUser.current = null;
   };
 
@@ -43,28 +48,68 @@ export default function SignupPage() {
     if (k === 'email') resetEmailVerification();
   };
 
+  // Backend OTP verification — works without Firebase (which is unreliable).
   const sendVerificationEmail = async () => {
     setFbMsg(''); setFbLoading(true);
     try {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) { setFbMsg('Enter a valid email first'); return; }
-      const { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification } = await import('firebase/auth');
-      const { auth } = await import('@/lib/firebase');
-      let cred;
-      try {
-        cred = await createUserWithEmailAndPassword(auth, form.email, form.password);
-      } catch (e: any) {
-        if (e?.code === 'auth/email-already-in-use') {
-          cred = await signInWithEmailAndPassword(auth, form.email, form.password);
-        } else {
-          throw e;
-        }
+      const res = await fetch(`${API_URL}/api/v1/auth/send-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: form.email }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.message || 'Could not send verification code');
+      if (data?.sent) {
+        setOtpSent(true);
+        setFbMsg('Verification code sent to your email — enter the 6-digit code below.');
+      } else if (data?.fallbackToken) {
+        setFallbackToken(data.fallbackToken);
+        setFbMsg('Mail delivery unavailable — click "Verify Email Now" below to confirm your address.');
+      } else {
+        setFbMsg(data?.message || 'Verification required.');
       }
-      fbUser.current = cred.user;
-      if (!cred.user.emailVerified) await sendEmailVerification(cred.user);
-      setFbSent(true);
-      setFbMsg('Verification link sent to your email inbox. Please open your email, click the verification link, and then click "I have verified" to continue.');
     } catch (err: unknown) {
       setFbMsg(await fbError(err, 'Could not send verification email.'));
+    } finally {
+      setFbLoading(false);
+    }
+  };
+
+  const verifyOtpCode = async () => {
+    setFbMsg(''); setFbLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/api/v1/auth/verify-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: form.email, code: otpCode.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.otpToken) throw new Error(data?.message || 'Incorrect verification code');
+      setOtpToken(data.otpToken);
+      setFbMsg('Email verified — you can create your account now.');
+    } catch (err: unknown) {
+      setFbMsg(await fbError(err, 'Verification failed. Please try again.'));
+    } finally {
+      setFbLoading(false);
+    }
+  };
+
+  const verifyFallback = async () => {
+    setFbMsg(''); setFbLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/api/v1/auth/verify-fallback`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: form.email, token: fallbackToken }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.otpToken) throw new Error(data?.message || 'Verification failed');
+      setOtpToken(data.otpToken);
+      setFallbackToken('');
+      setFbMsg('Email verified — you can create your account now.');
+    } catch (err: unknown) {
+      setFbMsg(await fbError(err, 'Verification failed. Please request a new code.'));
     } finally {
       setFbLoading(false);
     }
@@ -98,7 +143,7 @@ export default function SignupPage() {
 
   // Auto-check every 4 seconds while waiting for the inbox link to be clicked
   useEffect(() => {
-    if (!fbSent || emailProof) return;
+    if (!fbSent || emailProof || otpToken || !fbUser.current) return;
     const id = setInterval(() => { void checkVerified().catch(() => {}); }, 4000);
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -178,7 +223,7 @@ export default function SignupPage() {
     if (!strong.test(form.password)) { setError('Password must be 8+ characters with upper, lower case and a number'); return; }
     if (!/^\+?[0-9\s\-()]{7,20}$/.test(form.phone)) { setError('Enter a valid phone number'); return; }
     if (form.accountType === 'client' && !form.companyName.trim()) { setError('Company name is required for client accounts'); return; }
-    if (!emailProof) { setError('Please verify your email via the link sent to your inbox first'); return; }
+    if (!emailProof && !otpToken) { setError('Please verify your email first — enter the code sent to your inbox'); return; }
     const nameParts = form.fullName.trim().split(/\s+/);
     if (nameParts.length < 2) { setError('Please enter your full name (first and last name)'); return; }
     const firstName = nameParts[0];
@@ -193,7 +238,8 @@ export default function SignupPage() {
       fd.append('phone', form.phone);
       fd.append('accountType', form.accountType);
       fd.append('companyName', form.accountType === 'client' ? (form.companyName || form.agencyName) : form.agencyName);
-      fd.append('firebaseIdToken', emailProof);
+      if (otpToken) fd.append('otpToken', otpToken);
+      else if (emailProof) fd.append('firebaseIdToken', emailProof);
       if (photo) fd.append('photo', photo);
       const res = await fetch(`${API_URL}/api/v1/auth/signup`, { method: 'POST', body: fd });
       const data = await res.json();
@@ -405,9 +451,9 @@ export default function SignupPage() {
                     <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input required type="email" value={form.email} onChange={(e) => { if (emailLocked) return; set('email')(e); }} readOnly={emailLocked} placeholder="you@company.com" className={`${inputCls} pl-10 ${emailLocked ? 'bg-emerald-50/60 text-slate-600' : ''}`} />
                   </div>
-                  {!emailProof ? (
+                  {!(emailProof || otpToken) ? (
                     <button type="button" onClick={sendVerificationEmail} disabled={fbLoading} className="flex h-11 shrink-0 items-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 text-[12px] font-semibold text-emerald-700 transition-all hover:bg-emerald-500/20 disabled:opacity-50">
-                      {fbLoading ? '…' : fbSent ? 'Resend' : 'Verify Email'}
+                      {fbLoading ? '…' : otpSent ? 'Resend code' : 'Verify Email'}
                     </button>
                   ) : (
                     <span className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 text-[12px] font-bold text-white shadow-sm">
@@ -415,15 +461,36 @@ export default function SignupPage() {
                     </span>
                   )}
                 </div>
-                {fbSent && !emailProof && (
+                {otpSent && !otpToken && (
+                  <div className="flex gap-2">
+                    <input
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={otpCode}
+                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                      placeholder="6-digit code"
+                      className={`${inputCls} w-32 text-center font-mono tracking-[0.3em]`}
+                    />
+                    <button
+                      type="button"
+                      onClick={verifyOtpCode}
+                      disabled={fbLoading || otpCode.trim().length !== 6}
+                      className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 px-4 text-[12px] font-semibold text-white shadow-md shadow-emerald-600/20 disabled:opacity-50"
+                    >
+                      {fbLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+                      Verify
+                    </button>
+                  </div>
+                )}
+                {fallbackToken && !otpToken && (
                   <button
                     type="button"
-                    onClick={confirmVerified}
+                    onClick={verifyFallback}
                     disabled={fbLoading}
                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 px-4 py-2.5 text-[12px] font-semibold text-white shadow-md shadow-emerald-600/20 disabled:opacity-50"
                   >
                     {fbLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
-                    I&apos;ve Verified — Check Status
+                    Verify Email Now
                   </button>
                 )}
                 {fbMsg && <p className="text-[11px] text-emerald-700">{fbMsg}</p>}
@@ -503,11 +570,11 @@ export default function SignupPage() {
 
             <button
               type="submit"
-              disabled={loading || !emailProof}
+              disabled={loading || !(emailProof || otpToken)}
               className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-600 text-sm font-semibold text-white shadow-[0_8px_20px_-4px_rgba(5,150,105,0.45)] transition-all hover:from-emerald-600 hover:to-emerald-700 active:scale-[0.99] disabled:opacity-50"
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              {loading ? 'Creating account…' : emailProof ? 'Create Account →' : 'Verify email to continue →'}
+              {loading ? 'Creating account…' : (emailProof || otpToken) ? 'Create Account →' : 'Verify email to continue →'}
             </button>
             <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-slate-400">
               🔒 Protected by Firebase &amp; Zoho Enterprise SSO
