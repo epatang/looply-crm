@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { Check, ChevronDown, Search, User as UserIcon, X } from 'lucide-react';
 import { CharacterAvatar } from '@/components/ui/character-avatar';
@@ -82,8 +81,7 @@ export function AssigneePopoverSelect({
 }: AssigneePopoverSelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
-  const triggerRef = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const list = useMemo(() => members.map(toMember), [members]);
@@ -99,35 +97,33 @@ export function AssigneePopoverSelect({
   const close = () => {
     setOpen(false);
     setQuery('');
-    setPos(null);
   };
 
   const toggleOpen = () => {
     if (disabled) return;
     if (open) return close();
-    const rect = triggerRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    // Flip upward when there isn't ~280px of room below (scrollable modals).
-    const openUp = rect.bottom + 290 > window.innerHeight && rect.top > 290;
-    const top = openUp ? Math.max(8, rect.top - 280 - 6) : rect.bottom + 6;
-    setPos({ top, left: rect.left, width: rect.width });
     setOpen(true);
+    // Nudge the trigger into view inside scrollable modals so the anchored
+    // dropdown below it is fully reachable without covering the header above.
+    requestAnimationFrame(() => {
+      wrapRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
   };
 
-  // Close on outside click (backdrop), Escape, scroll and resize.
+  // Close only on outside pointerdown or Escape — scrolling (modal or list) never closes it.
   useEffect(() => {
     if (!open) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) close();
+    };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') close();
     };
-    const onScroll = () => close();
+    document.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('keydown', onKey);
-    window.addEventListener('resize', onScroll);
-    window.addEventListener('scroll', onScroll, true);
     return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('keydown', onKey);
-      window.removeEventListener('resize', onScroll);
-      window.removeEventListener('scroll', onScroll, true);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -154,7 +150,7 @@ export function AssigneePopoverSelect({
   const overflow = selected.length - shownChips.length;
 
   return (
-    <div>
+    <div ref={wrapRef}>
       {/* Header bar: label + auto-assign toggle */}
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-[13px] font-medium text-gray-600">
@@ -192,8 +188,8 @@ export function AssigneePopoverSelect({
         )}
       </div>
 
-      {/* Trigger */}
-      <div ref={triggerRef} className="relative">
+      {/* Trigger + anchored dropdown */}
+      <div className="relative">
         <div
           role="button"
           tabIndex={disabled ? -1 : 0}
@@ -243,79 +239,74 @@ export function AssigneePopoverSelect({
           <ChevronDown className={cn('h-4 w-4 shrink-0 text-gray-400 transition-transform duration-200', open && 'rotate-180')} />
         </div>
 
-        {/* Floating popover — portaled so scrollable modals never clip it */}
-        {open && pos && typeof document !== 'undefined' && createPortal(
-          <>
-            <div className="fixed inset-0 z-[10000]" onClick={close} />
-            <motion.div
-              initial={{ opacity: 0, y: -4 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.16, ease: EASE_OUT }}
-              className="fixed z-[10001] overflow-hidden rounded-2xl border border-[#E5E1F2] bg-white shadow-[0_14px_34px_rgba(24,20,50,0.10)]"
-              style={{ top: pos.top, left: pos.left, width: pos.width }}
-              role="listbox"
-              aria-multiselectable={multiple}
-            >
-              {/* Sticky search */}
-              <div className="flex items-center gap-2.5 border-b border-[#F1EFF8] px-3.5 py-2.5">
-                <Search className="h-4 w-4 shrink-0 text-gray-400" />
-                <input
-                  ref={searchRef}
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  onKeyDown={(e) => e.stopPropagation()}
-                  placeholder="Search member..."
-                  className="w-full bg-transparent text-[13px] text-[#18181B] outline-none placeholder:text-gray-400"
-                />
-              </div>
+        {/* Anchored dropdown — rendered in-flow below the trigger, never covers the header */}
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.16, ease: EASE_OUT }}
+            className="absolute inset-x-0 top-full z-30 mt-1.5 overflow-hidden rounded-2xl border border-[#E5E1F2] bg-white shadow-[0_12px_30px_rgba(24,20,50,0.08)]"
+            role="listbox"
+            aria-multiselectable={multiple}
+          >
+            {/* Sticky search — divider only, no focus ring */}
+            <div className="flex items-center gap-2.5 border-b border-[#F1EFF8] px-3.5 py-2.5">
+              <Search className="h-4 w-4 shrink-0 text-gray-400" />
+              <input
+                ref={searchRef}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => e.stopPropagation()}
+                placeholder="Search member..."
+                className="w-full border-0 bg-transparent text-[13px] text-[#18181B] shadow-none outline-none ring-0 placeholder:text-gray-400 focus:border-0 focus:outline-none focus:ring-0 focus:shadow-none focus-visible:border-0 focus-visible:outline-none focus-visible:ring-0 focus-visible:shadow-none"
+              />
+            </div>
 
-              <div className="max-h-[224px] overflow-y-auto divide-y divide-[#F5F4FA]">
-                {clearLabel && (
+            <div className="max-h-[224px] overflow-y-auto overscroll-contain divide-y divide-[#F5F4FA]">
+              {clearLabel && (
+                <button
+                  type="button"
+                  onClick={() => { onChange([]); close(); }}
+                  className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left text-[13px] font-medium text-gray-500 transition-colors hover:bg-[#F7F5FD]"
+                >
+                  {clearLabel}
+                </button>
+              )}
+              {filtered.map((m) => {
+                const isSelected = selectedIds.includes(m.id);
+                return (
                   <button
+                    key={m.id}
                     type="button"
-                    onClick={() => { onChange([]); close(); }}
-                    className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left text-[13px] font-medium text-gray-500 transition-colors hover:bg-[#F7F5FD]"
+                    role="option"
+                    aria-selected={isSelected}
+                    onClick={() => pick(m.id)}
+                    className={cn(
+                      'flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors',
+                      isSelected ? 'bg-[#F5F3FF]' : 'hover:bg-[#F7F5FD]',
+                    )}
                   >
-                    {clearLabel}
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <MemberAvatar m={m} />
+                      <span className="min-w-0">
+                        <span className="block truncate text-[13.5px] font-semibold text-[#18181B]">{m.name}</span>
+                        {m.dept && <span className="block truncate text-[12.5px] text-gray-400">{m.dept}</span>}
+                      </span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-2">
+                      <span className="rounded-md bg-[#F3F2F8] px-2 py-0.5 text-[11px] font-medium text-gray-600">{m.role}</span>
+                      {isSelected && <Check className="h-4 w-4 text-[#6D5DF6]" />}
+                    </span>
                   </button>
-                )}
-                {filtered.map((m) => {
-                  const isSelected = selectedIds.includes(m.id);
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      role="option"
-                      aria-selected={isSelected}
-                      onClick={() => pick(m.id)}
-                      className={cn(
-                        'flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors',
-                        isSelected ? 'bg-[#F5F3FF]' : 'hover:bg-[#F7F5FD]',
-                      )}
-                    >
-                      <span className="flex min-w-0 items-center gap-2.5">
-                        <MemberAvatar m={m} />
-                        <span className="min-w-0">
-                          <span className="block truncate text-[13.5px] font-semibold text-[#18181B]">{m.name}</span>
-                          {m.dept && <span className="block truncate text-[12.5px] text-gray-400">{m.dept}</span>}
-                        </span>
-                      </span>
-                      <span className="flex shrink-0 items-center gap-2">
-                        <span className="rounded-md bg-[#F3F2F8] px-2 py-0.5 text-[11px] font-medium text-gray-600">{m.role}</span>
-                        {isSelected && <Check className="h-4 w-4 text-[#6D5DF6]" />}
-                      </span>
-                    </button>
-                  );
-                })}
-                {filtered.length === 0 && (
-                  <p className="px-3.5 py-6 text-center text-[12.5px] text-gray-400">
-                    {list.length === 0 ? 'No team members available' : 'No members match your search'}
-                  </p>
-                )}
-              </div>
-            </motion.div>
-          </>,
-          document.body,
+                );
+              })}
+              {filtered.length === 0 && (
+                <p className="px-3.5 py-6 text-center text-[12.5px] text-gray-400">
+                  {list.length === 0 ? 'No team members available' : 'No members match your search'}
+                </p>
+              )}
+            </div>
+          </motion.div>
         )}
       </div>
 
