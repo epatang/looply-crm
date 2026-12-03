@@ -213,7 +213,7 @@ export function AuthenticatedLayout({ children }: { children: React.ReactNode })
     <TimeTrackerProvider>
     <NotificationAlarms />
     <div
-      className="relative flex h-dvh min-h-0 gap-2 bg-[#F3F1F8] p-2 sm:gap-3 sm:p-3"
+      className="relative flex h-dvh min-h-0 gap-2 bg-[#ECE8F8] p-2 sm:gap-3 sm:p-3"
       style={{ '--sidebar-w': `${collapsed ? 84 : 248}px` } as React.CSSProperties}
     >
       <AuroraBackground />
@@ -241,7 +241,7 @@ export function AuthenticatedLayout({ children }: { children: React.ReactNode })
       />
 
       {/* Main content — floating white workspace card */}
-      <div className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[20px] border border-[#EAE8F2] bg-white shadow-[0_24px_70px_-30px_rgba(90,80,150,0.4)] sm:rounded-[24px]">
+      <div className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[20px] border border-[#E5E1F2] bg-white shadow-[0_8px_30px_rgba(24,20,50,0.04)] sm:rounded-[24px]">
         <WorkspaceUtilityBar onOpenMenu={() => setIsMobileSidebarOpen(true)} />
         <MainArea pathname={pathname} isHome={isHome}>{children}</MainArea>
       </div>

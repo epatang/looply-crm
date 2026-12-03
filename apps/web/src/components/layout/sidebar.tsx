@@ -279,11 +279,44 @@ export function Sidebar({ isMobileSidebarOpen = false, setIsMobileSidebarOpen, c
     staleTime: 60_000,
     retry: false,
   });
-  const projects: any[] = useMemo(() => {
+  const { data: tasksData } = useQuery({
+    queryKey: ['sidebar', 'task-categories'],
+    queryFn: () => api.get('/tasks', { params: { limit: 200 } }).then((r) => r.data).catch(() => null),
+    staleTime: 120_000,
+    retry: false,
+  });
+  const projectRows = useMemo(() => {
     const d: any = projectsData;
     const list = Array.isArray(d) ? d : d?.items ?? d?.data ?? d?.projects ?? [];
-    return list.slice(0, 5);
-  }, [projectsData]);
+    const PALETTE = ['#10B981', '#3B82F6', '#8B5CF6', '#F59E0B', '#F97316', '#EC4899'];
+    const rows = list.slice(0, 5).map((p: any, i: number) => ({
+      id: p.id,
+      name: p.name,
+      pct: Math.min(100, Math.round(p.progress ?? 0)),
+      open: p._count?.tasks ?? p.tasks?.length ?? p.openTasks ?? 0,
+      color: PALETTE[i % PALETTE.length],
+    }));
+    if (rows.length > 0) return rows;
+    // Fallback: top task categories so the section is never empty
+    const td: any = tasksData;
+    const tasks = Array.isArray(td) ? td : td?.items ?? td?.data ?? td?.tasks ?? [];
+    const counts = new Map<string, number>();
+    for (const t of tasks) {
+      const c = (t.category || 'General').toString();
+      counts.set(c, (counts.get(c) ?? 0) + 1);
+    }
+    const total = Math.max(1, [...counts.values()].reduce((a, b) => a + b, 0));
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([name, n], i) => ({
+        id: `cat-${name}`,
+        name,
+        pct: Math.round((n / total) * 100),
+        open: n,
+        color: PALETTE[i % PALETTE.length],
+      }));
+  }, [projectsData, tasksData]);
 
   useEffect(() => {
     const hrefs = [...new Set(navigation.flatMap((s) => s.items.map((i) => i.href)))];
@@ -428,7 +461,7 @@ export function Sidebar({ isMobileSidebarOpen = false, setIsMobileSidebarOpen, c
                                   className={cn(
                                     'group/item relative flex min-h-9 items-center gap-3 rounded-xl py-2 text-[13px] font-medium transition-colors duration-200',
                                     mini ? 'justify-center px-0' : 'px-3',
-                                    isActive ? 'text-[#4A3FD6]' : 'text-gray-500 hover:text-gray-800',
+                                    isActive ? 'text-[#18181B] font-semibold' : 'text-gray-500 hover:text-gray-800',
                                   )}
                                 >
                                   {isActive && (
@@ -484,32 +517,37 @@ export function Sidebar({ isMobileSidebarOpen = false, setIsMobileSidebarOpen, c
           })}
 
           {/* PROJECTS section */}
-          {!mini && projects.length > 0 && (
+          {!mini && (
             <div className="mt-4 border-t border-[#EAE8F2] pt-3">
-              <p className="px-3 pb-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-gray-400">Projects</p>
-              <div className="space-y-1">
-                {projects.map((p) => {
-                  const pct = Math.min(100, Math.round(p.progress ?? 0));
-                  const open = p._count?.tasks ?? p.tasks?.length ?? p.openTasks ?? '';
-                  return (
-                    <Link
-                      key={p.id}
-                      href="/projects"
-                      className="group flex items-center gap-2.5 rounded-xl px-3 py-2 transition hover:bg-white"
-                    >
-                      <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: pct >= 80 ? '#34D399' : pct >= 40 ? '#6D5DF6' : '#FBBF24' }} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[12.5px] font-semibold text-gray-700 group-hover:text-gray-900">{p.name}</span>
-                        <span className="mt-1 flex items-center gap-2">
-                          <span className="h-1 w-full overflow-hidden rounded-full bg-[#EAE8F2]">
-                            <span className="block h-full rounded-full bg-gradient-to-r from-[#6D5DF6] to-[#8B7CF8]" style={{ width: `${pct}%` }} />
-                          </span>
-                          {open !== '' && <span className="shrink-0 text-[10px] font-semibold text-gray-400">{open} open</span>}
-                        </span>
+              <p className="px-3 pb-2 text-[11px] font-semibold tracking-wider text-slate-400">Projects</p>
+              <div className="space-y-1.5">
+                {projectRows.map((p: any, pi: number) => (
+                  <Link
+                    key={p.id ?? p.name}
+                    href="/projects"
+                    className="group block rounded-xl px-3 py-2 transition hover:bg-white"
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: p.color }} />
+                        <span className="truncate text-[12.5px] font-semibold text-slate-700 group-hover:text-slate-900">{p.name}</span>
                       </span>
-                    </Link>
-                  );
-                })}
+                      <span className="shrink-0 text-[11px] font-bold tabular-nums text-slate-500">{p.pct}%</span>
+                    </span>
+                    <span className="mt-1.5 flex items-center gap-2 pl-4">
+                      <span className="h-1 flex-1 overflow-hidden rounded-full bg-[#EAE8F2]">
+                        <motion.span
+                          initial={{ width: 0 }}
+                          animate={{ width: `${p.pct}%` }}
+                          transition={{ duration: 0.7, delay: pi * 0.05 }}
+                          className="block h-full rounded-full"
+                          style={{ background: p.color }}
+                        />
+                      </span>
+                      <span className="shrink-0 text-[9.5px] font-semibold text-slate-400">{p.open} open</span>
+                    </span>
+                  </Link>
+                ))}
               </div>
             </div>
           )}
@@ -545,7 +583,13 @@ export function Sidebar({ isMobileSidebarOpen = false, setIsMobileSidebarOpen, c
                 );
               })}
             </div>
-            <p className="mt-1.5 text-[10.5px] font-semibold text-[#8A7A4E]">{Math.round(stats?.tasks?.completion ?? stats?.sprint?.progress ?? 62)}% of sprint complete</p>
+            {(() => {
+              const now = new Date();
+              const day = now.getDate();
+              const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+              const pct = Math.round(stats?.tasks?.completion ?? stats?.sprint?.progress ?? 62);
+              return <p className="mt-1.5 text-[10.5px] font-semibold text-[#8A7A4E]">Day {day} of {daysInMonth} · {pct}%</p>;
+            })()}
           </div>
         </div>
       )}

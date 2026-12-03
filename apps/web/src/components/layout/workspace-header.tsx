@@ -20,7 +20,7 @@ const ROLE_TITLE: Record<string, string> = {
   employee: 'Employee Dashboard',
 };
 
-function ProgressRing({ pct, size = 44 }: { pct: number; size?: number }) {
+function ProgressRing({ pct, size = 40 }: { pct: number; size?: number }) {
   const r = (size - 8) / 2;
   const c = 2 * Math.PI * r;
   return (
@@ -108,6 +108,8 @@ export function WorkspaceHeader({ section }: { section?: string }) {
           </div>
         </div>
 
+        <ProgressRing pct={pct} />
+
         <div className="hidden items-center md:flex">
           <div className="flex -space-x-2">
             {users.slice(0, 4).map((u, i) => (
@@ -125,12 +127,10 @@ export function WorkspaceHeader({ section }: { section?: string }) {
           </div>
         </div>
 
-        <ProgressRing pct={pct} />
-
         <motion.button
           whileTap={{ scale: 0.96 }}
           onClick={() => router.push('/tasks?create=1')}
-          className="flex h-10 items-center gap-1.5 rounded-xl bg-[#1B1730] px-4 text-[13px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(27,23,48,0.6)] transition hover:bg-[#2A2545]"
+          className="flex h-10 items-center gap-1.5 rounded-xl bg-[#18181B] px-4 text-[13px] font-medium text-white shadow-[0_10px_24px_-10px_rgba(27,23,48,0.6)] transition hover:bg-[#27272A]"
         >
           <Plus className="h-4 w-4" /> New Task
         </motion.button>
