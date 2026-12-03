@@ -40,7 +40,7 @@ const popover = {
   transition: { type: 'spring' as const, stiffness: 420, damping: 32 },
 };
 
-function NotificationsMenu() {
+export function NotificationsMenu() {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'all' | 'unread'>('all');
   const ref = useRef<HTMLDivElement>(null);
@@ -286,7 +286,7 @@ function NotificationsMenu() {
   );
 }
 
-function UserMenu() {
+export function UserMenu() {
   const { user, logout } = useAuth();
   const { canInstall, installApp } = usePwaInstall();
   const [open, setOpen] = useState(false);

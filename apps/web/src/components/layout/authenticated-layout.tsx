@@ -2,14 +2,13 @@
 
 import { useAuth } from '@/lib/auth-context';
 import { Sidebar } from './sidebar';
-import { Header } from './header';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
 import { TimeTrackerProvider } from '@/lib/time-tracker';
 import { NotificationAlarms } from '@/components/notification-alarms';
 import { ClientPortalLayout } from './client-portal-layout';
-import { WorkspaceHeader } from './workspace-header';
+import { WorkspaceHeader, WorkspaceUtilityBar } from './workspace-header';
 import { WorkspaceOverview } from '@/components/overview-v2';
 import { homeFor } from '@/lib/roles';
 
@@ -243,7 +242,7 @@ export function AuthenticatedLayout({ children }: { children: React.ReactNode })
 
       {/* Main content — floating white workspace card */}
       <div className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[20px] border border-[#EAE8F2] bg-white shadow-[0_24px_70px_-30px_rgba(90,80,150,0.4)] sm:rounded-[24px]">
-        <Header isMobileSidebarOpen={isMobileSidebarOpen} setIsMobileSidebarOpen={setIsMobileSidebarOpen} />
+        <WorkspaceUtilityBar onOpenMenu={() => setIsMobileSidebarOpen(true)} />
         <MainArea pathname={pathname} isHome={isHome}>{children}</MainArea>
       </div>
     </div>

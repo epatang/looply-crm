@@ -8,7 +8,9 @@ import api from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
 import { initials, avatarSrc } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { Plus, LayoutGrid, ListChecks, GanttChart, ShieldCheck, Inbox } from 'lucide-react';
+import { Plus, LayoutGrid, ListChecks, GanttChart, ShieldCheck, Inbox, Menu } from 'lucide-react';
+import { NotificationsMenu, UserMenu } from './header';
+import { TimeTrackerButton } from '@/components/time-tracker';
 
 const ROLE_TITLE: Record<string, string> = {
   admin: 'Admin Dashboard',
@@ -154,6 +156,28 @@ export function WorkspaceHeader({ section }: { section?: string }) {
           <span className="rounded-lg bg-white px-2.5 py-1 text-gray-800 shadow-sm">This week</span>
           <span className="px-2.5 py-1 text-gray-400">Next week</span>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** Slim icon-only utility strip — replaces the legacy top navbar (no search/CTA duplication). */
+export function WorkspaceUtilityBar({ onOpenMenu }: { onOpenMenu: () => void }) {
+  return (
+    <div className="flex h-14 shrink-0 items-center justify-between border-b border-[#F0EEF7] bg-white/80 px-3 backdrop-blur-md sm:px-5">
+      <button
+        type="button"
+        onClick={onOpenMenu}
+        className="flex h-10 w-10 items-center justify-center rounded-xl text-gray-500 transition hover:bg-[#F3F1F8] hover:text-gray-800 lg:hidden"
+        aria-label="Open menu"
+      >
+        <Menu className="h-5 w-5" />
+      </button>
+      <div className="hidden lg:block" />
+      <div className="flex items-center gap-1.5">
+        <TimeTrackerButton />
+        <NotificationsMenu />
+        <UserMenu />
       </div>
     </div>
   );
