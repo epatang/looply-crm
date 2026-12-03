@@ -108,6 +108,8 @@ export interface TeamMember {
   lastName?: string;
   name: string;
   avatar?: string;
+  /** Free-text gender from the employee profile, when set. */
+  gender?: string;
 }
 
 const norm = (s?: string | null) => (s ?? '').trim().toLowerCase();
@@ -124,6 +126,7 @@ function toMember(u: any): TeamMember | null {
     lastName: u.lastName ?? name.split(' ').slice(1).join(' '),
     name,
     avatar: avatarSrc(u.avatar) ?? undefined,
+    gender: u.employeeProfile?.gender ?? u.gender ?? undefined,
   };
 }
 

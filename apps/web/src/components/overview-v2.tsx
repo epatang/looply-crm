@@ -23,8 +23,8 @@ import {
   useWorkspaceTasks,
   type TeamMember,
 } from '@/lib/hooks/workspace';
-import { initials } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { CharacterAvatar } from '@/components/ui/character-avatar';
 import { ShieldCheck, Users, AlertTriangle } from 'lucide-react';
 import { PendingApprovals } from '@/components/pending-approvals';
 import { HrAccessRequests } from '@/components/hr-access-requests';
@@ -57,14 +57,14 @@ function assigneeName(t: any) {
   return taskAssignees(t).find((a) => a.name)?.name ?? 'Unassigned';
 }
 
-function Avatar({ m, className }: { m: Pick<TeamMember, 'name' | 'avatar' | 'firstName' | 'lastName'>; className?: string }) {
+function Avatar({ m, className }: { m: Pick<TeamMember, 'name' | 'avatar' | 'gender'>; className?: string }) {
   return (
     <span
       title={m.name}
-      className={cn('flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F3F1FA] font-bold text-[#6D5DF6] ring-2 ring-white', className)}
+      className={cn('flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F3F1FA] ring-2 ring-white', className)}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {m.avatar ? <img src={m.avatar} alt="" className="h-full w-full object-cover" /> : initials(m.firstName, m.lastName)}
+      {m.avatar ? <img src={m.avatar} alt="" className="h-full w-full object-cover" /> : <CharacterAvatar name={m.name} gender={m.gender} />}
     </span>
   );
 }
@@ -314,28 +314,48 @@ function Ratio({ row }: { row: MemberLoad }) {
   );
 }
 
+/** Soft tints for unbooked capacity, split in fixed proportions so idle rows still read as a colourful track. */
+const FREE_TINTS = [
+  { color: '#F97316', share: 0.3 },
+  { color: '#3B82F6', share: 0.27 },
+  { color: '#EAB308', share: 0.23 },
+  { color: '#8B5CF6', share: 0.2 },
+];
+
 function LoadBar({ row, scale }: { row: MemberLoad; scale: number }) {
-  const segments = BUCKETS.filter((b) => row.buckets[b.key] > 0);
+  const active = BUCKETS.filter((b) => row.buckets[b.key] > 0).map((b) => ({
+    key: b.key,
+    color: b.color,
+    weight: (row.buckets[b.key] / scale) * 100,
+    title: `${b.label}: ${row.buckets[b.key]}`,
+    tint: false,
+  }));
+  const free = Math.max(0, 100 - active.reduce((a, s) => a + s.weight, 0));
+  const tinted = free >= 6
+    ? FREE_TINTS.map((t, i) => ({ key: `free-${i}`, color: t.color, weight: free * t.share, title: 'Free capacity', tint: true }))
+    : [];
   return (
-    <div className="relative h-3.5 rounded-full bg-[#F3F2F8]">
-      <div className="flex h-full gap-1 overflow-hidden rounded-full">
-        {segments.map((b) => (
+    <div className="relative h-3.5">
+      <div className="flex h-full gap-1">
+        {[...active, ...tinted].map((s) => (
           <motion.span
-            key={b.key}
-            initial={{ width: 0 }}
-            animate={{ width: `${(row.buckets[b.key] / scale) * 100}%` }}
-            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-            title={`${b.label}: ${row.buckets[b.key]}`}
-            className="h-full min-w-[8px] rounded-full"
-            style={{ background: b.color }}
+            key={s.key}
+            initial={{ opacity: 0, scaleX: 0.4 }}
+            animate={{ opacity: s.tint ? 0.22 : 1, scaleX: 1 }}
+            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+            title={s.title}
+            className="h-full min-w-[8px] origin-left rounded-full"
+            style={{ flex: `${s.weight} 1 0%`, background: s.color }}
           />
         ))}
       </div>
-      <span
-        title={`${row.pct}% delivered`}
-        className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#18181B] ring-2 ring-white"
-        style={{ left: `clamp(8px, ${row.pct}%, calc(100% - 8px))` }}
-      />
+      {row.total > 0 && (
+        <span
+          title={`${row.pct}% delivered`}
+          className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#18181B] ring-2 ring-white"
+          style={{ left: `clamp(8px, ${row.pct}%, calc(100% - 8px))` }}
+        />
+      )}
     </div>
   );
 }
@@ -490,46 +510,75 @@ function orbitTag(load: number) {
   return { label: 'Free', cls: 'bg-[#ECFDF5] text-[#059669] ring-[#A7F3D0]' };
 }
 
+/**
+ * Each orbit is a full-size layer that spins; every avatar inside it spins the
+ * opposite way at the same speed so characters and badges stay upright.
+ * Hovering the card pauses both together so they never drift out of sync.
+ */
+const ORBITS = [
+  {
+    diameter: 64,
+    spin: 'animate-[spin_20s_linear_infinite_reverse]',
+    counter: 'animate-[spin_20s_linear_infinite]',
+  },
+  {
+    diameter: 94,
+    spin: 'animate-[spin_28s_linear_infinite]',
+    counter: 'animate-[spin_28s_linear_infinite_reverse]',
+  },
+];
+const PAUSE = 'group-hover/orbit:[animation-play-state:paused] motion-reduce:animate-none';
+
 function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
   const orbit = rows.slice(0, 6);
   const booked = rows.length ? Math.round(rows.reduce((a, r) => a + r.load, 0) / rows.length) : 0;
-  // radius as % of the square — rings at 34/64/94% diameter
-  const RADII = [32, 47];
   return (
-    <section className="overflow-hidden rounded-2xl border border-[#ECEAF4] bg-[radial-gradient(circle_at_50%_48%,#F4E6DC_0%,#EAE3FC_48%,#FFFFFF_100%)] p-5">
+    <section className="group/orbit overflow-hidden rounded-2xl border border-[#ECEAF4] bg-[radial-gradient(circle_at_50%_48%,#F4E6DC_0%,#EAE3FC_48%,#FFFFFF_100%)] p-5">
       <div className="mb-3">
         <h3 className="text-[15px] font-semibold text-[#18181B]">Team Orbit</h3>
-        <p className="text-[12px] text-gray-500">Capacity across active work</p>
+        <p className="text-[12px] text-gray-500">Capacity across active work · hover to pause</p>
       </div>
       <div className="relative mx-auto aspect-square w-full max-w-[260px]">
-        {[34, 64, 94].map((d) => (
-          <span
-            key={d}
-            aria-hidden
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#C4B5FD]"
-            style={{ width: `${d}%`, height: `${d}%` }}
-          />
-        ))}
-        <div className="absolute left-1/2 top-1/2 flex h-[84px] w-[84px] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-[#C4B5FD] bg-[#EDE9FE] text-[#4C3FD1] shadow-[0_8px_24px_-12px_rgba(109,93,246,0.55)]">
-          <span className="text-[22px] font-bold leading-none tabular-nums">{booked}%</span>
-          <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#7C6BC4]">Booked</span>
-        </div>
-        {orbit.map((row, i) => {
-          const r = RADII[i % 2];
-          const angle = (i / Math.max(orbit.length, 1)) * Math.PI * 2 - Math.PI / 2 + (i % 2 ? 0.35 : 0);
-          const tag = orbitTag(row.load);
+        <span
+          aria-hidden
+          className="absolute left-1/2 top-1/2 h-[34%] w-[34%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#C4B5FD]"
+        />
+        {ORBITS.map((o, oi) => {
+          const members = orbit.filter((_, i) => i % 2 === oi);
           return (
-            <div
-              key={row.member.key}
-              className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5"
-              style={{ left: `${50 + r * Math.cos(angle)}%`, top: `${50 + r * Math.sin(angle)}%` }}
-              title={`${row.member.name} — ${row.open} open · ${row.load}% booked`}
-            >
-              <Avatar m={row.member} className="h-8 w-8 text-[9px] shadow-sm" />
-              <span className={cn('rounded-full px-1.5 py-px text-[8.5px] font-bold ring-1', tag.cls)}>{tag.label}</span>
+            <div key={o.diameter} className={cn('absolute inset-0', o.spin, PAUSE)}>
+              <span
+                aria-hidden
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#C4B5FD]"
+                style={{ width: `${o.diameter}%`, height: `${o.diameter}%` }}
+              />
+              {members.map((row, i) => {
+                const angle = (i / members.length) * Math.PI * 2 - Math.PI / 2 + oi * (Math.PI / Math.max(members.length, 1));
+                const r = o.diameter / 2;
+                const tag = orbitTag(row.load);
+                return (
+                  <div
+                    key={row.member.key}
+                    className="absolute -translate-x-1/2 -translate-y-1/2"
+                    style={{ left: `${50 + r * Math.cos(angle)}%`, top: `${50 + r * Math.sin(angle)}%` }}
+                  >
+                    <div
+                      className={cn('flex flex-col items-center gap-0.5', o.counter, PAUSE)}
+                      title={`${row.member.name} — ${row.open} open · ${row.load}% booked`}
+                    >
+                      <Avatar m={row.member} className="h-9 w-9 shadow-sm" />
+                      <span className={cn('rounded-full px-1.5 py-px text-[8.5px] font-bold ring-1', tag.cls)}>{tag.label}</span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           );
         })}
+        <div className="absolute left-1/2 top-1/2 z-10 flex h-[84px] w-[84px] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-[#C4B5FD] bg-[#EDE9FE] text-[#4C3FD1] shadow-[0_8px_24px_-12px_rgba(109,93,246,0.55)]">
+          <span className="text-[22px] font-bold leading-none tabular-nums">{booked}%</span>
+          <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#7C6BC4]">Booked</span>
+        </div>
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] font-medium text-gray-500">
         <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#F43F5E]" /> At capacity</span>
@@ -595,8 +644,9 @@ function VelocityChart({ trend, open }: { trend: TrendPoint[]; open: number }) {
     d.setDate(baseDate.getDate() + i);
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   };
-  const step = Math.max(1, Math.ceil((D - 1) / 5));
-  const xTicks = Array.from(new Set([...Array.from({ length: Math.floor((D - 1) / step) + 1 }, (_, k) => k * step), D - 1]));
+  // Evenly spaced ticks that always include both ends — never two labels crammed together at the edge.
+  const tickCount = Math.min(5, D);
+  const xTicks = Array.from(new Set(Array.from({ length: tickCount }, (_, k) => Math.round((k * (D - 1)) / Math.max(1, tickCount - 1)))));
 
   const tip = `${Math.round(last)}% · ${open} left`;
   const tipW = tip.length * 5.6 + 18;

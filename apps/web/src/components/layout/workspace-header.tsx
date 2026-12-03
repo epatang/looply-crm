@@ -5,7 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { motion } from 'motion/react';
 import { useAuth } from '@/lib/auth-context';
 import { homeFor } from '@/lib/roles';
-import { initials } from '@/lib/format';
+import { CharacterAvatar } from '@/components/ui/character-avatar';
 import { cn } from '@/lib/utils';
 import { useCycleCompletion, useTeamMembers } from '@/lib/hooks/workspace';
 import { Plus, LayoutGrid, ListChecks, GanttChart, ShieldCheck, Inbox, Menu } from 'lucide-react';
@@ -173,10 +173,10 @@ function FullHeader({
                 <span
                   key={m.key}
                   title={m.name}
-                  className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-[#F3F1FA] text-[10px] font-bold text-[#6D5DF6] ring-2 ring-white"
+                  className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-[#F3F1FA] ring-2 ring-white"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {m.avatar ? <img src={m.avatar} alt="" className="h-full w-full object-cover" /> : initials(m.firstName, m.lastName)}
+                  {m.avatar ? <img src={m.avatar} alt="" className="h-full w-full object-cover" /> : <CharacterAvatar name={m.name} gender={m.gender} />}
                 </span>
               ))}
               {members.length > stack.length && (

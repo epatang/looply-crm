@@ -161,7 +161,6 @@ export function AuthenticatedLayout({ children }: { children: React.ReactNode })
   const isHome = pathname === homeFor(role);
   const openMenu = () => setIsMobileSidebarOpen(true);
 
-  // overflow-x-clip (not -hidden) so the sticky sidebar keeps the viewport as its scroll container.
   return (
     <TimeTrackerProvider>
       <NotificationAlarms />
@@ -171,7 +170,7 @@ export function AuthenticatedLayout({ children }: { children: React.ReactNode })
         <MobileSidebar open={isMobileSidebarOpen} onClose={() => setIsMobileSidebarOpen(false)} />
 
         {/* Main floating workspace — the only header lives inside this card */}
-        <div className="min-w-0 flex-1 overflow-x-clip rounded-[20px] border border-[#E5E1F2] bg-white shadow-[0_8px_30px_rgba(24,20,50,0.04)] sm:rounded-[24px]">
+        <div className="min-w-0 flex-1 overflow-x-clip rounded-[20px] lg:ml-[266px] border border-[#E5E1F2] bg-white shadow-[0_8px_30px_rgba(24,20,50,0.04)] sm:rounded-[24px]">
           {isHome ? (
             <WorkspaceHeader onOpenMenu={openMenu} range={range} onRangeChange={setRange} />
           ) : (

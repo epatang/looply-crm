@@ -544,12 +544,12 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
   );
 }
 
-/** Sticky desktop rail (≥1024px). */
+/** Desktop rail (≥1024px), pinned to the viewport; the workspace card is offset with lg:ml-[266px]. */
 export function DesktopSidebar() {
   return (
     <aside
       id="primary-navigation"
-      className="sticky top-4 hidden h-[calc(100vh-2rem)] w-[250px] shrink-0 flex-col self-start overflow-hidden rounded-[24px] border border-[#E5E1F2] bg-[#F6F5FB] lg:flex"
+      className="fixed bottom-4 left-4 top-4 z-30 hidden w-[250px] flex-col overflow-hidden rounded-[24px] border border-[#E5E1F2] bg-[#F6F5FB] lg:flex"
     >
       <SidebarContent />
     </aside>
