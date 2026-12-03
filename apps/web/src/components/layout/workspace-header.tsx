@@ -2,15 +2,18 @@
 
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
 import { motion } from 'motion/react';
-import api from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
-import { initials, avatarSrc } from '@/lib/format';
+import { homeFor } from '@/lib/roles';
+import { initials } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { useCycleCompletion, useTeamMembers } from '@/lib/hooks/workspace';
 import { Plus, LayoutGrid, ListChecks, GanttChart, ShieldCheck, Inbox, Menu } from 'lucide-react';
 import { NotificationsMenu, UserMenu } from './header';
 import { TimeTrackerButton } from '@/components/time-tracker';
+import { findNavItem } from './sidebar';
+
+export type WeekRange = 'this' | 'next';
 
 const ROLE_TITLE: Record<string, string> = {
   admin: 'Admin Dashboard',
@@ -21,65 +24,111 @@ const ROLE_TITLE: Record<string, string> = {
 };
 
 function ProgressRing({ pct, size = 40 }: { pct: number; size?: number }) {
-  const r = (size - 8) / 2;
+  const stroke = 4;
+  const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
+  const clamped = Math.max(0, Math.min(100, pct));
   return (
-    <div className="relative" style={{ width: size, height: size }}>
+    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={`Cycle completion ${clamped}%`}>
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#F0EEF7" strokeWidth="5" />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#F0EEF7" strokeWidth={stroke} />
         <motion.circle
           cx={size / 2}
           cy={size / 2}
           r={r}
           fill="none"
-          stroke="url(#ringGrad)"
-          strokeWidth="5"
+          stroke="#6D5DF6"
+          strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={c}
           initial={{ strokeDashoffset: c }}
-          animate={{ strokeDashoffset: c - (c * Math.min(100, pct)) / 100 }}
-          transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+          animate={{ strokeDashoffset: c - (c * clamped) / 100 }}
+          transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
         />
-        <defs>
-          <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#6D5DF6" />
-            <stop offset="100%" stopColor="#8B7CF8" />
-          </linearGradient>
-        </defs>
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-[11px] font-extrabold tabular-nums text-gray-800">{pct}%</span>
+      <span className="absolute inset-0 flex items-center justify-center text-[10.5px] font-bold tabular-nums text-gray-800">{clamped}%</span>
     </div>
   );
 }
 
-export function WorkspaceHeader({ section, onOpenMenu }: { section?: string; onOpenMenu?: () => void }) {
-  const { user, role } = useAuth();
+function MenuButton({ onClick }: { onClick?: () => void }) {
+  if (!onClick) return null;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#ECEAF4] text-gray-500 transition hover:bg-[#F5F4FA] hover:text-gray-800 lg:hidden"
+      aria-label="Open menu"
+      aria-controls="primary-navigation"
+    >
+      <Menu className="h-5 w-5" />
+    </button>
+  );
+}
+
+function Utilities() {
+  return (
+    <div className="flex items-center gap-1">
+      <TimeTrackerButton />
+      <NotificationsMenu />
+      <UserMenu />
+    </div>
+  );
+}
+
+interface WorkspaceHeaderProps {
+  onOpenMenu?: () => void;
+  /** Compact single-row header for inner pages (pages render their own titles). */
+  compact?: boolean;
+  range?: WeekRange;
+  onRangeChange?: (range: WeekRange) => void;
+}
+
+export function WorkspaceHeader({ onOpenMenu, compact = false, range = 'this', onRangeChange }: WorkspaceHeaderProps) {
+  const { role } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
-  const { data: usersData } = useQuery({
-    queryKey: ['workspace-header', 'users'],
-    queryFn: () => api.get('/users', { params: { limit: 12 } }).then((r) => r.data).catch(() => null),
-    staleTime: 120_000,
-    retry: false,
-  });
-  const users: any[] = Array.isArray(usersData) ? usersData : usersData?.items ?? usersData?.data ?? [];
+  if (compact) {
+    const item = findNavItem(role, pathname);
+    const Icon = item?.icon ?? LayoutGrid;
+    return (
+      <header className="relative z-20 flex items-center gap-3 border-b border-[#F1EFF8] px-4 py-3 sm:px-6">
+        <MenuButton onClick={onOpenMenu} />
+        <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F3F1FA] text-[#6D5DF6] sm:flex">
+          <Icon className="h-[18px] w-[18px]" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[10.5px] font-semibold uppercase tracking-[0.12em] text-gray-400">
+            Workspace <span className="mx-1 text-gray-300">/</span> {item?.name ?? 'Page'}
+          </p>
+        </div>
+        <Utilities />
+      </header>
+    );
+  }
 
-  const { data: statsData } = useQuery({
-    queryKey: ['workspace-header', 'stats', role],
-    queryFn: () =>
-      api.get(role === 'admin' ? '/dashboard/stats' : `/dashboard/${role === 'client' ? 'my' : role}-stats`).then((r) => r.data).catch(() => null),
-    staleTime: 60_000,
-    retry: false,
-  });
+  return <FullHeader onOpenMenu={onOpenMenu} range={range} onRangeChange={onRangeChange} role={role} pathname={pathname} router={router} />;
+}
 
-  const pct = Math.round(
-    statsData?.tasks?.total
-      ? ((statsData.tasks.completed ?? statsData.tasks.done ?? 0) / statsData.tasks.total) * 100
-      : statsData?.progress ?? 68,
-  );
-
-  const home = role === 'strategist' ? '/creative' : `/${role === 'admin' ? 'admin' : role}`;
+function FullHeader({
+  onOpenMenu,
+  range,
+  onRangeChange,
+  role,
+  pathname,
+  router,
+}: {
+  onOpenMenu?: () => void;
+  range: WeekRange;
+  onRangeChange?: (range: WeekRange) => void;
+  role: string;
+  pathname: string;
+  router: ReturnType<typeof useRouter>;
+}) {
+  const cycle = useCycleCompletion(role);
+  const members = useTeamMembers(role);
+  const home = homeFor(role as any);
   const title = ROLE_TITLE[role] ?? 'Dashboard';
   const tabs = [
     { name: 'Overview', href: home, icon: LayoutGrid },
@@ -88,96 +137,103 @@ export function WorkspaceHeader({ section, onOpenMenu }: { section?: string; onO
     { name: 'Approvals', href: '/tasks?approval=toApprove', icon: ShieldCheck },
     { name: 'Inbox', href: '/chat', icon: Inbox },
   ];
+  const stack = members.slice(0, 4);
 
   return (
-    <div className="mb-5">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
-        {onOpenMenu && (
+    <header className="relative z-20 border-b border-[#F1EFF8] p-4 sm:p-6">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 items-center gap-3">
+          <MenuButton onClick={onOpenMenu} />
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F3F1FA] text-[#6D5DF6]">
+            <LayoutGrid className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-[10.5px] font-semibold uppercase tracking-[0.12em] text-gray-400">
+              Workspace <span className="mx-0.5 text-gray-300">/</span> Overview <span className="mx-0.5 text-gray-300">·</span> Active cycle
+            </p>
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <h1 className="truncate text-[20px] font-bold tracking-tight text-[#18181B] sm:text-[24px]">{title}</h1>
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
+                  cycle.onTrack ? 'bg-[#ECFDF5] text-[#059669]' : 'bg-[#FFF7ED] text-[#EA580C]',
+                )}
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-current" /> {cycle.onTrack ? 'On track' : 'At risk'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          <ProgressRing pct={cycle.pct} />
+          {stack.length > 0 && (
+            <div className="flex -space-x-2" aria-label={`${members.length} team members`}>
+              {stack.map((m) => (
+                <span
+                  key={m.key}
+                  title={m.name}
+                  className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-[#F3F1FA] text-[10px] font-bold text-[#6D5DF6] ring-2 ring-white"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {m.avatar ? <img src={m.avatar} alt="" className="h-full w-full object-cover" /> : initials(m.firstName, m.lastName)}
+                </span>
+              ))}
+              {members.length > stack.length && (
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#18181B] text-[10px] font-bold tabular-nums text-white ring-2 ring-white">
+                  +{members.length - stack.length}
+                </span>
+              )}
+            </div>
+          )}
           <button
             type="button"
-            onClick={onOpenMenu}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-gray-500 transition hover:bg-[#F3F1F8] hover:text-gray-800 lg:hidden"
-            aria-label="Open menu"
+            onClick={() => router.push('/tasks?create=1')}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#18181B] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#27272A]"
           >
-            <Menu className="h-5 w-5" />
+            <Plus className="h-4 w-4" /> New Task
           </button>
-        )}
-        <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F3F1FA] text-[#6D5DF6] ring-1 ring-[#ECEAF4]">
-          <LayoutGrid className="h-5 w-5" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-gray-400">
-            Workspace <span className="mx-1 text-gray-300">/</span> {section ?? title}
-            <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold normal-case tracking-normal text-emerald-600 ring-1 ring-emerald-100">Active cycle</span>
-          </p>
-          <div className="mt-0.5 flex flex-wrap items-center gap-2.5">
-            <h1 className="text-[22px] font-extrabold tracking-tight text-gray-900 sm:text-[26px]">{title}</h1>
-            <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-600 ring-1 ring-emerald-100">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> On track
-            </span>
-          </div>
-        </div>
-
-        <ProgressRing pct={pct} />
-
-        <div className="hidden items-center md:flex">
-          <div className="flex -space-x-2">
-            {users.slice(0, 4).map((u, i) => (
-              <span
-                key={u.id ?? i}
-                className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-[#F3F1F8] text-[10px] font-bold text-[#6D5DF6] ring-2 ring-white"
-                title={fullNameSafe(u)}
-              >
-                {avatarSrc(u.avatar) ? <img src={avatarSrc(u.avatar)!} alt="" className="h-full w-full object-cover" /> : initials(u.firstName, u.lastName)}
-              </span>
-            ))}
-            {users.length > 4 && (
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#6D5DF6] text-[10px] font-bold text-white ring-2 ring-white">+{users.length - 4}</span>
-            )}
-          </div>
-        </div>
-
-        <motion.button
-          whileTap={{ scale: 0.96 }}
-          onClick={() => router.push('/tasks?create=1')}
-          className="flex h-10 items-center gap-1.5 rounded-xl bg-[#18181B] px-4 text-[13px] font-medium text-white shadow-[0_10px_24px_-10px_rgba(27,23,48,0.6)] transition hover:bg-[#27272A]"
-        >
-          <Plus className="h-4 w-4" /> New Task
-        </motion.button>
-
-        <div className="mx-1 hidden h-6 w-px bg-[#ECEAF4] sm:block" />
-        <div className="flex items-center gap-1">
-          <TimeTrackerButton />
-          <NotificationsMenu />
-          <UserMenu />
+          <span className="hidden h-6 w-px bg-[#ECEAF4] sm:block" />
+          <Utilities />
         </div>
       </div>
 
-      <div className="mt-4 flex items-center gap-1 overflow-x-auto rounded-2xl border border-[#ECEAF4] bg-white p-1 shadow-[0_8px_24px_-18px_rgba(17,24,39,0.2)]">
-        {tabs.map((t) => {
-          const active = pathname === t.href.split('?')[0] || (t.name === 'Overview' && pathname === home);
-          return (
-            <Link
-              key={t.name}
-              href={t.href}
+      <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <nav className="no-scrollbar flex items-center gap-1 overflow-x-auto" aria-label="Workspace views">
+          {tabs.map((t) => {
+            const active = pathname === t.href;
+            return (
+              <Link
+                key={t.name}
+                href={t.href}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-[13px] font-medium transition',
+                  active ? 'bg-[#F5F4FA] font-semibold text-[#18181B]' : 'text-gray-500 hover:bg-[#F9F8FC] hover:text-gray-800',
+                )}
+              >
+                <t.icon className={cn('h-3.5 w-3.5', active ? 'text-[#6D5DF6]' : 'text-gray-400')} /> {t.name}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="flex self-start rounded-xl bg-[#F5F4FA] p-1 sm:self-auto" role="group" aria-label="Week range">
+          {(['this', 'next'] as const).map((r) => (
+            <button
+              key={r}
+              type="button"
+              onClick={() => onRangeChange?.(r)}
+              aria-pressed={range === r}
               className={cn(
-                'flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[12.5px] font-semibold transition',
-                active ? 'bg-[#F3F1F8] text-[#6D5DF6] shadow-sm' : 'text-gray-500 hover:text-gray-800',
+                'rounded-lg px-3 py-1 text-[12px] font-semibold transition',
+                range === r ? 'bg-white text-[#18181B] shadow-xs' : 'text-gray-400 hover:text-gray-700',
               )}
             >
-              <t.icon className="h-3.5 w-3.5" /> {t.name}
-            </Link>
-          );
-        })}
-        <div className="ml-auto hidden shrink-0 items-center gap-1 rounded-xl bg-[#F3F1F8] p-0.5 text-[11px] font-bold sm:flex">
-          <span className="rounded-lg bg-white px-2.5 py-1 text-gray-800 shadow-sm">This week</span>
-          <span className="px-2.5 py-1 text-gray-400">Next week</span>
+              {r === 'this' ? 'This week' : 'Next week'}
+            </button>
+          ))}
         </div>
       </div>
-    </div>
+    </header>
   );
-}
-
-function fullNameSafe(u: any) {
-  return `${u?.firstName ?? ''} ${u?.lastName ?? ''}`.trim() || u?.email || 'Member';
 }

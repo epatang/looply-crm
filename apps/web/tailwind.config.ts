@@ -61,7 +61,11 @@ const config: Config = {
       fontFamily: {
         mono: ["var(--font-geist-mono)", "ui-monospace", "monospace"],
       },
+      backdropBlur: {
+        xs: "2px",
+      },
       boxShadow: {
+        xs: "0 1px 2px rgba(24,20,50,0.05)",
         glow: "0 0 0 1px rgba(0,168,120,0.25), 0 10px 30px -10px rgba(0,168,120,0.55)",
         card: "0 1px 2px rgba(17,24,39,0.04), 0 8px 24px -14px rgba(17,24,39,0.14)",
         "card-hover": "0 2px 4px rgba(17,24,39,0.05), 0 22px 40px -18px rgba(17,24,39,0.22), 0 0 0 1px rgba(0,168,120,0.12)",

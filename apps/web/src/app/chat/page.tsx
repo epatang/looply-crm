@@ -428,7 +428,7 @@ export default function ChatPage() {
   const callSecondsStr = `${String(Math.floor(callSeconds / 60)).padStart(2, '0')}:${String(callSeconds % 60).padStart(2, '0')}`;
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] min-h-[560px] overflow-hidden rounded-xl border border-gray-200 bg-white">
+    <div className="flex h-[calc(100dvh-10rem)] min-h-[480px] overflow-hidden rounded-xl border border-gray-200 bg-white">
       {/* Sidebar — hidden on mobile while a conversation is open */}
       <aside className={`w-full flex-col border-r border-gray-200 md:w-80 ${activeId ? 'hidden md:flex' : 'flex'}`}>
         <div className="border-b border-gray-100 p-3">
@@ -630,7 +630,7 @@ export default function ChatPage() {
       {/* New chat modal */}
       {showNew && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setShowNew(false)}>
-          <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl bg-white p-4 shadow-xl sm:p-6" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between">
               <h3 className="font-semibold text-gray-900">New chat</h3>
               <button onClick={() => setShowNew(false)}><X className="h-4 w-4 text-gray-400" /></button>

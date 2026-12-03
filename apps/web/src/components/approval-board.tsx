@@ -194,7 +194,7 @@ export function ApprovalBoard({ kind, title, subtitle }: { kind: 'creative' | 'v
       {/* Detail drawer */}
       {selected && detail && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px] animate-fade-in" onClick={() => setSelected(null)}>
-          <div className="h-full w-full max-w-xl overflow-y-auto bg-white p-6 shadow-2xl animate-slide-in-right" onClick={(e) => e.stopPropagation()}>
+          <div className="h-full w-full max-w-xl overflow-y-auto bg-white p-4 shadow-2xl animate-slide-in-right sm:p-6" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between">
               <div>
                 <h2 className="text-lg font-semibold text-gray-900">{detail.title}</h2>

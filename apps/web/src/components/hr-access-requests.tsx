@@ -29,7 +29,7 @@ export function HrAccessRequests() {
 
   if (isLoading) {
     return (
-      <Card className="card-premium">
+      <Card className="rounded-2xl border-[#ECEAF4] bg-white shadow-none backdrop-blur-none">
         <CardContent className="flex items-center gap-2 p-5 text-sm text-gray-400">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading HR access requests…
         </CardContent>
@@ -38,8 +38,8 @@ export function HrAccessRequests() {
   }
 
   return (
-    <Card className="card-premium">
-      <CardHeader className="pb-3">
+    <Card className="rounded-2xl border-[#ECEAF4] bg-white shadow-none backdrop-blur-none">
+      <CardHeader className="p-4 pb-3 sm:p-5 sm:pb-3">
         <CardTitle className="flex items-center gap-2 text-base font-semibold text-gray-900">
           <FolderKanban className="h-4 w-4 text-brand-600" />
           HR Project Visibility Requests
@@ -48,14 +48,14 @@ export function HrAccessRequests() {
           )}
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-2.5">
+      <CardContent className="space-y-2.5 p-4 pt-0 sm:p-5 sm:pt-0">
         {pending.length === 0 && decided.length === 0 && (
           <p className="py-4 text-center text-sm text-gray-400">No project access requests yet.</p>
         )}
         {[...pending, ...decided].map((u: any) => {
           const isPending = u.projectAccessStatus === 'pending';
           return (
-            <div key={u.id} className="flex items-center gap-3 rounded-xl border border-gray-100 bg-gray-50/40 p-3">
+            <div key={u.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[#F1EFF8] bg-[#FBFAFE] p-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[10px] font-bold text-emerald-700">
                 {initials(u.firstName, u.lastName)}
               </span>
@@ -75,7 +75,7 @@ export function HrAccessRequests() {
                     size="sm"
                     disabled={decide.isPending}
                     onClick={() => decide.mutate({ id: u.id, approve: true })}
-                    className="gradient-brand-btn rounded-lg text-white"
+                    className="rounded-lg bg-[#18181B] text-white hover:bg-[#27272A]"
                   >
                     <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Approve Access
                   </Button>

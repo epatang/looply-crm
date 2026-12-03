@@ -99,6 +99,8 @@
 .overflow-x-auto { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 .sidebar-scroll { scrollbar-color: rgba(255, 255, 255, 0.14) transparent; }
 .sidebar-scroll::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, 0.12); }
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 
 /* ============================== */
 /* Keyframes                       */

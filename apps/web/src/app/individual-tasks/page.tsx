@@ -155,7 +155,7 @@ export default function IndividualTasksPage() {
       {/* Create modal */}
       {showCreate && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px] animate-fade-in" onClick={() => setShowCreate(false)}>
-          <Card className="w-full max-w-lg animate-scale-in shadow-2xl" onClick={(e: any) => e.stopPropagation()}>
+          <Card className="max-h-[90vh] w-full max-w-lg overflow-y-auto animate-scale-in shadow-2xl" onClick={(e: any) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-6 pt-5 pb-3">
               <h2 className="text-lg font-semibold text-gray-900">New Individual Task</h2>
               <button onClick={() => setShowCreate(false)} className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100"><X className="h-5 w-5" /></button>

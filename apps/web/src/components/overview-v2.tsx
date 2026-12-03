@@ -1,74 +1,43 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { motion } from 'motion/react';
 import api from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
-import { useDashboardStats, useMyDashboardStats, useManagerDashboardStats, useHrDashboardStats, type TrendPoint } from '@/lib/hooks/dashboard';
-import { initials, avatarSrc } from '@/lib/format';
-import { cn } from '@/lib/utils';
+import type { TrendPoint } from '@/lib/hooks/dashboard';
 import {
-  ShieldCheck,
-  Users,
-  FolderKanban,
-  AlertTriangle,
-} from 'lucide-react';
+  REVIEW_STATUSES,
+  isDone,
+  isOpen,
+  isTaskOverdue,
+  statusOf,
+  taskAssignees,
+  taskBelongsTo,
+  useCycleCompletion,
+  useRoleStats,
+  useTaskTrend,
+  useTeamMembers,
+  useWorkspaceProjects,
+  useWorkspaceTasks,
+  type TeamMember,
+} from '@/lib/hooks/workspace';
+import { initials } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import { ShieldCheck, Users, AlertTriangle } from 'lucide-react';
 import { PendingApprovals } from '@/components/pending-approvals';
 import { HrAccessRequests } from '@/components/hr-access-requests';
+import type { WeekRange } from '@/components/layout/workspace-header';
 
 /* ------------------------------------------------------------------ */
 /* Shared bits                                                          */
 /* ------------------------------------------------------------------ */
 
-function useRoleStats(role: string) {
-  const admin = useDashboardStats();
-  const mine = useMyDashboardStats();
-  const mgr = useManagerDashboardStats();
-  const hr = useHrDashboardStats();
-  if (role === 'admin') return admin;
-  if (role === 'manager') return mgr;
-  if (role === 'hr') return hr;
-  return mine;
-}
+const PANEL = 'rounded-2xl border border-[#ECEAF4] bg-white';
 
-function useTasks() {
-  return useQuery({
-    queryKey: ['overview-v2', 'tasks'],
-    queryFn: () => api.get('/tasks', { params: { limit: 500 } }).then((r) => r.data),
-    staleTime: 30_000,
-  });
-}
-
-function useProjects() {
-  return useQuery({
-    queryKey: ['overview-v2', 'projects'],
-    queryFn: () => api.get('/projects', { params: { limit: 12 } }).then((r) => r.data),
-    staleTime: 60_000,
-  });
-}
-
-function useTeamUsers() {
-  return useQuery({
-    queryKey: ['overview-v2', 'users'],
-    queryFn: () => api.get('/users', { params: { limit: 50 } }).then((r) => r.data).catch(() => null),
-    staleTime: 60_000,
-    retry: false,
-  });
-}
-
-function taskList(data: any): any[] {
-  if (!data) return [];
-  if (Array.isArray(data)) return data;
-  return data.items ?? data.data ?? data.tasks ?? [];
-}
-
-function projectList(data: any): any[] {
-  if (!data) return [];
-  if (Array.isArray(data)) return data;
-  return data.items ?? data.data ?? data.projects ?? [];
-}
+/** Open tasks a member can carry before they're "at capacity". */
+const CAPACITY = 6;
 
 const STATUS_LABEL: Record<string, string> = {
   todo: 'To do',
@@ -82,148 +51,221 @@ const STATUS_LABEL: Record<string, string> = {
   done: 'Done',
   cancelled: 'Cancelled',
 };
-function statusLabel(s?: string) {
-  return STATUS_LABEL[(s ?? '').toLowerCase()] ?? (s ?? '—');
+const statusLabel = (s?: string) => STATUS_LABEL[(s ?? '').toLowerCase()] ?? (s ?? '—');
+
+function assigneeName(t: any) {
+  return taskAssignees(t).find((a) => a.name)?.name ?? 'Unassigned';
 }
 
-function assigneeName(t: any): string {
-  const a = t?.assignees?.[0]?.user;
-  if (a) return `${a.firstName ?? ''} ${a.lastName ?? ''}`.trim() || a.email || 'Unassigned';
-  return t?.assigneeName || t?.assignee?.name || 'Unassigned';
-}
-function assigneeAvatar(t: any): string | undefined {
-  const a = t?.assignees?.[0]?.user;
-  const src = a ? avatarSrc(a.avatar) : null;
-  return src ?? undefined;
-}
-
-const CARD = 'rounded-2xl border border-[#ECEAF4] bg-white p-5 shadow-[0_10px_30px_-18px_rgba(17,24,39,0.15)]';
-
-/* ------------------------------------------------------------------ */
-/* KPI strip                                                            */
-/* ------------------------------------------------------------------ */
-
-function SparkBars({ colors, seed = 0, h = 'h-10', barW = 'w-1.5' }: { colors: string[]; seed?: number; h?: string; barW?: string }) {
+function Avatar({ m, className }: { m: Pick<TeamMember, 'name' | 'avatar' | 'firstName' | 'lastName'>; className?: string }) {
   return (
-    <div className={cn('pointer-events-none absolute right-4 top-4 flex items-end gap-1', h)}>
-      {colors.map((col, si) => (
+    <span
+      title={m.name}
+      className={cn('flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F3F1FA] font-bold text-[#6D5DF6] ring-2 ring-white', className)}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {m.avatar ? <img src={m.avatar} alt="" className="h-full w-full object-cover" /> : initials(m.firstName, m.lastName)}
+    </span>
+  );
+}
+
+function MicroBars({ colors, heights, className }: { colors: string[]; heights: number[]; className?: string }) {
+  return (
+    <div aria-hidden className={cn('pointer-events-none flex items-end gap-[3px]', className)}>
+      {heights.map((h, i) => (
         <motion.span
-          key={si}
-          initial={{ height: 0 }}
-          animate={{ height: `${35 + ((seed * 11 + si * 17) % 60)}%` }}
-          transition={{ delay: 0.3 + si * 0.05, type: 'spring', stiffness: 220, damping: 20 }}
-          className={cn('rounded-full', barW)}
-          style={{ background: col, height: `${35 + ((seed * 11 + si * 17) % 60)}%` }}
+          key={i}
+          initial={{ scaleY: 0 }}
+          animate={{ scaleY: 1 }}
+          transition={{ delay: 0.2 + i * 0.04, type: 'spring', stiffness: 240, damping: 22 }}
+          className="w-1.5 origin-bottom rounded-full"
+          style={{ height: `${h}%`, background: colors[i % colors.length] }}
         />
       ))}
     </div>
   );
 }
 
-function KpiStrip({ tasks, stats, teamMembers }: { tasks: any[]; stats: any; teamMembers: { name: string; avatar?: string }[] }) {
-  const total = tasks.length || stats?.tasks?.total || 0;
-  const done = tasks.filter((t) => ['completed', 'approved', 'done'].includes((t.status ?? '').toLowerCase())).length
-    || stats?.tasks?.completed || 0;
-  const pct = total ? Math.round((done / total) * 100) : stats?.tasks?.completion ?? 0;
-  const pendingApprovals = stats?.approvals?.inReview ?? tasks.filter((t) => ['in_review', 'pending_approval'].includes((t.status ?? '').toLowerCase())).length;
-  const overdue = stats?.tasks?.overdue ?? tasks.filter((t) => t.deadline && new Date(t.deadline).getTime() < Date.now() && !['completed', 'approved', 'done', 'cancelled'].includes((t.status ?? '').toLowerCase())).length;
-  const team = stats?.org?.activeUsers ?? teamMembers.length;
-  const projects = stats?.org?.activeProjects ?? 0;
+/* ------------------------------------------------------------------ */
+/* Per-member workload model (shared by Workload + Orbit)              */
+/* ------------------------------------------------------------------ */
 
-  const heroBars = [22, 38, 55, 42, 68, 50, 80, 62];
+type BucketKey = 'projects' | 'review' | 'meetings' | 'design' | 'over';
+
+const BUCKETS: { key: BucketKey; label: string; color: string }[] = [
+  { key: 'projects', label: 'Projects', color: '#F97316' },
+  { key: 'review', label: 'In Review', color: '#3B82F6' },
+  { key: 'meetings', label: 'Meetings', color: '#EAB308' },
+  { key: 'design', label: 'Design', color: '#8B5CF6' },
+  { key: 'over', label: 'Over', color: '#F43F5E' },
+];
+
+function bucketOf(t: any): BucketKey {
+  if (isTaskOverdue(t)) return 'over';
+  if (REVIEW_STATUSES.includes(statusOf(t))) return 'review';
+  const text = `${t.category ?? ''} ${t.department?.name ?? ''} ${t.title ?? ''}`.toLowerCase();
+  if (/design|creative|video|graphic|reel|banner/.test(text)) return 'design';
+  if (/meet|call|sync|standup|review session/.test(text)) return 'meetings';
+  return 'projects';
+}
+
+interface MemberLoad {
+  member: TeamMember;
+  total: number;
+  done: number;
+  open: number;
+  pct: number;
+  load: number;
+  buckets: Record<BucketKey, number>;
+  days: number[];
+}
+
+function weekStart(range: WeekRange) {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + (range === 'next' ? 7 : 0));
+  return d;
+}
+
+function useMemberLoads(tasks: any[], members: TeamMember[], range: WeekRange): MemberLoad[] {
+  return useMemo(() => {
+    const monday = weekStart(range).getTime();
+    const DAY = 86400000;
+    return members
+      .map((member) => {
+        const mine = tasks.filter((t) => taskBelongsTo(t, member));
+        const open = mine.filter(isOpen);
+        const done = mine.filter(isDone).length;
+        const buckets = { projects: 0, review: 0, meetings: 0, design: 0, over: 0 } as Record<BucketKey, number>;
+        for (const t of open) buckets[bucketOf(t)] += 1;
+        const days = [0, 0, 0, 0, 0];
+        for (const t of open) {
+          if (!t.deadline) continue;
+          const idx = Math.floor((new Date(t.deadline).setHours(0, 0, 0, 0) - monday) / DAY);
+          if (idx >= 0 && idx < 5) days[idx] += 1;
+        }
+        return {
+          member,
+          total: mine.length,
+          done,
+          open: open.length,
+          pct: mine.length ? Math.round((done / mine.length) * 100) : 0,
+          load: Math.min(100, Math.round((open.length / CAPACITY) * 100)),
+          buckets,
+          days,
+        };
+      })
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 8);
+  }, [tasks, members, range]);
+}
+
+/* ------------------------------------------------------------------ */
+/* KPI strip                                                            */
+/* ------------------------------------------------------------------ */
+
+const HERO_BARS = [26, 34, 42, 50, 60, 70, 82, 94];
+
+function KpiStrip({
+  cycle,
+  pendingApprovals,
+  overdue,
+  team,
+  projects,
+  members,
+}: {
+  cycle: ReturnType<typeof useCycleCompletion>;
+  pendingApprovals: number;
+  overdue: number;
+  team: number;
+  projects: number;
+  members: TeamMember[];
+}) {
+  const cards = [
+    {
+      label: 'Pending Approvals',
+      sub: 'Awaiting review',
+      value: pendingApprovals,
+      icon: ShieldCheck,
+      badge: 'bg-[#FFF3EB] text-[#F97316]',
+      border: 'border-[#F5C6A5]',
+      href: '/tasks?approval=toApprove',
+      colors: ['#FDBA74', '#FB923C', '#F97316'],
+      avatars: false,
+    },
+    {
+      label: 'Overdue Tasks',
+      sub: 'Past their deadline',
+      value: overdue,
+      icon: AlertTriangle,
+      badge: 'bg-[#FEF2F2] text-[#EF4444]',
+      border: 'border-[#F4B8C4]',
+      href: '/tasks?overdue=true',
+      colors: ['#FDA4AF', '#FB7185', '#F43F5E'],
+      avatars: false,
+    },
+    {
+      label: 'Team Members',
+      sub: `${projects} active project${projects === 1 ? '' : 's'}`,
+      value: team,
+      icon: Users,
+      badge: 'bg-[#ECFDF5] text-[#10B981]',
+      border: 'border-[#AEE3CE]',
+      href: '/employees',
+      colors: ['#6EE7B7', '#34D399', '#10B981'],
+      avatars: true,
+    },
+  ];
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {/* Hero spotlight card */}
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
       <motion.div
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#6D5DF6] via-[#7A6BF8] to-[#8B7CF8] p-5 text-white shadow-[0_18px_40px_-18px_rgba(109,93,246,0.55)]"
+        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#6D5DF6] via-[#7A6BF8] to-[#8B7CF8] p-5 text-white"
       >
-        <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Cycle completion</p>
-        <p className="mt-1.5 text-[36px] font-bold leading-none tabular-nums">{pct}%</p>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold text-white">
-            {pct}% of capacity
-          </span>
-          <span className="inline-flex items-center rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/80">
-            {done}/{total} tasks done
-          </span>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75">Cycle completion</p>
+        <p className="mt-2 text-[34px] font-bold leading-none tabular-nums">{cycle.pct}%</p>
+        <div className="relative z-10 mt-4 flex flex-wrap items-center gap-1.5">
+          <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-medium tabular-nums">{cycle.done}/{cycle.total} done</span>
+          <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-medium tabular-nums">{cycle.open} open</span>
         </div>
-        <div className="absolute bottom-5 right-5 top-5 flex items-end gap-1.5">
-          {heroBars.map((h, i) => (
+        <div aria-hidden className="absolute bottom-5 right-5 top-5 flex items-end gap-1.5">
+          {HERO_BARS.map((h, i) => (
             <motion.span
               key={i}
-              initial={{ height: 0 }}
-              animate={{ height: `${h}%` }}
-              transition={{ delay: 0.15 + i * 0.06, type: 'spring', stiffness: 200, damping: 20 }}
-              className="w-2 rounded-full bg-white/30"
+              initial={{ scaleY: 0 }}
+              animate={{ scaleY: 1 }}
+              transition={{ delay: 0.1 + i * 0.05, type: 'spring', stiffness: 220, damping: 22 }}
+              className={cn('w-1.5 origin-bottom rounded-full sm:w-2', (i + 1) / HERO_BARS.length <= cycle.pct / 100 ? 'bg-white/60' : 'bg-white/25')}
               style={{ height: `${h}%` }}
             />
           ))}
         </div>
       </motion.div>
 
-      {/* Card 2 — Pending approvals */}
-      {[
-        {
-          label: 'Pending Approvals',
-          value: pendingApprovals,
-          icon: ShieldCheck,
-          iconTint: 'bg-[#FFF3EB] text-[#F97316]',
-          border: 'border-[#F5C6A5]',
-          href: '/tasks?approval=toApprove',
-          spark: ['#FDBA74', '#FB923C', '#F97316', '#EA580C', '#FDBA74', '#F97316'],
-          avatars: false,
-        },
-        {
-          label: 'Overdue Tasks',
-          value: overdue,
-          icon: AlertTriangle,
-          iconTint: 'bg-[#FEF2F2] text-[#EF4444]',
-          border: 'border-[#F4B8C4]',
-          href: '/tasks?overdue=true',
-          spark: ['#FDA4AF', '#FB7185', '#F43F5E', '#E11D48', '#FDA4AF', '#F43F5E'],
-          avatars: false,
-        },
-        {
-          label: 'Team Members',
-          value: `${team} · ${projects}`,
-          icon: Users,
-          iconTint: 'bg-[#ECFDF5] text-[#10B981] ring-1 ring-[#AEE3CE]',
-          border: 'border-[#AEE3CE]',
-          href: '/projects',
-          spark: ['#6EE7B7', '#34D399', '#10B981', '#059669', '#6EE7B7', '#10B981'],
-          avatars: true,
-        },
-      ].map((c, i) => (
-        <motion.div
-          key={c.label}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.08 * (i + 1) }}
-        >
-          <Link href={c.href} className={cn(CARD, c.border, 'group relative block h-full overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-16px_rgba(109,93,246,0.25)]')}>
-            <SparkBars colors={c.spark} seed={i + 1} />
-            <span className={cn('flex h-10 w-10 items-center justify-center rounded-2xl', c.iconTint)}>
+      {cards.map((c, i) => (
+        <motion.div key={c.label} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 * (i + 1) }}>
+          <Link
+            href={c.href}
+            className={cn('relative block h-full overflow-hidden rounded-2xl border bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-18px_rgba(24,20,50,0.25)]', c.border)}
+          >
+            <MicroBars colors={c.colors} heights={[45, 70, 55, 85, 60, 100]} className="absolute right-5 top-5 h-8" />
+            <span className={cn('flex h-10 w-10 items-center justify-center rounded-xl', c.badge)}>
               <c.icon className="h-5 w-5" />
             </span>
-            <p className="mt-4 text-[24px] font-bold leading-none tabular-nums text-gray-900">{c.value}</p>
-            <p className="mt-1.5 text-[12.5px] font-medium text-gray-500">{c.label}</p>
-            <div className="absolute bottom-4 right-4 flex items-end gap-1">
+            <p className="mt-4 text-[28px] font-bold leading-none tabular-nums text-[#18181B]">{c.value}</p>
+            <p className="mt-1.5 text-[13px] font-medium text-gray-600">{c.label}</p>
+            <p className="text-[11.5px] text-gray-400">{c.sub}</p>
+            <div className="absolute bottom-5 right-5">
               {c.avatars ? (
                 <div className="flex -space-x-1.5">
-                  {teamMembers.slice(0, 4).map((a, ai) => (
-                    <span key={ai} className="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-[#ECFDF5] text-[8px] font-bold text-[#059669] ring-2 ring-white" title={a.name}>
-                      {a.avatar ? <img src={a.avatar} alt="" className="h-full w-full object-cover" /> : initials(a.name)}
-                    </span>
+                  {members.slice(0, 4).map((m) => (
+                    <Avatar key={m.key} m={m} className="h-6 w-6 text-[8px]" />
                   ))}
                 </div>
               ) : (
-                c.spark.slice(0, 5).map((col, si) => (
-                  <span key={si} className="w-1 rounded-full" style={{ background: col, height: `${8 + si * 4}px` }} />
-                ))
+                <MicroBars colors={c.colors} heights={[30, 45, 60, 78, 100]} className="h-5" />
               )}
             </div>
           </Link>
@@ -234,163 +276,136 @@ function KpiStrip({ tasks, stats, teamMembers }: { tasks: any[]; stats: any; tea
 }
 
 /* ------------------------------------------------------------------ */
-/* Workload matrix — 4-zone rows                                        */
+/* Team Workload & Delivery                                             */
 /* ------------------------------------------------------------------ */
 
-function WorkloadMatrix({ tasks, users }: { tasks: any[]; users: { name: string; avatar?: string; email?: string }[] }) {
-  // Per-user status buckets
-  const byName = useMemo(() => {
-    const map = new Map<string, Record<string, number>>();
-    for (const t of tasks) {
-      const name = assigneeName(t).toLowerCase();
-      const s = (t.status ?? 'todo').toLowerCase();
-      const cur = map.get(name) ?? {};
-      cur[s] = (cur[s] ?? 0) + 1;
-      map.set(name, cur);
-    }
-    return map;
-  }, [tasks]);
+const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F'];
+const dayDot = (n: number) => (n === 0 ? 'bg-[#D1FAE5] text-[#047857]' : n <= 2 ? 'bg-[#FEF3C7] text-[#B45309]' : 'bg-[#FFE4E6] text-[#BE123C]');
 
-  const members = useMemo(() => {
-    const list = users.slice(0, 8).map((u) => ({
-      name: u.name,
-      avatar: u.avatar,
-      statuses: byName.get(u.name.toLowerCase()) ?? {},
-      total: Object.values(byName.get(u.name.toLowerCase()) ?? {}).reduce((a, b) => a + b, 0),
-    }));
-    // If users list is empty/short, fall back to task assignees
-    if (list.length >= 3) return list;
-    const seen = new Map<string, { name: string; avatar?: string; statuses: Record<string, number>; total: number }>();
-    for (const t of tasks) {
-      const name = assigneeName(t);
-      if (name === 'Unassigned') continue;
-      const m = seen.get(name) ?? { name, avatar: assigneeAvatar(t), statuses: {}, total: 0 };
-      const s = (t.status ?? 'todo').toLowerCase();
-      m.statuses[s] = (m.statuses[s] ?? 0) + 1;
-      m.total += 1;
-      seen.set(name, m);
-    }
-    const extra = [...seen.values()].filter((m) => !list.some((u) => u.name.toLowerCase() === m.name.toLowerCase()));
-    return [...list, ...extra].slice(0, 8);
-  }, [tasks, users, byName]);
+function memberState(open: number) {
+  if (open >= CAPACITY) return { label: 'Over', dot: 'bg-[#F43F5E]', text: 'text-[#E11D48]' };
+  if (open >= CAPACITY / 2) return { label: 'Busy', dot: 'bg-[#EAB308]', text: 'text-[#A16207]' };
+  if (open > 0) return { label: 'Focus', dot: 'bg-[#8B5CF6]', text: 'text-[#7C3AED]' };
+  return { label: 'Available', dot: 'bg-[#10B981]', text: 'text-[#059669]' };
+}
 
-  const DAYS = ['M', 'T', 'W', 'T', 'F'];
-  const DAY_COLORS = ['#A7F3D0', '#FDE68A', '#FECACA', '#A7F3D0', '#FDE68A'];
-  const BUCKETS = [
-    { label: 'In progress', keys: ['in_progress'], color: '#F97316' },
-    { label: 'In review', keys: ['in_review', 'pending_approval', 'changes_requested'], color: '#3B82F6' },
-    { label: 'To do', keys: ['todo', 'pending'], color: '#EAB308' },
-    { label: 'Done', keys: ['completed', 'approved', 'done'], color: '#8B5CF6' },
-    { label: 'Over', keys: ['cancelled', 'overdue'], color: '#F43F5E' },
-  ];
-  const LEGEND = [
-    { label: 'Projects', color: '#F97316' },
-    { label: 'In Review', color: '#3B82F6' },
-    { label: 'Meetings', color: '#EAB308' },
-    { label: 'Design', color: '#8B5CF6' },
-    { label: 'Over', color: '#F43F5E' },
-  ];
+function DayDots({ days }: { days: number[] }) {
   return (
-    <section className={CARD}>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <div className="flex items-center gap-1">
+      {DAY_LETTERS.map((d, i) => (
+        <span
+          key={i}
+          title={`${days[i]} due`}
+          className={cn('flex h-4 w-4 items-center justify-center rounded-full text-[8px] font-bold', dayDot(days[i]))}
+        >
+          {d}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Ratio({ row }: { row: MemberLoad }) {
+  return (
+    <div className="text-right">
+      <p className="whitespace-nowrap text-[12.5px] font-semibold tabular-nums text-[#18181B]">{row.done}/{row.total} tasks</p>
+      <p className="text-[11px] font-medium tabular-nums text-gray-400">{row.pct}%</p>
+    </div>
+  );
+}
+
+function LoadBar({ row, scale }: { row: MemberLoad; scale: number }) {
+  const segments = BUCKETS.filter((b) => row.buckets[b.key] > 0);
+  return (
+    <div className="relative h-3.5 rounded-full bg-[#F3F2F8]">
+      <div className="flex h-full gap-1 overflow-hidden rounded-full">
+        {segments.map((b) => (
+          <motion.span
+            key={b.key}
+            initial={{ width: 0 }}
+            animate={{ width: `${(row.buckets[b.key] / scale) * 100}%` }}
+            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+            title={`${b.label}: ${row.buckets[b.key]}`}
+            className="h-full min-w-[8px] rounded-full"
+            style={{ background: b.color }}
+          />
+        ))}
+      </div>
+      <span
+        title={`${row.pct}% delivered`}
+        className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#18181B] ring-2 ring-white"
+        style={{ left: `clamp(8px, ${row.pct}%, calc(100% - 8px))` }}
+      />
+    </div>
+  );
+}
+
+function WorkloadMatrix({ rows, range }: { rows: MemberLoad[]; range: WeekRange }) {
+  const scale = Math.max(CAPACITY, ...rows.map((r) => r.open));
+  return (
+    <section className={cn(PANEL, 'p-4 sm:p-5')}>
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h3 className="text-[15px] font-bold text-gray-900">Team Workload &amp; Delivery</h3>
-          <p className="text-[12px] text-gray-400">Booked tasks &amp; capacity · this week</p>
+          <h3 className="text-[15px] font-semibold text-[#18181B]">Team Workload &amp; Delivery</h3>
+          <p className="text-[12px] text-gray-400">Open work by type · {range === 'next' ? 'next week' : 'this week'} deadlines</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {LEGEND.map((l) => (
-            <span key={l.label} className="flex items-center gap-1.5 text-[10.5px] font-semibold text-gray-500">
-              <span className="h-2 w-2 rounded-full" style={{ background: l.color }} /> {l.label}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {BUCKETS.map((b) => (
+            <span key={b.key} className="flex items-center gap-1.5 text-[11px] font-medium text-gray-500">
+              <span className="h-2 w-2 rounded-full" style={{ background: b.color }} /> {b.label}
             </span>
           ))}
         </div>
       </div>
 
-      {/* Column guide */}
-      <div className="mb-1 flex items-center gap-3 border-b border-slate-100 pb-2 text-[9.5px] font-bold uppercase tracking-wide text-slate-400">
-        <span className="w-[25%]">Member</span>
-        <span className="w-[15%] text-center">Days</span>
-        <span className="relative w-[46%]">
-          <span className="absolute left-0 top-0">0%</span>
-          <span className="absolute left-1/4 top-0 -translate-x-1/2">25%</span>
-          <span className="absolute left-1/2 top-0 -translate-x-1/2">50%</span>
-          <span className="absolute left-3/4 top-0 -translate-x-1/2">75%</span>
-          <span className="absolute right-0 top-0">100%</span>
-        </span>
-        <span className="w-[14%] text-right">Ratio</span>
+      <div className="hidden border-b border-[#F1EFF8] pb-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-gray-400 sm:grid sm:grid-cols-12 sm:gap-3">
+        <span className="col-span-3">Member</span>
+        <span className="col-span-2">Deadlines</span>
+        <span className="col-span-5">Load · delivery</span>
+        <span className="col-span-2 text-right">Ratio</span>
       </div>
 
-      {members.length === 0 && <p className="py-6 text-center text-[13px] text-gray-400">No assigned tasks yet.</p>}
-      <div>
-        {members.map((m, i) => {
-          const done = (m.statuses.completed ?? 0) + (m.statuses.approved ?? 0) + (m.statuses.done ?? 0);
-          const totalTasks = m.total;
-          const pct = totalTasks ? Math.round((done / totalTasks) * 100) : 0;
-          const state = pct >= 70 ? { label: 'Available', cls: 'text-emerald-600' } : pct >= 40 ? { label: 'Focus Mode', cls: 'text-violet-500' } : { label: 'Over', cls: 'text-rose-500' };
+      {rows.length === 0 && <p className="py-8 text-center text-[13px] text-gray-400">No team members or assigned tasks yet.</p>}
+
+      <ul className="divide-y divide-[#F1EFF8]">
+        {rows.map((row, i) => {
+          const state = memberState(row.open);
           return (
-            <motion.div
-              key={m.name}
-              initial={{ opacity: 0, x: -8 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: i * 0.04 }}
-              className="flex items-center gap-3 border-b border-slate-100 py-3 last:border-0"
+            <motion.li
+              key={row.member.key}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.03 }}
+              className="py-3 sm:grid sm:grid-cols-12 sm:items-center sm:gap-3"
             >
-              {/* Identity */}
-              <div className="flex w-[25%] min-w-0 items-center gap-2.5">
-                <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F3F1F8] text-[11px] font-bold text-[#6D5DF6] ring-2 ring-white">
-                  {m.avatar ? <img src={m.avatar} alt="" className="h-full w-full object-cover" /> : initials(m.name)}
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-[13px] font-semibold text-slate-900">{m.name}</p>
-                  <p className={cn('flex items-center gap-1 text-[10px] font-semibold', state.cls)}>
-                    <span className="h-1.5 w-1.5 rounded-full bg-current" /> {state.label}
+              <div className="flex min-w-0 items-center gap-2.5 sm:col-span-3">
+                <Avatar m={row.member} className="h-9 w-9 text-[11px]" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] font-semibold text-[#18181B]">{row.member.name}</p>
+                  <p className={cn('flex items-center gap-1 text-[10.5px] font-medium', state.text)}>
+                    <span className={cn('h-1.5 w-1.5 rounded-full', state.dot)} /> {state.label}
                   </p>
                 </div>
-              </div>
-              {/* Daily dots */}
-              <div className="flex w-[15%] items-center justify-center gap-1">
-                {DAYS.map((d, di) => (
-                  <span key={di} className="flex h-3 w-3 items-center justify-center rounded-full text-[7px] font-bold text-slate-500" style={{ background: DAY_COLORS[di] }}>
-                    {d}
-                  </span>
-                ))}
-              </div>
-              {/* Thick multi-segment bar — always 4 colored buckets */}
-              <div className="relative w-[46%]">
-                <div className="relative flex h-3.5 items-center gap-1 overflow-hidden rounded-full bg-[#F3F2F8] p-0.5">
-                  {totalTasks === 0 ? (
-                    // Idle member — soft multi-tone placeholder segments
-                    ['#F97316', '#3B82F6', '#EAB308', '#8B5CF6'].map((c, ci) => (
-                      <span key={ci} className="h-full rounded-full opacity-30" style={{ width: `${25 - ci * 3}%`, background: c }} />
-                    ))
-                  ) : (
-                    BUCKETS.map((b) => {
-                      const n = b.keys.reduce((acc, k) => acc + (m.statuses[k] ?? 0), 0);
-                      if (n === 0) return null;
-                      return (
-                        <span
-                          key={b.label}
-                          className="h-full min-w-[8px] rounded-full"
-                          style={{ width: `${(n / totalTasks) * 100}%`, background: b.color }}
-                          title={`${b.label}: ${n}`}
-                        />
-                      );
-                    })
-                  )}
-                  {/* 85% target marker */}
-                  <span className="absolute bottom-0 top-0 w-px bg-slate-400/50" style={{ left: '85%' }} />
+                {/* Mobile: days + ratio stay on the identity line */}
+                <div className="flex shrink-0 items-center gap-2.5 sm:hidden">
+                  <DayDots days={row.days} />
+                  <Ratio row={row} />
                 </div>
               </div>
-              {/* Ratio */}
-              <div className="w-[14%] text-right">
-                <p className="text-[12.5px] font-bold tabular-nums text-slate-900">{done}/{totalTasks} tasks</p>
-                <p className="text-[10.5px] font-medium tabular-nums text-slate-400">{pct}%</p>
+              <div className="hidden sm:col-span-2 sm:block">
+                <DayDots days={row.days} />
               </div>
-            </motion.div>
+              <div className="mt-2.5 sm:col-span-5 sm:mt-0">
+                <LoadBar row={row} scale={scale} />
+              </div>
+              <div className="hidden sm:col-span-2 sm:block">
+                <Ratio row={row} />
+              </div>
+            </motion.li>
           );
         })}
-      </div>
-      <div className="mt-3 flex justify-end">
+      </ul>
+      <div className="mt-2 flex justify-end">
         <Link href="/tasks" className="text-[12px] font-semibold text-[#6D5DF6] hover:underline">View board →</Link>
       </div>
     </section>
@@ -398,15 +413,13 @@ function WorkloadMatrix({ tasks, users }: { tasks: any[]; users: { name: string;
 }
 
 /* ------------------------------------------------------------------ */
-/* Pending approvals                                                    */
+/* Pending task approvals                                               */
 /* ------------------------------------------------------------------ */
 
 function ApprovalsPanel({ tasks, canAct }: { tasks: any[]; canAct: boolean }) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
-  const pending = tasks
-    .filter((t) => ['in_review', 'pending_approval', 'changes_requested'].includes((t.status ?? '').toLowerCase()))
-    .slice(0, 6);
+  const pending = tasks.filter((t) => REVIEW_STATUSES.includes(statusOf(t))).slice(0, 6);
 
   const act = async (id: string, status: string) => {
     setBusy(id + status);
@@ -420,46 +433,49 @@ function ApprovalsPanel({ tasks, canAct }: { tasks: any[]; canAct: boolean }) {
   };
 
   return (
-    <section className={CARD}>
-      <div className="mb-4 flex items-center justify-between">
-        <div>
-          <h3 className="text-[15px] font-bold text-gray-900">Pending approvals</h3>
-          <p className="text-[12px] text-gray-400">Task &amp; creative requests awaiting review</p>
+    <section className={cn(PANEL, 'p-4 sm:p-5')}>
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FFF3EB] text-[#F97316]">
+            <ShieldCheck className="h-4 w-4" />
+          </span>
+          <div>
+            <h3 className="text-[15px] font-semibold text-[#18181B]">Pending Approvals</h3>
+            <p className="text-[12px] text-gray-400">Tasks awaiting review</p>
+          </div>
         </div>
-        <Link href="/tasks?approval=toApprove" className="text-[12px] font-semibold text-[#6D5DF6] hover:underline">Queue →</Link>
+        <Link href="/tasks?approval=toApprove" className="shrink-0 text-[12px] font-semibold text-[#6D5DF6] hover:underline">Queue →</Link>
       </div>
       {pending.length === 0 && <p className="py-6 text-center text-[13px] text-gray-400">Nothing waiting for approval.</p>}
-      <div className="space-y-3">
+      <ul className="space-y-2.5">
         {pending.map((t) => (
-          <div key={t.id} className="rounded-2xl border border-[#F0EEF7] bg-[#FBFAFE] p-3">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
+          <li key={t.id} className="flex flex-col gap-3 rounded-xl border border-[#F1EFF8] bg-[#FBFAFE] p-3 sm:flex-row sm:items-center">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
                 <p className="truncate text-[13px] font-semibold text-gray-800">{t.title}</p>
-                <p className="mt-0.5 text-[11.5px] text-gray-400">
-                  {t.project?.name ?? t.category ?? 'General'} · by {assigneeName(t)}
-                </p>
+                <span className="shrink-0 rounded-full bg-[#FFF7ED] px-2 py-0.5 text-[10.5px] font-semibold text-[#EA580C]">{statusLabel(t.status)}</span>
               </div>
-              <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10.5px] font-bold text-amber-600 ring-1 ring-amber-100">
-                {statusLabel(t.status)}
-              </span>
+              <p className="mt-0.5 truncate text-[11.5px] text-gray-400">
+                {t.project?.name ?? t.category ?? 'General'} · by {assigneeName(t)}
+              </p>
             </div>
             {canAct && (
-              <div className="mt-2.5 flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 <button
                   onClick={() => act(t.id, 'approved')}
                   disabled={busy !== null}
-                  className="flex-1 rounded-lg bg-[#6D5DF6] px-2.5 py-1.5 text-[11.5px] font-bold text-white transition hover:bg-[#5A4AE0] disabled:opacity-50"
+                  className="flex-1 rounded-lg bg-[#18181B] px-3 py-1.5 text-[12px] font-medium text-white transition hover:bg-[#27272A] disabled:opacity-50 sm:flex-none"
                 >Approve</button>
                 <button
                   onClick={() => act(t.id, 'changes_requested')}
                   disabled={busy !== null}
-                  className="flex-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-[11.5px] font-bold text-gray-600 transition hover:border-orange-300 hover:text-orange-500 disabled:opacity-50"
+                  className="flex-1 rounded-lg border border-[#E6E2F3] bg-white px-3 py-1.5 text-[12px] font-medium text-gray-600 transition hover:border-[#F5C6A5] hover:text-[#EA580C] disabled:opacity-50 sm:flex-none"
                 >Request changes</button>
               </div>
             )}
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 }
@@ -468,55 +484,55 @@ function ApprovalsPanel({ tasks, canAct }: { tasks: any[]; canAct: boolean }) {
 /* Team Orbit                                                           */
 /* ------------------------------------------------------------------ */
 
-function TeamOrbit({ members }: { members: { name: string; avatar?: string }[] }) {
-  const pct = 84;
-  const orbit = members.slice(0, 6);
-  const RINGS = [52, 82];
+function orbitTag(load: number) {
+  if (load >= 100) return { label: '100%', cls: 'bg-[#FFF1F2] text-[#E11D48] ring-[#FECDD3]' };
+  if (load >= 50) return { label: 'Busy', cls: 'bg-[#FEFCE8] text-[#A16207] ring-[#FDE68A]' };
+  return { label: 'Free', cls: 'bg-[#ECFDF5] text-[#059669] ring-[#A7F3D0]' };
+}
 
+function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
+  const orbit = rows.slice(0, 6);
+  const booked = rows.length ? Math.round(rows.reduce((a, r) => a + r.load, 0) / rows.length) : 0;
+  // radius as % of the square — rings at 34/64/94% diameter
+  const RADII = [32, 47];
   return (
-    <section className={cn(CARD, 'relative overflow-hidden bg-[radial-gradient(circle_at_50%_48%,#F5EFEA_0%,#EFEBFD_45%,#FFFFFF_100%)]')}>
-      <div className="mb-2 flex items-center justify-between">
-        <div>
-          <h3 className="text-[15px] font-bold text-gray-900">Team Orbit</h3>
-          <p className="text-[12px] text-gray-400">Capacity across active projects</p>
-        </div>
+    <section className="overflow-hidden rounded-2xl border border-[#ECEAF4] bg-[radial-gradient(circle_at_50%_48%,#F4E6DC_0%,#EAE3FC_48%,#FFFFFF_100%)] p-5">
+      <div className="mb-3">
+        <h3 className="text-[15px] font-semibold text-[#18181B]">Team Orbit</h3>
+        <p className="text-[12px] text-gray-500">Capacity across active work</p>
       </div>
-      <div className="relative mx-auto aspect-square w-full max-w-[250px]">
-        <svg viewBox="0 0 240 240" className="absolute inset-0 h-full w-full">
-          {[40, 72, 104].map((r) => (
-            <circle key={r} cx="120" cy="120" r={r} fill="none" stroke="#D8D0F5" strokeWidth="1.5" strokeDasharray="4 5" />
-          ))}
-        </svg>
-        {orbit.map((m, i) => {
-          const ring = i % 2 === 0 ? RINGS[0] : RINGS[1];
-          const angle = (i / Math.max(orbit.length, 1)) * Math.PI * 2 - Math.PI / 2;
-          const x = 120 + ring * Math.cos(angle);
-          const y = 120 + ring * Math.sin(angle);
-          const load = 40 + ((i * 37) % 55);
-          const tag = load >= 85 ? '100%' : load >= 60 ? 'Busy' : 'Free';
+      <div className="relative mx-auto aspect-square w-full max-w-[260px]">
+        {[34, 64, 94].map((d) => (
+          <span
+            key={d}
+            aria-hidden
+            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#C4B5FD]"
+            style={{ width: `${d}%`, height: `${d}%` }}
+          />
+        ))}
+        <div className="absolute left-1/2 top-1/2 flex h-[84px] w-[84px] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-[#C4B5FD] bg-[#EDE9FE] text-[#4C3FD1] shadow-[0_8px_24px_-12px_rgba(109,93,246,0.55)]">
+          <span className="text-[22px] font-bold leading-none tabular-nums">{booked}%</span>
+          <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#7C6BC4]">Booked</span>
+        </div>
+        {orbit.map((row, i) => {
+          const r = RADII[i % 2];
+          const angle = (i / Math.max(orbit.length, 1)) * Math.PI * 2 - Math.PI / 2 + (i % 2 ? 0.35 : 0);
+          const tag = orbitTag(row.load);
           return (
             <div
-              key={m.name}
-              className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1"
-              style={{ left: `${(x / 240) * 100}%`, top: `${(y / 240) * 100}%` }}
-              title={`${m.name} — ${load}% booked`}
+              key={row.member.key}
+              className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5"
+              style={{ left: `${50 + r * Math.cos(angle)}%`, top: `${50 + r * Math.sin(angle)}%` }}
+              title={`${row.member.name} — ${row.open} open · ${row.load}% booked`}
             >
-              <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-white text-[9px] font-bold text-[#6D5DF6] shadow-sm ring-2 ring-white">
-                {m.avatar ? <img src={m.avatar} alt="" className="h-full w-full object-cover" /> : initials(m.name)}
-              </span>
-              <span className={cn('rounded-full px-1.5 py-px text-[8px] font-bold ring-1', load >= 85 ? 'bg-rose-50 text-rose-500 ring-rose-200' : load >= 60 ? 'bg-amber-50 text-amber-600 ring-amber-200' : 'bg-emerald-50 text-emerald-600 ring-emerald-200')}>
-                {tag}
-              </span>
+              <Avatar m={row.member} className="h-8 w-8 text-[9px] shadow-sm" />
+              <span className={cn('rounded-full px-1.5 py-px text-[8.5px] font-bold ring-1', tag.cls)}>{tag.label}</span>
             </div>
           );
         })}
-        <div className="absolute left-1/2 top-1/2 flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-[#C4B5FD] bg-gradient-to-br from-[#EDE9FE] to-[#DDD6FE] text-[#4A3FD6] shadow-sm">
-          <span className="text-[20px] font-extrabold tabular-nums leading-none">{pct}%</span>
-          <span className="mt-0.5 text-[8.5px] font-bold uppercase tracking-wide text-[#7C6BC4]">Booked</span>
-        </div>
       </div>
-      <div className="mt-3 flex items-center justify-center gap-4 text-[11px] font-semibold text-gray-500">
-        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#F97316]" /> At capacity</span>
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] font-medium text-gray-500">
+        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#F43F5E]" /> At capacity</span>
         <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#EAB308]" /> Busy</span>
         <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#10B981]" /> Free room</span>
       </div>
@@ -525,78 +541,115 @@ function TeamOrbit({ members }: { members: { name: string; avatar?: string }[] }
 }
 
 /* ------------------------------------------------------------------ */
-/* Task Velocity — full axis chart                                      */
+/* Task Velocity                                                        */
 /* ------------------------------------------------------------------ */
 
-function VelocityChart({ trend }: { trend: TrendPoint[] }) {
-  const data = trend?.length ? trend : [];
-  const W = 340, H = 190, PL = 30, PR = 10, PT = 12, PB = 22;
-  const max = Math.max(10, ...data.map((d) => Math.max(d.created, d.completed)));
-  const x = (i: number) => PL + (data.length <= 1 ? 0 : (i / (data.length - 1)) * (W - PL - PR));
-  const y = (v: number) => H - PB - (v / max) * (H - PT - PB);
-  const line = (key: 'created' | 'completed') => data.map((d, i) => `${x(i)},${y(d[key])}`).join(' ');
-  const idealPts = data.map((_, i) => `${x(i)},${y(((i + 1) / data.length) * max * 0.9)}`).join(' ');
-  const last = data[data.length - 1];
-  const remaining = last ? Math.max(0, last.created - last.completed) : 0;
-  const ticks = [0, 25, 50, 75, 100];
-  const xLabels = data.length > 1 ? [0, Math.floor((data.length - 1) / 6), Math.floor((data.length - 1) / 3), Math.floor((data.length - 1) / 2), Math.floor((2 * (data.length - 1)) / 3), Math.floor((5 * (data.length - 1)) / 6), data.length - 1].filter((v, i, a) => a.indexOf(v) === i) : [0];
+function spline(pts: [number, number][]) {
+  if (pts.length < 2) return '';
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] ?? pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[i + 2] ?? p2;
+    d += ` C${p1[0] + (p2[0] - p0[0]) / 6},${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6},${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]},${p2[1]}`;
+  }
+  return d;
+}
+
+const parseDay = (s: string) => {
+  const [y, m, d] = s.split('-').map(Number);
+  return y && m && d ? new Date(y, m - 1, d) : new Date(s);
+};
+
+function VelocityChart({ trend, open }: { trend: TrendPoint[]; open: number }) {
+  const gradId = useId().replace(/:/g, '');
+  const N = trend.length;
+  const P = 4;
+  const D = N + P;
+  const W = 360, H = 200, PL = 28, PR = 12, PT = 16, PB = 24;
+  const x = (i: number) => PL + (i / Math.max(1, D - 1)) * (W - PL - PR);
+  const y = (v: number) => PT + (1 - v / 100) * (H - PT - PB);
+
+  const completedInWindow = trend.reduce((a, p) => a + p.completed, 0);
+  const scope = Math.max(1, open + completedInWindow);
+  const actual = trend.reduce<number[]>((acc, p, i) => {
+    const prev = i ? acc[i - 1] : 0;
+    acc.push(Math.min(100, prev + (p.completed / scope) * 100));
+    return acc;
+  }, []);
+  const last = actual[N - 1] ?? 0;
+  const ideal = (i: number) => (i / Math.max(1, D - 1)) * 100;
+  const back = Math.min(5, N - 1);
+  const slope = back > 0 ? (last - actual[N - 1 - back]) / back : 0;
+  const onTrack = N < 2 || last >= ideal(N - 1) * 0.75;
+
+  const actualPts = actual.map((v, i) => [x(i), y(v)] as [number, number]);
+  const projectedPts = Array.from({ length: P + 1 }, (_, k) => [x(N - 1 + k), y(Math.min(100, last + slope * k))] as [number, number]);
+  const lastX = x(N - 1);
+  const lastY = y(last);
+
+  const baseDate = N ? parseDay(trend[0].date) : new Date();
+  const labelAt = (i: number) => {
+    const d = new Date(baseDate);
+    d.setDate(baseDate.getDate() + i);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  };
+  const step = Math.max(1, Math.ceil((D - 1) / 5));
+  const xTicks = Array.from(new Set([...Array.from({ length: Math.floor((D - 1) / step) + 1 }, (_, k) => k * step), D - 1]));
+
+  const tip = `${Math.round(last)}% · ${open} left`;
+  const tipW = tip.length * 5.6 + 18;
+  const tipX = Math.max(PL, Math.min(W - PR - tipW, lastX - tipW / 2));
+  const tipY = Math.max(2, lastY - 28);
 
   return (
-    <section className={CARD}>
-      <div className="mb-3 flex items-center justify-between">
+    <section className={cn(PANEL, 'p-5')}>
+      <div className="mb-3 flex items-start justify-between gap-2">
         <div>
-          <h3 className="text-[15px] font-bold text-gray-900">Task Velocity</h3>
-          <p className="text-[12px] text-gray-400">Cycle progress · tasks remaining</p>
+          <h3 className="text-[15px] font-semibold text-[#18181B]">Task Velocity</h3>
+          <p className="text-[12px] text-gray-400">Scope burned · last {N || 14} days</p>
         </div>
-        <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-600 ring-1 ring-emerald-100">
-          On track
+        <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold', onTrack ? 'bg-[#ECFDF5] text-[#059669]' : 'bg-[#FFF7ED] text-[#EA580C]')}>
+          <span className="h-1.5 w-1.5 rounded-full bg-current" /> {onTrack ? 'On track' : 'Behind'}
         </span>
       </div>
-      {data.length < 2 ? (
-        <div className="flex h-[170px] items-center justify-center text-[12.5px] text-gray-400">Not enough trend data yet.</div>
+      {N < 2 ? (
+        <div className="flex h-[180px] items-center justify-center text-[12.5px] text-gray-400">Not enough trend data yet.</div>
       ) : (
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full">
+        <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Task velocity: ${Math.round(last)}% of scope completed`}>
           <defs>
-            <linearGradient id="velFill2" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#6D5DF6" stopOpacity="0.18" />
+            <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#6D5DF6" stopOpacity="0.22" />
               <stop offset="100%" stopColor="#6D5DF6" stopOpacity="0" />
             </linearGradient>
           </defs>
-          {ticks.map((t) => {
-            const v = (t / 100) * max;
-            return (
-              <g key={t}>
-                <line x1={PL} x2={W - PR} y1={y(v)} y2={y(v)} stroke="#F1EFF8" strokeWidth="1" strokeDasharray="3 4" />
-                <text x={PL - 5} y={y(v) + 3} textAnchor="end" fontSize="8" fill="#A8A3B8" fontWeight="600">{t}</text>
-              </g>
-            );
-          })}
-          <polyline points={`${PL},${H - PB} ${line('completed')} ${W - PR},${H - PB}`} fill="url(#velFill2)" stroke="none" />
-          <polyline points={idealPts} fill="none" stroke="#9CA3AF" strokeWidth="1.5" strokeDasharray="5 4" />
-          <polyline points={line('created')} fill="none" stroke="#F97316" strokeWidth="1.5" strokeDasharray="1 5" strokeLinecap="round" />
-          <polyline points={line('completed')} fill="none" stroke="#6D5DF6" strokeWidth="2.5" strokeLinecap="round" />
-          {last && (
-            <circle cx={x(data.length - 1)} cy={y(last.completed)} r="4.5" fill="#6D5DF6" stroke="white" strokeWidth="2" />
-          )}
-          {last && (
-            <g>
-              <rect x={Math.min(W - PR - 92, x(data.length - 1) - 46)} y={Math.max(PT, y(last.completed) - 26)} width="92" height="18" rx="9" fill="#18181B" />
-              <text x={Math.min(W - PR - 92, x(data.length - 1) - 46) + 46} y={Math.max(PT, y(last.completed) - 26) + 12.5} textAnchor="middle" fontSize="9" fontWeight="600" fill="white">
-                {remaining} tasks left today
-              </text>
+          {[0, 25, 50, 75, 100].map((t) => (
+            <g key={t}>
+              <line x1={PL} x2={W - PR} y1={y(t)} y2={y(t)} stroke="#F1EFF8" strokeWidth="1" />
+              <text x={PL - 6} y={y(t) + 3} textAnchor="end" fontSize="9" fill="#A8A3B8" fontWeight="500">{t}</text>
             </g>
-          )}
-          {xLabels.map((i) => (
-            <text key={i} x={x(i)} y={H - 6} textAnchor="middle" fontSize="8" fill="#A8A3B8" fontWeight="600">
-              D{i + 1}
+          ))}
+          <path d={`${spline(actualPts)} L${lastX},${y(0)} L${x(0)},${y(0)} Z`} fill={`url(#${gradId})`} />
+          <line x1={x(0)} y1={y(0)} x2={x(D - 1)} y2={y(100)} stroke="#A1A1AA" strokeWidth="1.5" strokeDasharray="5 4" />
+          <path d={spline(projectedPts)} fill="none" stroke="#F97316" strokeWidth="2" strokeDasharray="1 4" strokeLinecap="round" />
+          <path d={spline(actualPts)} fill="none" stroke="#6D5DF6" strokeWidth="2.5" strokeLinecap="round" />
+          <circle cx={lastX} cy={lastY} r="4.5" fill="#6D5DF6" stroke="white" strokeWidth="2" />
+          <g>
+            <rect x={tipX} y={tipY} width={tipW} height="18" rx="9" fill="#18181B" />
+            <text x={tipX + tipW / 2} y={tipY + 12.5} textAnchor="middle" fontSize="9.5" fontWeight="600" fill="white">{tip}</text>
+          </g>
+          {xTicks.map((i) => (
+            <text key={i} x={x(i)} y={H - 6} textAnchor={i === 0 ? 'start' : i === D - 1 ? 'end' : 'middle'} fontSize="9" fill="#A8A3B8" fontWeight="500">
+              {labelAt(i)}
             </text>
           ))}
         </svg>
       )}
-      <div className="mt-2 flex items-center gap-4 text-[11px] font-semibold text-gray-500">
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-medium text-gray-500">
         <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-[#6D5DF6]" /> Actual</span>
-        <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-[#9CA3AF]" style={{ backgroundImage: 'linear-gradient(90deg,#9CA3AF 55%,transparent 45%)', backgroundSize: '6px 2px' }} /> Ideal</span>
-        <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-[#F97316]" style={{ backgroundImage: 'radial-gradient(circle,#F97316 1.5px,transparent 1.5px)', backgroundSize: '5px 2px' }} /> Projected</span>
+        <span className="flex items-center gap-1.5"><span className="w-4 border-t-[1.5px] border-dashed border-[#A1A1AA]" /> Ideal</span>
+        <span className="flex items-center gap-1.5"><span className="w-4 border-t-2 border-dotted border-[#F97316]" /> Projected</span>
       </div>
     </section>
   );
@@ -606,85 +659,42 @@ function VelocityChart({ trend }: { trend: TrendPoint[] }) {
 /* Root                                                                 */
 /* ------------------------------------------------------------------ */
 
-export function WorkspaceOverview() {
+export function WorkspaceOverview({ range = 'this' }: { range?: WeekRange }) {
   const { role } = useAuth();
-  const statsQuery = useRoleStats(role);
-  const tasksQuery = useTasks();
-  const projectsQuery = useProjects();
-  const usersQuery = useTeamUsers();
-  const tasks = taskList(tasksQuery.data);
-  const stats = statsQuery.data;
+  const { data: stats } = useRoleStats(role);
+  const { tasks } = useWorkspaceTasks();
+  const { projects } = useWorkspaceProjects(6);
+  const members = useTeamMembers(role);
+  const cycle = useCycleCompletion(role);
+  const trend = useTaskTrend(role);
+  const rows = useMemberLoads(tasks, members, range);
   const canAct = role === 'admin' || role === 'manager';
-  const projects = projectList(projectsQuery.data);
 
-  // Prefer the real users list; fall back to task assignees
-  const rawUsers: any[] = (() => {
-    const d: any = usersQuery.data;
-    const list = Array.isArray(d) ? d : d?.items ?? d?.data ?? d?.users ?? [];
-    return list.filter((u: any) => u && (u.isActive ?? u.active ?? true) !== false).slice(0, 8);
-  })();
-  const members = useMemo(() => {
-    if (rawUsers.length > 0) {
-      return rawUsers.map((u: any) => ({
-        name: `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() || u.email || 'Member',
-        avatar: avatarSrc(u.avatar) ?? undefined,
-        email: u.email,
-      }));
-    }
-    const seen = new Map<string, { name: string; avatar?: string }>();
-    for (const t of tasks) {
-      const name = assigneeName(t);
-      if (name !== 'Unassigned' && !seen.has(name)) seen.set(name, { name, avatar: assigneeAvatar(t) });
-      if (seen.size >= 8) break;
-    }
-    return [...seen.values()];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [usersQuery.data, tasks]);
-
-  const teamMembers = members.slice(0, 4);
+  const pendingApprovals = stats?.approvals?.inReview ?? tasks.filter((t) => REVIEW_STATUSES.includes(statusOf(t))).length;
+  const team = stats?.org?.activeUsers ?? members.length;
+  const projectCount = stats?.org?.activeProjects ?? stats?.org?.projects ?? projects.length;
 
   return (
-    <div className="space-y-4">
-      <KpiStrip tasks={tasks} stats={stats} teamMembers={teamMembers} />
+    <div className="mb-5 space-y-4 sm:mb-6 sm:space-y-5">
+      <KpiStrip
+        cycle={cycle}
+        pendingApprovals={pendingApprovals}
+        overdue={cycle.overdue}
+        team={team}
+        projects={projectCount}
+        members={members}
+      />
 
-      {projects.length > 0 && (
-        <div className="flex gap-3 overflow-x-auto pb-1">
-          {projects.slice(0, 6).map((p) => (
-            <Link
-              key={p.id}
-              href="/projects"
-              className="group flex w-[210px] shrink-0 flex-col rounded-2xl border border-[#ECEAF4] bg-white p-3.5 shadow-[0_8px_24px_-16px_rgba(17,24,39,0.15)] transition hover:-translate-y-0.5"
-            >
-              <div className="flex items-center gap-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#F3F1F8] text-[#6D5DF6]">
-                  <FolderKanban className="h-3.5 w-3.5" />
-                </span>
-                <p className="truncate text-[12.5px] font-bold text-gray-800">{p.name}</p>
-              </div>
-              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#F3F1F8]">
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${Math.min(100, p.progress ?? 0)}%` }}
-                  transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-                  className="h-full rounded-full bg-gradient-to-r from-[#6D5DF6] to-[#8B7CF8]"
-                />
-              </div>
-              <p className="mt-1.5 text-[10.5px] font-semibold text-gray-400">{Math.round(p.progress ?? 0)}% · {p._count?.tasks ?? p.tasks?.length ?? ''} open tasks</p>
-            </Link>
-          ))}
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[65fr_35fr]">
-        <div className="space-y-4">
-          <WorkloadMatrix tasks={tasks} users={members} />
+      <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
+        <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-8">
+          <WorkloadMatrix rows={rows} range={range} />
           <ApprovalsPanel tasks={tasks} canAct={canAct} />
           {(role === 'admin' || role === 'manager' || role === 'hr') && <PendingApprovals />}
           {(role === 'admin' || role === 'hr') && <HrAccessRequests />}
         </div>
-        <div className="space-y-4">
-          <TeamOrbit members={members} />
-          <VelocityChart trend={stats?.trend ?? []} />
+        <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-4">
+          <TeamOrbit rows={rows} />
+          <VelocityChart trend={trend} open={cycle.open} />
         </div>
       </div>
     </div>

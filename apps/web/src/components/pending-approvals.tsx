@@ -63,7 +63,7 @@ export function PendingApprovals() {
   if (pending.length === 0) return null;
 
   return (
-    <Card className="card-premium">
+    <Card className="rounded-2xl border-[#ECEAF4] bg-white shadow-none backdrop-blur-none">
       <CardContent className="p-4 sm:p-5">
         <div className="mb-3 flex items-center justify-between">
           <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900">
@@ -80,7 +80,7 @@ export function PendingApprovals() {
             const busy = busyId === u.id;
             const isAdmin = role === 'admin';
             return (
-              <div key={u.id} className="flex flex-col gap-3 rounded-xl border border-gray-100 bg-gray-50/50 p-3 sm:flex-row sm:items-center">
+              <div key={u.id} className="flex flex-col gap-3 rounded-xl border border-[#F1EFF8] bg-[#FBFAFE] p-3 sm:flex-row sm:items-center">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   {avatarSrc(u.avatar) ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -110,7 +110,7 @@ export function PendingApprovals() {
                       <button
                         disabled={busy}
                         onClick={() => act(u, 'hr', true)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#18181B] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#27272A] disabled:opacity-50"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" /> HR Approve
                       </button>
@@ -128,7 +128,7 @@ export function PendingApprovals() {
                       <button
                         disabled={busy}
                         onClick={() => act(u, 'admin', true)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#18181B] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#27272A] disabled:opacity-50"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" /> Admin Approve
                       </button>
@@ -146,7 +146,7 @@ export function PendingApprovals() {
                       <button
                         disabled={busy}
                         onClick={() => act(u, 'admin', true)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#18181B] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#27272A] disabled:opacity-50"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" /> Admin Approve
                       </button>

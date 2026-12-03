@@ -984,7 +984,7 @@ export function CreativeApprovalBoard() {
 
       {action && detail && typeof document !== 'undefined' && createPortal(
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" onClick={() => { setAction(null); setMessage(''); }}>
-          <Card className="w-full max-w-md shadow-2xl" onClick={(event) => event.stopPropagation()}>
+          <Card className="max-h-[90vh] w-full max-w-md overflow-y-auto shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <div className="flex items-start justify-between px-5 pt-5">
               <div><h2 className="text-base font-semibold text-gray-900 capitalize">{action === 'changes' ? 'Request changes' : action === 'approve' ? 'Approve creative' : 'Reject creative'}</h2><p className="mt-1 text-xs text-gray-500">{canReviewStrategy ? 'Strategy approval' : 'Manager approval'} · version {latest?.version}</p></div>
               <button onClick={() => { setAction(null); setMessage(''); }} className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100" aria-label="Close"><X className="h-4 w-4" /></button>

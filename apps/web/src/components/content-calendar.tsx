@@ -882,7 +882,7 @@ function AutoCalendarModal({ projectOptions, clientOptions, channels, onClose, o
 
   return createPortal(
     <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm md:p-10" onClick={onClose}>
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:p-6" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h3 className="text-sm font-bold text-slate-900">✨ Auto-Generate Content Calendar</h3>
@@ -972,9 +972,9 @@ function PostPreviewModal({ entry, onClose, onEdit, onDelete, onApprove, onChang
           ))}
         </div>
 
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-auto">
           {tab === 'history' ? (
-            <table className="w-full text-left text-[11px]">
+            <table className="w-full min-w-[560px] text-left text-[11px]">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/60 text-[9px] font-extrabold uppercase tracking-wider text-slate-400">
                   <th className="px-5 py-2.5">Post</th>
