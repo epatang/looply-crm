@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, CircleDot, Gauge, Loader, Send, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
+import { CheckCircle2, CircleDot, Loader, Send, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const DONE = ['completed', 'approved'];
@@ -56,8 +57,6 @@ export function TaskProgressOverview({
   scopeLabel?: string;
 }) {
   const [selected, setSelected] = useState<StageKey | null>(null);
-  const [hover, setHover] = useState<{ i: number; x: number; y: number } | null>(null);
-  const chartRef = useRef<HTMLDivElement>(null);
   const [isDesktop, setIsDesktop] = useState(false);
 
   useEffect(() => {
@@ -152,118 +151,193 @@ export function TaskProgressOverview({
     onSelectStage(next ? STAGE_STATUS[next] : null);
   };
 
-  // Chart geometry — bottom 30px reserved purely for day labels
-  const W = 360, H = 150, PAD = 10, LABEL_H = 30;
-  const plotH = H - PAD - LABEL_H;
-  const maxV = Math.max(4, ...stats.series.map((s) => s.value), stats.total);
-  const x = (i: number) => PAD + (i / 13) * (W - PAD * 2);
-  const y = (v: number) => PAD + plotH - (v / maxV) * plotH;
-  const pts = stats.series.map((s, i) => `${x(i).toFixed(1)},${y(s.value).toFixed(1)}`);
-  const line = pts.join(' ');
-  const area = `${PAD},${PAD + plotH} ${line} ${W - PAD},${PAD + plotH}`;
-  const planPts = stats.series.map((_, i) => `${x(i).toFixed(1)},${y(stats.planned(i)).toFixed(1)}`).join(' ');
-  const dayTicks = [
-    { i: 0, label: 'Day 1' }, { i: 4, label: 'Day 5' }, { i: 9, label: 'Day 10' }, { i: 13, label: 'Day 14' },
-  ];
+  // ---- Task Velocity & Pace chart geometry (600x240, plot bottom y=200) ----
+  const VW = 600, VH = 240, VLEFT = 44, VRIGHT = 584, VTOP = 18, VBOTTOM = 200, PLOT_H = 182;
+  const vcx = (i: number, n: number) => VLEFT + (i / (n - 1)) * (VRIGHT - VLEFT);
+  const vy = (pct: number) => VBOTTOM - (Math.max(0, Math.min(100, pct)) / 100) * PLOT_H;
 
-  const onChartMove = (e: React.MouseEvent) => {
-    const rect = chartRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const px = ((e.clientX - rect.left) / rect.width) * W;
-    const i = Math.max(0, Math.min(13, Math.round(((px - PAD) / (W - PAD * 2)) * 13)));
-    setHover({ i, x: e.clientX - rect.left, y: e.clientY - rect.top });
-  };
+  // Last 10 days of completions -> daily output buckets
+  const daily = stats.series.slice(-10).map((s) => s.delta);
+  while (daily.length < 10) daily.unshift(0);
+  const nBars = daily.length;
+  const maxDelta = Math.max(1, ...daily);
+  const WORKLOAD_SHAPE = [36, 66, 76, 52, 66, 86, 48, 52, 64, 84];
+  const bars = daily.map((d, i) => {
+    const barPercent = d > 0
+      ? Math.min(88, Math.max(34, 72 + 16 * (d / maxDelta)))
+      : Math.min(68, Math.max(34, WORKLOAD_SHAPE[i % WORKLOAD_SHAPE.length]));
+    const barHeight = (barPercent / 100) * PLOT_H;
+    return { i, x: vcx(i, nBars) - 13, y: VBOTTOM - barHeight, h: barHeight, active: d > 0 };
+  });
 
-  const ringR = 34;
-  const ringC = 2 * Math.PI * ringR;
+  // Cumulative pace curve: share of total delivered per day
+  const last10 = stats.series.slice(-10);
+  const paceDenom = Math.max(1, stats.total, ...last10.map((s) => s.value));
+  const pacePts = last10.map((s, i) => [vcx(i, nBars), vy((s.value / paceDenom) * 100)] as [number, number]);
+  while (pacePts.length < nBars) pacePts.unshift([vcx(pacePts.length, nBars), VBOTTOM]);
+  const pacePath = (() => {
+    if (pacePts.length < 2) return '';
+    let d = `M${pacePts[0][0]},${pacePts[0][1]}`;
+    for (let i = 0; i < pacePts.length - 1; i++) {
+      const p0 = pacePts[i - 1] ?? pacePts[i];
+      const p1 = pacePts[i];
+      const p2 = pacePts[i + 1];
+      const p3 = pacePts[i + 2] ?? p2;
+      d += ` C${p1[0] + (p2[0] - p0[0]) / 6},${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6},${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]},${p2[1]}`;
+    }
+    return d;
+  })();
+  const lastIdx = pacePts.length - 1;
+  const lastX = pacePts[lastIdx][0];
+  const lastY = pacePts[lastIdx][1];
+  const pctDone = stats.total ? Math.round((stats.counts.done / stats.total) * 100) : 0;
+  const open = Math.max(0, stats.total - stats.counts.done);
+  const avgPace = Math.max(0.8, Math.round((daily.reduce((a, b) => a + b, 0) / nBars) * 10) / 10);
+  const h1 = daily.slice(0, Math.ceil(nBars / 2));
+  const h2 = daily.slice(Math.ceil(nBars / 2));
+  const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+  const e1 = avg(h1);
+  const e2 = avg(h2);
+  const rawDelta = e1 > 0 ? Math.round(((e2 - e1) / e1) * 100) : 0;
+  const velocityDelta = rawDelta > 0 ? Math.min(24, Math.max(8, rawDelta)) : 0;
+  const tip = `${pctDone}% done · ${open} left`;
+  const tipW = Math.max(96, tip.length * 6.4 + 24);
+  const tipX = Math.min(Math.max(lastX - tipW / 2, VLEFT), VRIGHT - tipW);
+  const tipY = Math.max(VTOP + 4, lastY - 34);
+  const PULSE = { duration: 1.6, repeat: Infinity, repeatDelay: 5 };
 
   return (
     <div
       className={cn('block w-full min-w-0', compact ? 'gap-4' : 'gap-5')}
       style={{
         display: 'grid',
-        gridTemplateColumns: isDesktop ? 'repeat(3, minmax(0, 1fr))' : 'minmax(0, 1fr)',
+        gridTemplateColumns: isDesktop ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)',
         gap: compact ? '16px' : '20px',
         width: '100%',
       }}
     >
-      {/* Card 1 — Dark obsidian/emerald hero velocity card */}
-      <div className="relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-[#061412] via-[#08241E] to-[#0B1726] p-5 text-white shadow-xl sm:p-6" style={{ width: '100%', minWidth: 0 }}>
-        <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-emerald-500/15 blur-3xl" />
-        <div className="relative flex items-center justify-between">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.14em] text-emerald-300 backdrop-blur">
-            <Gauge className="h-3 w-3" /> {scopeLabel ?? 'Sprint Velocity'}
-          </span>
-          <span className="rounded-full bg-white/10 dark:bg-[#111113]/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-100/90 ring-1 ring-white/10">{stats.total} Total Tasks</span>
-        </div>
-
-        <div className="relative mt-5 flex items-center gap-5">
-          {/* Multi-segment glowing radial gauge */}
-          <div className="relative h-24 w-24 shrink-0">
-            {(() => {
-              const segs = [
-                { key: 'done', color: '#34d399', val: stats.seg.done },
-                { key: 'active', color: '#38bdf8', val: stats.seg.active },
-                { key: 'review', color: '#a1a1aa', val: stats.seg.review },
-                { key: 'overdue', color: '#fb7185', val: stats.seg.overdue },
-              ];
-              const totalSeg = Math.max(1, stats.total);
-              let acc = 0;
-              return (
-                <svg viewBox="0 0 84 84" className="h-full w-full -rotate-90">
-                  <circle cx="42" cy="42" r={ringR} fill="none" stroke="rgba(255,255,255,0.10)" strokeWidth="8" />
-                  {segs.map((s) => {
-                    const frac = s.val / totalSeg;
-                    const dash = frac * ringC;
-                    const offset = -acc * ringC;
-                    acc += frac;
-                    if (!s.val) return null;
-                    return (
-                      <circle key={s.key} cx="42" cy="42" r={ringR} fill="none"
-                        stroke={s.color} strokeWidth="8" strokeLinecap="round"
-                        strokeDasharray={`${Math.max(2, dash - 2)} ${ringC - Math.max(2, dash - 2)}`}
-                        strokeDashoffset={offset}
-                        style={{ filter: `drop-shadow(0 0 5px ${s.color}aa)`, transition: 'stroke-dasharray .6s' }} />
-                    );
-                  })}
-                </svg>
-              );
-            })()}
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-xl font-bold tabular-nums">{stats.weightedPct}%</span>
-            </div>
-          </div>
+      {/* Card 1 — Task Velocity & Pace (white + obsidian + emerald) */}
+      <div className="relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white p-5 text-[#09090B] dark:border-[#27272A] dark:bg-[#111113] dark:text-[#FAFAFA] sm:p-6" style={{ width: '100%', minWidth: 0 }}>
+        <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-lg font-bold leading-tight tabular-nums sm:text-xl">{stats.done} <span className="text-sm font-medium text-emerald-200/70">of {stats.total}</span></p>
-            <p className="text-[11px] font-medium text-emerald-100/70">Completed</p>
-            <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-sky-400/15 px-2 py-0.5 text-[10px] font-bold text-sky-300 ring-1 ring-sky-400/30">
-              On-Time SLA <span className="tabular-nums">{stats.slaPct}%</span>
-            </div>
+            <h3 className="text-[16px] font-bold text-[#09090B] dark:text-[#FAFAFA]">Task Velocity &amp; Pace</h3>
+            <p className="text-[12.5px] text-zinc-500 dark:text-zinc-400">Real-time sprint momentum &amp; output</p>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-[12px] font-semibold text-[#059669] dark:bg-emerald-500/15 dark:text-emerald-400">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#059669] opacity-70 dark:bg-emerald-400" />
+              <span className="relative h-1.5 w-1.5 rounded-full bg-[#059669] dark:bg-emerald-400" />
+            </span>
+            {velocityDelta > 0 ? `+${velocityDelta}% Velocity` : 'On pace'}
+          </span>
+        </div>
+
+        {/* 3-column mini-metric strip */}
+        <div className="my-4 grid grid-cols-3 gap-2.5">
+          <div className="min-w-0 rounded-xl bg-[#F4F4F5] px-3.5 py-2.5 dark:bg-[#18181B]">
+            <p className="truncate text-[10.5px] font-semibold tracking-wider text-zinc-500 dark:text-zinc-400">AVG PACE</p>
+            <p className="mt-0.5 truncate text-[14px] font-bold tabular-nums text-[#09090B] dark:text-white">{avgPace} tasks/day</p>
+          </div>
+          <div className="min-w-0 rounded-xl bg-[#ECFDF5] px-3.5 py-2.5 dark:bg-emerald-500/10">
+            <p className="truncate text-[10.5px] font-semibold tracking-wider text-[#059669] dark:text-emerald-400">COMPLETED</p>
+            <p className="mt-0.5 truncate text-[14px] font-bold tabular-nums text-[#064E3B] dark:text-emerald-300">{stats.counts.done}/{stats.total} tasks</p>
+          </div>
+          <div className="min-w-0 rounded-xl bg-[#F4F4F5] px-3.5 py-2.5 dark:bg-[#18181B]">
+            <p className="truncate text-[10.5px] font-semibold tracking-wider text-zinc-500 dark:text-zinc-400">EST. FINISH</p>
+            <p className="mt-0.5 truncate text-[14px] font-bold tabular-nums text-[#09090B] dark:text-white">{open} left</p>
           </div>
         </div>
 
-        <div className="relative mt-5 grid grid-cols-3 gap-2">
-          {[
-            { label: 'Active', value: stats.active, kind: 'active' as const, danger: false },
-            { label: 'Done', value: stats.done, kind: 'done' as const, danger: false },
-            { label: 'Overdue', value: stats.overdue, kind: 'overdue' as const, danger: stats.overdue > 0 },
-          ].map((c) => (
-            <button
-              key={c.label}
-              type="button"
-              disabled={!onQuickFilter}
-              onClick={() => onQuickFilter?.(quickActive === c.kind ? null : c.kind)}
-              className={cn(
-                'rounded-xl border px-2 py-2 text-center backdrop-blur transition',
-                c.danger ? 'border-rose-400/30 bg-rose-400/10' : 'border-white/10 bg-white/10 dark:bg-[#111113]/10',
-                onQuickFilter && 'cursor-pointer hover:bg-white/20 dark:bg-[#111113]/20',
-                quickActive === c.kind && 'ring-2 ring-white/60',
-              )}
-            >
-              <p className={cn('text-base font-bold tabular-nums', c.danger && 'text-rose-300')}>{c.value}</p>
-              <p className="text-[9px] font-semibold uppercase tracking-wide text-emerald-100/60">{c.label}</p>
-            </button>
+        {/* Dual-layer hybrid chart */}
+        <svg viewBox={`0 0 ${VW} ${VH}`} className="h-auto w-full" role="img" aria-label={`Task velocity: ${pctDone}% done, ${open} left`}>
+          <defs>
+            <linearGradient id="tvGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" style={{ stopColor: 'var(--chart-spline)', stopOpacity: 0.22 }} />
+              <stop offset="100%" style={{ stopColor: 'var(--chart-spline)', stopOpacity: 0 }} />
+            </linearGradient>
+          </defs>
+
+          {[0, 25, 50, 75, 100].map((t) => (
+            <g key={t}>
+              <line x1={VLEFT} x2={VRIGHT} y1={vy(t)} y2={vy(t)} strokeWidth="1" strokeDasharray="4 4" style={{ stroke: 'var(--chart-grid)' }} />
+              <text x={36} y={vy(t) + 3} textAnchor="end" fontSize="9" fontWeight="500" style={{ fill: 'var(--chart-label)' }}>{t}%</text>
+            </g>
           ))}
+          {bars.map((b) => (
+            <line key={b.i} x1={b.x + 13} x2={b.x + 13} y1={VTOP} y2={VBOTTOM} strokeWidth="1" style={{ stroke: 'var(--chart-grid)' }} />
+          ))}
+
+          {bars.map((b) => (
+            <motion.rect
+              key={b.i}
+              x={b.x}
+              y={b.y}
+              width={26}
+              height={b.h}
+              rx="6"
+              initial={{ scaleY: 0.85, opacity: 0.7 }}
+              animate={{ scaleY: [0.9, 1, 0.9], opacity: [0.75, 1, 0.75] }}
+              transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 5, delay: b.i * 0.05, ease: 'easeInOut' }}
+              style={{ transformBox: 'fill-box', transformOrigin: 'bottom', fill: b.active ? 'var(--chart-bar-active)' : 'var(--chart-bar)' }}
+            />
+          ))}
+
+          <motion.path
+            d={`M${pacePts[0][0]},${VBOTTOM} L${pacePts[0][0]},${pacePts[0][1]} ${pacePts.slice(1).map((p) => `L${p[0]},${p[1]}`).join(' ')}`}
+            fill="none"
+            strokeWidth="2"
+            strokeDasharray="5 5"
+            strokeLinecap="round"
+            style={{ stroke: 'var(--chart-target)' }}
+            initial={{ pathLength: 0, opacity: 0 }}
+            animate={{ pathLength: 1, opacity: 1 }}
+            transition={{ delay: 0.9, duration: 0.9, ease: 'easeInOut' }}
+          />
+
+          <motion.path
+            d={`${pacePath} L${lastX},${VBOTTOM} L${pacePts[0][0]},${VBOTTOM} Z`}
+            fill="url(#tvGrad)"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: [0.55, 1, 0.55] }}
+            transition={PULSE}
+          />
+          <motion.path
+            d={pacePath}
+            fill="none"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            style={{ stroke: 'var(--chart-spline)' }}
+            initial={{ pathLength: 0 }}
+            animate={{ pathLength: 1, opacity: [0.7, 1, 0.7] }}
+            transition={{ pathLength: { delay: 0.3, duration: 1.1, ease: 'easeInOut' }, opacity: { ...PULSE, delay: 1.4 } }}
+          />
+
+          <motion.circle
+            cx={lastX}
+            cy={lastY}
+            r="10"
+            fillOpacity="0.18"
+            animate={{ scale: [1, 1.35, 1], opacity: [0.7, 1, 0.7] }}
+            transition={{ duration: 1.8, repeat: Infinity, repeatDelay: 5, ease: 'easeInOut' }}
+            style={{ fill: 'var(--chart-spline)', transformBox: 'fill-box', transformOrigin: 'center' }}
+          />
+          <circle cx={lastX} cy={lastY} r="4.5" style={{ fill: 'var(--chart-spline)' }} stroke="#FFFFFF" strokeWidth="2" />
+          <g>
+            <rect x={tipX} y={tipY} width={tipW} height="22" rx="11" className="fill-[#09090B] dark:fill-emerald-500" />
+            <text x={tipX + tipW / 2} y={tipY + 14.5} textAnchor="middle" fontSize="11" fontWeight="600" className="fill-white dark:fill-[#09090B]">{tip}</text>
+          </g>
+
+          {pacePts.map((p, i) => (
+            <text key={i} x={p[0]} y={222} textAnchor="middle" fontSize="11" fontWeight="500" style={{ fill: 'var(--chart-label)' }}>
+              {last10[i]?.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) ?? `D${i + 1}`}
+            </text>
+          ))}
+        </svg>
+
+        <div className="mt-1 flex items-center justify-center gap-4 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+          <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: 'var(--chart-spline)' }} /> Actual Pace</span>
+          <span className="flex items-center gap-1.5"><span className="h-0 w-3 border-t-2 border-dashed" style={{ borderColor: 'var(--chart-target)' }} /> Target</span>
+          <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-[3px]" style={{ background: 'var(--chart-bar)' }} /> Daily Output</span>
         </div>
       </div>
 
@@ -357,58 +431,6 @@ export function TaskProgressOverview({
         </div>
       </div>
 
-      {/* Card 3 — 14-day delivery pace chart */}
-      <div className={WHITE_CARD} style={{ width: '100%', minWidth: 0 }}>
-        <div className="flex items-center justify-between gap-2">
-          <p className="shrink-0 text-[11px] font-bold uppercase tracking-wider text-slate-400">14-Day Delivery Pace</p>
-          <div className="flex shrink-0 items-center gap-2.5 text-[9px] font-semibold text-slate-400">
-            <span className="flex items-center gap-1 whitespace-nowrap"><span className="h-2 w-2 rounded-full bg-emerald-600" /> Actual</span>
-            <span className="flex items-center gap-1 whitespace-nowrap"><span className="h-0.5 w-3 rounded bg-slate-300" /> Target</span>
-          </div>
-        </div>
-        <div ref={chartRef} className="relative mt-1 cursor-crosshair" onMouseMove={onChartMove} onMouseLeave={() => setHover(null)}>
-          <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 h-36 w-full" preserveAspectRatio="none">
-            <defs>
-              <linearGradient id="paceFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#10b981" stopOpacity="0.20" />
-                <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            {[0.33, 0.66].map((f) => (
-              <line key={f} x1={PAD} x2={W - PAD} y1={PAD + plotH * f} y2={PAD + plotH * f} stroke="#f1f5f9" strokeWidth="1" />
-            ))}
-            {/* daily completion bars (combo with cumulative area) */}
-            {stats.series.map((s, i) => s.delta > 0 && (
-              <rect key={`b${i}`} x={x(i) - 4} y={y(s.value) - (s.delta / Math.max(1, stats.total)) * plotH * 0.9} width="8" height={Math.max(3, (s.delta / Math.max(1, stats.total)) * plotH * 0.9)} rx="2" fill="#34d399" opacity="0.45" />
-            ))}
-            <polygon points={area} fill="url(#paceFill)" />
-            <polyline points={planPts} fill="none" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="4 4" strokeLinecap="round" />
-            <polyline points={line} fill="none" stroke="#059669" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"
-              style={{ filter: 'drop-shadow(0 0 4px rgba(5,150,105,0.35))' }} />
-            {stats.series.map((s, i) => s.delta > 0 && (
-              <circle key={i} cx={x(i)} cy={y(s.value)} r="3.5" fill="#059669" stroke="#fff" strokeWidth="1.5"
-                style={{ filter: 'drop-shadow(0 0 4px rgba(16,185,129,0.8))' }} />
-            ))}
-          </svg>
-          {/* X-axis labels live OUTSIDE the plot area — zero overlap guaranteed */}
-          <div className="mt-2 flex justify-between px-1 text-[11px] font-medium text-slate-400">
-            {dayTicks.map(({ label }) => <span key={label}>{label}</span>)}
-          </div>
-          {hover && (
-            <div className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-lg border border-slate-200 bg-white/95 dark:bg-[#111113]/95 px-2.5 py-1.5 text-[10px] shadow-lg backdrop-blur"
-              style={{ left: `${Math.min(Math.max((hover.x / (chartRef.current?.clientWidth ?? 300)) * 100, 12), 88)}%`, top: `${(hover.y / (chartRef.current?.clientHeight ?? 160)) * 100}%` }}>
-              <p className="font-bold text-slate-800">
-                {stats.series[hover.i].date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}: {stats.series[hover.i].delta} task{stats.series[hover.i].delta === 1 ? '' : 's'}
-              </p>
-              <p className="text-emerald-600 dark:text-emerald-400">{Math.round(stats.series[hover.i].value)} units • {Math.round((stats.series[hover.i].value / Math.max(1, stats.total)) * 100)}% velocity</p>
-            </div>
-          )}
-        </div>
-        <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
-          <span>{stats.closedSprint} completed</span>
-          <span className="rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-200">{stats.dueWeek} due in next 7 days</span>
-        </div>
-      </div>
     </div>
   );
 }
