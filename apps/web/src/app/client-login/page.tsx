@@ -54,16 +54,16 @@ export default function ClientLoginPage() {
       <div className="relative w-full max-w-md">
         <div className="mb-8 text-center">
           <p className="text-3xl font-bold tracking-tight text-white">LOOPLY</p>
-          <p className="mt-1 text-sm text-gray-400">Client Portal — sign in to your workspace</p>
+          <p className="mt-1 text-sm text-gray-400 dark:text-zinc-500">Client Portal — sign in to your workspace</p>
         </div>
-        <div className="rounded-2xl bg-white p-6 shadow-2xl sm:p-8">
-          <h1 className="text-lg font-semibold text-gray-900">Client sign in</h1>
-          <p className="mt-1 text-sm text-gray-500">Use the email and password provided by your LOOPLY team.</p>
+        <div className="rounded-2xl bg-white dark:bg-[#111113] p-6 shadow-2xl sm:p-8">
+          <h1 className="text-lg font-semibold text-gray-900 dark:text-zinc-100">Client sign in</h1>
+          <p className="mt-1 text-sm text-gray-500 dark:text-zinc-400">Use the email and password provided by your LOOPLY team.</p>
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
-              <label htmlFor="email" className="mb-1 block text-sm font-medium text-gray-700">Email address</label>
+              <label htmlFor="email" className="mb-1 block text-sm font-medium text-gray-700 dark:text-zinc-300">Email address</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-zinc-500" />
                 <input
                   id="email"
                   type="email"
@@ -77,9 +77,9 @@ export default function ClientLoginPage() {
               </div>
             </div>
             <div>
-              <label htmlFor="password" className="mb-1 block text-sm font-medium text-gray-700">Password</label>
+              <label htmlFor="password" className="mb-1 block text-sm font-medium text-gray-700 dark:text-zinc-300">Password</label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-zinc-500" />
                 <input
                   id="password"
                   type="password"
@@ -92,7 +92,7 @@ export default function ClientLoginPage() {
                 />
               </div>
             </div>
-            {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">{error}</p>}
+            {error && <p className="rounded-lg bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-sm text-rose-600 dark:text-rose-400">{error}</p>}
             <button
               type="submit"
               disabled={loading}
@@ -102,12 +102,12 @@ export default function ClientLoginPage() {
               Sign in
             </button>
           </form>
-          <p className="mt-6 text-center text-xs text-gray-500">
+          <p className="mt-6 text-center text-xs text-gray-500 dark:text-zinc-400">
             Team member?{' '}
-            <a href="/login" className="font-medium text-brand-600 hover:underline">Use the staff login</a>
+            <a href="/login" className="font-medium text-brand-600 dark:text-brand-400 hover:underline">Use the staff login</a>
           </p>
         </div>
-        <p className="mt-6 text-center text-xs text-gray-500">LOOPLY Client Portal · Secure access</p>
+        <p className="mt-6 text-center text-xs text-gray-500 dark:text-zinc-400">LOOPLY Client Portal · Secure access</p>
       </div>
     </div>
   );

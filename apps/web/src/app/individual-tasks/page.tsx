@@ -67,7 +67,7 @@ export default function IndividualTasksPage() {
   if (!manager) {
     return (
       <div className="py-16 text-center">
-        <p className="text-sm text-gray-400">Individual task management is available to managers and admins.</p>
+        <p className="text-sm text-gray-400 dark:text-zinc-500">Individual task management is available to managers and admins.</p>
       </div>
     );
   }
@@ -76,10 +76,10 @@ export default function IndividualTasksPage() {
     <div className="space-y-5 animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-[26px] font-semibold text-gray-900 tracking-tight flex items-center gap-2">
-            <ClipboardList className="h-6 w-6 text-brand-600" /> Individual Tasks
+          <h1 className="text-[26px] font-semibold text-gray-900 dark:text-zinc-100 tracking-tight flex items-center gap-2">
+            <ClipboardList className="h-6 w-6 text-brand-600 dark:text-brand-400" /> Individual Tasks
           </h1>
-          <p className="text-sm text-gray-500 mt-1">Standalone non-project tasks — same urgent alarms & overdue escalation apply.</p>
+          <p className="text-sm text-gray-500 dark:text-zinc-400 mt-1">Standalone non-project tasks — same urgent alarms & overdue escalation apply.</p>
         </div>
         <Button onClick={() => { setForm({ ...emptyForm, assigneeIds: [] }); setFormError(''); setShowCreate(true); }} className="gradient-brand-btn text-white border-0 rounded-xl shadow-md shadow-brand-500/25">
           <Plus className="h-4 w-4 mr-1" /> New Individual Task
@@ -89,13 +89,13 @@ export default function IndividualTasksPage() {
       <Card className="card-premium">
         <CardContent className="p-3.5">
           <div className="relative max-w-sm">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-zinc-500" />
             <input
               type="search"
               placeholder="Search individual tasks..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full rounded-lg border border-gray-200 bg-gray-50/60 py-2 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+              className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-gray-50/60 dark:bg-[#1B1B1D]/60 py-2 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40"
             />
           </div>
         </CardContent>
@@ -107,7 +107,7 @@ export default function IndividualTasksPage() {
         <Card className="card-premium">
           <CardContent className="flex flex-col items-center justify-center py-12">
             <ClipboardList className="h-8 w-8 text-gray-300 mb-3" />
-            <p className="text-sm text-gray-400">No individual tasks yet</p>
+            <p className="text-sm text-gray-400 dark:text-zinc-500">No individual tasks yet</p>
           </CardContent>
         </Card>
       ) : (
@@ -117,8 +117,8 @@ export default function IndividualTasksPage() {
               <CardContent className="p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-gray-900 truncate">{task.title}</p>
-                    <p className="text-[11px] text-gray-400 mt-0.5">{task.taskNumber}{task.dayOffset ? ` · Day ${task.dayOffset}` : ''}</p>
+                    <p className="text-sm font-semibold text-gray-900 dark:text-zinc-100 truncate">{task.title}</p>
+                    <p className="text-[11px] text-gray-400 dark:text-zinc-500 mt-0.5">{task.taskNumber}{task.dayOffset ? ` · Day ${task.dayOffset}` : ''}</p>
                   </div>
                   <PriorityBadge priority={task.priority} />
                 </div>
@@ -130,7 +130,7 @@ export default function IndividualTasksPage() {
                     </span>
                   )}
                 </div>
-                <p className={`text-xs mt-2 ${isOverdue(task.deadline, task.status) ? 'text-rose-600 font-medium' : 'text-gray-500'}`}>
+                <p className={`text-xs mt-2 ${isOverdue(task.deadline, task.status) ? 'text-rose-600 dark:text-rose-400 font-medium' : 'text-gray-500 dark:text-zinc-400'}`}>
                   Due {fmtDate(task.deadline)}
                 </p>
                 <div className="mt-2 flex -space-x-1.5">
@@ -139,7 +139,7 @@ export default function IndividualTasksPage() {
                       {initials(a.user?.firstName, a.user?.lastName)}
                     </span>
                   ))}
-                  {(task.assignees ?? []).length === 0 && <span className="text-xs text-gray-400">Unassigned</span>}
+                  {(task.assignees ?? []).length === 0 && <span className="text-xs text-gray-400 dark:text-zinc-500">Unassigned</span>}
                 </div>
                 <div className="mt-3">
                   <EmployeeTaskProgressWidget task={task} />
@@ -158,63 +158,63 @@ export default function IndividualTasksPage() {
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px] animate-fade-in" onClick={() => setShowCreate(false)}>
           <Card className="max-h-[90vh] w-full max-w-lg overflow-y-auto animate-scale-in shadow-2xl" onClick={(e: any) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-6 pt-5 pb-3">
-              <h2 className="text-lg font-semibold text-gray-900">New Individual Task</h2>
-              <button onClick={() => setShowCreate(false)} className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100"><X className="h-5 w-5" /></button>
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-zinc-100">New Individual Task</h2>
+              <button onClick={() => setShowCreate(false)} className="rounded-lg p-1.5 text-gray-400 dark:text-zinc-500 hover:bg-gray-100 dark:bg-zinc-800"><X className="h-5 w-5" /></button>
             </div>
             <CardContent className="space-y-4 px-6 pb-6">
-              {formError && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[13px] font-medium text-rose-700">{formError}</div>}
+              {formError && <div className="rounded-lg border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-[13px] font-medium text-rose-700 dark:text-rose-400">{formError}</div>}
               <div>
-                <label className="text-sm font-medium text-gray-700 mb-1 block">Title *</label>
+                <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Title *</label>
                 <input
                   type="text"
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                   required
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-gray-700 mb-1 block">Description</label>
+                <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Description</label>
                 <textarea
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
                   rows={2}
-                  className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-700 mb-1 block">Start Date</label>
+                  <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Start Date</label>
                   <input
                     type="date"
                     value={form.startDate}
                     onChange={(e) => setForm({ ...form, startDate: e.target.value })}
-                    className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-700 mb-1 block">Day Offset</label>
+                  <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Day Offset</label>
                   <input
                     type="number"
                     min={1}
                     value={form.dayOffset}
                     onChange={(e) => setForm({ ...form, dayOffset: Number(e.target.value) })}
-                    className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                   />
-                  <p className="text-[11px] text-gray-400 mt-1">
+                  <p className="text-[11px] text-gray-400 dark:text-zinc-500 mt-1">
                     Due {form.dayOffset > 0 ? fmtShortDate(dueDateFor(form.startDate, form.dayOffset)) : '—'} (auto-computed)
                   </p>
                 </div>
               </div>
               <div>
-                <label className="text-sm font-medium text-gray-700 mb-1 block">Priority / Alarm</label>
+                <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Priority / Alarm</label>
                 <div className="flex gap-2">
                   {(['medium', 'urgent'] as const).map((p) => (
                     <button
                       key={p}
                       type="button"
                       onClick={() => setForm({ ...form, priority: p })}
-                      className={`flex-1 rounded-xl border px-3 py-2 text-sm font-semibold transition-all ${form.priority === p ? (p === 'urgent' ? 'border-rose-400 bg-rose-50 text-rose-700' : 'border-brand-500 bg-brand-50 text-brand-700') : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'}`}
+                      className={`flex-1 rounded-xl border px-3 py-2 text-sm font-semibold transition-all ${form.priority === p ? (p === 'urgent' ? 'border-rose-400 bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400' : 'border-brand-500 bg-brand-50 dark:bg-brand-500/10 text-brand-700 dark:text-brand-300') : 'border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] text-gray-600 dark:text-zinc-400 hover:border-gray-300'}`}
                     >
                       {p === 'urgent' ? '🚨 Urgent alarm' : 'Normal'}
                     </button>
@@ -228,12 +228,12 @@ export default function IndividualTasksPage() {
                 onChange={(ids) => setForm({ ...form, assigneeIds: ids })}
                 placeholder="Select team member..."
               />
-              <label className="flex items-center gap-2 text-sm text-gray-700">
+              <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-zinc-300">
                 <input
                   type="checkbox"
                   checked={form.requiresApproval}
                   onChange={(e) => setForm({ ...form, requiresApproval: e.target.checked })}
-                  className="h-4 w-4 rounded border-gray-300 text-brand-600"
+                  className="h-4 w-4 rounded border-gray-300 text-brand-600 dark:text-brand-400"
                 />
                 Requires manager approval before completion
               </label>

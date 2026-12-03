@@ -30,15 +30,15 @@ function VerifyInner() {
   }, [params]);
 
   return (
-    <div className="flex min-h-[100dvh] w-full items-center justify-center overflow-y-auto overflow-x-hidden bg-white px-4 py-8 pb-20">
+    <div className="flex min-h-[100dvh] w-full items-center justify-center overflow-y-auto overflow-x-hidden bg-white dark:bg-[#111113] px-4 py-8 pb-20">
       <div className="w-full max-w-md text-center animate-fade-in-blur">
-        {state === 'loading' && <Loader2 className="mx-auto h-10 w-10 animate-spin text-brand-500" />}
-        {state === 'ok' && <CheckCircle2 className="mx-auto h-12 w-12 text-brand-500" />}
+        {state === 'loading' && <Loader2 className="mx-auto h-10 w-10 animate-spin text-brand-500 dark:text-brand-400" />}
+        {state === 'ok' && <CheckCircle2 className="mx-auto h-12 w-12 text-brand-500 dark:text-brand-400" />}
         {state === 'error' && <XCircle className="mx-auto h-12 w-12 text-rose-500" />}
-        <h1 className="mt-5 text-2xl font-semibold text-gray-900">
+        <h1 className="mt-5 text-2xl font-semibold text-gray-900 dark:text-zinc-100">
           {state === 'loading' ? 'Verifying...' : state === 'ok' ? 'Email verified' : 'Verification failed'}
         </h1>
-        {message && <p className="mt-2 text-sm text-gray-500">{message}</p>}
+        {message && <p className="mt-2 text-sm text-gray-500 dark:text-zinc-400">{message}</p>}
         {state !== 'loading' && (
           <Link href="/login" className="mt-6 inline-block rounded-xl gradient-brand-btn px-6 py-2.5 text-sm font-medium text-white">
             Go to sign in
@@ -51,7 +51,7 @@ function VerifyInner() {
 
 export default function VerifyEmailPage() {
   return (
-    <Suspense fallback={<div className="flex min-h-[100dvh] items-center justify-center overflow-y-auto"><Loader2 className="h-8 w-8 animate-spin text-brand-500" /></div>}>
+    <Suspense fallback={<div className="flex min-h-[100dvh] items-center justify-center overflow-y-auto"><Loader2 className="h-8 w-8 animate-spin text-brand-500 dark:text-brand-400" /></div>}>
       <VerifyInner />
     </Suspense>
   );

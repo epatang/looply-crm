@@ -54,7 +54,7 @@ function useCardSpotlight() {
 
 function BootScreen() {
   return (
-    <div className="flex h-dvh flex-col items-center justify-center gap-2 bg-[#ECE8F8]">
+    <div className="flex h-dvh flex-col items-center justify-center gap-2 bg-[#f4f4f5] dark:bg-[#09090B]">
       <motion.div
         className="flex flex-col items-center"
         initial={{ opacity: 0, scale: 0.9 }}
@@ -66,11 +66,11 @@ function BootScreen() {
           role="status"
           aria-label="Loading workspace"
         />
-        <p className="mt-1 text-lg font-bold tracking-tight text-gray-900">
+        <p className="mt-1 text-lg font-bold tracking-tight text-gray-900 dark:text-zinc-100">
           LOOPLY <span className="gradient-text-animated">Workspace</span>
         </p>
         <motion.p
-          className="mt-1 text-sm text-gray-500"
+          className="mt-1 text-sm text-gray-500 dark:text-zinc-400"
           animate={{ opacity: [0.4, 1, 0.4] }}
           transition={{ duration: 1.8, repeat: Infinity }}
         >
@@ -87,7 +87,7 @@ function ScrollProgress() {
   return (
     <motion.div
       aria-hidden
-      className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[2px] origin-left bg-gradient-to-r from-[#6D5DF6] to-[#8B7CF8]"
+      className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[2px] origin-left bg-gradient-to-r from-[#10b981] to-[#34d399]"
       style={{ scaleX }}
     />
   );
@@ -165,12 +165,12 @@ export function AuthenticatedLayout({ children }: { children: React.ReactNode })
     <TimeTrackerProvider>
       <NotificationAlarms />
       <ScrollProgress />
-      <div className="flex min-h-screen gap-3 overflow-x-clip bg-[#ECE8F8] p-2 sm:gap-4 sm:p-4">
+      <div className="flex min-h-screen gap-3 overflow-x-clip bg-[#f4f4f5] dark:bg-[#18181b] p-2 dark:bg-[#09090B] sm:gap-4 sm:p-4">
         <DesktopSidebar />
         <MobileSidebar open={isMobileSidebarOpen} onClose={() => setIsMobileSidebarOpen(false)} />
 
         {/* Main floating workspace — the only header lives inside this card */}
-        <div className="min-w-0 flex-1 overflow-x-clip rounded-[20px] lg:ml-[266px] border border-[#E5E1F2] bg-white shadow-[0_8px_30px_rgba(24,20,50,0.04)] sm:rounded-[24px]">
+        <div className="min-w-0 flex-1 overflow-x-clip rounded-[20px] lg:ml-[266px] border border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#111113] shadow-[0_8px_30px_rgba(24,24,27,0.04)] sm:rounded-[24px]">
           {isHome ? (
             <WorkspaceHeader onOpenMenu={openMenu} range={range} onRangeChange={setRange} />
           ) : (

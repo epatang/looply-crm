@@ -54,7 +54,7 @@ const ini = (u?: { firstName?: string; lastName?: string } | null) =>
 function Avatar({ user, size = 'md' }: { user?: { firstName?: string; lastName?: string; avatar?: string | null } | null; size?: 'sm' | 'md' | 'lg' }) {
   const cls = size === 'lg' ? 'h-14 w-14 text-lg' : size === 'sm' ? 'h-9 w-9 text-[10px]' : 'h-10 w-10 text-xs';
   return (
-    <div className={`avatar ${cls} flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-100 font-semibold text-brand-700`}>
+    <div className={`avatar ${cls} flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-100 dark:bg-brand-500/15 font-semibold text-brand-700 dark:text-brand-300`}>
       {user?.avatar ? <img src={user.avatar.startsWith('http') ? user.avatar : `${API_URL}${user.avatar}`} alt="" className="h-full w-full object-cover" /> : ini(user)}
     </div>
   );
@@ -281,32 +281,32 @@ export default function ClientChatPage() {
   const typingInActive = Object.entries(typingUsers).filter(([, cid]) => cid === activeId).map(([uid]) => uid);
 
   return (
-    <div className="flex h-[calc(100vh-10rem)] min-h-[480px] overflow-hidden rounded-xl border border-gray-200 bg-white">
+    <div className="flex h-[calc(100vh-10rem)] min-h-[480px] overflow-hidden rounded-xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113]">
       {/* Conversation list (usually one portal conversation) */}
-      <aside className={`w-full flex-col border-r border-gray-200 md:w-72 ${activeId ? 'hidden md:flex' : 'flex'}`}>
+      <aside className={`w-full flex-col border-r border-gray-200 dark:border-zinc-800 md:w-72 ${activeId ? 'hidden md:flex' : 'flex'}`}>
         <div className="flex items-center gap-2 border-b border-gray-100 px-4 py-3">
-          <MessageCircle className="h-4 w-4 text-brand-600" />
-          <h2 className="text-sm font-semibold text-gray-900">Messages</h2>
+          <MessageCircle className="h-4 w-4 text-brand-600 dark:text-brand-400" />
+          <h2 className="text-sm font-semibold text-gray-900 dark:text-zinc-100">Messages</h2>
         </div>
         <div className="flex-1 overflow-y-auto">
-          {conversations.isLoading && <div className="flex justify-center p-6"><Loader2 className="h-5 w-5 animate-spin text-gray-400" /></div>}
+          {conversations.isLoading && <div className="flex justify-center p-6"><Loader2 className="h-5 w-5 animate-spin text-gray-400 dark:text-zinc-500" /></div>}
           {clientConvos.map((c) => {
             const staff = c.members.filter((m) => m.userId !== meId);
             const title = c.client?.name ?? c.project?.name ?? (staff[0] ? name(staff[0].user) : 'Team');
             const isActive = c.id === activeId;
             return (
-              <button key={c.id} onClick={() => setActiveId(c.id)} className={`flex w-full items-center gap-3 border-b border-gray-50 px-4 py-3 text-left hover:bg-gray-50 ${isActive ? 'bg-brand-50' : ''}`}>
+              <button key={c.id} onClick={() => setActiveId(c.id)} className={`flex w-full items-center gap-3 border-b border-gray-50 px-4 py-3 text-left hover:bg-gray-50 dark:bg-[#1B1B1D] ${isActive ? 'bg-brand-50 dark:bg-brand-500/10' : ''}`}>
                 <Avatar user={staff[0]?.user} size="sm" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-medium text-gray-900">{title}</p>
-                  <p className="truncate text-[11px] text-gray-500">{c.lastMessage?.content || 'No messages yet'}</p>
+                  <p className="truncate text-[13px] font-medium text-gray-900 dark:text-zinc-100">{title}</p>
+                  <p className="truncate text-[11px] text-gray-500 dark:text-zinc-400">{c.lastMessage?.content || 'No messages yet'}</p>
                 </div>
                 {c.unreadCount > 0 && <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-600 px-1 text-[9px] font-bold text-white">{c.unreadCount}</span>}
               </button>
             );
           })}
           {!conversations.isLoading && clientConvos.length === 0 && (
-            <p className="p-4 text-center text-xs text-gray-400">Your team conversation will appear here.</p>
+            <p className="p-4 text-center text-xs text-gray-400 dark:text-zinc-500">Your team conversation will appear here.</p>
           )}
         </div>
       </aside>
@@ -317,43 +317,43 @@ export default function ClientChatPage() {
           <>
             <header className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
               <div className="flex items-center gap-3">
-                <button onClick={() => setActiveId('')} className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 md:hidden" aria-label="Back">
+                <button onClick={() => setActiveId('')} className="rounded-lg p-1.5 text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:bg-zinc-800 md:hidden" aria-label="Back">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
                 </button>
                 <Avatar user={activeConvo.members.find((m) => m.userId !== meId)?.user} />
                 <div>
-                  <p className="text-sm font-semibold text-gray-900">{activeConvo.client?.name ?? activeConvo.project?.name ?? 'Your LOOPLY team'}</p>
-                  <p className="text-[11px] text-gray-500">
+                  <p className="text-sm font-semibold text-gray-900 dark:text-zinc-100">{activeConvo.client?.name ?? activeConvo.project?.name ?? 'Your LOOPLY team'}</p>
+                  <p className="text-[11px] text-gray-500 dark:text-zinc-400">
                     {typingInActive.length > 0 ? 'typing...' : `${activeConvo.memberCount - 1} team member${activeConvo.memberCount - 1 === 1 ? '' : 's'}`}
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-1.5">
-                <button onClick={() => startCall('audio')} title="Audio call" className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-brand-700"><Phone className="h-5 w-5" /></button>
-                <button onClick={() => startCall('video')} title="Video call" className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-brand-700"><Video className="h-5 w-5" /></button>
+                <button onClick={() => startCall('audio')} title="Audio call" className="rounded-lg p-2 text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:bg-zinc-800 hover:text-brand-700 dark:text-brand-300"><Phone className="h-5 w-5" /></button>
+                <button onClick={() => startCall('video')} title="Video call" className="rounded-lg p-2 text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:bg-zinc-800 hover:text-brand-700 dark:text-brand-300"><Video className="h-5 w-5" /></button>
               </div>
             </header>
 
-            <div className="flex-1 overflow-y-auto bg-gray-50/60 px-4 py-4">
+            <div className="flex-1 overflow-y-auto bg-gray-50/60 dark:bg-[#1B1B1D]/60 px-4 py-4">
               {(messages.data?.messages ?? []).map((m, idx) => {
                 const mine = m.userId === meId;
                 const showDay = idx === 0 || fmtDay((messages.data!.messages[idx - 1]).createdAt) !== fmtDay(m.createdAt);
                 const seen = !mine && m.reads?.some((r) => r.userId !== meId);
                 return (
                   <div key={m.id}>
-                    {showDay && <p className="my-3 text-center text-[10px] font-medium uppercase tracking-wide text-gray-400">{fmtDay(m.createdAt)}</p>}
+                    {showDay && <p className="my-3 text-center text-[10px] font-medium uppercase tracking-wide text-gray-400 dark:text-zinc-500">{fmtDay(m.createdAt)}</p>}
                     <div className={`group mb-1.5 flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                      <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm shadow-sm ${mine ? 'bg-brand-600 text-white' : 'bg-white text-gray-800 ring-1 ring-gray-100'}`}>
+                      <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm shadow-sm ${mine ? 'bg-brand-600 text-white' : 'bg-white dark:bg-[#111113] text-gray-800 dark:text-zinc-200 ring-1 ring-gray-100'}`}>
                         {!mine && (
-                          <p className="mb-0.5 text-[10px] font-semibold text-brand-700">{name(m.user)}</p>
+                          <p className="mb-0.5 text-[10px] font-semibold text-brand-700 dark:text-brand-300">{name(m.user)}</p>
                         )}
                         {m.replyTo && (
-                          <div className={`mb-1 rounded-lg px-2 py-1 text-[11px] ${mine ? 'bg-brand-500/40' : 'bg-gray-100'}`}>
+                          <div className={`mb-1 rounded-lg px-2 py-1 text-[11px] ${mine ? 'bg-brand-500/40' : 'bg-gray-100 dark:bg-zinc-800'}`}>
                             <span className="font-semibold">{name(m.replyTo.user)}: </span>
                             {m.replyTo.deletedAt ? 'message deleted' : m.replyTo.content}
                           </div>
                         )}
-                        {m.deletedAt ? <p className="italic text-gray-400">This message was deleted</p> : <p className="whitespace-pre-wrap break-words">{m.content}</p>}
+                        {m.deletedAt ? <p className="italic text-gray-400 dark:text-zinc-500">This message was deleted</p> : <p className="whitespace-pre-wrap break-words">{m.content}</p>}
                         {m.attachments && m.attachments.length > 0 && (
                           <div className="mt-1.5 space-y-1">
                             {m.attachments.map((a, i) =>
@@ -371,7 +371,7 @@ export default function ClientChatPage() {
                             )}
                           </div>
                         )}
-                        <div className={`mt-1 flex items-center justify-end gap-1 text-[9px] ${mine ? 'text-brand-100' : 'text-gray-400'}`}>
+                        <div className={`mt-1 flex items-center justify-end gap-1 text-[9px] ${mine ? 'text-brand-100' : 'text-gray-400 dark:text-zinc-500'}`}>
                           {m.editedAt && <span>edited</span>}
                           <span>{fmtTime(m.createdAt)}</span>
                           {mine && (seen ? <CheckCheck className="h-3 w-3" /> : <Check className="h-3 w-3" />)}
@@ -379,7 +379,7 @@ export default function ClientChatPage() {
                       </div>
                       {!m.deletedAt && (
                         <button title="Reply" onClick={() => setReplyTo(m)} className="ml-1 opacity-0 transition-opacity group-hover:opacity-100">
-                          <MessageCircle className="h-3.5 w-3.5 text-gray-400" />
+                          <MessageCircle className="h-3.5 w-3.5 text-gray-400 dark:text-zinc-500" />
                         </button>
                       )}
                     </div>
@@ -390,7 +390,7 @@ export default function ClientChatPage() {
             </div>
 
             {replyTo && (
-              <div className="flex items-center justify-between border-t border-gray-100 bg-gray-50 px-4 py-2 text-xs text-gray-600">
+              <div className="flex items-center justify-between border-t border-gray-100 bg-gray-50 dark:bg-[#1B1B1D] px-4 py-2 text-xs text-gray-600 dark:text-zinc-400">
                 <span>Replying to <b>{name(replyTo.user)}</b>: {replyTo.content.slice(0, 60)}</span>
                 <button onClick={() => setReplyTo(null)}><X className="h-3.5 w-3.5" /></button>
               </div>
@@ -405,7 +405,7 @@ export default function ClientChatPage() {
               }}
             >
               <input ref={fileRef} type="file" className="hidden" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.zip,.txt" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
-              <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} title="Attach file" className="rounded-lg p-2 text-gray-500 hover:bg-gray-100">
+              <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} title="Attach file" className="rounded-lg p-2 text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:bg-zinc-800">
                 {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}
               </button>
               <textarea
@@ -414,18 +414,18 @@ export default function ClientChatPage() {
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); (e.target as HTMLTextAreaElement).form?.requestSubmit(); } }}
                 rows={1}
                 placeholder="Message your LOOPLY team..."
-                className="max-h-32 min-h-[38px] flex-1 resize-none rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-brand-400 focus:outline-none"
+                className="max-h-32 min-h-[38px] flex-1 resize-none rounded-xl border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm focus:border-brand-400 focus:outline-none"
               />
               <button type="submit" disabled={!draft.trim() || sendMessage.isPending} className="rounded-xl bg-brand-600 p-2.5 text-white hover:bg-brand-700 disabled:opacity-50">
                 {sendMessage.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               </button>
             </form>
             {typingInActive.length > 0 && (
-              <p className="px-4 pb-1.5 text-[10px] text-gray-400">Your team is typing...</p>
+              <p className="px-4 pb-1.5 text-[10px] text-gray-400 dark:text-zinc-500">Your team is typing...</p>
             )}
           </>
         ) : (
-          <div className="flex flex-1 flex-col items-center justify-center gap-2 text-gray-400">
+          <div className="flex flex-1 flex-col items-center justify-center gap-2 text-gray-400 dark:text-zinc-500">
             <MessageCircle className="h-10 w-10" />
             <p className="text-sm">Connecting you with your LOOPLY team...</p>
           </div>
@@ -435,12 +435,12 @@ export default function ClientChatPage() {
       {/* Incoming call */}
       {incoming && !activeCall && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl">
-            <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-brand-100">
+          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#111113] p-6 text-center shadow-2xl">
+            <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/15">
               <Avatar user={incoming.from} size="lg" />
             </div>
-            <p className="text-lg font-semibold text-gray-900">{name(incoming.from)}</p>
-            <p className="text-sm text-gray-500">Incoming {incoming.type} call...</p>
+            <p className="text-lg font-semibold text-gray-900 dark:text-zinc-100">{name(incoming.from)}</p>
+            <p className="text-sm text-gray-500 dark:text-zinc-400">Incoming {incoming.type} call...</p>
             <div className="mt-6 flex justify-center gap-4">
               <button onClick={rejectCall} className="flex h-12 w-12 items-center justify-center rounded-full bg-rose-500 text-white shadow-lg hover:bg-rose-600"><PhoneOff className="h-5 w-5" /></button>
               <button onClick={acceptCall} className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg hover:bg-emerald-600">
@@ -457,7 +457,7 @@ export default function ClientChatPage() {
           <div className="flex items-center justify-between px-6 py-4 text-white">
             <div>
               <p className="font-semibold">{callStatus === 'connecting' ? 'Connecting...' : callTime}</p>
-              <p className="text-xs text-gray-400">{activeCall.type === 'video' ? 'Video call' : 'Audio call'}</p>
+              <p className="text-xs text-gray-400 dark:text-zinc-500">{activeCall.type === 'video' ? 'Video call' : 'Audio call'}</p>
             </div>
             <button onClick={endCallLocal} className="rounded-full bg-rose-500 p-3 text-white hover:bg-rose-600"><PhoneOff className="h-5 w-5" /></button>
           </div>
@@ -474,14 +474,14 @@ export default function ClientChatPage() {
                 <span className="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-[10px] text-white">{peerNames[uid] ?? 'Team'}</span>
               </div>
             ))}
-            {callStatus === 'connecting' && Object.keys(peerStreams).length === 0 && <p className="text-sm text-gray-400">Ringing your team...</p>}
+            {callStatus === 'connecting' && Object.keys(peerStreams).length === 0 && <p className="text-sm text-gray-400 dark:text-zinc-500">Ringing your team...</p>}
           </div>
           <div className="flex items-center justify-center gap-4 pb-8">
-            <button onClick={toggleMute} className={`rounded-full p-4 ${muted ? 'bg-white text-gray-900' : 'bg-white/15 text-white'} hover:bg-white/25`} title={muted ? 'Unmute' : 'Mute'}>
+            <button onClick={toggleMute} className={`rounded-full p-4 ${muted ? 'bg-white dark:bg-[#111113] text-gray-900 dark:text-zinc-100' : 'bg-white/15 dark:bg-[#111113]/15 text-white'} hover:bg-white/25 dark:bg-[#111113]/25`} title={muted ? 'Unmute' : 'Mute'}>
               {muted ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
             </button>
             {activeCall.type === 'video' && (
-              <button onClick={toggleCamera} className={`rounded-full p-4 ${cameraOff ? 'bg-white text-gray-900' : 'bg-white/15 text-white'} hover:bg-white/25`} title={cameraOff ? 'Camera on' : 'Camera off'}>
+              <button onClick={toggleCamera} className={`rounded-full p-4 ${cameraOff ? 'bg-white dark:bg-[#111113] text-gray-900 dark:text-zinc-100' : 'bg-white/15 dark:bg-[#111113]/15 text-white'} hover:bg-white/25 dark:bg-[#111113]/25`} title={cameraOff ? 'Camera on' : 'Camera off'}>
                 {cameraOff ? <VideoOff className="h-5 w-5" /> : <Video className="h-5 w-5" />}
               </button>
             )}

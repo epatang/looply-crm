@@ -13,19 +13,37 @@
    LOOPLY design tokens — Green · Black · White
    ============================================================ */
 :root {
-  /* brand */
-  --brand: #6d5df6;          /* primary violet */
-  --brand-dark: #4a3fd6;     /* hover / gradients / selected */
-  --brand-light: #8b7cf8;
-  --brand-soft: #f3f1fa;     /* tinted surfaces */
-  --brand-ring: rgba(109, 93, 246, 0.18);
+  /* brand — executive emerald */
+  --brand: #059669;          /* primary emerald */
+  --brand-dark: #047857;     /* hover / gradients / selected */
+  --brand-light: #10b981;
+  --brand-soft: #ecfdf5;     /* tinted surfaces */
+  --brand-ring: rgba(16, 185, 129, 0.18);
+
+  /* spec semantic tokens — Pure White + Obsidian + Emerald (light) */
+  --bg-canvas: #fafafa;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f4f4f5;
+  --border-hairline: #e4e4e7;
+  --text-primary: #09090b;
+  --text-secondary: #52525b;
+  --accent-emerald: #059669;
+  --accent-emerald-soft: #ecfdf5;
+
+  /* velocity chart tokens */
+  --chart-grid: #eceaf4;
+  --chart-bar: #e4e7ec;
+  --chart-bar-active: #059669;
+  --chart-spline: #059669;
+  --chart-target: #52525b;
+  --chart-label: #71717a;
 
   /* neutrals */
-  --ink: #111827;            /* headings, numbers */
-  --ink-soft: #374151;
-  --text-muted: #6b7280;     /* descriptions, labels */
-  --line: #e5e7eb;           /* borders */
-  --line-soft: #f1f3f5;
+  --ink: #09090b;            /* headings, numbers */
+  --ink-soft: #52525b;
+  --text-muted: #71717a;     /* descriptions, labels */
+  --line: #e4e4e7;           /* borders */
+  --line-soft: #f4f4f5;
   --surface: #ffffff;
   --sidebar-bg: #0b1220;
 
@@ -33,13 +51,13 @@
   --danger: #dc2626;
 
   /* shadcn-style aliases used by components */
-  --background: #ffffff;
+  --background: #fafafa;
   --foreground: var(--ink);
   --primary: var(--brand);
   --primary-foreground: #ffffff;
-  --secondary: #f3f4f6;
+  --secondary: #f4f4f5;
   --secondary-foreground: var(--ink);
-  --muted: #f3f4f6;
+  --muted: #f4f4f5;
   --muted-foreground: var(--text-muted);
   --accent: var(--brand);
   --accent-foreground: #ffffff;
@@ -55,9 +73,75 @@
   --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   --shadow-card: 0 1px 2px rgba(17, 24, 39, 0.04), 0 8px 24px -14px rgba(17, 24, 39, 0.14);
-  --shadow-card-hover: 0 2px 4px rgba(17, 24, 39, 0.05), 0 22px 40px -18px rgba(17, 24, 39, 0.22), 0 0 0 1px rgba(0, 168, 120, 0.14);
-  --shadow-brand: 0 1px 2px rgba(0, 127, 95, 0.3), 0 8px 20px -8px rgba(0, 168, 120, 0.6);
+  --shadow-card-hover: 0 2px 4px rgba(17, 24, 39, 0.05), 0 22px 40px -18px rgba(17, 24, 39, 0.22), 0 0 0 1px rgba(16, 185, 129, 0.14);
+  --shadow-brand: 0 1px 2px rgba(0, 127, 95, 0.3), 0 8px 20px -8px rgba(16, 185, 129, 0.6);
 }
+
+/* ============================================================
+   Dark mode — Matte Obsidian Black + Luminous Emerald
+   ============================================================ */
+.dark {
+  --brand: #10b981;
+  --brand-dark: #34d399;
+  --brand-light: #6ee7b7;
+  --brand-soft: rgba(16, 185, 129, 0.14);
+  --brand-ring: rgba(16, 185, 129, 0.28);
+
+  --bg-canvas: #09090b;
+  --bg-surface: #111113;
+  --bg-subtle: #18181b;
+  --border-hairline: #27272a;
+  --text-primary: #fafafa;
+  --text-secondary: #a1a1aa;
+  --accent-emerald: #10b981;
+  --accent-emerald-soft: rgba(16, 185, 129, 0.14);
+
+  /* velocity chart tokens — dark */
+  --chart-grid: #27272a;
+  --chart-bar: #1e2925;
+  --chart-bar-active: #10b981;
+  --chart-spline: #10b981;
+  --chart-target: #a1a1aa;
+  --chart-label: #a1a1aa;
+
+  --ink: #fafafa;
+  --ink-soft: #d4d4d8;
+  --text-muted: #a1a1aa;
+  --line: #27272a;
+  --line-soft: #1f1f23;
+  --surface: #111113;
+
+  --background: #09090b;
+  --foreground: var(--ink);
+  --secondary: #18181b;
+  --secondary-foreground: #fafafa;
+  --muted: #18181b;
+  --muted-foreground: var(--text-muted);
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -14px rgba(0, 0, 0, 0.6);
+  --shadow-card-hover: 0 2px 4px rgba(0, 0, 0, 0.45), 0 22px 40px -18px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(16, 185, 129, 0.18);
+}
+
+/* Dark-mode overrides for hard-coded component classes */
+.dark .field {
+  background: #111113;
+  border-color: #27272a;
+  color: #fafafa;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.dark .field::placeholder { color: #52525b; }
+.dark .field:hover:not(:disabled) { border-color: #3f3f46; }
+.dark .field:disabled { background: #18181b; color: #52525b; }
+.dark .chip { background: #18181b; }
+.dark .chip:hover { color: #fafafa; }
+.dark .table-premium thead th { background: #141416; }
+.dark .table-premium tbody tr:hover { background: var(--brand-soft); }
+.dark .skeleton {
+  background: linear-gradient(90deg, #1c1c1f 25%, #26262a 50%, #1c1c1f 75%);
+  background-size: 200% 100%;
+}
+.dark .glass { background: rgba(17, 17, 19, 0.85); }
+.dark .focus-premium:focus-visible { box-shadow: 0 0 0 2px #09090b, 0 0 0 4px rgba(16, 185, 129, 0.6); }
 
 @layer base {
   * { border-color: var(--border); }

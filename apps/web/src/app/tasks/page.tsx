@@ -53,7 +53,7 @@ function TaskMenu({ task, manager, onEdit, onDelete }: { task: any; manager: boo
         ref={btnRef}
         type="button"
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggle(); }}
-        className="rounded-lg p-1.5 text-gray-500 transition-all duration-150 hover:bg-gray-200 hover:text-gray-800 active:scale-90"
+        className="rounded-lg p-1.5 text-gray-500 dark:text-zinc-400 transition-all duration-150 hover:bg-gray-200 dark:bg-zinc-700 hover:text-gray-800 dark:text-zinc-200 active:scale-90"
         title="Task actions"
         aria-label="Task actions"
         aria-expanded={!!pos}
@@ -64,22 +64,22 @@ function TaskMenu({ task, manager, onEdit, onDelete }: { task: any; manager: boo
         <>
           <div className="fixed inset-0 z-[9998]" onClick={close} />
           <div
-            className="fixed z-[9999] w-44 overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-2xl animate-scale-in"
+            className="fixed z-[9999] w-44 overflow-hidden rounded-xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-1 shadow-2xl animate-scale-in"
             style={{ top: pos.top, left: pos.left }}
             role="menu"
           >
-            <Link href={`/tasks/${task.id}`} onClick={close} className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-gray-700 hover:bg-gray-50">
-              <Eye className="h-3.5 w-3.5 text-gray-400" /> View Details
+            <Link href={`/tasks/${task.id}`} onClick={close} className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:bg-[#1B1B1D]">
+              <Eye className="h-3.5 w-3.5 text-gray-400 dark:text-zinc-500" /> View Details
             </Link>
-            <Link href="/creative?new=1" onClick={close} className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-brand-700 hover:bg-brand-50">
-              <Send className="h-3.5 w-3.5 text-brand-500" /> Submit for Approval
+            <Link href="/creative?new=1" onClick={close} className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-brand-700 dark:text-brand-300 hover:bg-brand-50 dark:bg-brand-500/10">
+              <Send className="h-3.5 w-3.5 text-brand-500 dark:text-brand-400" /> Submit for Approval
             </Link>
             {manager && (
               <>
-                <button type="button" onClick={() => { close(); onEdit(task); }} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[13px] text-gray-700 hover:bg-gray-50">
-                  <Pencil className="h-3.5 w-3.5 text-gray-400" /> Edit Task
+                <button type="button" onClick={() => { close(); onEdit(task); }} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[13px] text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:bg-[#1B1B1D]">
+                  <Pencil className="h-3.5 w-3.5 text-gray-400 dark:text-zinc-500" /> Edit Task
                 </button>
-                <button type="button" onClick={() => { close(); onDelete(task); }} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[13px] text-rose-600 hover:bg-rose-50">
+                <button type="button" onClick={() => { close(); onDelete(task); }} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[13px] text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:bg-rose-500/10">
                   <Trash2 className="h-3.5 w-3.5" /> Delete Task
                 </button>
               </>
@@ -318,8 +318,8 @@ function TasksPageInner() {
     <div className="space-y-5 animate-fade-in-blur">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="animate-fade-in-up">
-          <h1 className="text-[26px] font-semibold text-gray-900 tracking-tight">{manager ? 'All Tasks' : 'My Tasks'}</h1>
-          <p className="text-sm text-gray-500 mt-1">{data?.pagination?.total ?? 0} tasks</p>
+          <h1 className="text-[26px] font-semibold text-gray-900 dark:text-zinc-100 tracking-tight">{manager ? 'All Tasks' : 'My Tasks'}</h1>
+          <p className="text-sm text-gray-500 dark:text-zinc-400 mt-1">{data?.pagination?.total ?? 0} tasks</p>
         </div>
         <div className="flex items-center gap-2 animate-slide-in-right">
           <Button
@@ -329,11 +329,11 @@ function TasksPageInner() {
           >
             <Plus className="h-4 w-4 mr-1" /> Task Approval
           </Button>
-          <div className="flex rounded-xl border border-gray-200 bg-white p-0.5 shadow-sm smooth-transition hover:shadow-md">
-            <button onClick={() => setView('list')} className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-200 active:scale-95 btn-micro ${view === 'list' ? 'bg-gray-900 text-white shadow-md' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`}>
+          <div className="flex rounded-xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-0.5 shadow-sm smooth-transition hover:shadow-md">
+            <button onClick={() => setView('list')} className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-200 active:scale-95 btn-micro ${view === 'list' ? 'bg-gray-900 text-white shadow-md' : 'text-gray-500 dark:text-zinc-400 hover:text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:bg-[#1B1B1D]'}`}>
               <List className="h-3.5 w-3.5" /> List
             </button>
-            <button onClick={() => setView('kanban')} className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-200 active:scale-95 btn-micro ${view === 'kanban' ? 'bg-gray-900 text-white shadow-md' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`}>
+            <button onClick={() => setView('kanban')} className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-200 active:scale-95 btn-micro ${view === 'kanban' ? 'bg-gray-900 text-white shadow-md' : 'text-gray-500 dark:text-zinc-400 hover:text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:bg-[#1B1B1D]'}`}>
               <LayoutGrid className="h-3.5 w-3.5" /> Kanban
             </button>
           </div>
@@ -349,39 +349,39 @@ function TasksPageInner() {
       <Card className="card-premium card-hover-premium animate-scale-in">
         <CardContent className="flex flex-wrap items-center gap-2.5 p-3.5">
           <div className="relative flex-1 min-w-[200px] max-w-sm">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-zinc-500" />
             <input
               type="search"
               placeholder="Search tasks or IDs..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full rounded-lg border border-gray-200 bg-gray-50/60 py-2 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:bg-white focus:shadow-md focus:shadow-brand-500/10 transition-all duration-200 smooth-transition"
+              className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-gray-50/60 dark:bg-[#1B1B1D]/60 py-2 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:bg-white dark:bg-[#111113] focus:shadow-md focus:shadow-brand-500/10 transition-all duration-200 smooth-transition"
             />
           </div>
-          <select value={approvalView} onChange={(e) => setApprovalView(e.target.value as any)} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-slate-600 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40">
+          <select value={approvalView} onChange={(e) => setApprovalView(e.target.value as any)} className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm font-semibold text-slate-600 smooth-transition hover:border-brand-300 dark:border-brand-500/30 focus:ring-2 focus:ring-brand-500/40">
             <option value="all">All Tasks</option>
             <option value="toApprove">⏳ To Approve</option>
             <option value="raised">✋ Raised by Me</option>
           </select>
-          <select value={viewFilter} onChange={(e) => { setViewFilter(e.target.value as any); setQuick(null); }} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-slate-600 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40">
+          <select value={viewFilter} onChange={(e) => { setViewFilter(e.target.value as any); setQuick(null); }} className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm font-semibold text-slate-600 smooth-transition hover:border-brand-300 dark:border-brand-500/30 focus:ring-2 focus:ring-brand-500/40">
             <option value="all">All Tasks</option>
             <option value="open">All Open</option>
             <option value="overdue">Overdue</option>
             <option value="completed">Completed</option>
           </select>
-          <select value={groupTab} onChange={(e) => setGroupTab(e.target.value as any)} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-slate-600 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40">
+          <select value={groupTab} onChange={(e) => setGroupTab(e.target.value as any)} className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm font-semibold text-slate-600 smooth-transition hover:border-brand-300 dark:border-brand-500/30 focus:ring-2 focus:ring-brand-500/40">
             <option value="tasklist">Group By: Task List</option>
             <option value="project">Group By: Project-Wise</option>
             <option value="employee">Group By: Owner / Employee-Wise</option>
             <option value="strategist">Group By: Strategist-Wise</option>
             <option value="manager">Group By: Manager-Wise</option>
           </select>
-          <select value={ownerId} onChange={(e) => setOwnerId(e.target.value)} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-slate-600 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40">
+          <select value={ownerId} onChange={(e) => setOwnerId(e.target.value)} className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm font-semibold text-slate-600 smooth-transition hover:border-brand-300 dark:border-brand-500/30 focus:ring-2 focus:ring-brand-500/40">
             <option value="all">All Owners</option>
             {ownerOptions.list.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
             {ownerOptions.hasUnassigned && <option value="__none">Unassigned</option>}
           </select>
-          <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40">
+          <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm smooth-transition hover:border-brand-300 dark:border-brand-500/30 focus:ring-2 focus:ring-brand-500/40">
             <option value="all">All statuses</option>
             <option value="pending_approval">Pending Approval</option>
             {Object.entries(COLUMN_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -389,26 +389,26 @@ function TasksPageInner() {
             <option value="on_hold">On Hold</option>
             <option value="cancelled">Cancelled</option>
           </select>
-          <select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40">
+          <select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm smooth-transition hover:border-brand-300 dark:border-brand-500/30 focus:ring-2 focus:ring-brand-500/40">
             <option value="all">All departments</option>
             {(departments ?? []).map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select>
-          <select value={projectId} onChange={(e) => setProjectId(e.target.value)} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40">
+          <select value={projectId} onChange={(e) => setProjectId(e.target.value)} className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm smooth-transition hover:border-brand-300 dark:border-brand-500/30 focus:ring-2 focus:ring-brand-500/40">
             <option value="all">All projects</option>
             {(projects?.projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
           <span className="ml-auto hidden items-center gap-3 text-[10.5px] font-bold text-slate-400 lg:flex">
-            <button type="button" className="transition hover:text-emerald-600">Automation</button>
+            <button type="button" className="transition hover:text-emerald-600 dark:text-emerald-400">Automation</button>
             <span className="text-slate-200">|</span>
-            <button type="button" className="transition hover:text-emerald-600">Web Form</button>
+            <button type="button" className="transition hover:text-emerald-600 dark:text-emerald-400">Web Form</button>
           </span>
         </CardContent>
       </Card>
 
       {manager && unassignedByProject.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3">
-          <UserPlus className="h-4 w-4 text-emerald-600" />
-          <p className="text-[13px] font-medium text-emerald-800">Unassigned project tasks detected:</p>
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-500/10/60 px-4 py-3">
+          <UserPlus className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+          <p className="text-[13px] font-medium text-emerald-800 dark:text-emerald-300">Unassigned project tasks detected:</p>
           {unassignedByProject.map(([pid, count]) => (
             <button
               key={pid}
@@ -451,17 +451,17 @@ function TasksPageInner() {
           {STATUS_COLUMNS.map((col) => {
             const colTasks = displayTasks.filter((t) => t.status === col);
             return (
-              <div key={col} className="rounded-2xl border border-gray-200 bg-white p-3 shadow-card card-hover-premium smooth-transition">
+              <div key={col} className="rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-3 shadow-card card-hover-premium smooth-transition">
                 <div className="flex items-center justify-between px-1.5 pb-3">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">{COLUMN_LABELS[col]}</p>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-gray-600 smooth-transition hover:bg-brand-50 hover:text-brand-600">{colTasks.length}</span>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400">{COLUMN_LABELS[col]}</p>
+                  <span className="rounded-full bg-white dark:bg-[#111113] px-2 py-0.5 text-[11px] font-semibold text-gray-600 dark:text-zinc-400 smooth-transition hover:bg-brand-50 dark:bg-brand-500/10 hover:text-brand-600 dark:text-brand-400">{colTasks.length}</span>
                 </div>
                 <div className="space-y-2.5 min-h-[80px]">
                   {colTasks.map((task) => (
-                    <div key={task.id} className="group relative rounded-xl bg-white p-3.5 shadow-sm ring-1 ring-gray-200/70 hover:ring-brand-300 hover:shadow-lg hover:shadow-brand-100/60 hover:-translate-y-1 transition-all duration-200 animate-fade-in-up smooth-transition">
+                    <div key={task.id} className="group relative rounded-xl bg-white dark:bg-[#111113] p-3.5 shadow-sm ring-1 ring-gray-200/70 hover:ring-brand-300 hover:shadow-lg hover:shadow-brand-100/60 hover:-translate-y-1 transition-all duration-200 animate-fade-in-up smooth-transition">
                       <Link href={`/tasks/${task.id}`} className="block">
-                        <p className="text-[13px] font-semibold text-gray-900 leading-snug pr-6">{task.title}</p>
-                        <p className="text-[11px] text-gray-400 mt-1">{task.taskNumber}</p>
+                        <p className="text-[13px] font-semibold text-gray-900 dark:text-zinc-100 leading-snug pr-6">{task.title}</p>
+                        <p className="text-[11px] text-gray-400 dark:text-zinc-500 mt-1">{task.taskNumber}</p>
                         <div className="mt-2.5 flex items-center justify-between">
                           <PriorityBadge priority={task.priority} />
                           <div className="flex -space-x-1.5">
@@ -473,7 +473,7 @@ function TasksPageInner() {
                           </div>
                         </div>
                         {task.deadline && (
-                          <p className={`mt-2 flex items-center gap-1 text-[11px] ${isOverdue(task.deadline, task.status) ? 'text-rose-600 font-medium' : 'text-gray-400'}`}>
+                          <p className={`mt-2 flex items-center gap-1 text-[11px] ${isOverdue(task.deadline, task.status) ? 'text-rose-600 dark:text-rose-400 font-medium' : 'text-gray-400 dark:text-zinc-500'}`}>
                             <CalendarDays className="h-3 w-3" /> {fmtDate(task.deadline)}
                           </p>
                         )}
@@ -481,7 +481,7 @@ function TasksPageInner() {
                           <TaskProgressBar status={task.status} progress={task.progress} creativeStage={task.creativeStage} compact />
                         </div>
                         {(task.approverId || (task.requiresApproval && task.createdById)) && (
-                          <p className="mt-1.5 truncate text-[10px] text-gray-400">
+                          <p className="mt-1.5 truncate text-[10px] text-gray-400 dark:text-zinc-500">
                             {task.approverId ? `⏳ Approver: ${userNameById.get(task.approverId) ?? 'Assigned'}` : '⏳ Approval required'}
                             {task.createdById ? ` • by ${userNameById.get(task.createdById) ?? 'teammate'}` : ''}
                           </p>
@@ -499,13 +499,13 @@ function TasksPageInner() {
                           <button
                             type="button"
                             onClick={() => updateStatus.mutate({ id: task.id, status: 'changes_requested' })}
-                            className="flex-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700 transition hover:bg-amber-100"
+                            className="flex-1 rounded-lg border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-2 py-1 text-[10px] font-semibold text-amber-700 dark:text-amber-400 transition hover:bg-amber-100 dark:bg-amber-500/15"
                           >
                             Request changes
                           </button>
                         </div>
                       )}
-                      <div className="absolute right-2 top-2 rounded-lg bg-white/90 opacity-70 backdrop-blur-sm transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                      <div className="absolute right-2 top-2 rounded-lg bg-white/90 dark:bg-[#111113]/90 opacity-70 backdrop-blur-sm transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                         <TaskMenu task={task} manager={manager} onEdit={openEdit} onDelete={confirmDelete} />
                       </div>
                     </div>
@@ -522,8 +522,8 @@ function TasksPageInner() {
         <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/50 p-3 backdrop-blur-[2px] animate-fade-in sm:p-6" onClick={closeModal}>
           <Card className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[650px] flex-col animate-scale-in shadow-2xl sm:max-h-[calc(100dvh-3rem)]" onClick={(e: any) => e.stopPropagation()}>
             <div className="flex shrink-0 items-center justify-between px-6 pb-3 pt-5">
-              <h2 className="text-lg font-semibold text-gray-900">{editing ? `Edit task — ${editing.taskNumber}` : 'Create task'}</h2>
-              <button onClick={closeModal} className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-all duration-150 hover:rotate-90"><X className="h-5 w-5" /></button>
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-zinc-100">{editing ? `Edit task — ${editing.taskNumber}` : 'Create task'}</h2>
+              <button onClick={closeModal} className="rounded-lg p-1.5 text-gray-400 dark:text-zinc-500 hover:bg-gray-100 dark:bg-zinc-800 hover:text-gray-600 dark:text-zinc-400 transition-all duration-150 hover:rotate-90"><X className="h-5 w-5" /></button>
             </div>
             <CardContent className="flex min-h-0 flex-1 flex-col overflow-hidden p-6 pt-2">
               <form
@@ -537,29 +537,29 @@ function TasksPageInner() {
                 className="flex min-h-0 flex-1 flex-col"
               >
                 <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-1">
-                <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Task title" className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
-                <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Description / brief" rows={3} className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+                <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Task title" className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+                <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Description / brief" rows={3} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-gray-600">Priority</label>
-                    <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm">
+                    <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Priority</label>
+                    <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm">
                       <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option>
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-gray-600">Category</label>
-                    <select value={catChoice} onChange={(e) => setCatChoice(e.target.value)} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm">
+                    <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Category</label>
+                    <select value={catChoice} onChange={(e) => setCatChoice(e.target.value)} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm">
                       <option value="">Select category…</option>
                       {TASK_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
                     </select>
                     {catChoice === 'Other' && (
-                      <input value={customCategory} onChange={(e) => setCustomCategory(e.target.value)} placeholder="Custom category" className="mt-1.5 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm" />
+                      <input value={customCategory} onChange={(e) => setCustomCategory(e.target.value)} placeholder="Custom category" className="mt-1.5 w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm" />
                     )}
                   </div>
                   {editing && (
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-gray-600">Status</label>
-                      <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm">
+                      <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Status</label>
+                      <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm">
                         {Object.entries(COLUMN_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                         <option value="on_hold">On Hold</option>
                         <option value="approved">Approved</option>
@@ -568,26 +568,26 @@ function TasksPageInner() {
                     </div>
                   )}
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-gray-600">Department</label>
-                    <select value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm">
+                    <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Department</label>
+                    <select value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm">
                       <option value="">None</option>
                       {(departments ?? []).map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-gray-600">Project</label>
-                    <select value={form.projectId} onChange={(e) => setForm({ ...form, projectId: e.target.value })} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm">
+                    <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Project</label>
+                    <select value={form.projectId} onChange={(e) => setForm({ ...form, projectId: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm">
                       <option value="">None</option>
                       {(projects?.projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-gray-600">Deadline <span className="text-rose-500">*</span></label>
-                    <input required type="datetime-local" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm" />
+                    <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Deadline <span className="text-rose-500">*</span></label>
+                    <input required type="datetime-local" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm" />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-gray-600">Est. hours</label>
-                    <input type="number" min={0} value={form.estimatedHours} onChange={(e) => setForm({ ...form, estimatedHours: e.target.value })} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm" />
+                    <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Est. hours</label>
+                    <input type="number" min={0} value={form.estimatedHours} onChange={(e) => setForm({ ...form, estimatedHours: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm" />
                   </div>
                 </div>
                 <AssigneePopoverSelect
@@ -600,7 +600,7 @@ function TasksPageInner() {
                     onChange: setAutoAssignOn,
                     hint:
                       autoAssignOn && autoSuggestion && !form.assigneeIds.length ? (
-                        <p className="mt-1.5 text-[11px] font-medium text-emerald-700">
+                        <p className="mt-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
                           Will auto-assign to <span className="font-semibold">{autoSuggestion.candidate.name}</span> ({autoSuggestion.role})
                         </p>
                       ) : undefined,
@@ -616,12 +616,12 @@ function TasksPageInner() {
                   onChange={(ids) => setForm({ ...form, approverId: ids[0] ?? '' })}
                 />
                 <label className="flex items-center gap-2.5 cursor-pointer">
-                  <input type="checkbox" checked={form.requiresApproval} onChange={(e) => setForm({ ...form, requiresApproval: e.target.checked })} className="h-4 w-4 rounded border-gray-300 text-brand-600" />
-                  <span className="text-sm text-gray-700">Requires manager approval before completion</span>
+                  <input type="checkbox" checked={form.requiresApproval} onChange={(e) => setForm({ ...form, requiresApproval: e.target.checked })} className="h-4 w-4 rounded border-gray-300 text-brand-600 dark:text-brand-400" />
+                  <span className="text-sm text-gray-700 dark:text-zinc-300">Requires manager approval before completion</span>
                 </label>
                 <label className="flex items-center gap-2.5 cursor-pointer">
-                  <input type="checkbox" checked={form.clientVisible} onChange={(e) => setForm({ ...form, clientVisible: e.target.checked })} className="h-4 w-4 rounded border-gray-300 text-brand-600" />
-                  <span className="text-sm text-gray-700">Show task updates in the client portal</span>
+                  <input type="checkbox" checked={form.clientVisible} onChange={(e) => setForm({ ...form, clientVisible: e.target.checked })} className="h-4 w-4 rounded border-gray-300 text-brand-600 dark:text-brand-400" />
+                  <span className="text-sm text-gray-700 dark:text-zinc-300">Show task updates in the client portal</span>
                 </label>
                 </div>
                 <div className="shrink-0 space-y-2 border-t border-gray-100 pt-3">
@@ -631,8 +631,8 @@ function TasksPageInner() {
                       {saveTask.isPending ? (editing ? 'Saving...' : 'Creating...') : (editing ? 'Save changes' : 'Create task')}
                     </Button>
                   </div>
-                  {formError && <p className="text-xs font-medium text-rose-600">{formError}</p>}
-                  {saveTask.isError && <p className="text-xs text-rose-600">{(saveTask.error as any)?.response?.data?.message || `Failed to ${editing ? 'update' : 'create'} task`}</p>}
+                  {formError && <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{formError}</p>}
+                  {saveTask.isError && <p className="text-xs text-rose-600 dark:text-rose-400">{(saveTask.error as any)?.response?.data?.message || `Failed to ${editing ? 'update' : 'create'} task`}</p>}
                 </div>
               </form>
             </CardContent>

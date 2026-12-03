@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { useCycleCompletion, useTeamMembers } from '@/lib/hooks/workspace';
 import { Plus, LayoutGrid, ListChecks, GanttChart, ShieldCheck, Inbox, Menu } from 'lucide-react';
 import { NotificationsMenu, UserMenu } from './header';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { TimeTrackerButton } from '@/components/time-tracker';
 import { findNavItem } from './sidebar';
 
@@ -38,7 +39,7 @@ function ProgressRing({ pct, size = 40 }: { pct: number; size?: number }) {
           cy={size / 2}
           r={r}
           fill="none"
-          stroke="#6D5DF6"
+          stroke="#10b981"
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={c}
@@ -47,7 +48,7 @@ function ProgressRing({ pct, size = 40 }: { pct: number; size?: number }) {
           transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
         />
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-[10.5px] font-bold tabular-nums text-gray-800">{clamped}%</span>
+      <span className="absolute inset-0 flex items-center justify-center text-[10.5px] font-bold tabular-nums text-gray-800 dark:text-zinc-200">{clamped}%</span>
     </div>
   );
 }
@@ -58,7 +59,7 @@ function MenuButton({ onClick }: { onClick?: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#ECEAF4] text-gray-500 transition hover:bg-[#F5F4FA] hover:text-gray-800 lg:hidden"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#e4e4e7] dark:border-[#27272a] text-gray-500 dark:text-zinc-400 transition hover:bg-[#f4f4f5] dark:bg-[#18181b] hover:text-gray-800 dark:text-zinc-200 lg:hidden"
       aria-label="Open menu"
       aria-controls="primary-navigation"
     >
@@ -71,6 +72,7 @@ function Utilities() {
   return (
     <div className="flex items-center gap-1">
       <TimeTrackerButton />
+      <ThemeToggle />
       <NotificationsMenu />
       <UserMenu />
     </div>
@@ -94,13 +96,13 @@ export function WorkspaceHeader({ onOpenMenu, compact = false, range = 'this', o
     const item = findNavItem(role, pathname);
     const Icon = item?.icon ?? LayoutGrid;
     return (
-      <header className="relative z-20 flex items-center gap-3 border-b border-[#F1EFF8] px-4 py-3 sm:px-6">
+      <header className="relative z-20 flex items-center gap-3 border-b border-[#e4e4e7] dark:border-[#27272a] px-4 py-3 sm:px-6">
         <MenuButton onClick={onOpenMenu} />
-        <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F3F1FA] text-[#6D5DF6] sm:flex">
+        <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f4f4f5] dark:bg-[#18181b] text-[#10b981] sm:flex">
           <Icon className="h-[18px] w-[18px]" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[10.5px] font-semibold uppercase tracking-[0.12em] text-gray-400">
+          <p className="truncate text-[10.5px] font-semibold uppercase tracking-[0.12em] text-gray-400 dark:text-zinc-500">
             Workspace <span className="mx-1 text-gray-300">/</span> {item?.name ?? 'Page'}
           </p>
         </div>
@@ -177,7 +179,7 @@ function FullHeader({
   );
 
   return (
-    <header className="relative z-20 border-b border-[#F1EFF8]">
+    <header className="relative z-20 border-b border-[#e4e4e7] dark:border-[#27272a]">
       {/* Mobile (<lg): compact top bar + dashboard strip */}
       <div className="px-4 pt-4 sm:px-6 lg:hidden">
         <div className="flex items-center justify-between gap-3">
@@ -188,13 +190,14 @@ function FullHeader({
             </Link>
           </div>
           <div className="flex items-center gap-3">
+            <ThemeToggle />
             <NotificationsMenu />
             <UserMenu />
           </div>
         </div>
 
         <div className="mt-3 flex items-center gap-2">
-          <h1 className="truncate text-[20px] font-bold tracking-tight text-[#18181B] sm:text-[24px]">{title}</h1>
+          <h1 className="truncate text-[20px] font-bold tracking-tight text-[#18181B] dark:text-[#FAFAFA] sm:text-[24px]">{title}</h1>
           {onTrackPill}
         </div>
 
@@ -209,15 +212,15 @@ function FullHeader({
       <div className="hidden p-4 sm:p-6 lg:block">
         <div className="flex items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F3F1FA] text-[#6D5DF6]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f4f4f5] dark:bg-[#18181b] text-[#10b981]">
               <LayoutGrid className="h-5 w-5" />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-[10.5px] font-semibold uppercase tracking-[0.12em] text-gray-400">
+              <p className="truncate text-[10.5px] font-semibold uppercase tracking-[0.12em] text-gray-400 dark:text-zinc-500">
                 Workspace <span className="mx-0.5 text-gray-300">/</span> Overview <span className="mx-0.5 text-gray-300">·</span> Active cycle
               </p>
               <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                <h1 className="truncate text-[20px] font-bold tracking-tight text-[#18181B] sm:text-[24px]">{title}</h1>
+                <h1 className="truncate text-[20px] font-bold tracking-tight text-[#18181B] dark:text-[#FAFAFA] sm:text-[24px]">{title}</h1>
                 {onTrackPill}
               </div>
             </div>
@@ -227,7 +230,7 @@ function FullHeader({
             <ProgressRing pct={cycle.pct} />
             {memberStack}
             {newTaskButton}
-            <span className="hidden h-6 w-px bg-[#ECEAF4] sm:block" />
+            <span className="hidden h-6 w-px bg-[#e4e4e7] sm:block" />
             <Utilities />
           </div>
         </div>
@@ -245,23 +248,23 @@ function FullHeader({
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'relative flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[12.5px] font-medium transition active:scale-[0.98] sm:px-3 sm:text-[13px]',
-                  active ? 'font-semibold text-[#18181B]' : 'text-gray-500 hover:bg-[#F9F8FC] hover:text-gray-800',
+                  active ? 'font-semibold text-[#18181B] dark:text-[#FAFAFA]' : 'text-gray-500 dark:text-zinc-400 hover:bg-[#F9F8FC] hover:text-gray-800 dark:text-zinc-200',
                 )}
               >
                 {active && (
                   <motion.span
                     layoutId="workspace-tab-pill"
-                    className="absolute inset-0 rounded-xl bg-[#F5F4FA]"
+                    className="absolute inset-0 rounded-xl bg-[#f4f4f5] dark:bg-[#18181b]"
                     transition={{ type: 'spring', stiffness: 500, damping: 40 }}
                   />
                 )}
-                <t.icon className={cn('relative z-10 h-3.5 w-3.5', active ? 'text-[#6D5DF6]' : 'text-gray-400')} />
+                <t.icon className={cn('relative z-10 h-3.5 w-3.5', active ? 'text-[#10b981]' : 'text-gray-400 dark:text-zinc-500')} />
                 <span className="relative z-10">{t.name}</span>
               </Link>
             );
           })}
         </nav>
-        <div className="flex self-end rounded-xl bg-[#F5F4FA] p-1 sm:self-auto" role="group" aria-label="Week range">
+        <div className="flex self-end rounded-xl bg-[#f4f4f5] dark:bg-[#18181b] p-1 sm:self-auto" role="group" aria-label="Week range">
           {(['this', 'next'] as const).map((r) => (
             <button
               key={r}
@@ -270,13 +273,13 @@ function FullHeader({
               aria-pressed={range === r}
               className={cn(
                 'relative rounded-lg px-2.5 py-1 text-[11.5px] font-semibold transition active:scale-[0.98] sm:px-3 sm:text-[12px]',
-                range === r ? 'text-[#18181B]' : 'text-gray-400 hover:text-gray-700',
+                range === r ? 'text-[#18181B] dark:text-[#FAFAFA]' : 'text-gray-400 dark:text-zinc-500 hover:text-gray-700 dark:text-zinc-300',
               )}
             >
               {range === r && (
                 <motion.span
                   layoutId="workspace-week-pill"
-                  className="absolute inset-0 rounded-lg bg-white shadow-xs"
+                  className="absolute inset-0 rounded-lg bg-white dark:bg-[#111113] shadow-xs"
                   transition={{ type: 'spring', stiffness: 500, damping: 40 }}
                 />
               )}

@@ -34,16 +34,16 @@ import { fmtDate, fmtDateTime, fullName } from '@/lib/format';
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
 const STATUSES: Record<string, { label: string; tone: string }> = {
-  draft: { label: 'Draft', tone: 'bg-gray-100 text-gray-700 ring-gray-200' },
-  submitted_strategy: { label: 'Submitted for Strategy Approval', tone: 'bg-sky-50 text-sky-700 ring-sky-200' },
-  strategy_changes_requested: { label: 'Strategy Changes Requested', tone: 'bg-amber-50 text-amber-700 ring-amber-200' },
-  strategy_rejected: { label: 'Strategy Rejected', tone: 'bg-rose-50 text-rose-700 ring-rose-200' },
-  pending_manager: { label: 'Pending Manager Approval', tone: 'bg-violet-50 text-violet-700 ring-violet-200' },
-  manager_changes_requested: { label: 'Manager Changes Requested', tone: 'bg-orange-50 text-orange-700 ring-orange-200' },
-  manager_rejected: { label: 'Manager Rejected', tone: 'bg-rose-50 text-rose-700 ring-rose-200' },
-  final_approved: { label: 'Final Approved', tone: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
-  delivered: { label: 'Delivered', tone: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
-  cancelled: { label: 'Cancelled', tone: 'bg-gray-100 text-gray-600 ring-gray-200' },
+  draft: { label: 'Draft', tone: 'bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 ring-gray-200' },
+  submitted_strategy: { label: 'Submitted for Strategy Approval', tone: 'bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-400 ring-sky-200' },
+  strategy_changes_requested: { label: 'Strategy Changes Requested', tone: 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 ring-amber-200' },
+  strategy_rejected: { label: 'Strategy Rejected', tone: 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 ring-rose-200' },
+  pending_manager: { label: 'Pending Manager Approval', tone: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-200' },
+  manager_changes_requested: { label: 'Manager Changes Requested', tone: 'bg-orange-50 dark:bg-orange-500/10 text-orange-700 dark:text-orange-400 ring-orange-200' },
+  manager_rejected: { label: 'Manager Rejected', tone: 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 ring-rose-200' },
+  final_approved: { label: 'Final Approved', tone: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-200' },
+  delivered: { label: 'Delivered', tone: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-200' },
+  cancelled: { label: 'Cancelled', tone: 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 ring-gray-200' },
 };
 
 const TABS = [
@@ -159,7 +159,7 @@ function errorMessage(error: unknown, fallback: string) {
 const STATUS_STEPS = ['Submitted', 'Strategy Review', 'Manager Review', 'Final Approved'];
 
 function StatusPill({ status }: { status: string }) {
-  const config = STATUSES[status] ?? { label: status.replace(/_/g, ' '), tone: 'bg-gray-100 text-gray-600 ring-gray-200' };
+  const config = STATUSES[status] ?? { label: status.replace(/_/g, ' '), tone: 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 ring-gray-200' };
   return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${config.tone}`}>{config.label}</span>;
 }
 
@@ -180,8 +180,8 @@ function WorkflowSteps({ status }: { status: string }) {
         const isActive = active === index;
         return (
           <div key={step} className="min-w-0">
-            <div className={`h-1.5 rounded-full ${done ? 'bg-brand-500' : isActive ? 'bg-amber-400' : 'bg-gray-100'}`} />
-            <p className={`mt-2 truncate text-[10px] font-medium ${done ? 'text-brand-700' : isActive ? 'text-amber-700' : 'text-gray-400'}`}>{step}</p>
+            <div className={`h-1.5 rounded-full ${done ? 'bg-brand-500' : isActive ? 'bg-amber-400' : 'bg-gray-100 dark:bg-zinc-800'}`} />
+            <p className={`mt-2 truncate text-[10px] font-medium ${done ? 'text-brand-700 dark:text-brand-300' : isActive ? 'text-amber-700 dark:text-amber-400' : 'text-gray-400 dark:text-zinc-500'}`}>{step}</p>
           </div>
         );
       })}
@@ -217,13 +217,13 @@ function useCreativeFileUrl(version?: CreativeVersion, enabled = true) {
 function CreativePreview({ version, title }: { version?: CreativeVersion; title: string }) {
   const { url: src, isLoading, isError } = useCreativeFileUrl(version);
   if (!version) {
-    return <div className="flex h-52 items-center justify-center rounded-xl bg-gray-50 text-sm text-gray-400">No preview uploaded</div>;
+    return <div className="flex h-52 items-center justify-center rounded-xl bg-gray-50 dark:bg-[#1B1B1D] text-sm text-gray-400 dark:text-zinc-500">No preview uploaded</div>;
   }
   if (!src) {
-    return <div className="flex h-52 items-center justify-center rounded-xl bg-gray-50 text-sm text-gray-400">{isLoading ? 'Loading preview…' : isError ? 'Preview unavailable' : 'No preview uploaded'}</div>;
+    return <div className="flex h-52 items-center justify-center rounded-xl bg-gray-50 dark:bg-[#1B1B1D] text-sm text-gray-400 dark:text-zinc-500">{isLoading ? 'Loading preview…' : isError ? 'Preview unavailable' : 'No preview uploaded'}</div>;
   }
   if (src && (version.mimeType?.startsWith('image/') || /\.(png|jpe?g|gif|webp)$/i.test(src))) {
-    return <Image src={src} alt={title} width={1200} height={800} unoptimized className="max-h-[420px] w-full rounded-xl bg-gray-50 object-contain" />;
+    return <Image src={src} alt={title} width={1200} height={800} unoptimized className="max-h-[420px] w-full rounded-xl bg-gray-50 dark:bg-[#1B1B1D] object-contain" />;
   }
   if (version.mimeType?.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(src ?? '')) {
     return <video src={src} controls playsInline className="max-h-[420px] w-full rounded-xl bg-gray-950" />;
@@ -233,16 +233,16 @@ function CreativePreview({ version, title }: { version?: CreativeVersion; title:
   }
   if (/\.(xlsx|xls|csv)($|\?)/i.test(src ?? '') || /spreadsheet|excel|csv/i.test(version.mimeType ?? '')) {
     return (
-      <a href={src} target="_blank" rel="noreferrer" className="flex h-52 flex-col items-center justify-center gap-2 rounded-xl bg-emerald-50/60 text-sm font-medium text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-50">
+      <a href={src} target="_blank" rel="noreferrer" className="flex h-52 flex-col items-center justify-center gap-2 rounded-xl bg-emerald-50/60 dark:bg-emerald-500/10/60 text-sm font-medium text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-200 transition hover:bg-emerald-50 dark:bg-emerald-500/10">
         <FileSpreadsheet className="h-8 w-8" />
         <span>Download spreadsheet ({version.fileName ?? 'file'})</span>
       </a>
     );
   }
   if (src) {
-    return <a href={src} target="_blank" rel="noreferrer" className="flex h-52 items-center justify-center gap-2 rounded-xl bg-gray-50 text-sm font-medium text-brand-700"><ExternalLink className="h-4 w-4" />Open creative link</a>;
+    return <a href={src} target="_blank" rel="noreferrer" className="flex h-52 items-center justify-center gap-2 rounded-xl bg-gray-50 dark:bg-[#1B1B1D] text-sm font-medium text-brand-700 dark:text-brand-300"><ExternalLink className="h-4 w-4" />Open creative link</a>;
   }
-  return <div className="flex h-52 items-center justify-center rounded-xl bg-gray-50 text-sm text-gray-400">No preview uploaded</div>;
+  return <div className="flex h-52 items-center justify-center rounded-xl bg-gray-50 dark:bg-[#1B1B1D] text-sm text-gray-400 dark:text-zinc-500">No preview uploaded</div>;
 }
 
 const SUPPORTED_CREATIVE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.mp4', '.mov', '.webm', '.pdf', '.xlsx', '.xls', '.csv']);
@@ -260,27 +260,27 @@ function SelectedCreativeFile({ file, previewUrl, onRemove, pasted }: { file: Fi
   const sheet = SPREADSHEET_EXTENSIONS.has(extension);
   const sizeKb = file.size > 1024 * 1024 ? `${(file.size / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(file.size / 1024))} KB`;
   return (
-    <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+    <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113]">
       {image ? (
-        <Image src={previewUrl} alt={file.name} width={1200} height={800} unoptimized className="max-h-56 w-full bg-gray-50 object-contain" />
+        <Image src={previewUrl} alt={file.name} width={1200} height={800} unoptimized className="max-h-56 w-full bg-gray-50 dark:bg-[#1B1B1D] object-contain" />
       ) : video ? (
         <video src={previewUrl} controls playsInline className="max-h-56 w-full bg-gray-950" />
       ) : sheet ? (
-        <div className="flex h-24 items-center justify-center gap-2 bg-emerald-50/60 text-sm font-medium text-emerald-700">
+        <div className="flex h-24 items-center justify-center gap-2 bg-emerald-50/60 dark:bg-emerald-500/10/60 text-sm font-medium text-emerald-700 dark:text-emerald-400">
           <FileSpreadsheet className="h-6 w-6" /> Spreadsheet
         </div>
       ) : (
-        <div className="flex h-24 items-center justify-center text-sm text-gray-500">{file.name}</div>
+        <div className="flex h-24 items-center justify-center text-sm text-gray-500 dark:text-zinc-400">{file.name}</div>
       )}
       <div className="flex items-center justify-between gap-3 border-t border-gray-100 px-3 py-2">
         <span className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-xs font-medium text-gray-700">{file.name}</span>
-          <span className="shrink-0 text-[10px] text-gray-400">{sizeKb}</span>
+          <span className="truncate text-xs font-medium text-gray-700 dark:text-zinc-300">{file.name}</span>
+          <span className="shrink-0 text-[10px] text-gray-400 dark:text-zinc-500">{sizeKb}</span>
           {pasted && (
-            <span className="shrink-0 rounded-full bg-emerald-100 px-1.5 py-px text-[9px] font-bold text-emerald-700 ring-1 ring-emerald-300">Pasted via Ctrl+V ✓</span>
+            <span className="shrink-0 rounded-full bg-emerald-100 dark:bg-emerald-500/15 px-1.5 py-px text-[9px] font-bold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-300">Pasted via Ctrl+V ✓</span>
           )}
         </span>
-        <button type="button" onClick={onRemove} className="shrink-0 text-xs font-semibold text-rose-600 hover:text-rose-700">Remove</button>
+        <button type="button" onClick={onRemove} className="shrink-0 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:text-rose-400">Remove</button>
       </div>
     </div>
   );
@@ -289,8 +289,8 @@ function SelectedCreativeFile({ file, previewUrl, onRemove, pasted }: { file: Fi
 function PersonLine({ label, person }: { label: string; person?: Pick<CreativePerson, 'firstName' | 'lastName'> | null }) {
   return (
     <div className="flex items-center justify-between gap-3 text-xs">
-      <span className="text-gray-500">{label}</span>
-      <span className="truncate font-medium text-gray-800">{person ? fullName(person) : 'Not assigned'}</span>
+      <span className="text-gray-500 dark:text-zinc-400">{label}</span>
+      <span className="truncate font-medium text-gray-800 dark:text-zinc-200">{person ? fullName(person) : 'Not assigned'}</span>
     </div>
   );
 }
@@ -318,8 +318,8 @@ function CreativeCard({ item, onOpen }: { item: CreativeItem; onOpen: (id: strin
   const image = version?.mimeType?.startsWith('image/') || /\.(png|jpe?g|gif|webp)$/i.test(preview ?? version?.fileName ?? '');
   const video = version?.mimeType?.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(preview ?? version?.fileName ?? '');
   return (
-    <button onClick={() => onOpen(item.id)} className="group overflow-hidden rounded-2xl border border-gray-100 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-md">
-      <div ref={previewContainer} className="relative flex h-40 items-center justify-center overflow-hidden bg-gray-50">
+    <button onClick={() => onOpen(item.id)} className="group overflow-hidden rounded-2xl border border-gray-100 bg-white dark:bg-[#111113] text-left shadow-sm transition hover:-translate-y-0.5 hover:border-brand-200 dark:border-brand-500/30 hover:shadow-md">
+      <div ref={previewContainer} className="relative flex h-40 items-center justify-center overflow-hidden bg-gray-50 dark:bg-[#1B1B1D]">
         {image && preview && <Image src={preview} alt={item.title} width={640} height={360} unoptimized className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]" />}
         {video && preview && <video src={preview} muted className="h-full w-full object-cover" />}
         {(!image && !video) || !preview ? <FileImage className="h-8 w-8 text-gray-300" /> : null}
@@ -328,13 +328,13 @@ function CreativeCard({ item, onOpen }: { item: CreativeItem; onOpen: (id: strin
       <div className="p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="truncate text-sm font-semibold text-gray-900">{item.title}</h3>
-            <p className="mt-1 truncate text-xs text-gray-500">{item.client?.name ?? item.project?.name ?? item.campaign ?? 'No client or campaign'}</p>
+            <h3 className="truncate text-sm font-semibold text-gray-900 dark:text-zinc-100">{item.title}</h3>
+            <p className="mt-1 truncate text-xs text-gray-500 dark:text-zinc-400">{item.client?.name ?? item.project?.name ?? item.campaign ?? 'No client or campaign'}</p>
           </div>
-          <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-gray-300 transition group-hover:translate-x-0.5 group-hover:text-brand-600" />
+          <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-gray-300 transition group-hover:translate-x-0.5 group-hover:text-brand-600 dark:text-brand-400" />
         </div>
         <div className="mt-4"><WorkflowSteps status={item.status} /></div>
-        <div className="mt-4 flex items-center justify-between text-[11px] text-gray-400">
+        <div className="mt-4 flex items-center justify-between text-[11px] text-gray-400 dark:text-zinc-500">
           <span className="capitalize">{item.creativeType?.replace('_', ' ') ?? 'Graphic'}</span>
           <span>{item._count?.versions ?? 0} version{item._count?.versions === 1 ? '' : 's'}</span>
         </div>
@@ -627,9 +627,9 @@ export function CreativeApprovalBoard() {
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-600">Creative studio</p>
-          <h1 className="mt-1 text-[26px] font-semibold tracking-tight text-gray-900">Creative Approval</h1>
-          <p className="mt-1 text-sm text-gray-500">A clear strategy review followed by manager approval.</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-600 dark:text-brand-400">Creative studio</p>
+          <h1 className="mt-1 text-[26px] font-semibold tracking-tight text-gray-900 dark:text-zinc-100">Creative Approval</h1>
+          <p className="mt-1 text-sm text-gray-500 dark:text-zinc-400">A clear strategy review followed by manager approval.</p>
         </div>
         <Button onClick={() => { setFormError(''); setShowCreate(true); }} className="gradient-brand-btn text-white">
           <Plus className="h-4 w-4" /> New creative
@@ -638,22 +638,22 @@ export function CreativeApprovalBoard() {
 
       <div className="grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
         {[
-          { label: 'Total Creatives', value: dashboard?.total ?? '—', color: 'text-gray-900', icon: FileImage },
-          { label: 'Pending Strategy', value: dashboard?.pendingStrategy ?? '—', color: 'text-sky-700', icon: Clock3 },
-          { label: 'Pending Manager', value: dashboard?.pendingManager ?? '—', color: 'text-violet-700', icon: BriefcaseBusiness },
-          { label: 'Changes Requested', value: dashboard?.changesRequested ?? '—', color: 'text-amber-700', icon: RotateCcw },
-          { label: 'Rejected', value: dashboard?.rejected ?? '—', color: 'text-rose-700', icon: Ban },
-          { label: 'Final Approved', value: dashboard?.finalApproved ?? '—', color: 'text-emerald-700', icon: CheckCircle2 },
+          { label: 'Total Creatives', value: dashboard?.total ?? '—', color: 'text-gray-900 dark:text-zinc-100', icon: FileImage },
+          { label: 'Pending Strategy', value: dashboard?.pendingStrategy ?? '—', color: 'text-sky-700 dark:text-sky-400', icon: Clock3 },
+          { label: 'Pending Manager', value: dashboard?.pendingManager ?? '—', color: 'text-emerald-700 dark:text-emerald-400', icon: BriefcaseBusiness },
+          { label: 'Changes Requested', value: dashboard?.changesRequested ?? '—', color: 'text-amber-700 dark:text-amber-400', icon: RotateCcw },
+          { label: 'Rejected', value: dashboard?.rejected ?? '—', color: 'text-rose-700 dark:text-rose-400', icon: Ban },
+          { label: 'Final Approved', value: dashboard?.finalApproved ?? '—', color: 'text-emerald-700 dark:text-emerald-400', icon: CheckCircle2 },
         ].map((stat) => {
           const Icon = stat.icon;
           return (
             <Card key={stat.label} className="card-premium">
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gray-50 text-gray-500"><Icon className="h-4 w-4" /></span>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gray-50 dark:bg-[#1B1B1D] text-gray-500 dark:text-zinc-400"><Icon className="h-4 w-4" /></span>
                   <span className={`text-2xl font-semibold tabular-nums ${stat.color}`}>{stat.value}</span>
                 </div>
-                <p className="mt-3 text-[11px] font-medium text-gray-500">{stat.label}</p>
+                <p className="mt-3 text-[11px] font-medium text-gray-500 dark:text-zinc-400">{stat.label}</p>
               </CardContent>
             </Card>
           );
@@ -667,25 +667,25 @@ export function CreativeApprovalBoard() {
               <button
                 key={item.key}
                 onClick={() => setTab(item.key)}
-                className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${tab === item.key ? 'bg-brand-50 text-brand-700' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800'}`}
+                className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${tab === item.key ? 'bg-brand-50 dark:bg-brand-500/10 text-brand-700 dark:text-brand-300' : 'text-gray-500 dark:text-zinc-400 hover:bg-gray-50 dark:bg-[#1B1B1D] hover:text-gray-800 dark:text-zinc-200'}`}
               >
                 {item.label}
               </button>
             ))}
           </div>
           <label className="relative block w-full lg:max-w-xs">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search title, client or campaign" className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-brand-300 focus:ring-2 focus:ring-brand-100" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-zinc-500" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search title, client or campaign" className="w-full rounded-xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-brand-300 dark:border-brand-500/30 focus:ring-2 focus:ring-brand-100" />
           </label>
         </div>
 
         {isLoading ? (
-          <div className="flex h-48 items-center justify-center"><span className="h-5 w-5 animate-spin rounded-full border-2 border-gray-200 border-t-brand-500" /></div>
+          <div className="flex h-48 items-center justify-center"><span className="h-5 w-5 animate-spin rounded-full border-2 border-gray-200 dark:border-zinc-800 border-t-brand-500" /></div>
         ) : items.length === 0 ? (
           <div className="p-12 text-center">
             <FileImage className="mx-auto h-8 w-8 text-gray-300" />
-            <p className="mt-3 text-sm font-semibold text-gray-700">No creatives found</p>
-            <p className="mt-1 text-xs text-gray-400">Create a request to begin its approval journey.</p>
+            <p className="mt-3 text-sm font-semibold text-gray-700 dark:text-zinc-300">No creatives found</p>
+            <p className="mt-1 text-xs text-gray-400 dark:text-zinc-500">Create a request to begin its approval journey.</p>
           </div>
         ) : (
           <div className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -698,18 +698,18 @@ export function CreativeApprovalBoard() {
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" onClick={() => setShowCreate(false)}>
           <Card className="max-h-[92vh] w-full max-w-2xl overflow-y-auto shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <div className="flex items-start justify-between border-b border-gray-100 px-6 py-5">
-              <div><h2 className="text-lg font-semibold text-gray-900">Submit a creative</h2><p className="mt-1 text-xs text-gray-500">Assign both approvers before the first version enters review.</p></div>
-              <button onClick={() => setShowCreate(false)} className="rounded-lg p-2 text-gray-400 hover:bg-gray-100" aria-label="Close"><X className="h-5 w-5" /></button>
+              <div><h2 className="text-lg font-semibold text-gray-900 dark:text-zinc-100">Submit a creative</h2><p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">Assign both approvers before the first version enters review.</p></div>
+              <button onClick={() => setShowCreate(false)} className="rounded-lg p-2 text-gray-400 dark:text-zinc-500 hover:bg-gray-100 dark:bg-zinc-800" aria-label="Close"><X className="h-5 w-5" /></button>
             </div>
             <CardContent className="space-y-4 p-6">
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="sm:col-span-2"><span className="mb-1.5 block text-xs font-medium text-gray-600">Creative name *</span><input required value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm" placeholder="Campaign launch banner" /></label>
-                <label><span className="mb-1.5 block text-xs font-medium text-gray-600">Creative type</span><select value={form.creativeType} onChange={(event) => setForm({ ...form, creativeType: event.target.value })} className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm"><option value="graphic">Graphic</option><option value="video">Video</option><option value="banner">Banner</option><option value="ad">Ad</option><option value="social_media">Social media post</option><option value="other">Other</option></select></label>
-                <label><span className="mb-1.5 block text-xs font-medium text-gray-600">Client</span><select value={form.clientId} onChange={(event) => setForm({ ...form, clientId: event.target.value, projectId: '' })} className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm"><option value="">No client</option>{(resources?.clients ?? []).map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}</select></label>
-                <label><span className="mb-1.5 block text-xs font-medium text-gray-600">Campaign / project</span><select value={form.projectId} onChange={(event) => setForm({ ...form, projectId: event.target.value })} className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm"><option value="">No project</option>{(resources?.projects ?? []).filter((project) => !form.clientId || project.clientId === form.clientId).map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select></label>
-                <label><span className="mb-1.5 block text-xs font-medium text-gray-600">Campaign name</span><input value={form.campaign} onChange={(event) => setForm({ ...form, campaign: event.target.value })} className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm" placeholder="Summer product launch" /></label>
-                <label><span className="mb-1.5 block text-xs font-medium text-gray-600">Strategy approver *</span><select required value={form.strategyApproverId} onChange={(event) => setForm({ ...form, strategyApproverId: event.target.value })} className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm"><option value="">Select strategy approver</option>{(approvers?.strategyApprovers ?? []).map((approver) => <option key={approver.id} value={approver.id} disabled={approver.id === form.managerApproverId}>{fullName(approver)}</option>)}</select></label>
-                <label><span className="mb-1.5 block text-xs font-medium text-gray-600">Manager approver *</span><select required value={form.managerApproverId} onChange={(event) => setForm({ ...form, managerApproverId: event.target.value })} className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm"><option value="">Select manager</option>{(approvers?.managerApprovers ?? []).map((approver) => <option key={approver.id} value={approver.id} disabled={approver.id === form.strategyApproverId}>{fullName(approver)}</option>)}</select></label>
+                <label className="sm:col-span-2"><span className="mb-1.5 block text-xs font-medium text-gray-600 dark:text-zinc-400">Creative name *</span><input required value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm" placeholder="Campaign launch banner" /></label>
+                <label><span className="mb-1.5 block text-xs font-medium text-gray-600 dark:text-zinc-400">Creative type</span><select value={form.creativeType} onChange={(event) => setForm({ ...form, creativeType: event.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2.5 text-sm"><option value="graphic">Graphic</option><option value="video">Video</option><option value="banner">Banner</option><option value="ad">Ad</option><option value="social_media">Social media post</option><option value="other">Other</option></select></label>
+                <label><span className="mb-1.5 block text-xs font-medium text-gray-600 dark:text-zinc-400">Client</span><select value={form.clientId} onChange={(event) => setForm({ ...form, clientId: event.target.value, projectId: '' })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2.5 text-sm"><option value="">No client</option>{(resources?.clients ?? []).map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}</select></label>
+                <label><span className="mb-1.5 block text-xs font-medium text-gray-600 dark:text-zinc-400">Campaign / project</span><select value={form.projectId} onChange={(event) => setForm({ ...form, projectId: event.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2.5 text-sm"><option value="">No project</option>{(resources?.projects ?? []).filter((project) => !form.clientId || project.clientId === form.clientId).map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select></label>
+                <label><span className="mb-1.5 block text-xs font-medium text-gray-600 dark:text-zinc-400">Campaign name</span><input value={form.campaign} onChange={(event) => setForm({ ...form, campaign: event.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm" placeholder="Summer product launch" /></label>
+                <label><span className="mb-1.5 block text-xs font-medium text-gray-600 dark:text-zinc-400">Strategy approver *</span><select required value={form.strategyApproverId} onChange={(event) => setForm({ ...form, strategyApproverId: event.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2.5 text-sm"><option value="">Select strategy approver</option>{(approvers?.strategyApprovers ?? []).map((approver) => <option key={approver.id} value={approver.id} disabled={approver.id === form.managerApproverId}>{fullName(approver)}</option>)}</select></label>
+                <label><span className="mb-1.5 block text-xs font-medium text-gray-600 dark:text-zinc-400">Manager approver *</span><select required value={form.managerApproverId} onChange={(event) => setForm({ ...form, managerApproverId: event.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2.5 text-sm"><option value="">Select manager</option>{(approvers?.managerApprovers ?? []).map((approver) => <option key={approver.id} value={approver.id} disabled={approver.id === form.strategyApproverId}>{fullName(approver)}</option>)}</select></label>
                 <div className="flex items-end sm:col-span-2">
                   <button
                     type="button"
@@ -722,16 +722,16 @@ export function CreativeApprovalBoard() {
                       if (s && m) { setForm({ ...form, strategyApproverId: s, managerApproverId: m }); setFormError(''); }
                       else setFormError('No Admin approver found — pick approvers manually.');
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 transition hover:bg-brand-100"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 dark:border-brand-500/30 bg-brand-50 dark:bg-brand-500/10 px-3 py-2 text-xs font-semibold text-brand-700 dark:text-brand-300 transition hover:bg-brand-100 dark:bg-brand-500/15"
                   >
                     <Zap className="h-3.5 w-3.5" /> Route directly to Admin
                   </button>
-                  <span className="ml-2 text-[10.5px] text-gray-400">Auto-fills both approver slots with Admin users</span>
+                  <span className="ml-2 text-[10.5px] text-gray-400 dark:text-zinc-500">Auto-fills both approver slots with Admin users</span>
                 </div>
-                <label><span className="mb-1.5 block text-xs font-medium text-gray-600">Creative team member</span><select value={form.assigneeId || user?.id || ''} onChange={(event) => setForm({ ...form, assigneeId: event.target.value })} className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm">{(resources?.assignees ?? []).map((assignee) => <option key={assignee.id} value={assignee.id}>{fullName(assignee)}{assignee.department?.name ? ` · ${assignee.department.name}` : ''}</option>)}</select></label>
-                <label className="sm:col-span-2"><span className="mb-1.5 block text-xs font-medium text-gray-600">Creative link (optional)</span><input type="url" value={form.sourceLink} onChange={(event) => setForm({ ...form, sourceLink: event.target.value })} className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm" placeholder="https://…" /></label>
+                <label><span className="mb-1.5 block text-xs font-medium text-gray-600 dark:text-zinc-400">Creative team member</span><select value={form.assigneeId || user?.id || ''} onChange={(event) => setForm({ ...form, assigneeId: event.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2.5 text-sm">{(resources?.assignees ?? []).map((assignee) => <option key={assignee.id} value={assignee.id}>{fullName(assignee)}{assignee.department?.name ? ` · ${assignee.department.name}` : ''}</option>)}</select></label>
+                <label className="sm:col-span-2"><span className="mb-1.5 block text-xs font-medium text-gray-600 dark:text-zinc-400">Creative link (optional)</span><input type="url" value={form.sourceLink} onChange={(event) => setForm({ ...form, sourceLink: event.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm" placeholder="https://…" /></label>
                 <div className="sm:col-span-2">
-                  <span className="mb-1.5 block text-xs font-medium text-gray-600">File or preview (optional)</span>
+                  <span className="mb-1.5 block text-xs font-medium text-gray-600 dark:text-zinc-400">File or preview (optional)</span>
                   <div
                     onDragOver={(event) => { event.preventDefault(); setSubmissionDragOver(true); }}
                     onDragLeave={() => setSubmissionDragOver(false)}
@@ -744,7 +744,7 @@ export function CreativeApprovalBoard() {
                       const file = fileFromClipboardItems(event.clipboardData?.items) ?? fileFromClipboardItems(event.clipboardData?.files);
                       if (file) { event.preventDefault(); handleClipboardPaste(file); }
                     }}
-                    className={`rounded-xl border border-dashed p-3 transition ${submissionDragOver ? 'border-brand-400 bg-brand-50' : 'border-gray-300 bg-gray-50/60'}`}
+                    className={`rounded-xl border border-dashed p-3 transition ${submissionDragOver ? 'border-brand-400 bg-brand-50 dark:bg-brand-500/10' : 'border-gray-300 bg-gray-50/60 dark:bg-[#1B1B1D]/60'}`}
                   >
                     <input
                       id="creative-submission-file"
@@ -760,34 +760,34 @@ export function CreativeApprovalBoard() {
                       <div className="space-y-2">
                         <SelectedCreativeFile file={submissionFile} previewUrl={submissionPreview} pasted={pastedKind === 'submission'} onRemove={() => selectFile(null)} />
                         <div className="flex items-center justify-between">
-                          <label htmlFor="creative-submission-file" className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-brand-700"><Upload className="h-3.5 w-3.5" />Replace file</label>
-                          {pasteFlash && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-300">Pasted via Ctrl+V ✓</span>}
+                          <label htmlFor="creative-submission-file" className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-brand-700 dark:text-brand-300"><Upload className="h-3.5 w-3.5" />Replace file</label>
+                          {pasteFlash && <span className="rounded-full bg-emerald-100 dark:bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-300">Pasted via Ctrl+V ✓</span>}
                         </div>
                       </div>
                     ) : (
                       <label htmlFor="creative-submission-file" className="flex cursor-pointer flex-col items-center justify-center gap-2 py-5 text-center">
-                        <Upload className="h-5 w-5 text-gray-400" />
-                        <span className="text-xs font-medium text-gray-700">Drop a file here, click to browse, or press <kbd className="rounded border border-gray-300 bg-white px-1 py-px font-mono text-[10px]">Ctrl</kbd>+<kbd className="rounded border border-gray-300 bg-white px-1 py-px font-mono text-[10px]">V</kbd> to paste screenshot</span>
-                        <span className="text-[10px] text-gray-400">JPG, JPEG, PNG, WebP, GIF, MP4, MOV, WebM, PDF, XLSX, XLS, CSV</span>
+                        <Upload className="h-5 w-5 text-gray-400 dark:text-zinc-500" />
+                        <span className="text-xs font-medium text-gray-700 dark:text-zinc-300">Drop a file here, click to browse, or press <kbd className="rounded border border-gray-300 bg-white dark:bg-[#111113] px-1 py-px font-mono text-[10px]">Ctrl</kbd>+<kbd className="rounded border border-gray-300 bg-white dark:bg-[#111113] px-1 py-px font-mono text-[10px]">V</kbd> to paste screenshot</span>
+                        <span className="text-[10px] text-gray-400 dark:text-zinc-500">JPG, JPEG, PNG, WebP, GIF, MP4, MOV, WebM, PDF, XLSX, XLS, CSV</span>
                         <button
                           type="button"
                           onClick={(event) => { event.preventDefault(); event.stopPropagation(); void pasteFromClipboardButton(); }}
-                          className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100"
+                          className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 transition hover:bg-emerald-100 dark:bg-emerald-500/15"
                         >
                           <ClipboardPaste className="h-3.5 w-3.5" /> Paste from Clipboard
                         </button>
-                        {pasteFlash && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-300">Pasted via Ctrl+V ✓</span>}
+                        {pasteFlash && <span className="rounded-full bg-emerald-100 dark:bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-300">Pasted via Ctrl+V ✓</span>}
                       </label>
                     )}
                   </div>
                 </div>
-                <label className="sm:col-span-2"><span className="mb-1.5 block text-xs font-medium text-gray-600">Submission notes</span><textarea rows={3} value={form.submissionNotes} onChange={(event) => setForm({ ...form, submissionNotes: event.target.value })} className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm" placeholder="Include context and what the approvers should review." /></label>
+                <label className="sm:col-span-2"><span className="mb-1.5 block text-xs font-medium text-gray-600 dark:text-zinc-400">Submission notes</span><textarea rows={3} value={form.submissionNotes} onChange={(event) => setForm({ ...form, submissionNotes: event.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm" placeholder="Include context and what the approvers should review." /></label>
               </div>
-              {formError && <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{formError}</p>}
+              {formError && <p className="rounded-lg bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-400">{formError}</p>}
               {createCreative.isPending && submissionFile && (
                 <div aria-live="polite">
-                  <div className="mb-1 flex justify-between text-[11px] text-gray-500"><span>Uploading {submissionFile.name}</span><span>{uploadProgress}%</span></div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-gray-100"><div className="h-full rounded-full bg-brand-500 transition-[width]" style={{ width: `${uploadProgress}%` }} /></div>
+                  <div className="mb-1 flex justify-between text-[11px] text-gray-500 dark:text-zinc-400"><span>Uploading {submissionFile.name}</span><span>{uploadProgress}%</span></div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-zinc-800"><div className="h-full rounded-full bg-brand-500 transition-[width]" style={{ width: `${uploadProgress}%` }} /></div>
                 </div>
               )}
               <div className="flex justify-end gap-2 border-t border-gray-100 pt-4">
@@ -802,14 +802,14 @@ export function CreativeApprovalBoard() {
 
       {selectedId && typeof document !== 'undefined' && createPortal(
         <div className="fixed inset-0 z-[60] flex justify-end bg-black/40 backdrop-blur-[2px]" onClick={() => { setSelectedId(null); setFormError(''); }}>
-          <div className="h-full w-full max-w-3xl overflow-y-auto bg-gray-50 shadow-2xl" onClick={(event) => event.stopPropagation()}>
+          <div className="h-full w-full max-w-3xl overflow-y-auto bg-gray-50 dark:bg-[#1B1B1D] shadow-2xl" onClick={(event) => event.stopPropagation()}>
             {detailLoading && !detail ? (
-              <div className="flex h-full items-center justify-center"><span className="h-5 w-5 animate-spin rounded-full border-2 border-gray-200 border-t-brand-500" /></div>
+              <div className="flex h-full items-center justify-center"><span className="h-5 w-5 animate-spin rounded-full border-2 border-gray-200 dark:border-zinc-800 border-t-brand-500" /></div>
             ) : detail ? (
               <div className="min-h-full">
-                <div className="sticky top-0 z-10 flex items-start justify-between border-b border-gray-100 bg-white/95 px-5 py-4 backdrop-blur sm:px-7">
-                  <div className="min-w-0"><h2 className="truncate text-lg font-semibold text-gray-900">{detail.title}</h2><div className="mt-2 flex flex-wrap items-center gap-2"><StatusPill status={detail.status} /><span className="text-[11px] capitalize text-gray-400">{detail.creativeType?.replace('_', ' ')}</span><span className="text-[11px] text-gray-400">Updated {fmtDate(detail.updatedAt)}</span></div></div>
-                  <button onClick={() => { setSelectedId(null); setFormError(''); }} className="ml-3 rounded-lg p-2 text-gray-400 hover:bg-gray-100" aria-label="Close details"><X className="h-5 w-5" /></button>
+                <div className="sticky top-0 z-10 flex items-start justify-between border-b border-gray-100 bg-white/95 dark:bg-[#111113]/95 px-5 py-4 backdrop-blur sm:px-7">
+                  <div className="min-w-0"><h2 className="truncate text-lg font-semibold text-gray-900 dark:text-zinc-100">{detail.title}</h2><div className="mt-2 flex flex-wrap items-center gap-2"><StatusPill status={detail.status} /><span className="text-[11px] capitalize text-gray-400 dark:text-zinc-500">{detail.creativeType?.replace('_', ' ')}</span><span className="text-[11px] text-gray-400 dark:text-zinc-500">Updated {fmtDate(detail.updatedAt)}</span></div></div>
+                  <button onClick={() => { setSelectedId(null); setFormError(''); }} className="ml-3 rounded-lg p-2 text-gray-400 dark:text-zinc-500 hover:bg-gray-100 dark:bg-zinc-800" aria-label="Close details"><X className="h-5 w-5" /></button>
                 </div>
 
                 <div className="space-y-4 p-4 sm:p-6">
@@ -818,9 +818,9 @@ export function CreativeApprovalBoard() {
                       <WorkflowSteps status={detail.status} />
                       {manager ? (
                         <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                          <label><span className="mb-1 block text-[10px] font-medium text-gray-500">Strategy approver</span><select value={detail.strategyApproverId ?? ''} disabled={updateAssignments.isPending} onChange={(event) => updateAssignments.mutate({ strategyApproverId: event.target.value })} className="w-full rounded-lg border border-gray-200 bg-white px-2 py-2 text-xs"><option value="">Unassigned</option>{(approvers?.strategyApprovers ?? []).map((person) => <option key={person.id} value={person.id}>{fullName(person)}</option>)}</select></label>
-                          <label><span className="mb-1 block text-[10px] font-medium text-gray-500">Manager approver</span><select value={detail.managerApproverId ?? ''} disabled={updateAssignments.isPending} onChange={(event) => updateAssignments.mutate({ managerApproverId: event.target.value })} className="w-full rounded-lg border border-gray-200 bg-white px-2 py-2 text-xs"><option value="">Unassigned</option>{(approvers?.managerApprovers ?? []).map((person) => <option key={person.id} value={person.id}>{fullName(person)}</option>)}</select></label>
-                          <label><span className="mb-1 block text-[10px] font-medium text-gray-500">Creative team</span><select value={detail.assigneeId ?? ''} disabled={updateAssignments.isPending} onChange={(event) => updateAssignments.mutate({ assigneeId: event.target.value })} className="w-full rounded-lg border border-gray-200 bg-white px-2 py-2 text-xs"><option value="">Unassigned</option>{(resources?.assignees ?? []).map((person) => <option key={person.id} value={person.id}>{fullName(person)}</option>)}</select></label>
+                          <label><span className="mb-1 block text-[10px] font-medium text-gray-500 dark:text-zinc-400">Strategy approver</span><select value={detail.strategyApproverId ?? ''} disabled={updateAssignments.isPending} onChange={(event) => updateAssignments.mutate({ strategyApproverId: event.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-2 py-2 text-xs"><option value="">Unassigned</option>{(approvers?.strategyApprovers ?? []).map((person) => <option key={person.id} value={person.id}>{fullName(person)}</option>)}</select></label>
+                          <label><span className="mb-1 block text-[10px] font-medium text-gray-500 dark:text-zinc-400">Manager approver</span><select value={detail.managerApproverId ?? ''} disabled={updateAssignments.isPending} onChange={(event) => updateAssignments.mutate({ managerApproverId: event.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-2 py-2 text-xs"><option value="">Unassigned</option>{(approvers?.managerApprovers ?? []).map((person) => <option key={person.id} value={person.id}>{fullName(person)}</option>)}</select></label>
+                          <label><span className="mb-1 block text-[10px] font-medium text-gray-500 dark:text-zinc-400">Creative team</span><select value={detail.assigneeId ?? ''} disabled={updateAssignments.isPending} onChange={(event) => updateAssignments.mutate({ assigneeId: event.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-2 py-2 text-xs"><option value="">Unassigned</option>{(resources?.assignees ?? []).map((person) => <option key={person.id} value={person.id}>{fullName(person)}</option>)}</select></label>
                         </div>
                       ) : (
                         <div className="mt-5 grid gap-2 sm:grid-cols-2">
@@ -832,43 +832,43 @@ export function CreativeApprovalBoard() {
                       <div className="mt-2 grid gap-2 sm:grid-cols-2">
                         <PersonLine label="Submitted by" person={detail.createdBy} />
                       </div>
-                      {updateAssignments.isError && <p className="mt-3 text-xs text-rose-600">{formError}</p>}
+                      {updateAssignments.isError && <p className="mt-3 text-xs text-rose-600 dark:text-rose-400">{formError}</p>}
                     </CardContent>
                   </Card>
 
                   <div className="grid gap-4 lg:grid-cols-[1.25fr_0.75fr]">
                     <Card className="card-premium overflow-hidden">
                       <CardContent className="p-4">
-                        <div className="mb-3 flex items-center justify-between"><h3 className="text-sm font-semibold text-gray-900">Current version · v{latest?.version ?? '—'}</h3>{latest && <span className="text-[11px] text-gray-400">{fmtDate(latest.createdAt)}</span>}</div>
+                        <div className="mb-3 flex items-center justify-between"><h3 className="text-sm font-semibold text-gray-900 dark:text-zinc-100">Current version · v{latest?.version ?? '—'}</h3>{latest && <span className="text-[11px] text-gray-400 dark:text-zinc-500">{fmtDate(latest.createdAt)}</span>}</div>
                         <CreativePreview version={latest} title={detail.title} />
-                        {latest?.notes && <p className="mt-3 text-xs text-gray-600">{latest.notes}</p>}
+                        {latest?.notes && <p className="mt-3 text-xs text-gray-600 dark:text-zinc-400">{latest.notes}</p>}
                       </CardContent>
                     </Card>
                     <Card className="card-premium">
                       <CardContent className="space-y-3 p-4">
-                        <h3 className="text-sm font-semibold text-gray-900">Creative details</h3>
+                        <h3 className="text-sm font-semibold text-gray-900 dark:text-zinc-100">Creative details</h3>
                         <div className="space-y-2 text-xs">
                           <PersonLine label="Client" person={detail.client ? { firstName: detail.client.name, lastName: '' } : null} />
                           <PersonLine label="Project" person={detail.project ? { firstName: detail.project.name, lastName: '' } : null} />
                           <PersonLine label="Campaign" person={detail.campaign ? { firstName: detail.campaign, lastName: '' } : null} />
-                          <div className="flex justify-between gap-3"><span className="text-gray-500">Deadline</span><span className="font-medium text-gray-800">{fmtDate(detail.deadline)}</span></div>
+                          <div className="flex justify-between gap-3"><span className="text-gray-500 dark:text-zinc-400">Deadline</span><span className="font-medium text-gray-800 dark:text-zinc-200">{fmtDate(detail.deadline)}</span></div>
                         </div>
-                        {detail.brief && <div className="border-t border-gray-100 pt-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Brief</p><p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-gray-700">{detail.brief}</p></div>}
-                        {detail.requirements && <div><p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Requirements</p><p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-gray-700">{detail.requirements}</p></div>}
-                        {detail.submissionNotes && <div><p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Submission notes</p><p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-gray-700">{detail.submissionNotes}</p></div>}
-                        {detail.sourceLink && <a href={detail.sourceLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-brand-700"><ExternalLink className="h-3.5 w-3.5" />Open creative link</a>}
+                        {detail.brief && <div className="border-t border-gray-100 pt-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-zinc-500">Brief</p><p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-gray-700 dark:text-zinc-300">{detail.brief}</p></div>}
+                        {detail.requirements && <div><p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-zinc-500">Requirements</p><p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-gray-700 dark:text-zinc-300">{detail.requirements}</p></div>}
+                        {detail.submissionNotes && <div><p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-zinc-500">Submission notes</p><p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-gray-700 dark:text-zinc-300">{detail.submissionNotes}</p></div>}
+                        {detail.sourceLink && <a href={detail.sourceLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 dark:text-brand-300"><ExternalLink className="h-3.5 w-3.5" />Open creative link</a>}
                       </CardContent>
                     </Card>
                   </div>
 
                   {canReview && (
-                    <Card className="border-brand-100 bg-brand-50/60">
+                    <Card className="border-brand-100 bg-brand-50/60 dark:bg-brand-500/10/60">
                       <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div><p className="text-sm font-semibold text-gray-900">Your {canReviewStrategy ? 'strategy' : 'manager'} review is pending</p><p className="mt-1 text-xs text-gray-500">Record a decision and message for version {latest?.version}.</p></div>
+                        <div><p className="text-sm font-semibold text-gray-900 dark:text-zinc-100">Your {canReviewStrategy ? 'strategy' : 'manager'} review is pending</p><p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">Record a decision and message for version {latest?.version}.</p></div>
                         <div className="flex flex-wrap gap-2">
                           <Button size="sm" onClick={() => setAction('approve')} className="gradient-brand-btn text-white"><Check className="h-3.5 w-3.5" />Approve</Button>
                           <Button size="sm" variant="outline" onClick={() => setAction('changes')}><RotateCcw className="h-3.5 w-3.5" />Request changes</Button>
-                          <Button size="sm" variant="outline" onClick={() => setAction('reject')} className="border-rose-200 text-rose-700"><Ban className="h-3.5 w-3.5" />Reject</Button>
+                          <Button size="sm" variant="outline" onClick={() => setAction('reject')} className="border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-400"><Ban className="h-3.5 w-3.5" />Reject</Button>
                         </div>
                       </CardContent>
                     </Card>
@@ -877,7 +877,7 @@ export function CreativeApprovalBoard() {
                   {canUploadRevision && (
                     <Card className="card-premium">
                       <CardContent className="space-y-3 p-4">
-                        <div><h3 className="text-sm font-semibold text-gray-900">Upload a revised version</h3><p className="mt-1 text-xs text-gray-500">{terminalStatuses.includes(detail.status) ? 'Resubmitting a revision restarts Strategy review, then Manager review.' : 'The first submitted version enters Strategy review.'}</p></div>
+                        <div><h3 className="text-sm font-semibold text-gray-900 dark:text-zinc-100">Upload a revised version</h3><p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">{terminalStatuses.includes(detail.status) ? 'Resubmitting a revision restarts Strategy review, then Manager review.' : 'The first submitted version enters Strategy review.'}</p></div>
                         <div
                           onDragOver={(event) => { event.preventDefault(); setRevisionDragOver(true); }}
                           onDragLeave={() => setRevisionDragOver(false)}
@@ -890,7 +890,7 @@ export function CreativeApprovalBoard() {
                             const file = fileFromClipboardItems(event.clipboardData?.items) ?? fileFromClipboardItems(event.clipboardData?.files);
                             if (file) { event.preventDefault(); handleClipboardPaste(file); }
                           }}
-                          className={`rounded-xl border border-dashed p-3 transition ${revisionDragOver ? 'border-brand-400 bg-brand-50' : 'border-gray-300 bg-gray-50/60'}`}
+                          className={`rounded-xl border border-dashed p-3 transition ${revisionDragOver ? 'border-brand-400 bg-brand-50 dark:bg-brand-500/10' : 'border-gray-300 bg-gray-50/60 dark:bg-[#1B1B1D]/60'}`}
                         >
                           <input
                             id="creative-revision-file"
@@ -906,34 +906,34 @@ export function CreativeApprovalBoard() {
                             <div className="space-y-2">
                               <SelectedCreativeFile file={revisionFile} previewUrl={revisionPreview} pasted={pastedKind === 'revision'} onRemove={() => selectFile(null, true)} />
                               <div className="flex items-center justify-between">
-                                <label htmlFor="creative-revision-file" className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-brand-700"><Upload className="h-3.5 w-3.5" />Replace file</label>
-                                {pasteFlash && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-300">Pasted via Ctrl+V ✓</span>}
+                                <label htmlFor="creative-revision-file" className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-brand-700 dark:text-brand-300"><Upload className="h-3.5 w-3.5" />Replace file</label>
+                                {pasteFlash && <span className="rounded-full bg-emerald-100 dark:bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-300">Pasted via Ctrl+V ✓</span>}
                               </div>
                             </div>
                           ) : (
                             <label htmlFor="creative-revision-file" className="flex cursor-pointer flex-col items-center justify-center gap-2 py-4 text-center">
-                              <Upload className="h-5 w-5 text-gray-400" />
-                              <span className="text-xs font-medium text-gray-700">Drop the revised file here, click to browse, or press Ctrl+V to paste screenshot</span>
-                              <span className="text-[10px] text-gray-400">JPG, JPEG, PNG, WebP, GIF, MP4, MOV, WebM, PDF, XLSX, XLS, CSV</span>
+                              <Upload className="h-5 w-5 text-gray-400 dark:text-zinc-500" />
+                              <span className="text-xs font-medium text-gray-700 dark:text-zinc-300">Drop the revised file here, click to browse, or press Ctrl+V to paste screenshot</span>
+                              <span className="text-[10px] text-gray-400 dark:text-zinc-500">JPG, JPEG, PNG, WebP, GIF, MP4, MOV, WebM, PDF, XLSX, XLS, CSV</span>
                               <button
                                 type="button"
                                 onClick={(event) => { event.preventDefault(); event.stopPropagation(); void pasteFromClipboardButton(); }}
-                                className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100"
+                                className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 transition hover:bg-emerald-100 dark:bg-emerald-500/15"
                               >
                                 <ClipboardPaste className="h-3.5 w-3.5" /> Paste from Clipboard
                               </button>
                             </label>
                           )}
                         </div>
-                        <input type="url" value={revisionLink} onChange={(event) => setRevisionLink(event.target.value)} placeholder="or paste creative link" className="rounded-lg border border-gray-200 px-3 py-2 text-xs" />
+                        <input type="url" value={revisionLink} onChange={(event) => setRevisionLink(event.target.value)} placeholder="or paste creative link" className="rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-xs" />
                         {uploadRevision.isPending && revisionFile && (
                           <div className="sm:col-span-2" aria-live="polite">
-                            <div className="mb-1 flex justify-between text-[11px] text-gray-500"><span>Uploading {revisionFile.name}</span><span>{revisionUploadProgress}%</span></div>
-                            <div className="h-1.5 overflow-hidden rounded-full bg-gray-100"><div className="h-full rounded-full bg-brand-500 transition-[width]" style={{ width: `${revisionUploadProgress}%` }} /></div>
+                            <div className="mb-1 flex justify-between text-[11px] text-gray-500 dark:text-zinc-400"><span>Uploading {revisionFile.name}</span><span>{revisionUploadProgress}%</span></div>
+                            <div className="h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-zinc-800"><div className="h-full rounded-full bg-brand-500 transition-[width]" style={{ width: `${revisionUploadProgress}%` }} /></div>
                           </div>
                         )}
-                        <input value={revisionNotes} onChange={(event) => setRevisionNotes(event.target.value)} placeholder="Revision notes" className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs" />
-                        {formError && <p className="text-xs text-rose-600">{formError}</p>}
+                        <input value={revisionNotes} onChange={(event) => setRevisionNotes(event.target.value)} placeholder="Revision notes" className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-xs" />
+                        {formError && <p className="text-xs text-rose-600 dark:text-rose-400">{formError}</p>}
                         <Button size="sm" onClick={() => { setFormError(''); uploadRevision.mutate(); }} disabled={uploadRevision.isPending || (!revisionFile && !revisionLink.trim())} className="gradient-brand-btn text-white">{uploadRevision.isPending ? 'Submitting…' : 'Submit revised version'}</Button>
                       </CardContent>
                     </Card>
@@ -942,38 +942,38 @@ export function CreativeApprovalBoard() {
                   <div className="grid gap-4 lg:grid-cols-2">
                     <Card className="card-premium">
                       <CardContent className="p-4">
-                        <div className="mb-4 flex items-center gap-2"><MessageSquare className="h-4 w-4 text-brand-600" /><h3 className="text-sm font-semibold text-gray-900">Approval timeline</h3></div>
+                        <div className="mb-4 flex items-center gap-2"><MessageSquare className="h-4 w-4 text-brand-600 dark:text-brand-400" /><h3 className="text-sm font-semibold text-gray-900 dark:text-zinc-100">Approval timeline</h3></div>
                         <div className="space-y-4">
                           {(detail.approvalEvents ?? []).map((event) => (
-                            <div key={event.id} className="relative border-l border-gray-200 pl-4">
+                            <div key={event.id} className="relative border-l border-gray-200 dark:border-zinc-800 pl-4">
                               <span className="absolute -left-[5px] top-1 h-2.5 w-2.5 rounded-full bg-brand-500 ring-2 ring-white" />
-                              <div className="flex items-start justify-between gap-2"><p className="text-xs font-semibold capitalize text-gray-800">{event.stage.replace(/_/g, ' ')} · {event.action.replace(/_/g, ' ')}</p><time className="shrink-0 text-[10px] text-gray-400">{fmtDateTime(event.createdAt)}</time></div>
-                              <p className="mt-1 text-[11px] text-gray-500">{event.actor?.firstName ? fullName(event.actor) : event.actorName ?? 'Former user'}{event.version ? ` · v${event.version.version}` : ''}</p>
-                              {event.message && <p className="mt-2 whitespace-pre-wrap rounded-lg bg-gray-50 px-3 py-2 text-xs leading-5 text-gray-700">{event.message}</p>}
+                              <div className="flex items-start justify-between gap-2"><p className="text-xs font-semibold capitalize text-gray-800 dark:text-zinc-200">{event.stage.replace(/_/g, ' ')} · {event.action.replace(/_/g, ' ')}</p><time className="shrink-0 text-[10px] text-gray-400 dark:text-zinc-500">{fmtDateTime(event.createdAt)}</time></div>
+                              <p className="mt-1 text-[11px] text-gray-500 dark:text-zinc-400">{event.actor?.firstName ? fullName(event.actor) : event.actorName ?? 'Former user'}{event.version ? ` · v${event.version.version}` : ''}</p>
+                              {event.message && <p className="mt-2 whitespace-pre-wrap rounded-lg bg-gray-50 dark:bg-[#1B1B1D] px-3 py-2 text-xs leading-5 text-gray-700 dark:text-zinc-300">{event.message}</p>}
                             </div>
                           ))}
-                          {!detail.approvalEvents?.length && <p className="text-xs text-gray-400">No approval activity yet.</p>}
+                          {!detail.approvalEvents?.length && <p className="text-xs text-gray-400 dark:text-zinc-500">No approval activity yet.</p>}
                         </div>
                       </CardContent>
                     </Card>
                     <Card className="card-premium">
                       <CardContent className="p-4">
-                        <div className="mb-4 flex items-center gap-2"><History className="h-4 w-4 text-brand-600" /><h3 className="text-sm font-semibold text-gray-900">Previous versions</h3></div>
+                        <div className="mb-4 flex items-center gap-2"><History className="h-4 w-4 text-brand-600 dark:text-brand-400" /><h3 className="text-sm font-semibold text-gray-900 dark:text-zinc-100">Previous versions</h3></div>
                         <div className="space-y-2">
                           {(detail.versions ?? []).map((version) => (
-                            <div key={version.id} className={`rounded-xl border p-3 ${version.id === latest?.id ? 'border-brand-200 bg-brand-50/50' : 'border-gray-100 bg-white'}`}>
-                              <div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold text-gray-800">Version {version.version}{version.id === latest?.id ? ' · current' : ''}</p><span className="text-[10px] capitalize text-gray-500">{version.status.replace(/_/g, ' ')}</span></div>
-                              <p className="mt-1 text-[10px] text-gray-400">{fmtDateTime(version.createdAt)}{version.fileName ? ` · ${version.fileName}` : ''}</p>
-                              {version.notes && <p className="mt-2 text-[11px] text-gray-600">{version.notes}</p>}
-                              {version.feedback && <p className="mt-2 rounded-md bg-amber-50 px-2 py-1.5 text-[11px] text-amber-800">{version.feedback}</p>}
+                            <div key={version.id} className={`rounded-xl border p-3 ${version.id === latest?.id ? 'border-brand-200 dark:border-brand-500/30 bg-brand-50/50 dark:bg-brand-500/10/50' : 'border-gray-100 bg-white dark:bg-[#111113]'}`}>
+                              <div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold text-gray-800 dark:text-zinc-200">Version {version.version}{version.id === latest?.id ? ' · current' : ''}</p><span className="text-[10px] capitalize text-gray-500 dark:text-zinc-400">{version.status.replace(/_/g, ' ')}</span></div>
+                              <p className="mt-1 text-[10px] text-gray-400 dark:text-zinc-500">{fmtDateTime(version.createdAt)}{version.fileName ? ` · ${version.fileName}` : ''}</p>
+                              {version.notes && <p className="mt-2 text-[11px] text-gray-600 dark:text-zinc-400">{version.notes}</p>}
+                              {version.feedback && <p className="mt-2 rounded-md bg-amber-50 dark:bg-amber-500/10 px-2 py-1.5 text-[11px] text-amber-800 dark:text-amber-300">{version.feedback}</p>}
                             </div>
                           ))}
-                          {!detail.versions?.length && <p className="text-xs text-gray-400">No creative versions yet.</p>}
+                          {!detail.versions?.length && <p className="text-xs text-gray-400 dark:text-zinc-500">No creative versions yet.</p>}
                         </div>
                       </CardContent>
                     </Card>
                   </div>
-                  {formError && !canUploadRevision && <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{formError}</p>}
+                  {formError && !canUploadRevision && <p className="rounded-lg bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-400">{formError}</p>}
                 </div>
               </div>
             ) : null}
@@ -986,12 +986,12 @@ export function CreativeApprovalBoard() {
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" onClick={() => { setAction(null); setMessage(''); }}>
           <Card className="max-h-[90vh] w-full max-w-md overflow-y-auto shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <div className="flex items-start justify-between px-5 pt-5">
-              <div><h2 className="text-base font-semibold text-gray-900 capitalize">{action === 'changes' ? 'Request changes' : action === 'approve' ? 'Approve creative' : 'Reject creative'}</h2><p className="mt-1 text-xs text-gray-500">{canReviewStrategy ? 'Strategy approval' : 'Manager approval'} · version {latest?.version}</p></div>
-              <button onClick={() => { setAction(null); setMessage(''); }} className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100" aria-label="Close"><X className="h-4 w-4" /></button>
+              <div><h2 className="text-base font-semibold text-gray-900 dark:text-zinc-100 capitalize">{action === 'changes' ? 'Request changes' : action === 'approve' ? 'Approve creative' : 'Reject creative'}</h2><p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">{canReviewStrategy ? 'Strategy approval' : 'Manager approval'} · version {latest?.version}</p></div>
+              <button onClick={() => { setAction(null); setMessage(''); }} className="rounded-lg p-1.5 text-gray-400 dark:text-zinc-500 hover:bg-gray-100 dark:bg-zinc-800" aria-label="Close"><X className="h-4 w-4" /></button>
             </div>
             <CardContent className="space-y-3 p-5">
-              <label className="block"><span className="mb-1.5 block text-xs font-medium text-gray-600">Message {action === 'approve' ? '(optional)' : '*'}</span><textarea autoFocus rows={4} value={message} onChange={(event) => setMessage(event.target.value)} placeholder={action === 'approve' ? 'Add an approval note…' : 'Explain what needs to change or why this is rejected…'} className="w-full resize-y rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-100" /></label>
-              {formError && <p className="text-xs text-rose-600">{formError}</p>}
+              <label className="block"><span className="mb-1.5 block text-xs font-medium text-gray-600 dark:text-zinc-400">Message {action === 'approve' ? '(optional)' : '*'}</span><textarea autoFocus rows={4} value={message} onChange={(event) => setMessage(event.target.value)} placeholder={action === 'approve' ? 'Add an approval note…' : 'Explain what needs to change or why this is rejected…'} className="w-full resize-y rounded-xl border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm outline-none focus:border-brand-300 dark:border-brand-500/30 focus:ring-2 focus:ring-brand-100" /></label>
+              {formError && <p className="text-xs text-rose-600 dark:text-rose-400">{formError}</p>}
               <div className="flex justify-end gap-2 pt-1">
                 <Button variant="outline" onClick={() => { setAction(null); setMessage(''); }}>Cancel</Button>
                 <Button onClick={() => { setFormError(''); review.mutate(); }} disabled={review.isPending || (action !== 'approve' && !message.trim())} className={action === 'reject' ? 'bg-rose-600 text-white hover:bg-rose-700' : 'gradient-brand-btn text-white'}>{review.isPending ? 'Saving…' : 'Confirm action'}</Button>

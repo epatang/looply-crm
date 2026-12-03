@@ -42,9 +42,9 @@ function Digits({ value, className }: { value: string; className?: string }) {
 
 function StatusChip({ status }: { status: 'idle' | 'running' | 'paused' }) {
   const s = {
-    running: { label: 'Tracking', cls: 'bg-brand-50 text-brand-700 ring-brand-200', dot: 'bg-brand-500' },
-    paused: { label: 'Paused', cls: 'bg-gray-50 text-gray-700 ring-gray-200', dot: 'bg-gray-500' },
-    idle: { label: 'Not tracking', cls: 'bg-gray-100 text-gray-600 ring-gray-200', dot: 'bg-gray-400' },
+    running: { label: 'Tracking', cls: 'bg-brand-50 dark:bg-brand-500/10 text-brand-700 dark:text-brand-300 ring-brand-200', dot: 'bg-brand-500' },
+    paused: { label: 'Paused', cls: 'bg-gray-50 dark:bg-[#1B1B1D] text-gray-700 dark:text-zinc-300 ring-gray-200', dot: 'bg-gray-500' },
+    idle: { label: 'Not tracking', cls: 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 ring-gray-200', dot: 'bg-gray-400' },
   }[status];
   return (
     <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1', s.cls)}>
@@ -74,9 +74,9 @@ function ControlButton({
 }) {
   const tones = {
     primary: 'gradient-brand-btn text-white',
-    amber: 'bg-white text-gray-900 ring-1 ring-gray-300 shadow-sm hover:ring-brand-400 hover:text-brand-700',
+    amber: 'bg-white dark:bg-[#111113] text-gray-900 dark:text-zinc-100 ring-1 ring-gray-300 shadow-sm hover:ring-brand-400 hover:text-brand-700 dark:text-brand-300',
     dark: 'bg-gray-900 text-white shadow-[0_8px_20px_-8px_rgba(17,24,39,0.7)] hover:bg-gray-800',
-    ghost: 'bg-white text-gray-600 ring-1 ring-gray-200 hover:text-gray-900 hover:ring-gray-300',
+    ghost: 'bg-white dark:bg-[#111113] text-gray-600 dark:text-zinc-400 ring-1 ring-gray-200 hover:text-gray-900 dark:text-zinc-100 hover:ring-gray-300',
     danger: 'bg-red-600 text-white shadow-[0_8px_20px_-8px_rgba(220,38,38,0.7)] hover:bg-red-700',
   }[tone];
   return (
@@ -149,7 +149,7 @@ function TrackerPanel({ onClose }: { onClose: () => void }) {
       exit={{ opacity: 0, y: -10, scale: 0.96, filter: 'blur(6px)', transition: { duration: 0.18 } }}
       transition={{ type: 'spring', stiffness: 380, damping: 30 }}
       style={{ transformOrigin: 'top right' }}
-      className="fixed left-3 right-3 top-[72px] z-[90] max-h-[calc(100vh-88px)] overflow-y-auto rounded-3xl border border-white/70 bg-white/80 shadow-[0_40px_90px_-30px_rgba(17,24,39,0.55)] ring-1 ring-gray-900/5 backdrop-blur-2xl sm:left-auto sm:right-4 sm:w-[372px]"
+      className="fixed left-3 right-3 top-[72px] z-[90] max-h-[calc(100vh-88px)] overflow-y-auto rounded-3xl border border-white/70 bg-white/80 dark:bg-[#111113]/80 shadow-[0_40px_90px_-30px_rgba(17,24,39,0.55)] ring-1 ring-gray-900/5 backdrop-blur-2xl sm:left-auto sm:right-4 sm:w-[372px]"
     >
       {/* ambient gradients */}
       <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-brand-300/30 blur-3xl" />
@@ -163,15 +163,15 @@ function TrackerPanel({ onClose }: { onClose: () => void }) {
               <Watch className="h-[18px] w-[18px]" />
             </span>
             <div>
-              <p className="text-sm font-bold text-gray-900">Time Tracker</p>
-              <p className="text-[11px] text-gray-500">Closing this keeps the timer running</p>
+              <p className="text-sm font-bold text-gray-900 dark:text-zinc-100">Time Tracker</p>
+              <p className="text-[11px] text-gray-500 dark:text-zinc-400">Closing this keeps the timer running</p>
             </div>
           </div>
           <motion.button
             onClick={onClose}
             whileHover={{ rotate: 90, scale: 1.08 }}
             whileTap={{ scale: 0.9 }}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 ring-1 ring-gray-200 hover:bg-white hover:text-gray-700"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 dark:text-zinc-500 ring-1 ring-gray-200 hover:bg-white dark:bg-[#111113] hover:text-gray-700 dark:text-zinc-300"
             aria-label="Close time tracker"
           >
             <X className="h-4 w-4" />
@@ -180,41 +180,41 @@ function TrackerPanel({ onClose }: { onClose: () => void }) {
 
         {/* Live clock */}
         <div className="mt-4 overflow-hidden rounded-2xl bg-[radial-gradient(120%_120%_at_100%_0%,rgba(0,168,120,0.28),transparent_55%),linear-gradient(135deg,#0B1220,#111827)] p-4 text-white shadow-inner ring-1 ring-white/10">
-          <div className="flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-[0.14em] text-gray-400">
+          <div className="flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-[0.14em] text-gray-400 dark:text-zinc-500">
             <span className="flex items-center gap-1.5"><Clock3 className="h-3.5 w-3.5" /> Current time</span>
             <span className="truncate pl-2 normal-case tracking-normal">{tz}</span>
           </div>
           <div className="mt-1.5 text-[34px] font-bold leading-none tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-brand-100 to-brand-200">
             <Digits value={clockStr} />
           </div>
-          <p className="mt-1 text-xs text-gray-400">{dateStr}</p>
+          <p className="mt-1 text-xs text-gray-400 dark:text-zinc-500">{dateStr}</p>
         </div>
 
         {/* Tracker */}
-        <div className="relative mt-3 overflow-hidden rounded-2xl border border-gray-200/70 bg-white/80 p-4">
+        <div className="relative mt-3 overflow-hidden rounded-2xl border border-gray-200/70 dark:border-zinc-800/70 bg-white/80 dark:bg-[#111113]/80 p-4">
           <AnimatePresence>
             {saved && (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/95 backdrop-blur"
+                className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/95 dark:bg-[#111113]/95 backdrop-blur"
               >
                 <LottieAnim name="success" size={92} loop={false} />
-                <p className="text-sm font-bold text-gray-900">Saved {formatHMS(saved.duration ?? 0)}</p>
-                <p className="text-xs text-gray-500">{saved.task ? saved.task.title : 'General work'}</p>
+                <p className="text-sm font-bold text-gray-900 dark:text-zinc-100">Saved {formatHMS(saved.duration ?? 0)}</p>
+                <p className="text-xs text-gray-500 dark:text-zinc-400">{saved.task ? saved.task.title : 'General work'}</p>
               </motion.div>
             )}
           </AnimatePresence>
 
           <div className="flex items-center justify-between">
-            <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-gray-400">Working time</span>
+            <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-gray-400 dark:text-zinc-500">Working time</span>
             <StatusChip status={t.status} />
           </div>
           <div
             className={cn(
               'mt-1.5 text-[40px] font-extrabold leading-none tracking-tight transition-colors duration-300',
-              t.status === 'running' ? 'text-gray-900' : t.status === 'paused' ? 'text-gray-600' : 'text-gray-300',
+              t.status === 'running' ? 'text-gray-900 dark:text-zinc-100' : t.status === 'paused' ? 'text-gray-600 dark:text-zinc-400' : 'text-gray-300',
             )}
           >
             <motion.div animate={t.status === 'paused' ? { opacity: [1, 0.45, 1] } : { opacity: 1 }} transition={t.status === 'paused' ? { duration: 1.6, repeat: Infinity } : {}}>
@@ -225,15 +225,15 @@ function TrackerPanel({ onClose }: { onClose: () => void }) {
           {/* task association */}
           <div className="mt-3">
             {t.entry ? (
-              <div className="flex items-center gap-2 rounded-xl bg-gray-50 px-3 py-2 ring-1 ring-gray-200/70">
-                <ListChecks className="h-4 w-4 shrink-0 text-brand-600" />
+              <div className="flex items-center gap-2 rounded-xl bg-gray-50 dark:bg-[#1B1B1D] px-3 py-2 ring-1 ring-gray-200/70">
+                <ListChecks className="h-4 w-4 shrink-0 text-brand-600 dark:text-brand-400" />
                 {t.entry.task ? (
-                  <Link href={`/tasks/${t.entry.task.id}`} onClick={onClose} className="group flex min-w-0 flex-1 items-center gap-1 text-[12.5px] font-semibold text-gray-800 hover:text-brand-700">
+                  <Link href={`/tasks/${t.entry.task.id}`} onClick={onClose} className="group flex min-w-0 flex-1 items-center gap-1 text-[12.5px] font-semibold text-gray-800 dark:text-zinc-200 hover:text-brand-700 dark:text-brand-300">
                     <span className="truncate">{t.entry.task.title}</span>
                     <ExternalLink className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
                   </Link>
                 ) : (
-                  <span className="text-[12.5px] font-medium text-gray-500">General work (no task)</span>
+                  <span className="text-[12.5px] font-medium text-gray-500 dark:text-zinc-400">General work (no task)</span>
                 )}
               </div>
             ) : (
@@ -284,19 +284,19 @@ function TrackerPanel({ onClose }: { onClose: () => void }) {
         </div>
 
         {/* Today + recent */}
-        <div className="mt-3 rounded-2xl border border-gray-200/70 bg-white/70 p-3">
+        <div className="mt-3 rounded-2xl border border-gray-200/70 dark:border-zinc-800/70 bg-white/70 dark:bg-[#111113]/70 p-3">
           <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-[12px] font-semibold text-gray-600"><CalendarClock className="h-4 w-4 text-brand-500" /> Today</span>
-            <span className="text-sm font-extrabold text-gray-900 tabular">{formatHMS(todayTotal)}</span>
+            <span className="flex items-center gap-1.5 text-[12px] font-semibold text-gray-600 dark:text-zinc-400"><CalendarClock className="h-4 w-4 text-brand-500 dark:text-brand-400" /> Today</span>
+            <span className="text-sm font-extrabold text-gray-900 dark:text-zinc-100 tabular">{formatHMS(todayTotal)}</span>
           </div>
           <div className="mt-2 space-y-1">
             {(history?.entries ?? []).length === 0 ? (
-              <p className="py-1 text-[11.5px] text-gray-400">No saved sessions yet.</p>
+              <p className="py-1 text-[11.5px] text-gray-400 dark:text-zinc-500">No saved sessions yet.</p>
             ) : (
               history!.entries.map((e) => (
-                <div key={e.id} className="flex items-center justify-between gap-2 rounded-lg px-1.5 py-1 text-[11.5px] hover:bg-gray-50">
-                  <span className="truncate text-gray-600">{e.task?.title ?? 'General work'}</span>
-                  <span className="shrink-0 text-gray-400">{timeAgo(e.endTime)} · <span className="font-semibold text-gray-700 tabular">{formatHMS(e.duration ?? 0)}</span></span>
+                <div key={e.id} className="flex items-center justify-between gap-2 rounded-lg px-1.5 py-1 text-[11.5px] hover:bg-gray-50 dark:bg-[#1B1B1D]">
+                  <span className="truncate text-gray-600 dark:text-zinc-400">{e.task?.title ?? 'General work'}</span>
+                  <span className="shrink-0 text-gray-400 dark:text-zinc-500">{timeAgo(e.endTime)} · <span className="font-semibold text-gray-700 dark:text-zinc-300 tabular">{formatHMS(e.duration ?? 0)}</span></span>
                 </div>
               ))
             )}
@@ -349,9 +349,9 @@ export function TimeTrackerButton() {
         whileHover={{ y: -1 }}
         whileTap={{ scale: 0.93 }}
         className={cn(
-          'group relative flex h-10 items-center gap-2 rounded-xl px-2.5 text-gray-500 transition-all duration-300',
-          active ? 'bg-brand-50 text-brand-700 ring-1 ring-brand-200 hover:bg-brand-100/70' : 'hover:bg-gray-100 hover:text-gray-800',
-          open && !active && 'bg-gray-100 text-gray-800',
+          'group relative flex h-10 items-center gap-2 rounded-xl px-2.5 text-gray-500 dark:text-zinc-400 transition-all duration-300',
+          active ? 'bg-brand-50 dark:bg-brand-500/10 text-brand-700 dark:text-brand-300 ring-1 ring-brand-200 hover:bg-brand-100/70 dark:bg-brand-500/15/70' : 'hover:bg-gray-100 dark:bg-zinc-800 hover:text-gray-800 dark:text-zinc-200',
+          open && !active && 'bg-gray-100 dark:bg-zinc-800 text-gray-800 dark:text-zinc-200',
         )}
         aria-label={active ? `Time tracker (${t.status}, ${formatHMS(t.elapsed)})` : 'Open time tracker'}
         aria-expanded={open}

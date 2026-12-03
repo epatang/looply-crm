@@ -32,11 +32,11 @@ import { useToast } from '@/components/ui/toast';
 
 const StatusChart = dynamic(() => import('@/components/status-chart').then((module) => module.StatusChart), {
   ssr: false,
-  loading: () => <div className="h-[540px] w-full animate-pulse rounded-xl bg-gray-100/70 sm:h-[470px]" />,
+  loading: () => <div className="h-[540px] w-full animate-pulse rounded-xl bg-gray-100/70 dark:bg-zinc-800/70 sm:h-[470px]" />,
 });
 const TrendChart = dynamic(() => import('@/components/trend-chart').then((module) => module.TrendChart), {
   ssr: false,
-  loading: () => <div className="h-[280px] w-full animate-pulse rounded-xl bg-gray-100/70" />,
+  loading: () => <div className="h-[280px] w-full animate-pulse rounded-xl bg-gray-100/70 dark:bg-zinc-800/70" />,
 });
 
 function DeferredStatusChart(props: ComponentProps<typeof StatusChart>) {
@@ -69,7 +69,7 @@ function DeferredStatusChart(props: ComponentProps<typeof StatusChart>) {
       {shouldLoad ? (
         <StatusChart {...props} />
       ) : (
-        <div className="h-full w-full animate-pulse rounded-xl bg-gray-100/70" />
+        <div className="h-full w-full animate-pulse rounded-xl bg-gray-100/70 dark:bg-zinc-800/70" />
       )}
     </div>
   );
@@ -105,7 +105,7 @@ function DeferredTrendChart({ data }: { data: TrendPoint[] }) {
       {shouldLoad ? (
         <TrendChart data={data} />
       ) : (
-        <div className="h-[280px] w-full animate-pulse rounded-xl bg-gray-100/70" />
+        <div className="h-[280px] w-full animate-pulse rounded-xl bg-gray-100/70 dark:bg-zinc-800/70" />
       )}
     </div>
   );
@@ -170,7 +170,7 @@ export default function AdminDashboard() {
   return (
     <>
       {isError && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50/90 px-4 py-3 text-sm text-rose-700">
+        <div className="rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/90 dark:bg-rose-500/10/90 px-4 py-3 text-sm text-rose-700 dark:text-rose-400">
           Couldn&apos;t refresh dashboard statistics. Showing the last loaded data.
         </div>
       )}

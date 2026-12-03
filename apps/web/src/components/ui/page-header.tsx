@@ -42,7 +42,7 @@ export function PageHeader({
               initial={{ opacity: 0, x: -12 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.5, ease }}
-              className="mb-1 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-brand-600"
+              className="mb-1 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-brand-600 dark:text-brand-400"
             >
               <span className="h-px w-5 bg-gradient-to-r from-brand-500 to-transparent" />
               {eyebrow}
@@ -52,7 +52,7 @@ export function PageHeader({
             initial={{ opacity: 0, y: 14, filter: 'blur(8px)' }}
             animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
             transition={{ duration: 0.7, ease, delay: 0.05 }}
-            className="text-[28px] font-bold leading-tight tracking-tight text-gray-900 sm:text-[32px]"
+            className="text-[28px] font-bold leading-tight tracking-tight text-gray-900 dark:text-zinc-100 sm:text-[32px]"
           >
             {title} {highlight && <span className="gradient-text-animated">{highlight}</span>}
           </motion.h1>
@@ -61,7 +61,7 @@ export function PageHeader({
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, ease, delay: 0.12 }}
-              className="mt-1.5 max-w-2xl text-sm text-gray-500"
+              className="mt-1.5 max-w-2xl text-sm text-gray-500 dark:text-zinc-400"
             >
               {description}
             </motion.p>

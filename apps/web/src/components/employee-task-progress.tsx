@@ -19,11 +19,11 @@ const fmtMDY = (d?: string) => {
 };
 
 function scheduleInfo(t: any, pct: number) {
-  if (DONE.includes(t.status) || pct >= 100) return { text: 'Completed', cls: 'text-emerald-600' };
+  if (DONE.includes(t.status) || pct >= 100) return { text: 'Completed', cls: 'text-emerald-600 dark:text-emerald-400' };
   if (!t.deadline) return { text: 'No deadline set', cls: 'text-slate-400' };
   const days = Math.ceil((new Date(t.deadline).getTime() - Date.now()) / 86400000);
-  if (days < 0) return { text: `${Math.abs(days)} day(s) behind schedule`, cls: 'text-rose-600' };
-  return { text: `On track • ${String(days).padStart(2, '0')} day(s) left`, cls: 'text-emerald-600' };
+  if (days < 0) return { text: `${Math.abs(days)} day(s) behind schedule`, cls: 'text-rose-600 dark:text-rose-400' };
+  return { text: `On track • ${String(days).padStart(2, '0')} day(s) left`, cls: 'text-emerald-600 dark:text-emerald-400' };
 }
 
 /**
@@ -47,8 +47,8 @@ function EmployeeTaskProgressWidgetImpl({
   const owner = task?.assignees?.[0]?.user ?? task?.assignees?.[0];
   const ownerName = owner ? fullName(owner) : 'Unassigned';
   const sched = useMemo(() => scheduleInfo(task, pct), [task, pct]);
-  const delayed = sched.cls === 'text-rose-600';
-  const trackCls = delayed ? 'bg-[#fbd5c8]' : pct >= 100 || sched.cls === 'text-emerald-600' ? 'bg-[#d1fae5]' : 'bg-[#dbeafe]';
+  const delayed = sched.cls === 'text-rose-600 dark:text-rose-400';
+  const trackCls = delayed ? 'bg-[#fbd5c8]' : pct >= 100 || sched.cls === 'text-emerald-600 dark:text-emerald-400' ? 'bg-[#d1fae5]' : 'bg-[#dbeafe]';
   const fillCls = delayed ? 'from-[#fb923c] to-[#f43f5e]' : pct >= 100 ? 'from-emerald-400 to-emerald-500' : 'from-sky-400 to-blue-500';
 
   const startD = task?.startDate ?? task?.createdAt;
@@ -109,7 +109,7 @@ function EmployeeTaskProgressWidgetImpl({
       {/* floating Task progress popover — portaled so table overflow never clips it */}
       {show && pos && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed z-[9999] w-60 rounded-2xl border border-slate-100 bg-white p-4 shadow-xl"
+          className="fixed z-[9999] w-60 rounded-2xl border border-slate-100 bg-white dark:bg-[#111113] p-4 shadow-xl"
           style={{ top: pos.top, left: pos.left }}
         >
           <p className="mb-3 text-[12px] font-extrabold text-slate-800">Task progress</p>
@@ -123,7 +123,7 @@ function EmployeeTaskProgressWidgetImpl({
                   strokeDasharray={`${pct} ${100 - pct}`} className="transition-all duration-700"
                 />
               </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-[11px] font-extrabold text-blue-600">{pct}%</span>
+              <span className="absolute inset-0 flex items-center justify-center text-[11px] font-extrabold text-blue-600 dark:text-blue-400">{pct}%</span>
             </div>
             <div className="min-w-0 flex-1 space-y-1">
               <p className="truncate text-[11px] font-bold text-slate-700">{ownerName}</p>

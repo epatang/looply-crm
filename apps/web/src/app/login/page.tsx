@@ -536,7 +536,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative min-h-[100dvh] w-full overflow-y-auto overflow-x-hidden px-4 py-8 pb-20 flex flex-col lg:flex-row lg:justify-start lg:p-0 bg-[#F6F8FA]">
+    <div className="relative min-h-[100dvh] w-full overflow-y-auto overflow-x-hidden px-4 py-8 pb-20 flex flex-col lg:flex-row lg:justify-start lg:p-0 bg-[#fafafa] dark:bg-[#1b1b1d]">
       {/* soft emerald radial mesh + dot grid */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[480px] bg-[radial-gradient(60%_50%_at_50%_0%,rgba(16,185,129,0.10),transparent)]" />
       <div
@@ -580,7 +580,7 @@ export default function LoginPage() {
               { t: 'Real-Time Sprint Velocity Analytics', d: 'Live progress, burndown and delivery metrics across every project' },
               { t: 'Zoho & Google Enterprise SSO', d: 'One-click verified sign-in for your whole team' },
             ].map((f) => (
-              <li key={f.t} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-3.5 backdrop-blur-sm transition hover:border-emerald-400/30 hover:bg-white/[0.08]">
+              <li key={f.t} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 dark:bg-[#111113]/5 p-3.5 backdrop-blur-sm transition hover:border-emerald-400/30 hover:bg-white/[0.08]">
                 <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
                 <div>
                   <p className="text-sm font-semibold text-white">{f.t}</p>
@@ -606,19 +606,19 @@ export default function LoginPage() {
 
       {/* Form panel */}
       <div className="relative z-10 flex w-full flex-1 flex-col items-center justify-start px-4 py-6 sm:px-6 lg:justify-center lg:px-8 lg:py-12">
-        <div className="w-full max-w-[540px] animate-fade-in-blur rounded-2xl border border-slate-200/80 bg-white/90 p-6 shadow-[0_24px_60px_-12px_rgba(15,23,42,0.12)] backdrop-blur sm:p-8">
+        <div className="w-full max-w-[540px] animate-fade-in-blur rounded-2xl border border-slate-200/80 bg-white/90 dark:bg-[#111113]/90 p-6 shadow-[0_24px_60px_-12px_rgba(15,23,42,0.12)] backdrop-blur sm:p-8">
           <div className="lg:hidden flex items-center justify-center animate-rotate-in mb-6">
             <LooplyLogo animate={true} size="md" theme="light" />
           </div>
 
           <div className="mb-6 animate-fade-in-up">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[10px] font-bold tracking-[0.14em] text-emerald-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-1 text-[10px] font-bold tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
               ✨ ENTERPRISE WORKSPACE
             </span>
             <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900">
               {authMode === 'login' ? 'Welcome back' : authMode === 'signup' ? 'Create your account' : 'Reset password'}
             </h1>
-            <p className="mt-1.5 text-sm text-gray-500">
+            <p className="mt-1.5 text-sm text-gray-500 dark:text-zinc-400">
               {authMode === 'login'
                 ? 'Sign in to your workspace to continue'
                 : authMode === 'signup'
@@ -630,18 +630,18 @@ export default function LoginPage() {
           {authMode === 'login' && (<>
           <form onSubmit={handleSubmit} className="space-y-5">
             {pendingNotice && (
-              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 animate-fade-in">
+              <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/30/80 animate-fade-in">
                 <div className="flex items-center gap-2.5">
-                  <Clock className="h-4 w-4 text-amber-600 shrink-0 animate-icon-pop" />
-                  <p className="text-[13px] font-medium text-amber-800">{pendingNotice}</p>
+                  <Clock className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 animate-icon-pop" />
+                  <p className="text-[13px] font-medium text-amber-800 dark:text-amber-300">{pendingNotice}</p>
                 </div>
               </div>
             )}
             {error && (
-              <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200/80 animate-fade-in">
+              <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200/80 dark:border-rose-500/30/80 animate-fade-in">
                 <div className="flex items-center gap-2.5">
-                  <AlertCircle className="h-4 w-4 text-rose-600 shrink-0 animate-icon-pop" />
-                  <p className="text-[13px] font-medium text-rose-700">{error}</p>
+                  <AlertCircle className="h-4 w-4 text-rose-600 dark:text-rose-400 shrink-0 animate-icon-pop" />
+                  <p className="text-[13px] font-medium text-rose-700 dark:text-rose-400">{error}</p>
                 </div>
                 {error.toLowerCase().includes('verify your email') && (
                   <button
@@ -664,14 +664,14 @@ export default function LoginPage() {
                         setResendLoading(false);
                       }
                     }}
-                    className="mt-2 text-[12px] font-semibold text-brand-700 underline hover:text-brand-800 disabled:opacity-50"
+                    className="mt-2 text-[12px] font-semibold text-brand-700 dark:text-brand-300 underline hover:text-brand-800 disabled:opacity-50"
                   >
                     {resendLoading ? 'Sending...' : 'Resend verification email'}
                   </button>
                 )}
-                {resendMsg && <p className="mt-1 text-[12px] text-gray-600">{resendMsg}</p>}
+                {resendMsg && <p className="mt-1 text-[12px] text-gray-600 dark:text-zinc-400">{resendMsg}</p>}
                 {resendToken && (
-                  <a href={`/verify-email?email=${encodeURIComponent(email)}&token=${resendToken}`} className="mt-1 block text-[12px] font-medium text-brand-700 underline">
+                  <a href={`/verify-email?email=${encodeURIComponent(email)}&token=${resendToken}`} className="mt-1 block text-[12px] font-medium text-brand-700 dark:text-brand-300 underline">
                     Verify now (dev mode)
                   </a>
                 )}
@@ -679,7 +679,7 @@ export default function LoginPage() {
             )}
 
             <div className="space-y-1.5">
-              <label className="text-[13px] font-medium text-gray-700">I am signing in as</label>
+              <label className="text-[13px] font-medium text-gray-700 dark:text-zinc-300">I am signing in as</label>
               <div className="flex flex-wrap gap-1.5">
                 {LOGIN_ROLES.map((r) => (
                   <button
@@ -689,7 +689,7 @@ export default function LoginPage() {
                     className={`rounded-full px-3 py-1.5 text-[12px] font-semibold ring-1 transition-all ${
                       loginRole === r.code
                         ? 'bg-emerald-600 text-white ring-emerald-600 shadow-sm'
-                        : 'bg-white text-gray-600 ring-gray-200 hover:bg-emerald-50 hover:text-emerald-700 hover:ring-emerald-200'
+                        : 'bg-white dark:bg-[#111113] text-gray-600 dark:text-zinc-400 ring-gray-200 hover:bg-emerald-50 dark:bg-emerald-500/10 hover:text-emerald-700 dark:text-emerald-400 hover:ring-emerald-200'
                     }`}
                   >
                     {r.label}
@@ -699,18 +699,18 @@ export default function LoginPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="email" className="text-[13px] font-medium text-gray-700">
+              <label htmlFor="email" className="text-[13px] font-medium text-gray-700 dark:text-zinc-300">
                 Email address
               </label>
               <div className="relative">
-                <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 smooth-transition" />
+                <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-zinc-500 smooth-transition" />
                 <input
                   id="email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={LOGIN_ROLES.find((r) => r.code === loginRole)?.placeholder ?? 'name@company.com'}
-                  className="h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 py-2.5 pl-10 pr-4 text-base sm:text-sm text-slate-900 placeholder-slate-400 shadow-sm transition-all focus:bg-white focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+                  className="h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 py-2.5 pl-10 pr-4 text-base sm:text-sm text-slate-900 placeholder-slate-400 shadow-sm transition-all focus:bg-white dark:bg-[#111113] focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
                   required
                 />
               </div>
@@ -718,26 +718,26 @@ export default function LoginPage() {
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label htmlFor="password" className="text-[13px] font-medium text-gray-700">
+                <label htmlFor="password" className="text-[13px] font-medium text-gray-700 dark:text-zinc-300">
                   Password
                 </label>
                 <button
                   type="button"
                   onClick={() => { setAuthMode('forgot'); setFpErr(''); setFpMsg(''); setFpStep(1); }}
-                  className="text-[13px] font-medium text-brand-600 hover:text-brand-700 smooth-transition hover:underline"
+                  className="text-[13px] font-medium text-brand-600 dark:text-brand-400 hover:text-brand-700 dark:text-brand-300 smooth-transition hover:underline"
                 >
                   Forgot password?
                 </button>
               </div>
               <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 smooth-transition" />
+                <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-zinc-500 smooth-transition" />
                 <input
                   id="password"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 py-2.5 pl-10 pr-4 text-base sm:text-sm text-slate-900 placeholder-slate-400 shadow-sm transition-all focus:bg-white focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+                  className="h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 py-2.5 pl-10 pr-4 text-base sm:text-sm text-slate-900 placeholder-slate-400 shadow-sm transition-all focus:bg-white dark:bg-[#111113] focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
                   required
                 />
               </div>
@@ -746,9 +746,9 @@ export default function LoginPage() {
             <label className="flex items-center gap-2.5 cursor-pointer smooth-transition hover:translate-x-1">
               <input
                 type="checkbox"
-                className="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500/40 smooth-transition"
+                className="h-4 w-4 rounded border-gray-300 text-brand-600 dark:text-brand-400 focus:ring-brand-500/40 smooth-transition"
               />
-              <span className="text-[13px] text-gray-600">Keep me signed in</span>
+              <span className="text-[13px] text-gray-600 dark:text-zinc-400">Keep me signed in</span>
             </label>
 
             <Button
@@ -771,59 +771,59 @@ export default function LoginPage() {
             type="button"
             onClick={continueWithZoho}
             disabled={loading || zohoLoginLoading}
-            className="mt-3 flex h-11 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-slate-200/90 bg-slate-50/70 px-4 text-sm font-semibold text-slate-700 transition-all hover:bg-white hover:border-emerald-400/60 hover:shadow-sm disabled:opacity-60"
+            className="mt-3 flex h-11 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-slate-200/90 bg-slate-50/70 px-4 text-sm font-semibold text-slate-700 transition-all hover:bg-white dark:bg-[#111113] hover:border-emerald-400/60 hover:shadow-sm disabled:opacity-60"
           >
             {zohoLoginLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ZohoIcon />}
             {zohoLoginLoading ? 'Connecting…' : 'Continue with Zoho'}
           </button>
 
           {allCredentials.length > 0 && (
-          <div className="mt-4 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-500 text-center">
+          <div className="mt-4 rounded-xl border border-gray-200 dark:border-zinc-800 bg-gray-50 dark:bg-[#1B1B1D] px-3 py-2.5">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400 text-center">
               Registered Workspace Accounts
             </p>
             <div className="mt-1.5 grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
               {allCredentials.map((account) => {
                 const compact = account.role === 'Client';
                 return (
-                <div key={account.role} className={`rounded-lg bg-white ring-1 ring-gray-100 ${compact ? 'px-2 py-1' : 'px-2 py-1.5'}`}>
+                <div key={account.role} className={`rounded-lg bg-white dark:bg-[#111113] ring-1 ring-gray-100 ${compact ? 'px-2 py-1' : 'px-2 py-1.5'}`}>
                   <div className="flex items-center justify-between gap-2">
-                    <p className={`${compact ? 'text-[10px]' : 'text-[11px]'} font-semibold text-gray-800`}>{account.role}</p>
+                    <p className={`${compact ? 'text-[10px]' : 'text-[11px]'} font-semibold text-gray-800 dark:text-zinc-200`}>{account.role}</p>
                     <button
                       type="button"
                       onClick={() => {
                         setEmail(account.email);
                         if (account.password) setPassword(account.password);
                       }}
-                      className={`rounded font-semibold text-brand-700 ${compact ? 'bg-brand-50 px-1 py-px text-[8px] hover:bg-brand-100' : 'bg-brand-50 px-1.5 py-0.5 text-[9px] hover:bg-brand-100'}`}
+                      className={`rounded font-semibold text-brand-700 dark:text-brand-300 ${compact ? 'bg-brand-50 dark:bg-brand-500/10 px-1 py-px text-[8px] hover:bg-brand-100 dark:bg-brand-500/15' : 'bg-brand-50 dark:bg-brand-500/10 px-1.5 py-0.5 text-[9px] hover:bg-brand-100 dark:bg-brand-500/15'}`}
                     >
                       Use
                     </button>
                   </div>
                   <div className={`${compact ? 'mt-0.5 space-y-px' : 'mt-1 space-y-0.5'}`}>
                     <div className="flex items-center gap-1">
-                      <p className={`min-w-0 flex-1 truncate text-gray-500 ${compact ? 'text-[9px]' : 'text-[10px]'}`} title={account.email}>{account.email}</p>
+                      <p className={`min-w-0 flex-1 truncate text-gray-500 dark:text-zinc-400 ${compact ? 'text-[9px]' : 'text-[10px]'}`} title={account.email}>{account.email}</p>
                       <button
                         type="button"
                         aria-label={`Copy ${account.role} email`}
                         title="Copy email"
                         onClick={() => copyCredential(`${account.role}-email`, account.email)}
-                        className={`shrink-0 rounded text-gray-400 hover:bg-gray-100 hover:text-brand-700 ${compact ? 'p-px' : 'p-0.5'}`}
+                        className={`shrink-0 rounded text-gray-400 dark:text-zinc-500 hover:bg-gray-100 dark:bg-zinc-800 hover:text-brand-700 dark:text-brand-300 ${compact ? 'p-px' : 'p-0.5'}`}
                       >
-                        {copied === `${account.role}-email` ? <Check className={compact ? 'h-2.5 w-2.5 text-brand-600' : 'h-3 w-3 text-brand-600'} /> : <Copy className={compact ? 'h-2.5 w-2.5' : 'h-3 w-3'} />}
+                        {copied === `${account.role}-email` ? <Check className={compact ? 'h-2.5 w-2.5 text-brand-600 dark:text-brand-400' : 'h-3 w-3 text-brand-600 dark:text-brand-400'} /> : <Copy className={compact ? 'h-2.5 w-2.5' : 'h-3 w-3'} />}
                       </button>
                     </div>
                     {account.password && (
                     <div className="flex items-center gap-1">
-                      <p className={`min-w-0 flex-1 truncate font-mono text-gray-600 ${compact ? 'text-[9px]' : 'text-[10px]'}`} title={account.password}>{account.password}</p>
+                      <p className={`min-w-0 flex-1 truncate font-mono text-gray-600 dark:text-zinc-400 ${compact ? 'text-[9px]' : 'text-[10px]'}`} title={account.password}>{account.password}</p>
                       <button
                         type="button"
                         aria-label={`Copy ${account.role} password`}
                         title="Copy password"
                         onClick={() => copyCredential(`${account.role}-password`, account.password!)}
-                        className={`shrink-0 rounded text-gray-400 hover:bg-gray-100 hover:text-brand-700 ${compact ? 'p-px' : 'p-0.5'}`}
+                        className={`shrink-0 rounded text-gray-400 dark:text-zinc-500 hover:bg-gray-100 dark:bg-zinc-800 hover:text-brand-700 dark:text-brand-300 ${compact ? 'p-px' : 'p-0.5'}`}
                       >
-                        {copied === `${account.role}-password` ? <Check className={compact ? 'h-2.5 w-2.5 text-brand-600' : 'h-3 w-3 text-brand-600'} /> : <Copy className={compact ? 'h-2.5 w-2.5' : 'h-3 w-3'} />}
+                        {copied === `${account.role}-password` ? <Check className={compact ? 'h-2.5 w-2.5 text-brand-600 dark:text-brand-400' : 'h-3 w-3 text-brand-600 dark:text-brand-400'} /> : <Copy className={compact ? 'h-2.5 w-2.5' : 'h-3 w-3'} />}
                       </button>
                     </div>
                     )}
@@ -832,12 +832,12 @@ export default function LoginPage() {
                 );
               })}
             </div>
-            {copyError && <p role="status" className="mt-1.5 text-center text-[10px] text-rose-600">{copyError}</p>}
+            {copyError && <p role="status" className="mt-1.5 text-center text-[10px] text-rose-600 dark:text-rose-400">{copyError}</p>}
           </div>
           )}
 
           {allCredentials.length === 0 && (
-            <p className="mt-6 text-center text-[12px] text-gray-500">
+            <p className="mt-6 text-center text-[12px] text-gray-500 dark:text-zinc-400">
               Sign in with the account your administrator created for you.
             </p>
           )}
@@ -845,12 +845,12 @@ export default function LoginPage() {
           <button
             type="button"
             onClick={() => { setAuthMode('signup'); setSuErr(''); setSuMsg(''); resetEmailVerification(); }}
-            className="mt-4 flex h-11 w-full items-center justify-center rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-700 shadow-sm transition-all hover:border-brand-300 hover:text-brand-700 hover:shadow"
+            className="mt-4 flex h-11 w-full items-center justify-center rounded-xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] text-sm font-medium text-gray-700 dark:text-zinc-300 shadow-sm transition-all hover:border-brand-300 dark:border-brand-500/30 hover:text-brand-700 dark:text-brand-300 hover:shadow"
           >
             Create New Account
           </button>
 
-          <p className="mt-4 text-center text-[12px] text-gray-400">
+          <p className="mt-4 text-center text-[12px] text-gray-400 dark:text-zinc-500">
             Employee, client, HR or manager — create your own account and password above.
           </p>
           </>)}
@@ -862,7 +862,7 @@ export default function LoginPage() {
                 type="button"
                 onClick={signInWithGoogle}
                 disabled={googleLoading}
-                className="flex h-11 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-slate-200/90 bg-slate-50/70 px-3 text-sm font-semibold text-slate-700 transition-all hover:bg-white hover:border-emerald-400/60 hover:shadow-sm disabled:opacity-60"
+                className="flex h-11 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-slate-200/90 bg-slate-50/70 px-3 text-sm font-semibold text-slate-700 transition-all hover:bg-white dark:bg-[#111113] hover:border-emerald-400/60 hover:shadow-sm disabled:opacity-60"
               >
                 {googleLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -875,7 +875,7 @@ export default function LoginPage() {
                 type="button"
                 onClick={signInWithZoho}
                 disabled={zohoLoading}
-                className="flex h-11 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-slate-200/90 bg-slate-50/70 px-3 text-sm font-semibold text-slate-700 transition-all hover:bg-white hover:border-emerald-400/60 hover:shadow-sm disabled:opacity-60"
+                className="flex h-11 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-slate-200/90 bg-slate-50/70 px-3 text-sm font-semibold text-slate-700 transition-all hover:bg-white dark:bg-[#111113] hover:border-emerald-400/60 hover:shadow-sm disabled:opacity-60"
               >
                 {zohoLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -886,42 +886,42 @@ export default function LoginPage() {
               </button>
               </div>
               <div className="flex items-center gap-3">
-                <span className="h-px flex-1 bg-gray-200" />
-                <span className="text-[11px] font-medium text-gray-400">or register with work details</span>
-                <span className="h-px flex-1 bg-gray-200" />
+                <span className="h-px flex-1 bg-gray-200 dark:bg-zinc-700" />
+                <span className="text-[11px] font-medium text-gray-400 dark:text-zinc-500">or register with work details</span>
+                <span className="h-px flex-1 bg-gray-200 dark:bg-zinc-700" />
               </div>
               {suErr && (
-                <div className="flex items-center gap-2.5 rounded-xl border border-rose-200/80 bg-rose-50 p-3.5">
-                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
-                  <p className="text-[13px] font-medium text-rose-700">{suErr}</p>
+                <div className="flex items-center gap-2.5 rounded-xl border border-rose-200/80 dark:border-rose-500/30/80 bg-rose-50 dark:bg-rose-500/10 p-3.5">
+                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                  <p className="text-[13px] font-medium text-rose-700 dark:text-rose-400">{suErr}</p>
                 </div>
               )}
               {suMsg && (
-                <div className="rounded-xl border border-brand-200 bg-brand-50 p-3.5 text-[13px] text-brand-800">
+                <div className="rounded-xl border border-brand-200 dark:border-brand-500/30 bg-brand-50 dark:bg-brand-500/10 p-3.5 text-[13px] text-brand-800">
                   {suMsg}
                   {suDevToken && (
-                    <a href={`/verify-email?email=${encodeURIComponent(suDoneEmail)}&token=${suDevToken}`} className="mt-1 block font-medium text-brand-700 underline">
+                    <a href={`/verify-email?email=${encodeURIComponent(suDoneEmail)}&token=${suDevToken}`} className="mt-1 block font-medium text-brand-700 dark:text-brand-300 underline">
                       Verify email now (dev mode)
                     </a>
                   )}
                 </div>
               )}
-              <div className="flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-3">
+              <div className="flex items-center gap-4 rounded-xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-3">
                 <div className="relative">
                   {suPreview ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={suPreview} alt="Preview" className="h-16 w-16 rounded-full object-cover ring-2 ring-brand-200" />
                   ) : (
-                    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-gray-100">
-                      <Camera className="h-6 w-6 text-gray-400" />
+                    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-gray-100 dark:bg-zinc-800">
+                      <Camera className="h-6 w-6 text-gray-400 dark:text-zinc-500" />
                     </span>
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-medium text-gray-700">Profile photo <span className="font-normal text-gray-400">(optional)</span></p>
-                  <p className="truncate text-[11px] text-gray-400">{suPhoto ? suPhoto.name : 'PNG, JPG or WebP — max 5MB'}</p>
+                  <p className="text-[13px] font-medium text-gray-700 dark:text-zinc-300">Profile photo <span className="font-normal text-gray-400 dark:text-zinc-500">(optional)</span></p>
+                  <p className="truncate text-[11px] text-gray-400 dark:text-zinc-500">{suPhoto ? suPhoto.name : 'PNG, JPG or WebP — max 5MB'}</p>
                   <div className="mt-1.5 flex items-center gap-3">
-                    <label className="cursor-pointer rounded-lg bg-brand-50 px-3 py-1.5 text-[11px] font-semibold text-brand-700 ring-1 ring-brand-200 transition-colors hover:bg-brand-100">
+                    <label className="cursor-pointer rounded-lg bg-brand-50 dark:bg-brand-500/10 px-3 py-1.5 text-[11px] font-semibold text-brand-700 dark:text-brand-300 ring-1 ring-brand-200 transition-colors hover:bg-brand-100 dark:bg-brand-500/15">
                       {suPhoto ? 'Change photo' : 'Upload Photo'}
                       <input
                         type="file"
@@ -941,7 +941,7 @@ export default function LoginPage() {
                       <button
                         type="button"
                         onClick={() => { setSuPhoto(null); setSuPreview(''); }}
-                        className="text-[11px] font-medium text-rose-500 hover:text-rose-600 hover:underline"
+                        className="text-[11px] font-medium text-rose-500 hover:text-rose-600 dark:text-rose-400 hover:underline"
                       >
                         Remove
                       </button>
@@ -950,19 +950,19 @@ export default function LoginPage() {
                 </div>
               </div>
               <div className="space-y-1.5">
-                <label className="text-[13px] font-medium text-gray-700">Full name</label>
-                <input required value={su.fullName} onChange={(e) => setSu({ ...su, fullName: e.target.value })} placeholder="First and last name" className="h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-4 py-2.5 text-base sm:text-sm shadow-sm transition-all focus:bg-white focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10" />
+                <label className="text-[13px] font-medium text-gray-700 dark:text-zinc-300">Full name</label>
+                <input required value={su.fullName} onChange={(e) => setSu({ ...su, fullName: e.target.value })} placeholder="First and last name" className="h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-4 py-2.5 text-base sm:text-sm shadow-sm transition-all focus:bg-white dark:bg-[#111113] focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10" />
               </div>
               <div className="space-y-1.5">
-                <label className="text-[13px] font-medium text-gray-700">Work email</label>
+                <label className="text-[13px] font-medium text-gray-700 dark:text-zinc-300">Work email</label>
                 <div className="flex gap-2">
-                  <input required type="email" value={su.email} onChange={(e) => { if (emailLocked) return; setSu({ ...su, email: e.target.value }); resetEmailVerification(); }} readOnly={emailLocked} placeholder="you@company.com" className={`h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-4 py-2.5 text-base sm:text-sm shadow-sm transition-all focus:bg-white focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 ${emailLocked ? 'bg-brand-50/50 text-gray-600' : ''}`} />
+                  <input required type="email" value={su.email} onChange={(e) => { if (emailLocked) return; setSu({ ...su, email: e.target.value }); resetEmailVerification(); }} readOnly={emailLocked} placeholder="you@company.com" className={`h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-4 py-2.5 text-base sm:text-sm shadow-sm transition-all focus:bg-white dark:bg-[#111113] focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 ${emailLocked ? 'bg-brand-50/50 dark:bg-brand-500/10/50 text-gray-600 dark:text-zinc-400' : ''}`} />
                   {!(emailProof || suOtpToken) ? (
-                    <button type="button" onClick={sendVerificationEmail} disabled={fbLoading} className="shrink-0 rounded-xl border border-brand-200 bg-brand-50 px-3 text-[12px] font-semibold text-brand-700 hover:bg-brand-100 disabled:opacity-50">
+                    <button type="button" onClick={sendVerificationEmail} disabled={fbLoading} className="shrink-0 rounded-xl border border-brand-200 dark:border-brand-500/30 bg-brand-50 dark:bg-brand-500/10 px-3 text-[12px] font-semibold text-brand-700 dark:text-brand-300 hover:bg-brand-100 dark:bg-brand-500/15 disabled:opacity-50">
                       {fbLoading ? '...' : fbSent ? 'Resend code' : 'Verify Email'}
                     </button>
                   ) : (
-                    <span className="flex shrink-0 items-center gap-1 rounded-xl bg-emerald-50 px-3 text-[12px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                    <span className="flex shrink-0 items-center gap-1 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 px-3 text-[12px] font-semibold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-200">
                       <CheckCircle2 className="h-3.5 w-3.5" /> {googleVerified ? 'Google Email Verified ✓' : zohoVerified ? 'Zoho Mail Verified ✓' : 'Verified'}
                     </span>
                   )}
@@ -975,7 +975,7 @@ export default function LoginPage() {
                       value={suOtpCode}
                       onChange={(e) => setSuOtpCode(e.target.value.replace(/\D/g, ''))}
                       placeholder="6-digit code"
-                      className="h-10 w-32 rounded-xl border border-slate-200/90 bg-slate-50/60 px-3 text-center font-mono text-sm tracking-[0.3em] shadow-sm transition-all focus:bg-white focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+                      className="h-10 w-32 rounded-xl border border-slate-200/90 bg-slate-50/60 px-3 text-center font-mono text-sm tracking-[0.3em] shadow-sm transition-all focus:bg-white dark:bg-[#111113] focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
                     />
                     <button
                       type="button"
@@ -999,11 +999,11 @@ export default function LoginPage() {
                     Verify Email Now
                   </button>
                 )}
-                {fbMsg && <p className="text-[11px] text-brand-700">{fbMsg}</p>}
+                {fbMsg && <p className="text-[11px] text-brand-700 dark:text-brand-300">{fbMsg}</p>}
               </div>
               <div className="space-y-1.5">
-                <label className="text-[13px] font-medium text-gray-700">Role</label>
-                <select value={su.accountType} onChange={(e) => setSu({ ...su, accountType: e.target.value })} className="h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-4 py-2.5 text-base sm:text-sm shadow-sm transition-all focus:bg-white focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10">
+                <label className="text-[13px] font-medium text-gray-700 dark:text-zinc-300">Role</label>
+                <select value={su.accountType} onChange={(e) => setSu({ ...su, accountType: e.target.value })} className="h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-4 py-2.5 text-base sm:text-sm shadow-sm transition-all focus:bg-white dark:bg-[#111113] focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10">
                   <option value="employee">Employee</option>
                   <option value="client">Client</option>
                   <option value="hr">HR Manager</option>
@@ -1014,18 +1014,18 @@ export default function LoginPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-[13px] font-medium text-gray-700">Password</label>
-                  <input required type="password" minLength={8} value={su.password} onChange={(e) => setSu({ ...su, password: e.target.value })} placeholder="Min. 8 chars" className="h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-4 py-2.5 text-base sm:text-sm shadow-sm transition-all focus:bg-white focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10" />
+                  <label className="text-[13px] font-medium text-gray-700 dark:text-zinc-300">Password</label>
+                  <input required type="password" minLength={8} value={su.password} onChange={(e) => setSu({ ...su, password: e.target.value })} placeholder="Min. 8 chars" className="h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-4 py-2.5 text-base sm:text-sm shadow-sm transition-all focus:bg-white dark:bg-[#111113] focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10" />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[13px] font-medium text-gray-700">Confirm</label>
-                  <input required type="password" value={su.confirm} onChange={(e) => setSu({ ...su, confirm: e.target.value })} placeholder="Repeat" className="h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-4 py-2.5 text-base sm:text-sm shadow-sm transition-all focus:bg-white focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10" />
+                  <label className="text-[13px] font-medium text-gray-700 dark:text-zinc-300">Confirm</label>
+                  <input required type="password" value={su.confirm} onChange={(e) => setSu({ ...su, confirm: e.target.value })} placeholder="Repeat" className="h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-4 py-2.5 text-base sm:text-sm shadow-sm transition-all focus:bg-white dark:bg-[#111113] focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10" />
                 </div>
               </div>
               <Button type="submit" disabled={suLoading || !(emailProof || suOtpToken)} className="h-12 w-full rounded-xl border-0 bg-gradient-to-b from-emerald-500 to-emerald-600 text-sm font-semibold text-white shadow-[0_8px_20px_-4px_rgba(5,150,105,0.45)] transition-all hover:from-emerald-600 hover:to-emerald-700 active:scale-[0.99] disabled:opacity-60">
                 {suLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Creating...</> : (emailProof || suOtpToken) ? 'Create Account' : 'Verify email to continue'}
               </Button>
-              <button type="button" onClick={() => setAuthMode('login')} className="w-full text-center text-[13px] font-medium text-brand-600 hover:underline">
+              <button type="button" onClick={() => setAuthMode('login')} className="w-full text-center text-[13px] font-medium text-brand-600 dark:text-brand-400 hover:underline">
                 Already have an account? Sign in
               </button>
             </form>
@@ -1034,38 +1034,38 @@ export default function LoginPage() {
           {authMode === 'forgot' && (
             <form onSubmit={submitForgot} className="space-y-4">
               {fpErr && (
-                <div className="flex items-center gap-2.5 rounded-xl border border-rose-200/80 bg-rose-50 p-3.5">
-                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
-                  <p className="text-[13px] font-medium text-rose-700">{fpErr}</p>
+                <div className="flex items-center gap-2.5 rounded-xl border border-rose-200/80 dark:border-rose-500/30/80 bg-rose-50 dark:bg-rose-500/10 p-3.5">
+                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                  <p className="text-[13px] font-medium text-rose-700 dark:text-rose-400">{fpErr}</p>
                 </div>
               )}
               {fpMsg && (
-                <div className="flex items-center gap-2.5 rounded-xl border border-brand-200 bg-brand-50 p-3.5">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-600" />
+                <div className="flex items-center gap-2.5 rounded-xl border border-brand-200 dark:border-brand-500/30 bg-brand-50 dark:bg-brand-500/10 p-3.5">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-600 dark:text-brand-400" />
                   <p className="text-[13px] font-medium text-brand-800">{fpMsg}</p>
                 </div>
               )}
               {fpStep === 1 ? (
                 <div className="space-y-1.5">
-                  <label className="text-[13px] font-medium text-gray-700">Email address</label>
-                  <input required type="email" value={fpEmail} onChange={(e) => setFpEmail(e.target.value)} placeholder="you@company.com" className="h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-4 py-2.5 text-base sm:text-sm shadow-sm transition-all focus:bg-white focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10" />
+                  <label className="text-[13px] font-medium text-gray-700 dark:text-zinc-300">Email address</label>
+                  <input required type="email" value={fpEmail} onChange={(e) => setFpEmail(e.target.value)} placeholder="you@company.com" className="h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-4 py-2.5 text-base sm:text-sm shadow-sm transition-all focus:bg-white dark:bg-[#111113] focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10" />
                 </div>
               ) : (
                 <>
                   <div className="space-y-1.5">
-                    <label className="text-[13px] font-medium text-gray-700">New password</label>
-                    <input required type="password" minLength={8} value={fpPw} onChange={(e) => setFpPw(e.target.value)} className="h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-4 py-2.5 text-base sm:text-sm shadow-sm transition-all focus:bg-white focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10" />
+                    <label className="text-[13px] font-medium text-gray-700 dark:text-zinc-300">New password</label>
+                    <input required type="password" minLength={8} value={fpPw} onChange={(e) => setFpPw(e.target.value)} className="h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-4 py-2.5 text-base sm:text-sm shadow-sm transition-all focus:bg-white dark:bg-[#111113] focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10" />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[13px] font-medium text-gray-700">Confirm new password</label>
-                    <input required type="password" value={fpConfirm} onChange={(e) => setFpConfirm(e.target.value)} className="h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-4 py-2.5 text-base sm:text-sm shadow-sm transition-all focus:bg-white focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10" />
+                    <label className="text-[13px] font-medium text-gray-700 dark:text-zinc-300">Confirm new password</label>
+                    <input required type="password" value={fpConfirm} onChange={(e) => setFpConfirm(e.target.value)} className="h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-4 py-2.5 text-base sm:text-sm shadow-sm transition-all focus:bg-white dark:bg-[#111113] focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10" />
                   </div>
                 </>
               )}
               <Button type="submit" disabled={fpLoading} className="h-12 w-full rounded-xl border-0 bg-gradient-to-b from-emerald-500 to-emerald-600 text-sm font-semibold text-white shadow-[0_8px_20px_-4px_rgba(5,150,105,0.45)] transition-all hover:from-emerald-600 hover:to-emerald-700 active:scale-[0.99]">
                 {fpLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{fpStep === 1 ? 'Sending...' : 'Updating...'}</> : fpStep === 1 ? 'Send Reset Link' : 'Update Password'}
               </Button>
-              <button type="button" onClick={() => { setAuthMode('login'); setFpStep(1); setFpErr(''); setFpMsg(''); }} className="w-full text-center text-[13px] font-medium text-brand-600 hover:underline">
+              <button type="button" onClick={() => { setAuthMode('login'); setFpStep(1); setFpErr(''); setFpMsg(''); }} className="w-full text-center text-[13px] font-medium text-brand-600 dark:text-brand-400 hover:underline">
                 Back to Sign in
               </button>
             </form>

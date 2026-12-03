@@ -353,7 +353,7 @@ export default function MeetRoomPage() {
             <LooplyLogo animate={true} size="sm" theme="dark" />
             <span className="text-sm font-bold tracking-wide">LOOPLY MEET</span>
           </div>
-          <button onClick={() => router.back()} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:bg-white/10">
+          <button onClick={() => router.back()} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:bg-white/10 dark:bg-[#111113]/10">
             ← Back
           </button>
         </header>
@@ -373,10 +373,10 @@ export default function MeetRoomPage() {
               </div>
             )}
             <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2">
-              <button onClick={toggleMic} className={cn('flex h-10 w-10 items-center justify-center rounded-full backdrop-blur transition', micOn ? 'bg-white/15 text-white hover:bg-white/25' : 'bg-rose-500 text-white')}>
+              <button onClick={toggleMic} className={cn('flex h-10 w-10 items-center justify-center rounded-full backdrop-blur transition', micOn ? 'bg-white/15 dark:bg-[#111113]/15 text-white hover:bg-white/25 dark:bg-[#111113]/25' : 'bg-rose-500 text-white')}>
                 {micOn ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
               </button>
-              <button onClick={toggleCam} className={cn('flex h-10 w-10 items-center justify-center rounded-full backdrop-blur transition', camOn ? 'bg-white/15 text-white hover:bg-white/25' : 'bg-rose-500 text-white')}>
+              <button onClick={toggleCam} className={cn('flex h-10 w-10 items-center justify-center rounded-full backdrop-blur transition', camOn ? 'bg-white/15 dark:bg-[#111113]/15 text-white hover:bg-white/25 dark:bg-[#111113]/25' : 'bg-rose-500 text-white')}>
                 {camOn ? <Video className="h-4 w-4" /> : <VideoOff className="h-4 w-4" />}
               </button>
             </div>
@@ -388,7 +388,7 @@ export default function MeetRoomPage() {
                 value={guestName}
                 onChange={(e) => setGuestName(e.target.value)}
                 placeholder="Your name (guest)"
-                className="h-11 rounded-xl border border-white/10 bg-white/5 px-4 text-sm text-white placeholder-slate-400 outline-none focus:border-emerald-400/60 sm:col-span-2"
+                className="h-11 rounded-xl border border-white/10 bg-white/5 dark:bg-[#111113]/5 px-4 text-sm text-white placeholder-slate-400 outline-none focus:border-emerald-400/60 sm:col-span-2"
               />
             )}
             <select value={micId} onChange={(e) => setMicId(e.target.value)} className="h-11 rounded-xl border border-white/10 bg-slate-900 px-3 text-sm text-slate-200 outline-none">
@@ -437,7 +437,7 @@ export default function MeetRoomPage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={copyLink} className="flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 text-xs font-semibold text-slate-200 transition hover:bg-white/10">
+          <button onClick={copyLink} className="flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 dark:bg-[#111113]/5 px-3 text-xs font-semibold text-slate-200 transition hover:bg-white/10 dark:bg-[#111113]/10">
             {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Link2 className="h-3.5 w-3.5" />}
             <span className="hidden sm:inline">{copied ? 'Copied!' : 'Copy Invite'}</span>
           </button>
@@ -542,7 +542,7 @@ function Tile({ tile, large }: { tile: any; large?: boolean }) {
       )}
       <div className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded-lg bg-black/55 px-2 py-1 backdrop-blur">
         <span className="text-[11px] font-semibold">{tile.name}{tile.isLocal ? ' (You)' : ''}</span>
-        <span className="rounded bg-white/10 px-1.5 py-px text-[9px] font-bold uppercase text-slate-300">{tile.role}</span>
+        <span className="rounded bg-white/10 dark:bg-[#111113]/10 px-1.5 py-px text-[9px] font-bold uppercase text-slate-300">{tile.role}</span>
         {tile.presenting && <MonitorUp className="h-3 w-3 text-emerald-400" />}
       </div>
       {tile.isLocal && !tile.stream?.getAudioTracks().some((t: any) => t.enabled) && (
@@ -560,7 +560,7 @@ function CtrlBtn({ children, onClick, label, active = true, accent, badge }: { c
       className={cn(
         'relative flex h-11 w-11 items-center justify-center rounded-full transition-all',
         accent ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-400' :
-        active ? 'bg-white/10 text-white hover:bg-white/20' : 'bg-rose-500/90 text-white hover:bg-rose-500',
+        active ? 'bg-white/10 dark:bg-[#111113]/10 text-white hover:bg-white/20 dark:bg-[#111113]/20' : 'bg-rose-500/90 text-white hover:bg-rose-500',
       )}
     >
       {children}
@@ -576,13 +576,13 @@ function ChatPanel({ messages, text, setText, onSend, me, onClose }: { messages:
     <>
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
         <p className="flex items-center gap-2 text-sm font-bold"><MessageSquare className="h-4 w-4 text-emerald-400" /> In-meeting chat</p>
-        <button onClick={onClose} className="rounded-md p-1 text-slate-400 hover:bg-white/10 lg:hidden"><X className="h-4 w-4" /></button>
+        <button onClick={onClose} className="rounded-md p-1 text-slate-400 hover:bg-white/10 dark:bg-[#111113]/10 lg:hidden"><X className="h-4 w-4" /></button>
       </div>
       <div ref={listRef} className="flex-1 space-y-2.5 overflow-y-auto p-3">
         {messages.length === 0 && <p className="py-8 text-center text-xs text-slate-500">No messages yet — say hello 👋</p>}
         {messages.map((m) => (
           <div key={m.id} className={cn('flex flex-col', m.senderId === me ? 'items-end' : 'items-start')}>
-            <div className={cn('max-w-[85%] rounded-xl px-3 py-2 text-[13px]', m.senderId === me ? 'bg-emerald-600 text-white' : 'bg-white/10 text-slate-100')}>
+            <div className={cn('max-w-[85%] rounded-xl px-3 py-2 text-[13px]', m.senderId === me ? 'bg-emerald-600 text-white' : 'bg-white/10 dark:bg-[#111113]/10 text-slate-100')}>
               <p className="break-words">{renderText(m.text)}</p>
             </div>
             <p className="mt-0.5 px-1 text-[10px] text-slate-500">{m.senderName} • {timeAgo(m.createdAt?.toDate?.() ?? m.createdAt)}</p>
@@ -596,7 +596,7 @@ function ChatPanel({ messages, text, setText, onSend, me, onClose }: { messages:
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && onSend()}
             placeholder="Type a message…"
-            className="h-10 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 text-sm text-white placeholder-slate-400 outline-none focus:border-emerald-400/60"
+            className="h-10 flex-1 rounded-xl border border-white/10 bg-white/5 dark:bg-[#111113]/5 px-3 text-sm text-white placeholder-slate-400 outline-none focus:border-emerald-400/60"
           />
           <button onClick={onSend} className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white transition hover:bg-emerald-500">
             <Send className="h-4 w-4" />

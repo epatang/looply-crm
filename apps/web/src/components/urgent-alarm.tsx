@@ -79,11 +79,11 @@ export function UrgentAlarm({ tasks }: { tasks: any[] }) {
   if (!active) return null;
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-rose-300 bg-gradient-to-r from-rose-600 via-rose-500 to-orange-500 p-4 text-white shadow-xl shadow-rose-500/30">
+    <div className="relative overflow-hidden rounded-2xl border border-rose-300 dark:border-rose-500/30 bg-gradient-to-r from-rose-600 via-rose-500 to-orange-500 p-4 text-white shadow-xl shadow-rose-500/30">
       <div className="pointer-events-none absolute inset-0 animate-pulse bg-[radial-gradient(circle_at_20%_50%,rgba(255,255,255,0.25),transparent_45%)]" />
       <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/30">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 dark:bg-[#111113]/15 ring-1 ring-white/30">
             <Siren className="h-5 w-5 animate-pulse" />
           </span>
           <div>
@@ -101,7 +101,7 @@ export function UrgentAlarm({ tasks }: { tasks: any[] }) {
             setAcknowledged((prev) => new Set([...prev, ...urgent.map((t) => t.id)]));
             stopChime();
           }}
-          className="shrink-0 rounded-xl bg-white text-rose-700 shadow-lg hover:bg-rose-50"
+          className="shrink-0 rounded-xl bg-white dark:bg-[#111113] text-rose-700 dark:text-rose-400 shadow-lg hover:bg-rose-50 dark:bg-rose-500/10"
         >
           <CheckCheck className="mr-2 h-4 w-4" />
           Acknowledge / Start Task

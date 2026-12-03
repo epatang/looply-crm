@@ -149,19 +149,19 @@ export function NotificationAlarms() {
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: 60, scale: 0.95 }}
             transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-            className="pointer-events-auto overflow-hidden rounded-2xl border border-emerald-200 bg-white/95 shadow-[0_20px_50px_-15px_rgba(16,185,129,0.45)] ring-1 ring-emerald-100 backdrop-blur-xl"
+            className="pointer-events-auto overflow-hidden rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-white/95 dark:bg-[#111113]/95 shadow-[0_20px_50px_-15px_rgba(16,185,129,0.45)] ring-1 ring-emerald-100 backdrop-blur-xl"
           >
             <div className="flex items-start gap-3 p-3.5">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-md shadow-emerald-500/30">
                 <BellRing className="h-4 w-4" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-bold text-gray-900">{t.title}</p>
-                <p className="mt-0.5 line-clamp-2 text-xs text-gray-500">{t.message}</p>
+                <p className="text-[13px] font-bold text-gray-900 dark:text-zinc-100">{t.title}</p>
+                <p className="mt-0.5 line-clamp-2 text-xs text-gray-500 dark:text-zinc-400">{t.message}</p>
                 {t.link && (
                   <button
                     onClick={() => { setToasts((prev) => prev.filter((x) => x.id !== t.id)); router.push(t.link!); }}
-                    className="mt-1.5 text-xs font-semibold text-emerald-600 transition hover:text-emerald-700"
+                    className="mt-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 transition hover:text-emerald-700 dark:text-emerald-400"
                   >
                     View Task →
                   </button>
@@ -170,14 +170,14 @@ export function NotificationAlarms() {
               <div className="flex shrink-0 flex-col items-center gap-1">
                 <button
                   onClick={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))}
-                  className="rounded-md p-1 text-gray-300 transition hover:bg-gray-100 hover:text-gray-500"
+                  className="rounded-md p-1 text-gray-300 transition hover:bg-gray-100 dark:bg-zinc-800 hover:text-gray-500 dark:text-zinc-400"
                   aria-label="Dismiss"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
                 <button
                   onClick={() => { const m = !mutedRef.current; mutedRef.current = m; localStorage.setItem('looply_notify_muted', m ? '1' : '0'); setMuted(m); window.dispatchEvent(new Event('looply:sound-toggle')); }}
-                  className="rounded-md p-1 text-gray-300 transition hover:bg-gray-100 hover:text-gray-500"
+                  className="rounded-md p-1 text-gray-300 transition hover:bg-gray-100 dark:bg-zinc-800 hover:text-gray-500 dark:text-zinc-400"
                   title={muted ? 'Unmute alerts' : 'Mute alerts'}
                   aria-label={muted ? 'Unmute alerts' : 'Mute alerts'}
                 >

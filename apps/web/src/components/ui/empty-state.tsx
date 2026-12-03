@@ -30,8 +30,8 @@ export function EmptyState({
       className={cn('flex flex-col items-center justify-center text-center', compact ? 'py-4' : 'py-10', className)}
     >
       <LottieAnim name={animation} size={compact ? Math.min(size, 110) : size} loop={animation !== 'success'} />
-      <p className={cn('font-semibold text-gray-800', compact ? 'mt-1 text-sm' : 'mt-3 text-[15px]')}>{title}</p>
-      {description && <p className="mt-1 max-w-sm text-[13px] text-gray-500">{description}</p>}
+      <p className={cn('font-semibold text-gray-800 dark:text-zinc-200', compact ? 'mt-1 text-sm' : 'mt-3 text-[15px]')}>{title}</p>
+      {description && <p className="mt-1 max-w-sm text-[13px] text-gray-500 dark:text-zinc-400">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
     </motion.div>
   );
@@ -47,7 +47,7 @@ export function PageLoader({ label = 'Loading workspace…', className }: { labe
     >
       <LottieAnim name="loader" size={150} />
       <motion.p
-        className="mt-2 text-sm font-medium text-gray-500"
+        className="mt-2 text-sm font-medium text-gray-500 dark:text-zinc-400"
         animate={{ opacity: [0.45, 1, 0.45] }}
         transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
       >

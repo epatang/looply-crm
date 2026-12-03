@@ -17,19 +17,19 @@ const ACTIVE_ST = ['in_progress', 'todo', 'on_hold', 'pending'];
 const SERIES = [
   { key: 'done', name: 'Completed', color: '#10B981' },
   { key: 'active', name: 'In Progress', color: '#3B82F6' },
-  { key: 'planned', name: 'Pending', color: '#8B5CF6' },
+  { key: 'planned', name: 'Pending', color: '#71717a' },
 ] as const;
 
 const BAR_GRADS: Record<string, [string, string]> = {
   done: ['#10b981', '#059669'],
   active: ['#3b82f6', '#2563eb'],
-  planned: ['#a855f7', '#7c3aed'],
+  planned: ['#10b981', '#047857'],
 };
 
 const STATUS_SEGMENTS = [
   { key: 'done', name: 'Done', color: '#10B981' },
   { key: 'active', name: 'Active', color: '#F59E0B' },
-  { key: 'review', name: 'In Review', color: '#8B5CF6' },
+  { key: 'review', name: 'In Review', color: '#71717a' },
   { key: 'overdue', name: 'Overdue', color: '#F43F5E' },
 ] as const;
 
@@ -49,7 +49,7 @@ function TrendTip({ active, payload, label, meta }: any) {
   const done = vals.find((p: any) => p.dataKey === 'done')?.value ?? 0;
   const velocity = total ? Math.round((done / total) * 100) : 0;
   return (
-    <div className="w-52 rounded-xl border border-slate-200 bg-white p-3 text-slate-800 shadow-xl">
+    <div className="w-52 rounded-xl border border-slate-200 bg-white dark:bg-[#111113] p-3 text-slate-800 shadow-xl">
       <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
       {vals.map((p: any) => (
         <p key={p.dataKey} className="flex items-center justify-between py-0.5 text-[11px]">
@@ -62,7 +62,7 @@ function TrendTip({ active, payload, label, meta }: any) {
       <div className="mt-2 border-t border-slate-100 pt-2">
         <div className="flex items-center justify-between text-[10px]">
           <span className="text-slate-400">Completion velocity</span>
-          <b className="text-emerald-600">{velocity}%</b>
+          <b className="text-emerald-600 dark:text-emerald-400">{velocity}%</b>
         </div>
         {m && (
           <div className="mt-1.5 space-y-0.5">
@@ -213,9 +213,9 @@ function ProjectAnalyticsImpl({ tasks, onStatusClick }: { tasks: any[]; onStatus
   }, [tasks]);
 
   const distRows = [
-    { key: 'creative', name: 'Creatives', color: '#D946EF' },
+    { key: 'creative', name: 'Creatives', color: '#10b981' },
     { key: 'video', name: 'Videos', color: '#0EA5E9' },
-    { key: 'website', name: 'Websites', color: '#8B5CF6' },
+    { key: 'website', name: 'Websites', color: '#71717a' },
     { key: 'other', name: 'Other Tasks', color: '#94A3B8' },
   ] as const;
 
@@ -253,7 +253,7 @@ function ProjectAnalyticsImpl({ tasks, onStatusClick }: { tasks: any[]; onStatus
       <motion.div
         initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-        className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white/80 shadow-sm backdrop-blur-sm xl:col-span-3"
+        className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white/80 dark:bg-[#111113]/80 shadow-sm backdrop-blur-sm xl:col-span-3"
       >
         <div className="border-b border-slate-100 px-4 py-3 sm:px-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -371,11 +371,11 @@ function ProjectAnalyticsImpl({ tasks, onStatusClick }: { tasks: any[]; onStatus
           <span className="font-semibold text-slate-500">
             Total Tasks: <b className="text-slate-800">{donutTotal}</b>
             <span className="mx-1.5 text-slate-300">•</span>
-            Completed: <b className="text-emerald-600">{counts.done}</b>
+            Completed: <b className="text-emerald-600 dark:text-emerald-400">{counts.done}</b>
             <span className="mx-1.5 text-slate-300">•</span>
-            Pending: <b className="text-violet-600">{Math.max(0, donutTotal - counts.done)}</b>
+            Pending: <b className="text-emerald-600 dark:text-emerald-400">{Math.max(0, donutTotal - counts.done)}</b>
           </span>
-          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-extrabold text-emerald-600 ring-1 ring-emerald-200">
+          <span className="rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-200">
             Completion Rate: {pctOf(counts.done)}%
           </span>
         </div>
@@ -385,16 +385,16 @@ function ProjectAnalyticsImpl({ tasks, onStatusClick }: { tasks: any[]; onStatus
       <motion.div
         initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-        className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white/80 p-4 shadow-sm backdrop-blur-sm sm:p-5 xl:col-span-2"
+        className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white/80 dark:bg-[#111113]/80 p-4 shadow-sm backdrop-blur-sm sm:p-5 xl:col-span-2"
       >
         <div className="mb-1 flex items-center justify-between">
           <div>
             <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              <PieIcon className="h-3.5 w-3.5 text-violet-500" /> Overall &amp; Team Velocity
+              <PieIcon className="h-3.5 w-3.5 text-emerald-500" /> Overall &amp; Team Velocity
             </p>
             <p className="mt-0.5 text-[10px] text-slate-400">Hover a segment · click a status to open tasks</p>
           </div>
-          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-extrabold text-emerald-600 ring-1 ring-emerald-200">{pctOf(counts.done)}% done</span>
+          <span className="rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-200">{pctOf(counts.done)}% done</span>
         </div>
 
         <div className="flex flex-col items-center gap-3 pt-1 sm:flex-row sm:items-center">
@@ -472,11 +472,11 @@ function ProjectAnalyticsImpl({ tasks, onStatusClick }: { tasks: any[]; onStatus
       <motion.div
         initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
-        className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white/80 p-4 shadow-sm backdrop-blur-sm sm:p-5 xl:col-span-5"
+        className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white/80 dark:bg-[#111113]/80 p-4 shadow-sm backdrop-blur-sm sm:p-5 xl:col-span-5"
       >
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            <Layers className="h-3.5 w-3.5 text-fuchsia-500" /> Deliverable &amp; Workload Distribution
+            <Layers className="h-3.5 w-3.5 text-emerald-500" /> Deliverable &amp; Workload Distribution
           </p>
           <span className="text-[10px] font-semibold text-slate-400">{dist.total} total tasks</span>
         </div>

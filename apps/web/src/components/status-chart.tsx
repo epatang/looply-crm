@@ -76,13 +76,13 @@ export function StatusChart() {
       {/* Row 1 — Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-[17px] font-bold tracking-tight text-gray-900">Tasks by status</h3>
-          <p className="mt-0.5 text-[12px] text-gray-500">Task distribution across workflow stages</p>
+          <h3 className="text-[17px] font-bold tracking-tight text-gray-900 dark:text-zinc-100">Tasks by status</h3>
+          <p className="mt-0.5 text-[12px] text-gray-500 dark:text-zinc-400">Task distribution across workflow stages</p>
         </div>
       </div>
 
       {isError && (
-        <p className="flex items-center gap-1.5 rounded-lg bg-rose-50 px-3 py-2 text-[11px] font-medium text-rose-600">
+        <p className="flex items-center gap-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-[11px] font-medium text-rose-600 dark:text-rose-400">
           <AlertTriangle className="h-3.5 w-3.5" /> Task statistics unavailable — showing last known data.
         </p>
       )}
@@ -96,21 +96,21 @@ export function StatusChart() {
               value={customFrom}
               max={customTo || undefined}
               onChange={(e) => setCustomFrom(e.target.value)}
-              className="rounded-lg border border-gray-200 px-2 py-1.5 text-[11px] text-gray-600 focus:border-brand-400 focus:outline-none"
+              className="rounded-lg border border-gray-200 dark:border-zinc-800 px-2 py-1.5 text-[11px] text-gray-600 dark:text-zinc-400 focus:border-brand-400 focus:outline-none"
               aria-label="From date"
             />
-            <span className="text-[11px] text-gray-400">→</span>
+            <span className="text-[11px] text-gray-400 dark:text-zinc-500">→</span>
             <input
               type="date"
               value={customTo}
               min={customFrom || undefined}
               onChange={(e) => setCustomTo(e.target.value)}
-              className="rounded-lg border border-gray-200 px-2 py-1.5 text-[11px] text-gray-600 focus:border-brand-400 focus:outline-none"
+              className="rounded-lg border border-gray-200 dark:border-zinc-800 px-2 py-1.5 text-[11px] text-gray-600 dark:text-zinc-400 focus:border-brand-400 focus:outline-none"
               aria-label="To date"
             />
           </div>
         )}
-        <div className="flex w-full justify-between rounded-lg border border-gray-200 bg-gray-50 p-0.5">
+        <div className="flex w-full justify-between rounded-lg border border-gray-200 dark:border-zinc-800 bg-gray-50 dark:bg-[#1B1B1D] p-0.5">
           {PERIODS.map((p) => (
             <button
               key={p.value}
@@ -118,7 +118,7 @@ export function StatusChart() {
               onClick={() => pickPeriod(p.value)}
               className={cn(
                 'whitespace-nowrap rounded-md px-2.5 py-1 text-[11px] font-semibold transition flex-1',
-                period === p.value ? 'bg-white text-brand-700 shadow-sm' : 'text-gray-500 hover:text-gray-800',
+                period === p.value ? 'bg-white dark:bg-[#111113] text-brand-700 dark:text-brand-300 shadow-sm' : 'text-gray-500 dark:text-zinc-400 hover:text-gray-800 dark:text-zinc-200',
               )}
             >
               {p.label}
@@ -128,15 +128,15 @@ export function StatusChart() {
       </div>
 
       {/* Row 3 — Chart in its own self-contained box */}
-      <div className="relative h-44 w-full overflow-hidden rounded-xl border border-gray-100 bg-gray-50/40 pt-2 pb-2">
+      <div className="relative h-44 w-full overflow-hidden rounded-xl border border-gray-100 bg-gray-50/40 dark:bg-[#1B1B1D]/40 pt-2 pb-2">
         {/* horizontal gridlines */}
         <div className="absolute inset-x-0 bottom-8 top-4 flex flex-col justify-between">
           {Array.from({ length: GRID_LINES + 1 }, (_, i) => (
             <div key={i} className="flex items-center">
-              <span className="w-8 shrink-0 text-right text-[10px] font-medium tabular-nums text-gray-400">
+              <span className="w-8 shrink-0 text-right text-[10px] font-medium tabular-nums text-gray-400 dark:text-zinc-500">
                 {Math.round(axisMax - (axisMax / GRID_LINES) * i)}
               </span>
-              <div className="ml-2 h-px flex-1 bg-gray-100" />
+              <div className="ml-2 h-px flex-1 bg-gray-100 dark:bg-zinc-800" />
             </div>
           ))}
         </div>
@@ -189,10 +189,10 @@ export function StatusChart() {
                 key={row.key}
                 type="button"
                 onClick={() => router.push(`/tasks?status=${row.key}`)}
-                className="flex w-full max-w-[130px] min-w-0 flex-col items-center gap-1 rounded-lg px-1 py-1.5 transition hover:bg-gray-50"
+                className="flex w-full max-w-[130px] min-w-0 flex-col items-center gap-1 rounded-lg px-1 py-1.5 transition hover:bg-gray-50 dark:bg-[#1B1B1D]"
               >
-                <Icon className="h-3.5 w-3.5 shrink-0 text-gray-400" />
-                <span className="w-full truncate text-center text-[11px] font-semibold text-gray-600">{meta.label}</span>
+                <Icon className="h-3.5 w-3.5 shrink-0 text-gray-400 dark:text-zinc-500" />
+                <span className="w-full truncate text-center text-[11px] font-semibold text-gray-600 dark:text-zinc-400">{meta.label}</span>
               </button>
             );
           })}
@@ -215,11 +215,11 @@ export function StatusChart() {
               )}
             >
               <span className="flex items-center gap-1.5">
-                <Icon className="h-3.5 w-3.5 text-gray-500" />
-                <span className="text-[11px] font-semibold text-gray-600">{meta.label}</span>
+                <Icon className="h-3.5 w-3.5 text-gray-500 dark:text-zinc-400" />
+                <span className="text-[11px] font-semibold text-gray-600 dark:text-zinc-400">{meta.label}</span>
               </span>
-              <span className="text-xl font-bold tabular-nums text-gray-900">{isLoading ? '–' : row.value}</span>
-              <span className="text-[10px] font-medium text-gray-400">
+              <span className="text-xl font-bold tabular-nums text-gray-900 dark:text-zinc-100">{isLoading ? '–' : row.value}</span>
+              <span className="text-[10px] font-medium text-gray-400 dark:text-zinc-500">
                 {row.pct !== null ? `${row.pct}% of total` : 'No tasks this period'}
               </span>
             </button>
@@ -228,7 +228,7 @@ export function StatusChart() {
       </div>
 
       {total === 0 && !isLoading && !isError && (
-        <p className="mt-3 text-center text-[11px] text-gray-400">No tasks recorded for this period — create tasks to see them here.</p>
+        <p className="mt-3 text-center text-[11px] text-gray-400 dark:text-zinc-500">No tasks recorded for this period — create tasks to see them here.</p>
       )}
     </div>
   );

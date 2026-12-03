@@ -75,7 +75,7 @@ function loadTemplates(): ProjectTemplate[] {
   } catch { return []; }
 }
 
-const inputCls = 'h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100';
+const inputCls = 'h-9 w-full rounded-lg border border-slate-200 bg-white dark:bg-[#111113] px-2.5 text-xs outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100';
 const labelCls = 'mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-400';
 
 export function ProjectAllotment({
@@ -152,7 +152,7 @@ export function ProjectAllotment({
             onClick={onClose}
           >
           <motion.div
-            className="flex h-[85vh] w-[95vw] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl md:h-[72vh] md:w-[70vw] md:max-w-5xl"
+            className="flex h-[85vh] w-[95vw] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:bg-[#111113] shadow-2xl md:h-[72vh] md:w-[70vw] md:max-w-5xl"
             initial={{ opacity: 0, y: 24, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.98 }}
@@ -160,11 +160,11 @@ export function ProjectAllotment({
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white dark:bg-[#111113] px-6 py-4">
               <div className="flex items-center gap-3">
                 <button
                   onClick={onClose}
-                  className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-50"
+                  className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 transition hover:bg-emerald-50 dark:bg-emerald-500/10"
                 >
                   ← Back to Projects
                 </button>
@@ -276,7 +276,7 @@ function TemplatesTab({
 
       <AnimatePresence>
         {showForm && (
-          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden rounded-xl border border-emerald-200 bg-emerald-50/40 p-3">
+          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-500/10/40 p-3">
             <div className="grid grid-cols-2 gap-2">
               <div className="col-span-2"><label className={labelCls}>Template name</label><input value={form.name} onChange={set('name')} placeholder="e.g. Diwali Campaign Pack" className={inputCls} /></div>
               <div className="col-span-2"><label className={labelCls}>Description</label><input value={form.description} onChange={set('description')} placeholder="What this package includes" className={inputCls} /></div>
@@ -293,10 +293,10 @@ function TemplatesTab({
                 <div key={i} className="flex items-center gap-1.5">
                   <input type="number" min={1} value={t.dayOffset} onChange={(e) => setForm((f: any) => ({ ...f, tasks: f.tasks.map((x: any, j: number) => j === i ? { ...x, dayOffset: Number(e.target.value) } : x) }))} className="h-8 w-16 rounded-lg border border-slate-200 px-2 text-[11px]" title="Day offset" />
                   <input value={t.title} onChange={(e) => setForm((f: any) => ({ ...f, tasks: f.tasks.map((x: any, j: number) => j === i ? { ...x, title: e.target.value } : x) }))} placeholder={`Deliverable ${i + 1}`} className={cn(inputCls, 'flex-1')} />
-                  <button onClick={() => setForm((f: any) => ({ ...f, tasks: f.tasks.filter((_: any, j: number) => j !== i) }))} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="h-3.5 w-3.5" /></button>
+                  <button onClick={() => setForm((f: any) => ({ ...f, tasks: f.tasks.filter((_: any, j: number) => j !== i) }))} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 dark:bg-rose-500/10 hover:text-rose-600 dark:text-rose-400"><Trash2 className="h-3.5 w-3.5" /></button>
                 </div>
               ))}
-              <button onClick={() => setForm((f: any) => ({ ...f, tasks: [...f.tasks, { title: '', dayOffset: f.tasks.length + 1 }] }))} className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 hover:text-emerald-700"><Plus className="h-3 w-3" /> Add deliverable</button>
+              <button onClick={() => setForm((f: any) => ({ ...f, tasks: [...f.tasks, { title: '', dayOffset: f.tasks.length + 1 }] }))} className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:text-emerald-400"><Plus className="h-3 w-3" /> Add deliverable</button>
             </div>
             <button onClick={save} disabled={!form.name.trim()} className="mt-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-40">
               <Save className="h-3.5 w-3.5" /> Save Template
@@ -307,13 +307,13 @@ function TemplatesTab({
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {templates.map((t) => (
-        <motion.div key={t.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
+        <motion.div key={t.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-xl border border-slate-200 bg-white dark:bg-[#111113] p-3.5 shadow-sm">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="truncate text-[13px] font-bold text-slate-800">{t.name}</p>
               <p className="text-[10px] text-slate-400">{t.durationDays} days · {t.priority} priority · {t.tasks.length} deliverables</p>
             </div>
-            <button onClick={() => setTemplates((prev: ProjectTemplate[]) => prev.filter((x) => x.id !== t.id))} className="rounded-lg p-1.5 text-slate-300 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="h-3.5 w-3.5" /></button>
+            <button onClick={() => setTemplates((prev: ProjectTemplate[]) => prev.filter((x) => x.id !== t.id))} className="rounded-lg p-1.5 text-slate-300 hover:bg-rose-50 dark:bg-rose-500/10 hover:text-rose-600 dark:text-rose-400"><Trash2 className="h-3.5 w-3.5" /></button>
           </div>
           <div className="mt-2 flex flex-wrap gap-1">
             {t.tasks.slice(0, 4).map((x, i) => (
@@ -363,7 +363,7 @@ function AllotModal({ tpl, clients, employees, onClose, onDone, toast }: any) {
 
   return (
     <motion.div className="fixed inset-0 z-[105] flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <motion.div className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} transition={{ type: 'spring', damping: 28, stiffness: 320 }} onClick={(e) => e.stopPropagation()}>
+      <motion.div className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white dark:bg-[#111113] shadow-2xl sm:rounded-2xl" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} transition={{ type: 'spring', damping: 28, stiffness: 320 }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
           <div>
             <h3 className="text-sm font-bold text-slate-900">Allot “{tpl.name}”</h3>
@@ -390,14 +390,14 @@ function AllotModal({ tpl, clients, employees, onClose, onDone, toast }: any) {
           <p className="mb-1.5 mt-4 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400"><Users className="h-3 w-3" /> Assign employees ({form.assignees.length} selected)</p>
           <div className="grid max-h-40 grid-cols-1 gap-1 overflow-y-auto rounded-xl border border-slate-100 p-2">
             {employees.map((u: any) => (
-              <button key={u.id} type="button" onClick={() => toggle(u.id)} className={cn('flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[11px] font-semibold transition', form.assignees.includes(u.id) ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : 'text-slate-600 hover:bg-slate-50')}>
+              <button key={u.id} type="button" onClick={() => toggle(u.id)} className={cn('flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[11px] font-semibold transition', form.assignees.includes(u.id) ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-200' : 'text-slate-600 hover:bg-slate-50')}>
                 <span className="truncate">{fullName(u)}</span>
                 <span className="text-[9px] font-medium text-slate-400">{u.employeeProfile?.designation ?? u.roleNames?.[0] ?? 'Employee'}</span>
               </button>
             ))}
             {!employees.length && <p className="px-2 py-3 text-center text-[11px] text-slate-400">No employees available</p>}
           </div>
-          <p className="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-[10px] font-medium text-sky-700 ring-1 ring-sky-100">
+          <p className="mt-3 rounded-lg bg-sky-50 dark:bg-sky-500/10 px-3 py-2 text-[10px] font-medium text-sky-700 dark:text-sky-400 ring-1 ring-sky-100">
             Tasks are auto-dated from the start date and will appear on the Content Calendar with assignee &amp; status tracking.
           </p>
         </div>
@@ -458,13 +458,13 @@ function AssignTab({ projects, tasks, users, allUsers, onDone, toast }: any) {
 
       <div className="grid gap-4 lg:grid-cols-2">
       {project && (
-        <div className="rounded-xl border border-slate-200 bg-white p-3">
+        <div className="rounded-xl border border-slate-200 bg-white dark:bg-[#111113] p-3">
           <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Team members</p>
           <div className="flex flex-wrap gap-1.5">
             {[...memberIds].map((id) => {
               const u = allUsers.find((x: any) => x.id === id) ?? users.find((x: any) => x.id === id);
               return (
-                <span key={id} className="flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">
+                <span key={id} className="flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-200">
                   {u ? fullName(u) : id.slice(0, 8)}
                   <button onClick={() => remMut.mutate(id)} className="text-emerald-400 hover:text-rose-500"><X className="h-3 w-3" /></button>
                 </span>
@@ -474,7 +474,7 @@ function AssignTab({ projects, tasks, users, allUsers, onDone, toast }: any) {
           </div>
           <div className="mt-2.5 grid max-h-44 grid-cols-1 gap-1 overflow-y-auto rounded-lg border border-slate-100 p-1.5">
             {users.filter((u: any) => !memberIds.has(u.id)).map((u: any) => (
-              <button key={u.id} onClick={() => addMut.mutate(u.id)} className="flex items-center justify-between rounded-md px-2 py-1.5 text-left text-[11px] font-semibold text-slate-600 transition hover:bg-emerald-50 hover:text-emerald-700">
+              <button key={u.id} onClick={() => addMut.mutate(u.id)} className="flex items-center justify-between rounded-md px-2 py-1.5 text-left text-[11px] font-semibold text-slate-600 transition hover:bg-emerald-50 dark:bg-emerald-500/10 hover:text-emerald-700 dark:text-emerald-400">
                 <span className="truncate">{fullName(u)}</span>
                 <span className="text-[9px] font-medium text-slate-400">{u.employeeProfile?.designation ?? u.roleNames?.[0] ?? ''}</span>
               </button>
@@ -483,7 +483,7 @@ function AssignTab({ projects, tasks, users, allUsers, onDone, toast }: any) {
         </div>
       )}
 
-      <div className="rounded-xl border border-slate-200 bg-white p-3">
+      <div className="rounded-xl border border-slate-200 bg-white dark:bg-[#111113] p-3">
         <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400"><Users className="h-3 w-3" /> Workload balance</p>
         <div className="space-y-2">
           {workload.sort((a, b) => b.open - a.open).map((w) => (
@@ -530,20 +530,20 @@ function CalendarSyncTab({ tasks }: { tasks: any[] }) {
 
   const statusPill: Record<string, string> = {
     todo: 'bg-slate-100 text-slate-600', pending: 'bg-slate-100 text-slate-600',
-    in_progress: 'bg-sky-50 text-sky-700', in_review: 'bg-violet-50 text-violet-700',
-    client_review: 'bg-amber-50 text-amber-700', changes_requested: 'bg-rose-50 text-rose-700',
+    in_progress: 'bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-400', in_review: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+    client_review: 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400', changes_requested: 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400',
     on_hold: 'bg-slate-100 text-slate-500',
   };
 
   return (
     <div className="space-y-3">
-      <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-3 text-[11px] font-medium text-sky-800">
+      <div className="rounded-xl border border-sky-200 dark:border-sky-500/30 bg-sky-50/60 dark:bg-sky-500/10/60 p-3 text-[11px] font-medium text-sky-800 dark:text-sky-300">
         Everything allotted via Templates or Team Assignment is auto-scheduled — tasks with deadlines appear on the Content Calendar below, color-coded by status and filterable by assignee, client and channel.
       </div>
       <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Next 21 days · {upcoming.length} scheduled</p>
       <div className="grid gap-1.5 sm:grid-cols-2">
         {upcoming.map((e) => (
-          <motion.div key={e.id} layout initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} className={cn('flex items-center gap-2.5 rounded-xl border px-3 py-2', e.overdue ? 'border-rose-100 bg-rose-50/50' : 'border-slate-100 bg-white')}>
+          <motion.div key={e.id} layout initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} className={cn('flex items-center gap-2.5 rounded-xl border px-3 py-2', e.overdue ? 'border-rose-100 bg-rose-50/50 dark:bg-rose-500/10/50' : 'border-slate-100 bg-white dark:bg-[#111113]')}>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[12px] font-semibold text-slate-800">{e.title}</p>
               <p className="truncate text-[10px] text-slate-400">{e.project} · {e.assignee}</p>

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { avatarSrc } from '@/lib/format';
 
 const TINTS = [
-  'bg-[#EDE9FE] text-[#5B4DF5]',
+  'bg-[#ecfdf5] text-[#059669]',
   'bg-[#E0F2FE] text-[#0284C7]',
   'bg-[#FCE7F3] text-[#DB2777]',
   'bg-[#DCFCE7] text-[#059669]',
@@ -51,7 +51,7 @@ export function UserAvatar({ name = '', src, className, textClassName }: UserAva
       title={name || undefined}
       className={cn(
         'relative flex shrink-0 items-center justify-center overflow-hidden rounded-full',
-        showImg ? 'bg-[#F3F1FA]' : tintFor(name || '?'),
+        showImg ? 'bg-[#f4f4f5] dark:bg-[#18181b]' : tintFor(name || '?'),
         className,
       )}
     >

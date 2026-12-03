@@ -23,8 +23,8 @@ interface ToneDef {
 }
 
 /** One cohesive green style for every card; red is reserved for genuine overdue/error cards. */
-const GREEN: ToneDef = { text: 'text-gray-500', tile: 'bg-brand-50 ring-brand-100', icon: 'text-brand-600', hex: '#00A878', wash: 'rgba(0,168,120,0.06)' };
-const DANGER: ToneDef = { text: 'text-gray-500', tile: 'bg-red-50 ring-red-100', icon: 'text-red-600', hex: '#00A878', wash: 'rgba(0,168,120,0.06)' };
+const GREEN: ToneDef = { text: 'text-gray-500 dark:text-zinc-400', tile: 'bg-brand-50 dark:bg-brand-500/10 ring-brand-100', icon: 'text-brand-600 dark:text-brand-400', hex: '#00A878', wash: 'rgba(0,168,120,0.06)' };
+const DANGER: ToneDef = { text: 'text-gray-500 dark:text-zinc-400', tile: 'bg-red-50 dark:bg-red-500/10 ring-red-100', icon: 'text-red-600 dark:text-red-400', hex: '#00A878', wash: 'rgba(0,168,120,0.06)' };
 
 export const TONES: Record<Tone, ToneDef> = {
   blue: GREEN, sky: GREEN, purple: GREEN, violet: GREEN, green: GREEN, emerald: GREEN, orange: GREEN,
@@ -92,7 +92,7 @@ export function DeltaChip({ value, title, bad = false }: { value: number | null 
       title={title}
       className={cn(
         'inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11px] font-bold leading-none',
-        !up ? 'bg-gray-100 text-gray-500 ring-1 ring-gray-200/70' : bad ? 'bg-red-50 text-red-600 ring-1 ring-red-100' : 'bg-brand-50 text-brand-600 ring-1 ring-brand-100',
+        !up ? 'bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 ring-1 ring-gray-200/70' : bad ? 'bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 ring-1 ring-red-100' : 'bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400 ring-1 ring-brand-100',
       )}
     >
       {up ? <ArrowUp className="h-3 w-3" strokeWidth={3} /> : <Minus className="h-3 w-3" strokeWidth={3} />}
@@ -136,7 +136,7 @@ export function StatCard({
       whileTap={href ? { scale: 0.985 } : undefined}
       transition={{ type: 'spring', stiffness: 350, damping: 24 }}
       className={cn(
-        'group relative h-full overflow-hidden rounded-2xl border border-gray-200 bg-white p-4 shadow-card smooth-transition hover:border-brand-200 hover:shadow-card-hover',
+        'group relative h-full overflow-hidden rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-4 shadow-card smooth-transition hover:border-brand-200 dark:border-brand-500/30 hover:shadow-card-hover',
         href && 'cursor-pointer',
         className,
       )}
@@ -166,12 +166,12 @@ export function StatCard({
           <Icon className={cn('h-6 w-6', t.icon)} strokeWidth={2.1} />
         </motion.span>
         <div className="min-w-0 pr-8">
-          <p className={cn('truncate text-[13px] font-semibold smooth-transition group-hover:text-gray-900', t.text)}>{label}</p>
+          <p className={cn('truncate text-[13px] font-semibold smooth-transition group-hover:text-gray-900 dark:text-zinc-100', t.text)}>{label}</p>
           <div className="mt-1 flex items-center gap-2">
-            <AnimatedNumber value={value} className="text-[28px] font-extrabold leading-none tracking-tight text-gray-900 tabular" />
+            <AnimatedNumber value={value} className="text-[28px] font-extrabold leading-none tracking-tight text-gray-900 dark:text-zinc-100 tabular" />
             <DeltaChip value={delta} title={deltaTitle} bad={t === DANGER} />
           </div>
-          {sub && <p className="mt-1.5 truncate text-[11.5px] text-gray-500">{sub}</p>}
+          {sub && <p className="mt-1.5 truncate text-[11.5px] text-gray-500 dark:text-zinc-400">{sub}</p>}
         </div>
       </div>
     </motion.div>

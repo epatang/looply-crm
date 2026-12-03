@@ -27,12 +27,12 @@ export const STATUS_LABELS: Record<string, string> = {
  *   not started → light gray, in motion → soft green, awaiting someone → near-black,
  *   done → solid green, needs attention → white outline, negative outcome → red.
  */
-const S_IDLE = 'bg-gray-100 text-gray-700 border-gray-200';
-const S_ACTIVE = 'bg-brand-50 text-brand-700 border-brand-200';
+const S_IDLE = 'bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 border-gray-200 dark:border-zinc-800';
+const S_ACTIVE = 'bg-brand-50 dark:bg-brand-500/10 text-brand-700 dark:text-brand-300 border-brand-200 dark:border-brand-500/30';
 const S_WAITING = 'bg-gray-900 text-white border-gray-900';
 const S_DONE = 'bg-brand-600 text-white border-brand-600';
-const S_ATTENTION = 'bg-white text-gray-900 border-gray-400';
-const S_NEGATIVE = 'bg-red-50 text-red-700 border-red-200';
+const S_ATTENTION = 'bg-white dark:bg-[#111113] text-gray-900 dark:text-zinc-100 border-gray-400';
+const S_NEGATIVE = 'bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400 border-red-200 dark:border-red-500/30';
 
 export const STATUS_COLORS: Record<string, string> = {
   todo: S_IDLE,
@@ -62,9 +62,9 @@ export const STATUS_COLORS: Record<string, string> = {
 
 export const PRIORITY_COLORS: Record<string, string> = {
   urgent: 'bg-gray-900 text-white border-gray-900',
-  high: 'bg-white text-gray-900 border-gray-400',
-  medium: 'bg-brand-50 text-brand-700 border-brand-200',
-  low: 'bg-gray-50 text-gray-500 border-gray-200',
+  high: 'bg-white dark:bg-[#111113] text-gray-900 dark:text-zinc-100 border-gray-400',
+  medium: 'bg-brand-50 dark:bg-brand-500/10 text-brand-700 dark:text-brand-300 border-brand-200 dark:border-brand-500/30',
+  low: 'bg-gray-50 dark:bg-[#1B1B1D] text-gray-500 dark:text-zinc-400 border-gray-200 dark:border-zinc-800',
 };
 
 export function statusLabel(s: string) {
@@ -72,7 +72,7 @@ export function statusLabel(s: string) {
 }
 
 export function statusColor(s: string) {
-  return STATUS_COLORS[s] ?? 'bg-gray-100 text-gray-700 border-gray-200';
+  return STATUS_COLORS[s] ?? 'bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 border-gray-200 dark:border-zinc-800';
 }
 
 export function priorityColor(p: string) {

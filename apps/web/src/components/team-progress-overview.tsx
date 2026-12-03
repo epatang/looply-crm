@@ -242,16 +242,16 @@ function WaveTooltip({ active, payload, label, scopeName }: any) {
   const p = payload[0]?.payload as DayPoint | undefined;
   if (!p) return null;
   return (
-    <div className="min-w-[180px] rounded-xl border border-slate-200/80 bg-white/95 p-3.5 shadow-xl backdrop-blur-md">
+    <div className="min-w-[180px] rounded-xl border border-slate-200/80 bg-white/95 dark:bg-[#111113]/95 p-3.5 shadow-xl backdrop-blur-md">
       <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">{scopeName} · {label}</p>
       <div className="mt-2 space-y-1">
         <p className="flex items-center justify-between text-[11px]">
           <span className="flex items-center gap-1.5 font-semibold text-slate-500"><span className="h-2 w-2 rounded-full bg-emerald-500" />Actual Progress</span>
-          <b className="tabular-nums text-emerald-600">{p.pct}%</b>
+          <b className="tabular-nums text-emerald-600 dark:text-emerald-400">{p.pct}%</b>
         </p>
         <p className="flex items-center justify-between text-[11px]">
-          <span className="flex items-center gap-1.5 font-semibold text-slate-500"><span className="h-2 w-2 rounded-full bg-indigo-400" />Planned Pace</span>
-          <b className="tabular-nums text-indigo-500">{p.target}%</b>
+          <span className="flex items-center gap-1.5 font-semibold text-slate-500"><span className="h-2 w-2 rounded-full bg-emerald-400" />Planned Pace</span>
+          <b className="tabular-nums text-emerald-500">{p.target}%</b>
         </p>
         <div className="my-1.5 border-t border-slate-100" />
         <p className="flex items-center justify-between text-[10.5px] text-slate-500">
@@ -276,8 +276,8 @@ export function ProjectWaveChart({ data, scopeName, todayDay }: { data: DayPoint
               <stop offset="100%" stopColor="#10B981" stopOpacity={0.02} />
             </linearGradient>
             <linearGradient id="proj-bar-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#6366f1" stopOpacity={0.35} />
-              <stop offset="100%" stopColor="#6366f1" stopOpacity={0.08} />
+              <stop offset="0%" stopColor="#38bdf8" stopOpacity={0.35} />
+              <stop offset="100%" stopColor="#38bdf8" stopOpacity={0.08} />
             </linearGradient>
           </defs>
           <CartesianGrid vertical={false} stroke="rgba(148,163,184,0.14)" strokeDasharray="4 6" />
@@ -305,7 +305,7 @@ export function ProjectWaveChart({ data, scopeName, todayDay }: { data: DayPoint
           <Area
             type="monotone"
             dataKey="target"
-            stroke="#6366F1"
+            stroke="#38bdf8"
             strokeWidth={1.5}
             strokeDasharray="5 5"
             strokeOpacity={0.7}
@@ -344,7 +344,7 @@ export function ProjectWaveChart({ data, scopeName, todayDay }: { data: DayPoint
 export const STATUS_SEGMENTS = [
   { key: 'completed', label: 'Completed', dot: 'bg-emerald-500', match: (s: string) => DONE_STATUSES.includes(s) },
   { key: 'in_progress', label: 'In Progress', dot: 'bg-sky-500', match: (s: string) => s === 'in_progress' || s === 'changes_requested' },
-  { key: 'in_review', label: 'Client Review', dot: 'bg-violet-500', match: (s: string) => s === 'in_review' || s === 'client_review' },
+  { key: 'in_review', label: 'Client Review', dot: 'bg-emerald-500', match: (s: string) => s === 'in_review' || s === 'client_review' },
   { key: 'todo', label: 'To Do', dot: 'bg-slate-400', match: (s: string) => s === 'todo' || s === 'on_hold' },
 ] as const;
 
@@ -423,17 +423,17 @@ export function TeamProgressOverview({ tasks, projects, users }: { tasks?: any[]
     <Card className="card-premium w-full min-w-0 overflow-hidden">
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="text-base font-semibold text-gray-900 flex items-center gap-2">
-            <TrendingUp className="h-4 w-4 text-emerald-600" /> Team &amp; Project Progress Overview
+          <CardTitle className="text-base font-semibold text-gray-900 dark:text-zinc-100 flex items-center gap-2">
+            <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> Team &amp; Project Progress Overview
           </CardTitle>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+            <span className="inline-flex items-center rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-200">
               Team Avg: {teamAvg}%
             </span>
             <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200">
               Tasks Done: {totals.done}/{totals.total}
             </span>
-            <span className="inline-flex items-center rounded-full border border-emerald-300 bg-white px-2.5 py-1 text-[10px] font-semibold text-emerald-700">
+            <span className="inline-flex items-center rounded-full border border-emerald-300 dark:border-emerald-500/30 bg-white dark:bg-[#111113] px-2.5 py-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
               Active Projects: {projectStats.length}
             </span>
           </div>
@@ -443,9 +443,9 @@ export function TeamProgressOverview({ tasks, projects, users }: { tasks?: any[]
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Left — Employee completion */}
           <div className="flex min-w-0 flex-col">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-3">Employee Completion %</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-zinc-500 mb-3">Employee Completion %</p>
             {employees.length === 0 ? (
-              <p className="py-6 text-center text-sm text-gray-400">No team members yet</p>
+              <p className="py-6 text-center text-sm text-gray-400 dark:text-zinc-500">No team members yet</p>
             ) : (
               <div className="space-y-2.5">
                 {visibleEmployees.map((e) => (
@@ -472,7 +472,7 @@ export function TeamProgressOverview({ tasks, projects, users }: { tasks?: any[]
                   <button
                     type="button"
                     onClick={() => setShowAllEmployees((v) => !v)}
-                    className="self-start text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+                    className="self-start text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:text-emerald-300 hover:underline"
                   >
                     {showAllEmployees ? 'Show less' : `View all ${employees.length} employees`}
                   </button>
@@ -482,7 +482,7 @@ export function TeamProgressOverview({ tasks, projects, users }: { tasks?: any[]
 
             {/* Task status breakdown footer */}
             <div className="mt-4 border-t border-slate-100 pt-3">
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-gray-400">Task Status Breakdown</p>
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-zinc-500">Task Status Breakdown</p>
               <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-100">
                 {STATUS_SEGMENTS.map((s) => {
                   const count = totals.seg[s.key as keyof typeof totals.seg];
@@ -511,9 +511,9 @@ export function TeamProgressOverview({ tasks, projects, users }: { tasks?: any[]
 
           {/* Right — Project progress wave */}
           <div className="flex min-w-0 flex-col">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-3">Project Progress %</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-zinc-500 mb-3">Project Progress %</p>
             {projectStats.length === 0 ? (
-              <p className="py-10 text-center text-sm text-gray-400">No active projects yet</p>
+              <p className="py-10 text-center text-sm text-gray-400 dark:text-zinc-500">No active projects yet</p>
             ) : (
               <>
                 <div className="mb-3 flex flex-wrap gap-1.5">
@@ -522,8 +522,8 @@ export function TeamProgressOverview({ tasks, projects, users }: { tasks?: any[]
                     onClick={() => setScope('all')}
                     className={`max-w-full truncate rounded-full border px-2.5 py-1 text-[11px] font-medium transition-all ${
                       scope === 'all'
-                        ? 'border-emerald-500 bg-emerald-50 text-emerald-700 shadow-sm'
-                        : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:text-emerald-700'
+                        ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 shadow-sm'
+                        : 'border-slate-200 bg-white dark:bg-[#111113] text-slate-600 hover:border-emerald-300 dark:border-emerald-500/30 hover:text-emerald-700 dark:text-emerald-400'
                     }`}
                   >
                     All Projects
@@ -535,8 +535,8 @@ export function TeamProgressOverview({ tasks, projects, users }: { tasks?: any[]
                       onClick={() => setScope(p.projectId)}
                       className={`max-w-full truncate rounded-full border px-2.5 py-1 text-[11px] font-medium transition-all ${
                         scope === p.projectId
-                          ? 'border-emerald-500 bg-emerald-50 text-emerald-700 shadow-sm'
-                          : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:text-emerald-700'
+                          ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 shadow-sm'
+                          : 'border-slate-200 bg-white dark:bg-[#111113] text-slate-600 hover:border-emerald-300 dark:border-emerald-500/30 hover:text-emerald-700 dark:text-emerald-400'
                       }`}
                     >
                       {p.name}
@@ -545,7 +545,7 @@ export function TeamProgressOverview({ tasks, projects, users }: { tasks?: any[]
                 </div>
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <span className="truncate text-sm font-semibold text-slate-800">{scopeName}</span>
-                  <span className="shrink-0 text-sm font-bold text-emerald-600 tabular-nums">{scopePct}%</span>
+                  <span className="shrink-0 text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{scopePct}%</span>
                 </div>
                 <ProjectWaveChart data={waveData} scopeName={scopeName} />
                 <p className="mt-1.5 text-[10px] text-slate-400">Dashed line = planned 24-day target · solid = actual auto-calculated progress</p>
@@ -563,10 +563,10 @@ export function SlimProgressBar({ percent, done, total, className = '' }: { perc
   const pct = Math.min(100, Math.max(0, Math.round(percent)));
   return (
     <div className={className}>
-      <div className="mb-1 flex items-center justify-end gap-1 text-[11px] text-gray-500">
-        <span className="font-semibold tabular-nums text-gray-700">{pct}%</span>
+      <div className="mb-1 flex items-center justify-end gap-1 text-[11px] text-gray-500 dark:text-zinc-400">
+        <span className="font-semibold tabular-nums text-gray-700 dark:text-zinc-300">{pct}%</span>
         {done !== undefined && total !== undefined && (
-          <span className="text-gray-400">• {done}/{total} Tasks</span>
+          <span className="text-gray-400 dark:text-zinc-500">• {done}/{total} Tasks</span>
         )}
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">

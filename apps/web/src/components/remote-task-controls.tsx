@@ -86,17 +86,17 @@ export function RemoteTaskControls({ task, readOnly = false }: { task: any; read
     return (
       <div className="space-y-2">
         <div className="flex items-center justify-between text-xs">
-          <span className="text-gray-500">Progress</span>
-          <span className="font-semibold text-gray-800">{task.progress ?? 0}%</span>
+          <span className="text-gray-500 dark:text-zinc-400">Progress</span>
+          <span className="font-semibold text-gray-800 dark:text-zinc-200">{task.progress ?? 0}%</span>
         </div>
         <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
           <div className="h-full rounded-full bg-emerald-600 progress-fill" style={{ width: `${task.progress ?? 0}%` }} />
         </div>
         {(task.workNote || task.deliverableUrl) && (
-          <div className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600 space-y-1">
+          <div className="rounded-lg bg-gray-50 dark:bg-[#1B1B1D] px-3 py-2 text-xs text-gray-600 dark:text-zinc-400 space-y-1">
             {task.workNote && <p className="whitespace-pre-wrap">{task.workNote}</p>}
             {task.deliverableUrl && (
-              <a href={task.deliverableUrl} target="_blank" rel="noreferrer" className="text-brand-600 hover:underline break-all">
+              <a href={task.deliverableUrl} target="_blank" rel="noreferrer" className="text-brand-600 dark:text-brand-400 hover:underline break-all">
                 {task.deliverableUrl}
               </a>
             )}
@@ -109,16 +109,16 @@ export function RemoteTaskControls({ task, readOnly = false }: { task: any; read
   return (
     <div className="space-y-3">
       <CelebrationBurst active={celebrating} />
-      {error && <p className="text-xs text-rose-600">{error}</p>}
+      {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="block">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Status</span>
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-zinc-500">Status</span>
           <select
             value={selectValue(task.status)}
             disabled={busy || finished}
             onChange={(e) => handleStatus(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500/40 disabled:opacity-60"
+            className="mt-1 w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500/40 disabled:opacity-60"
           >
             <option value="pending">Pending</option>
             <option value="in_progress">In Progress</option>
@@ -128,13 +128,13 @@ export function RemoteTaskControls({ task, readOnly = false }: { task: any; read
         </label>
         <div>
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Progress</span>
-            <span className="text-xs font-semibold text-gray-800">{task.progress ?? 0}%</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-zinc-500">Progress</span>
+            <span className="text-xs font-semibold text-gray-800 dark:text-zinc-200">{task.progress ?? 0}%</span>
           </div>
           <div className="mt-2 h-1.5 rounded-full bg-slate-100 overflow-hidden">
             <div className="h-full rounded-full bg-emerald-600 progress-fill" style={{ width: `${task.progress ?? 0}%` }} />
           </div>
-          <p className="mt-1 text-[10px] text-gray-400">Auto-calculated from task status</p>
+          <p className="mt-1 text-[10px] text-gray-400 dark:text-zinc-500">Auto-calculated from task status</p>
         </div>
       </div>
 
@@ -145,7 +145,7 @@ export function RemoteTaskControls({ task, readOnly = false }: { task: any; read
             onChange={(e) => setWorkNote(e.target.value)}
             placeholder="Remote work note / update for your manager..."
             rows={2}
-            className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+            className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
           />
           <div className="flex items-center gap-2">
             <input
@@ -153,14 +153,14 @@ export function RemoteTaskControls({ task, readOnly = false }: { task: any; read
               value={deliverableUrl}
               onChange={(e) => setDeliverableUrl(e.target.value)}
               placeholder="Deliverable link (Drive, Figma, live URL...)"
-              className="flex-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+              className="flex-1 rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
             />
             <Button
               size="sm"
               variant="outline"
               onClick={() => saveNote.mutate()}
               disabled={busy || (workNote === (task.workNote ?? '') && deliverableUrl === (task.deliverableUrl ?? ''))}
-              className="rounded-xl border-gray-200"
+              className="rounded-xl border-gray-200 dark:border-zinc-800"
             >
               {saveNote.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               Save

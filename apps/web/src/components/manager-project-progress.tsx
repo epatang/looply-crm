@@ -99,7 +99,7 @@ function ManagerProjectProgressWidgetImpl({
       <button type="button" onClick={() => { setOpen((v) => !v); updatePos(); }} className="block w-full text-left" aria-label="Team project status">
         <div className={cn('relative h-8 w-full rounded-lg bg-[#f3d9fa]', compact && 'h-6')}>
           <div
-            className="absolute inset-y-0 left-0 overflow-hidden rounded-lg bg-gradient-to-r from-[#c048d8] to-[#a855f7] transition-all duration-700"
+            className="absolute inset-y-0 left-0 overflow-hidden rounded-lg bg-gradient-to-r from-[#c048d8] to-[#10b981] transition-all duration-700"
             style={{ width: `${Math.max(stats.pct > 0 ? 6 : 0, stats.pct)}%` }}
           >
             <div className="absolute inset-0 opacity-40" style={{ backgroundImage: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.7) 0 2px, transparent 2px 6px)' }} />
@@ -107,7 +107,7 @@ function ManagerProjectProgressWidgetImpl({
           {/* crowned manager avatar at fill tip */}
           <span className="absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2" style={{ left: `clamp(16px, ${stats.pct}%, calc(100% - 16px))` }}>
             <Crown className="mx-auto -mb-0.5 h-3 w-5 drop-shadow" />
-            <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-gradient-to-br from-violet-500 to-fuchsia-600 text-[8px] font-extrabold text-white shadow-md">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-gradient-to-br from-emerald-500 to-emerald-600 text-[8px] font-extrabold text-white shadow-md">
               {ini}
             </span>
           </span>
@@ -116,7 +116,7 @@ function ManagerProjectProgressWidgetImpl({
       </button>
 
       {show && pos && typeof document !== 'undefined' && createPortal(
-        <div className="fixed z-[9999] w-[260px] rounded-2xl border border-slate-100 bg-white p-3 shadow-xl" style={{ top: pos.top, left: pos.left }}>
+        <div className="fixed z-[9999] w-[260px] rounded-2xl border border-slate-100 bg-white dark:bg-[#111113] p-3 shadow-xl" style={{ top: pos.top, left: pos.left }}>
           <div className="rounded-xl bg-[#eff2f7] p-4">
             <p className="mb-3 text-[12px] font-extrabold text-slate-800">Team project status report</p>
             <div className="flex items-center gap-3">
@@ -146,7 +146,7 @@ function ManagerProjectProgressWidgetImpl({
                     key={s.key}
                     onMouseEnter={() => setHoverSeg(s.key)}
                     onMouseLeave={() => setHoverSeg(null)}
-                    className={cn('flex items-center gap-1.5 rounded-md px-1 py-0.5 transition', hoverSeg === s.key && 'bg-white/70')}
+                    className={cn('flex items-center gap-1.5 rounded-md px-1 py-0.5 transition', hoverSeg === s.key && 'bg-white/70 dark:bg-[#111113]/70')}
                   >
                     <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: s.color }} />
                     <span className="flex-1 truncate text-[9.5px] font-semibold text-slate-600">{s.label}</span>

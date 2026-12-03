@@ -100,7 +100,7 @@ function groupTasks(mode: string, tasks: any[], users: any[]): Group[] {
 const MODE_META: Record<string, { label: string; icon: any; color: string }> = {
   employee: { label: 'Employee', icon: User, color: 'bg-sky-500' },
   project: { label: 'Project', icon: FolderKanban, color: 'bg-emerald-500' },
-  strategist: { label: 'Strategist', icon: UserCheck, color: 'bg-violet-500' },
+  strategist: { label: 'Strategist', icon: UserCheck, color: 'bg-emerald-500' },
   manager: { label: 'Manager', icon: Briefcase, color: 'bg-amber-500' },
 };
 
@@ -121,7 +121,7 @@ function GroupCard({
   const Icon = meta.icon;
 
   return (
-    <div className={cn('overflow-hidden rounded-2xl border bg-white shadow-sm transition', focused ? 'border-emerald-400 ring-2 ring-emerald-200' : 'border-slate-200')}>
+    <div className={cn('overflow-hidden rounded-2xl border bg-white dark:bg-[#111113] shadow-sm transition', focused ? 'border-emerald-400 ring-2 ring-emerald-200' : 'border-slate-200')}>
       <button type="button" onClick={onToggle} className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-slate-50/70">
         <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm', meta.color)}>
           {g.user ? <span className="text-[11px] font-extrabold">{initials(g.user.firstName, g.user.lastName)}</span> : <Icon className="h-4.5 w-4.5" />}
@@ -129,7 +129,7 @@ function GroupCard({
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
             <span className="truncate text-[13px] font-bold text-slate-800">{g.label}</span>
-            {focused && <span className="rounded-full bg-emerald-100 px-1.5 py-px text-[8px] font-extrabold uppercase text-emerald-700">Analyzing</span>}
+            {focused && <span className="rounded-full bg-emerald-100 dark:bg-emerald-500/15 px-1.5 py-px text-[8px] font-extrabold uppercase text-emerald-700 dark:text-emerald-400">Analyzing</span>}
           </span>
           <span className="block truncate text-[10.5px] text-slate-400">{g.sub ?? meta.label}{review ? ` · ${review} in review` : ''}</span>
         </span>
@@ -139,7 +139,7 @@ function GroupCard({
             <span className="block text-[8.5px] font-bold uppercase text-slate-400">done</span>
           </span>
           <span className="hidden md:block">
-            <span className={cn('block text-[13px] font-extrabold tabular-nums', overdue ? 'text-rose-600' : 'text-slate-800')}>{overdue}</span>
+            <span className={cn('block text-[13px] font-extrabold tabular-nums', overdue ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800')}>{overdue}</span>
             <span className="block text-[8.5px] font-bold uppercase text-slate-400">overdue</span>
           </span>
           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-600">{total}</span>
@@ -157,14 +157,14 @@ function GroupCard({
               {g.tasks.map((t) => (
                 <div key={t.id} className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-slate-50/60">
                   <div className="min-w-0 flex-1">
-                    <Link href={`/tasks/${t.id}`} className="block truncate text-[12px] font-semibold text-slate-800 hover:text-emerald-700">{t.title}</Link>
+                    <Link href={`/tasks/${t.id}`} className="block truncate text-[12px] font-semibold text-slate-800 hover:text-emerald-700 dark:text-emerald-400">{t.title}</Link>
                     <p className="truncate text-[10px] text-slate-400">{t.taskNumber} · {fmtDate(t.deadline)}{t.project?.name && mode !== 'project' ? ` · ${t.project.name}` : ''}</p>
                   </div>
                   {onStatus && (
                     <select
                       value={t.status}
                       onChange={(e) => onStatus(t.id, e.target.value)}
-                      className="h-7 rounded-lg border border-slate-200 bg-white px-1.5 text-[10px] font-semibold text-slate-600 outline-none focus:border-emerald-400"
+                      className="h-7 rounded-lg border border-slate-200 bg-white dark:bg-[#111113] px-1.5 text-[10px] font-semibold text-slate-600 outline-none focus:border-emerald-400"
                     >
                       {STATUS_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                     </select>
@@ -181,7 +181,7 @@ function GroupCard({
         )}
       </AnimatePresence>
       {overdue > 0 && (
-        <div className="flex items-center gap-1.5 border-t border-rose-100 bg-rose-50/50 px-4 py-1.5 text-[10px] font-bold text-rose-600">
+        <div className="flex items-center gap-1.5 border-t border-rose-100 bg-rose-50/50 dark:bg-rose-500/10/50 px-4 py-1.5 text-[10px] font-bold text-rose-600 dark:text-rose-400">
           <AlertTriangle className="h-3 w-3" /> {overdue} overdue task{overdue === 1 ? '' : 's'}
         </div>
       )}

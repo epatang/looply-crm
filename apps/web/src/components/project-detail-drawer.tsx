@@ -170,7 +170,7 @@ export function ProjectDetailDrawer({
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm md:p-10 animate-fade-in" onClick={onClose}>
       <div
-        className="flex h-[85vh] w-[95vw] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl md:h-[72vh] md:w-[70vw] md:max-w-5xl"
+        className="flex h-[85vh] w-[95vw] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:bg-[#111113] shadow-2xl md:h-[72vh] md:w-[70vw] md:max-w-5xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -178,24 +178,24 @@ export function ProjectDetailDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="mb-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-50"
+            className="mb-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 transition hover:bg-emerald-50 dark:bg-emerald-500/10"
           >
             ← Back to Projects
           </button>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="truncate text-lg font-semibold text-gray-900">{project.name}</h2>
+                <h2 className="truncate text-lg font-semibold text-gray-900 dark:text-zinc-100">{project.name}</h2>
                 <StatusBadge status={project.status} />
                 <PriorityBadge priority={project.priority} />
               </div>
-              <p className="mt-1 flex items-center gap-1.5 text-xs text-gray-500">
+              <p className="mt-1 flex items-center gap-1.5 text-xs text-gray-500 dark:text-zinc-400">
                 <Calendar className="h-3.5 w-3.5" />
                 {project.deadline ? `Deadline ${fmtDate(project.deadline)}` : 'No deadline'}
                 {project.projectType === 'recurring' && ` · Cycle ${project.currentCycle ?? 1}`}
               </p>
             </div>
-            <button onClick={onClose} className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600">
+            <button onClick={onClose} className="rounded-lg p-1.5 text-gray-400 dark:text-zinc-500 hover:bg-gray-100 dark:bg-zinc-800 hover:text-gray-600 dark:text-zinc-400">
               <X className="h-5 w-5" />
             </button>
           </div>
@@ -213,14 +213,14 @@ export function ProjectDetailDrawer({
                   <span
                     key={u.id}
                     title={fullName(u)}
-                    className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-100 text-[9px] font-bold text-emerald-700 ring-2 ring-white"
+                    className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-500/15 text-[9px] font-bold text-emerald-700 dark:text-emerald-400 ring-2 ring-white"
                   >
                     {initials(u.firstName, u.lastName)}
                   </span>
                 );
               })}
             </div>
-            <span className="text-xs font-medium text-gray-500">{members.length} member{members.length === 1 ? '' : 's'}</span>
+            <span className="text-xs font-medium text-gray-500 dark:text-zinc-400">{members.length} member{members.length === 1 ? '' : 's'}</span>
             <button
               type="button"
               disabled={meetStarting}
@@ -235,22 +235,22 @@ export function ProjectDetailDrawer({
                   <button
                     type="button"
                     onClick={() => setAddOpen((v) => !v)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-1 text-[11px] font-semibold text-gray-600 hover:border-emerald-300 hover:text-emerald-700"
+                    className="inline-flex items-center gap-1 rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-2 py-1 text-[11px] font-semibold text-gray-600 dark:text-zinc-400 hover:border-emerald-300 dark:border-emerald-500/30 hover:text-emerald-700 dark:text-emerald-400"
                   >
                     <UserPlus className="h-3 w-3" /> Add
                   </button>
                   {addOpen && (
-                    <div className="absolute right-0 top-8 z-10 max-h-56 w-56 overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-xl">
-                      {addCandidates.length === 0 && <p className="px-3 py-2 text-[11px] text-gray-400">Everyone is already on this project</p>}
+                    <div className="absolute right-0 top-8 z-10 max-h-56 w-56 overflow-y-auto rounded-xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] shadow-xl">
+                      {addCandidates.length === 0 && <p className="px-3 py-2 text-[11px] text-gray-400 dark:text-zinc-500">Everyone is already on this project</p>}
                       {addCandidates.map((u) => (
                         <button
                           key={u.id}
                           type="button"
                           disabled={addMember.isPending}
                           onClick={() => addMember.mutate(u.id)}
-                          className="flex w-full items-center gap-2 px-3 py-2 text-left text-[12px] font-medium text-gray-700 hover:bg-emerald-50"
+                          className="flex w-full items-center gap-2 px-3 py-2 text-left text-[12px] font-medium text-gray-700 dark:text-zinc-300 hover:bg-emerald-50 dark:bg-emerald-500/10"
                         >
-                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-[8px] font-bold text-emerald-700">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-500/15 text-[8px] font-bold text-emerald-700 dark:text-emerald-400">
                             {initials(u.firstName, u.lastName)}
                           </span>
                           {fullName(u)}
@@ -263,7 +263,7 @@ export function ProjectDetailDrawer({
                   type="button"
                   disabled={smartAssign.isPending}
                   onClick={() => smartAssign.mutate()}
-                  className="inline-flex items-center gap-1 rounded-lg bg-violet-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-violet-700 disabled:opacity-60"
+                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
                 >
                   <Sparkles className="h-3 w-3" /> {smartAssign.isPending ? 'Assigning…' : 'Smart Auto-Assign by Role'}
                 </button>
@@ -280,20 +280,20 @@ export function ProjectDetailDrawer({
               </div>
             )}
           </div>
-          {error && <p className="mt-2 text-[11px] font-medium text-rose-600">{error}</p>}
-          {notice && <p className="mt-2 text-[11px] font-semibold text-emerald-700">{notice}</p>}
+          {error && <p className="mt-2 text-[11px] font-medium text-rose-600 dark:text-rose-400">{error}</p>}
+          {notice && <p className="mt-2 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">{notice}</p>}
         </div>
 
         {/* Task list */}
         <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col overflow-y-auto px-5 py-4 sm:px-6">
           <div className="mb-2 flex items-center justify-between">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-zinc-500">
               Project Tasks · {stats.active} active · {stats.done} done
             </p>
           </div>
           {tasks.length > 0 && <div className="mb-3"><TaskProgressOverview tasks={tasks} compact /></div>}
           {tasks.length === 0 ? (
-            <p className="py-10 text-center text-sm text-gray-400">No tasks generated for this project yet</p>
+            <p className="py-10 text-center text-sm text-gray-400 dark:text-zinc-500">No tasks generated for this project yet</p>
           ) : (
             <div className="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
               {tasks.map((t: any) => {
@@ -303,12 +303,12 @@ export function ProjectDetailDrawer({
                     <CardContent className="p-3">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[13px] font-semibold text-gray-900">{t.title}</p>
-                          <p className="mt-0.5 text-[10px] text-gray-400">
+                          <p className="truncate text-[13px] font-semibold text-gray-900 dark:text-zinc-100">{t.title}</p>
+                          <p className="mt-0.5 text-[10px] text-gray-400 dark:text-zinc-500">
                             {t.taskNumber ?? ''}{t.dayOffset ? ` · Day ${t.dayOffset}` : ''}{t.deadline ? ` · ${fmtDate(t.deadline)}` : ''}
                           </p>
                         </div>
-                        <span className="shrink-0 text-[11px] font-bold tabular-nums text-emerald-600">{pct}%</span>
+                        <span className="shrink-0 text-[11px] font-bold tabular-nums text-emerald-600 dark:text-emerald-400">{pct}%</span>
                       </div>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
                         {/* Status dropdown */}
@@ -317,7 +317,7 @@ export function ProjectDetailDrawer({
                             value={['todo', 'in_progress', 'in_review', 'completed'].includes(t.status) ? t.status : 'todo'}
                             disabled={setStatus.isPending}
                             onChange={(e) => setStatus.mutate({ taskId: t.id, status: e.target.value })}
-                            className="rounded-lg border border-gray-200 bg-white px-2 py-1 text-[11px] font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                            className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-2 py-1 text-[11px] font-medium text-gray-700 dark:text-zinc-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                           >
                             {STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                             {!['todo', 'in_progress', 'in_review', 'completed'].includes(t.status) && (
@@ -357,7 +357,7 @@ export function ProjectDetailDrawer({
                               title={displayUser ? `${fullName(displayUser)}${role ? ` • ${role}` : ''}` : 'Unassigned — click to assign'}
                               className={`inline-flex max-w-[210px] items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-semibold ring-1 transition ${
                                 displayUser
-                                  ? 'bg-emerald-50 text-emerald-700 ring-emerald-200 hover:bg-emerald-100'
+                                  ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-200 hover:bg-emerald-100 dark:bg-emerald-500/15'
                                   : 'bg-slate-100 text-slate-500 ring-slate-200 hover:bg-slate-200/70'
                               } ${canManage ? 'cursor-pointer' : 'cursor-default'}`}
                             >
@@ -399,7 +399,7 @@ export function ProjectDetailDrawer({
             const currentIds = assigneeIdsOf(menuTask);
             return (
               <div
-                className="fixed z-[9999] w-[280px] max-h-[280px] min-w-[260px] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-2xl"
+                className="fixed z-[9999] w-[280px] max-h-[280px] min-w-[260px] overflow-y-auto rounded-xl border border-slate-200 bg-white dark:bg-[#111113] shadow-2xl"
                 style={{ top: assignMenu.top, left: assignMenu.left }}
               >
                 <button
@@ -418,17 +418,17 @@ export function ProjectDetailDrawer({
                       type="button"
                       disabled={setAssignee.isPending}
                       onClick={() => toggleAssignee(menuTask, u.id)}
-                      className={`flex w-full items-center gap-2.5 px-3 py-2 text-left text-[12px] font-medium text-gray-700 transition hover:bg-emerald-50 ${checked ? 'bg-emerald-50/60' : ''}`}
+                      className={`flex w-full items-center gap-2.5 px-3 py-2 text-left text-[12px] font-medium text-gray-700 dark:text-zinc-300 transition hover:bg-emerald-50 dark:bg-emerald-500/10 ${checked ? 'bg-emerald-50/60 dark:bg-emerald-500/10/60' : ''}`}
                     >
-                      <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${checked ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-gray-300 bg-white'}`}>
+                      <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${checked ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-gray-300 bg-white dark:bg-[#111113]'}`}>
                         {checked && <Check className="h-3 w-3" />}
                       </span>
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[8px] font-bold text-emerald-700">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-500/15 text-[8px] font-bold text-emerald-700 dark:text-emerald-400">
                         {initials(u.firstName, u.lastName)}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate">{fullName(u)}</span>
-                        {r && <span className="block truncate text-[10px] font-normal text-gray-400">{r}</span>}
+                        {r && <span className="block truncate text-[10px] font-normal text-gray-400 dark:text-zinc-500">{r}</span>}
                       </span>
                     </button>
                   );

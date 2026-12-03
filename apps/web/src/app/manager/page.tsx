@@ -36,24 +36,24 @@ function AllProjectsChart({ tasks, projects }: { tasks: any[]; projects: any[] }
     else if (['in_progress', 'in_review', 'changes_requested', 'on_hold'].includes(t.status)) b.active++;
   }
   const rows = [...buckets.values()].filter((r) => r.total > 0).sort((a, b) => b.total - a.total).slice(0, 12);
-  if (!rows.length) return <p className="py-8 text-center text-sm text-gray-400">No tasks yet</p>;
+  if (!rows.length) return <p className="py-8 text-center text-sm text-gray-400 dark:text-zinc-500">No tasks yet</p>;
   const max = Math.max(...rows.map((r) => r.total));
   return (
     <div className="space-y-3">
       {rows.map((r) => (
         <div key={r.name}>
           <div className="flex items-center justify-between text-xs mb-1">
-            <span className="font-medium text-gray-700 truncate max-w-[60%]">{r.name}</span>
-            <span className="text-gray-400">{r.done}/{r.total} done</span>
+            <span className="font-medium text-gray-700 dark:text-zinc-300 truncate max-w-[60%]">{r.name}</span>
+            <span className="text-gray-400 dark:text-zinc-500">{r.done}/{r.total} done</span>
           </div>
-          <div className="flex h-3 w-full overflow-hidden rounded-full bg-gray-100">
+          <div className="flex h-3 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-zinc-800">
             <div className="bg-brand-600 progress-fill" style={{ width: `${(r.done / max) * 100}%` }} title={`${r.done} completed`} />
             <div className="bg-brand-300" style={{ width: `${(r.active / max) * 100}%` }} title={`${r.active} in progress`} />
             <div className="bg-rose-500" style={{ width: `${(r.overdue / max) * 100}%` }} title={`${r.overdue} overdue`} />
           </div>
         </div>
       ))}
-      <div className="flex items-center gap-4 pt-1 text-[11px] text-gray-500">
+      <div className="flex items-center gap-4 pt-1 text-[11px] text-gray-500 dark:text-zinc-400">
         <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-brand-600" /> Completed</span>
         <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-brand-300" /> In progress</span>
         <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-rose-500" /> Overdue</span>
@@ -86,16 +86,16 @@ function EmployeeLiveView({ userId }: { userId: string }) {
           { label: 'Open tasks', value: open.length },
           { label: 'Completed', value: completed.length },
         ].map((s) => (
-          <div key={s.label} className={`rounded-xl border px-3 py-2 text-center ${s.alert ? 'border-rose-200 bg-rose-50' : 'border-gray-100 bg-gray-50/60'}`}>
-            <p className={`text-lg font-bold ${s.alert ? 'text-rose-600' : 'text-gray-900'}`}>{s.value}</p>
-            <p className="text-[10px] uppercase tracking-wide text-gray-400">{s.label}</p>
+          <div key={s.label} className={`rounded-xl border px-3 py-2 text-center ${s.alert ? 'border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10' : 'border-gray-100 bg-gray-50/60 dark:bg-[#1B1B1D]/60'}`}>
+            <p className={`text-lg font-bold ${s.alert ? 'text-rose-600 dark:text-rose-400' : 'text-gray-900 dark:text-zinc-100'}`}>{s.value}</p>
+            <p className="text-[10px] uppercase tracking-wide text-gray-400 dark:text-zinc-500">{s.label}</p>
           </div>
         ))}
       </div>
       {open.length > 0 && (
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-1">Avg progress {avgProgress}%</p>
-          <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-zinc-500 mb-1">Avg progress {avgProgress}%</p>
+          <div className="h-1.5 rounded-full bg-gray-100 dark:bg-zinc-800 overflow-hidden">
             <div className="h-full rounded-full bg-gradient-to-r from-brand-600 to-brand-400 progress-fill" style={{ width: `${avgProgress}%` }} />
           </div>
         </div>
@@ -105,24 +105,24 @@ function EmployeeLiveView({ userId }: { userId: string }) {
           <p className="text-[11px] font-semibold uppercase tracking-wide text-rose-500 mb-1.5">⚠ Carried-over urgent</p>
           <div className="space-y-1.5">
             {carriedOver.slice(0, 5).map((t) => (
-              <Link key={t.id} href={`/tasks/${t.id}`} className="flex items-center justify-between rounded-lg border border-rose-100 bg-rose-50/40 px-3 py-2 hover:border-rose-300 transition-colors">
-                <span className="text-xs font-medium text-gray-800 truncate">{t.title}</span>
-                <span className="text-[10px] text-rose-600 shrink-0 ml-2">{t.progress ?? 0}%</span>
+              <Link key={t.id} href={`/tasks/${t.id}`} className="flex items-center justify-between rounded-lg border border-rose-100 bg-rose-50/40 dark:bg-rose-500/10/40 px-3 py-2 hover:border-rose-300 dark:border-rose-500/30 transition-colors">
+                <span className="text-xs font-medium text-gray-800 dark:text-zinc-200 truncate">{t.title}</span>
+                <span className="text-[10px] text-rose-600 dark:text-rose-400 shrink-0 ml-2">{t.progress ?? 0}%</span>
               </Link>
             ))}
           </div>
         </div>
       )}
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-1.5">Today&apos;s queue ({todayTasks.length})</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-zinc-500 mb-1.5">Today&apos;s queue ({todayTasks.length})</p>
         {todayTasks.length === 0 ? (
-          <p className="text-xs text-gray-400 py-2">Nothing due today</p>
+          <p className="text-xs text-gray-400 dark:text-zinc-500 py-2">Nothing due today</p>
         ) : (
           <div className="space-y-2">
             {todayTasks.slice(0, 6).map((t) => (
               <div key={t.id} className="rounded-lg border border-gray-100 px-3 py-2">
                 <div className="flex items-center justify-between gap-2">
-                  <Link href={`/tasks/${t.id}`} className="text-xs font-medium text-gray-800 hover:text-brand-700 truncate">{t.title}</Link>
+                  <Link href={`/tasks/${t.id}`} className="text-xs font-medium text-gray-800 dark:text-zinc-200 hover:text-brand-700 dark:text-brand-300 truncate">{t.title}</Link>
                   <StatusBadge status={t.status} />
                 </div>
                 <div className="mt-1.5">

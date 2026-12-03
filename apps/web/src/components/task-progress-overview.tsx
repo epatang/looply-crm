@@ -20,10 +20,10 @@ function isOverdueTask(t: any): boolean {
 type StageKey = 'todo' | 'progress' | 'review' | 'done';
 
 const STAGES: { key: StageKey; label: string; color: string; tint: string; icon: any }[] = [
-  { key: 'todo', label: 'To Do', color: '#6366f1', tint: 'bg-indigo-50/60', icon: CircleDot },
-  { key: 'progress', label: 'In Progress', color: '#0ea5e9', tint: 'bg-sky-50/60', icon: Loader },
-  { key: 'review', label: 'Client Review', color: '#8b5cf6', tint: 'bg-violet-50/60', icon: Send },
-  { key: 'done', label: 'Completed', color: '#10b981', tint: 'bg-emerald-50/60', icon: CheckCircle2 },
+  { key: 'todo', label: 'To Do', color: '#38bdf8', tint: 'bg-emerald-50/60 dark:bg-emerald-500/10/60', icon: CircleDot },
+  { key: 'progress', label: 'In Progress', color: '#0ea5e9', tint: 'bg-sky-50/60 dark:bg-sky-500/10/60', icon: Loader },
+  { key: 'review', label: 'Client Review', color: '#71717a', tint: 'bg-emerald-50/60 dark:bg-emerald-500/10/60', icon: Send },
+  { key: 'done', label: 'Completed', color: '#10b981', tint: 'bg-emerald-50/60 dark:bg-emerald-500/10/60', icon: CheckCircle2 },
 ];
 
 const STAGE_STATUS: Record<StageKey, string> = {
@@ -37,7 +37,7 @@ function bucket(t: any): StageKey {
   return 'todo';
 }
 
-const WHITE_CARD = 'flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_8px_30px_rgba(15,23,42,0.04)] transition-all duration-300 hover:border-emerald-300/70 hover:shadow-[0_12px_36px_rgba(16,185,129,0.10)] sm:p-6';
+const WHITE_CARD = 'flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white dark:bg-[#111113] p-4 shadow-[0_8px_30px_rgba(15,23,42,0.04)] transition-all duration-300 hover:border-emerald-300/70 dark:border-emerald-500/30/70 hover:shadow-[0_12px_36px_rgba(16,185,129,0.10)] sm:p-6';
 
 /** Executive Bento command deck: dark velocity hero, interactive pipeline rows, dual-curve pace chart. */
 export function TaskProgressOverview({
@@ -194,7 +194,7 @@ export function TaskProgressOverview({
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.14em] text-emerald-300 backdrop-blur">
             <Gauge className="h-3 w-3" /> {scopeLabel ?? 'Sprint Velocity'}
           </span>
-          <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-100/90 ring-1 ring-white/10">{stats.total} Total Tasks</span>
+          <span className="rounded-full bg-white/10 dark:bg-[#111113]/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-100/90 ring-1 ring-white/10">{stats.total} Total Tasks</span>
         </div>
 
         <div className="relative mt-5 flex items-center gap-5">
@@ -204,7 +204,7 @@ export function TaskProgressOverview({
               const segs = [
                 { key: 'done', color: '#34d399', val: stats.seg.done },
                 { key: 'active', color: '#38bdf8', val: stats.seg.active },
-                { key: 'review', color: '#a78bfa', val: stats.seg.review },
+                { key: 'review', color: '#a1a1aa', val: stats.seg.review },
                 { key: 'overdue', color: '#fb7185', val: stats.seg.overdue },
               ];
               const totalSeg = Math.max(1, stats.total);
@@ -255,8 +255,8 @@ export function TaskProgressOverview({
               onClick={() => onQuickFilter?.(quickActive === c.kind ? null : c.kind)}
               className={cn(
                 'rounded-xl border px-2 py-2 text-center backdrop-blur transition',
-                c.danger ? 'border-rose-400/30 bg-rose-400/10' : 'border-white/10 bg-white/10',
-                onQuickFilter && 'cursor-pointer hover:bg-white/20',
+                c.danger ? 'border-rose-400/30 bg-rose-400/10' : 'border-white/10 bg-white/10 dark:bg-[#111113]/10',
+                onQuickFilter && 'cursor-pointer hover:bg-white/20 dark:bg-[#111113]/20',
                 quickActive === c.kind && 'ring-2 ring-white/60',
               )}
             >
@@ -309,7 +309,7 @@ export function TaskProgressOverview({
                 disabled={!onSelectStage}
                 onClick={() => pickStage(s.key)}
                 className={cn(
-                  'group relative flex flex-col overflow-hidden rounded-xl border bg-white p-3 text-left transition-all duration-200',
+                  'group relative flex flex-col overflow-hidden rounded-xl border bg-white dark:bg-[#111113] p-3 text-left transition-all duration-200',
                   onSelectStage && 'cursor-pointer hover:-translate-y-0.5 hover:shadow-md',
                   active ? 'border-transparent' : 'border-slate-200/80 hover:border-slate-300',
                 )}
@@ -341,15 +341,15 @@ export function TaskProgressOverview({
         {/* Bottom insight footer */}
         <div className="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[10px]">
           {stats.counts.todo > 0 ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 font-bold text-indigo-600 ring-1 ring-indigo-200">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 font-bold text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-200">
               ⚡ {stats.counts.todo} task{stats.counts.todo === 1 ? '' : 's'} ready to start
             </span>
           ) : stats.counts.review > 0 ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 font-bold text-violet-600 ring-1 ring-violet-200">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 font-bold text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-200">
               👁 {stats.counts.review} awaiting client review
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 font-bold text-emerald-600 ring-1 ring-emerald-200">✅ All clear</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 font-bold text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-200">✅ All clear</span>
           )}
           <span className="shrink-0 font-bold tabular-nums text-slate-500">
             Completion Rate: {stats.total ? Math.round((stats.counts.done / stats.total) * 100) : 0}%
@@ -395,18 +395,18 @@ export function TaskProgressOverview({
             {dayTicks.map(({ label }) => <span key={label}>{label}</span>)}
           </div>
           {hover && (
-            <div className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-[10px] shadow-lg backdrop-blur"
+            <div className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-lg border border-slate-200 bg-white/95 dark:bg-[#111113]/95 px-2.5 py-1.5 text-[10px] shadow-lg backdrop-blur"
               style={{ left: `${Math.min(Math.max((hover.x / (chartRef.current?.clientWidth ?? 300)) * 100, 12), 88)}%`, top: `${(hover.y / (chartRef.current?.clientHeight ?? 160)) * 100}%` }}>
               <p className="font-bold text-slate-800">
                 {stats.series[hover.i].date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}: {stats.series[hover.i].delta} task{stats.series[hover.i].delta === 1 ? '' : 's'}
               </p>
-              <p className="text-emerald-600">{Math.round(stats.series[hover.i].value)} units • {Math.round((stats.series[hover.i].value / Math.max(1, stats.total)) * 100)}% velocity</p>
+              <p className="text-emerald-600 dark:text-emerald-400">{Math.round(stats.series[hover.i].value)} units • {Math.round((stats.series[hover.i].value / Math.max(1, stats.total)) * 100)}% velocity</p>
             </div>
           )}
         </div>
         <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
           <span>{stats.closedSprint} completed</span>
-          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">{stats.dueWeek} due in next 7 days</span>
+          <span className="rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-200">{stats.dueWeek} due in next 7 days</span>
         </div>
       </div>
     </div>

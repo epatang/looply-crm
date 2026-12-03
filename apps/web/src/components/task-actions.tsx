@@ -49,7 +49,7 @@ export function TaskActions({ task, compact = false }: { task: any; compact?: bo
   return (
     <div className={compact ? 'flex items-center gap-1.5' : 'space-y-3'}>
       <CelebrationBurst active={celebrating} />
-      {error && <p className="text-xs text-rose-600 w-full">{error}</p>}
+      {error && <p className="text-xs text-rose-600 dark:text-rose-400 w-full">{error}</p>}
 
       {['todo', 'changes_requested', 'on_hold'].includes(task.status) && (
         <Button
@@ -70,7 +70,7 @@ export function TaskActions({ task, compact = false }: { task: any; compact?: bo
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Work note (optional)"
-              className="flex-1 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+              className="flex-1 rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40"
             />
             <Button
               onClick={() => submit.mutate()}
@@ -121,13 +121,13 @@ export function ReviewActions({ task }: { task: any }) {
 
   return (
     <div className="space-y-2">
-      {error && <p className="text-xs text-rose-600">{error}</p>}
+      {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
       <textarea
         value={feedback}
         onChange={(e) => setFeedback(e.target.value)}
         placeholder="Feedback (required when requesting changes)"
         rows={2}
-        className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+        className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40"
       />
       <div className="flex gap-2">
         <Button
@@ -143,7 +143,7 @@ export function ReviewActions({ task }: { task: any }) {
           variant="outline"
           onClick={() => review.mutate('changes')}
           disabled={review.isPending}
-          className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50"
+          className="rounded-xl border-gray-200 dark:border-zinc-800 text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:bg-[#1B1B1D]"
         >
           Request changes
         </Button>

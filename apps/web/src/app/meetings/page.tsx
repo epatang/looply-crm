@@ -68,7 +68,7 @@ export default function MeetingsPage() {
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && void startInstant()}
             placeholder="Meeting title (optional)"
-            className="h-11 w-56 rounded-xl border border-slate-200 bg-white px-3.5 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+            className="h-11 w-56 rounded-xl border border-slate-200 bg-white dark:bg-[#111113] px-3.5 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
           />
           <button
             onClick={() => void startInstant()}
@@ -83,7 +83,7 @@ export default function MeetingsPage() {
 
       {active.length > 0 && (
         <section className="mt-8">
-          <h2 className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-700">
+          <h2 className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
             <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" /> Live now
           </h2>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -97,7 +97,7 @@ export default function MeetingsPage() {
           <CalendarClock className="h-3.5 w-3.5" /> Recent meetings
         </h2>
         {meetings.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white/60 py-14 text-center">
+          <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white/60 dark:bg-[#111113]/60 py-14 text-center">
             <Video className="h-8 w-8 text-slate-300" />
             <p className="text-sm font-medium text-slate-500">No meetings yet — start your first client call.</p>
           </div>
@@ -113,13 +113,13 @@ export default function MeetingsPage() {
 
 function MeetingCard({ m, live, copied, onCopy, onJoin }: { m: MeetingRoom; live: boolean; copied: boolean; onCopy: (id: string) => void; onJoin: () => void }) {
   return (
-    <div className={cn('rounded-2xl border bg-white p-4 shadow-sm transition hover:shadow-md', live ? 'border-emerald-300 ring-1 ring-emerald-200' : 'border-slate-200')}>
+    <div className={cn('rounded-2xl border bg-white dark:bg-[#111113] p-4 shadow-sm transition hover:shadow-md', live ? 'border-emerald-300 dark:border-emerald-500/30 ring-1 ring-emerald-200' : 'border-slate-200')}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-sm font-bold text-slate-900">{m.title}</p>
           <p className="mt-0.5 truncate text-xs text-slate-500">{m.projectName ?? 'General meeting'} • hosted by {m.hostName}</p>
         </div>
-        <span className={cn('shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide', live ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500')}>
+        <span className={cn('shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide', live ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400' : 'bg-slate-100 text-slate-500')}>
           {live ? 'Live' : m.durationSec ? `${Math.floor(m.durationSec / 60)}m ${m.durationSec % 60}s` : 'Ended'}
         </span>
       </div>
@@ -131,8 +131,8 @@ function MeetingCard({ m, live, copied, onCopy, onJoin }: { m: MeetingRoom; live
         <button onClick={onJoin} className={cn('flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition', live ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-slate-900 text-white hover:bg-slate-800')}>
           <Video className="h-3.5 w-3.5" /> {live ? 'Join now' : 'View'}
         </button>
-        <button onClick={() => onCopy(m.id)} title="Copy guest invite link" className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-emerald-300 hover:text-emerald-600">
-          {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+        <button onClick={() => onCopy(m.id)} title="Copy guest invite link" className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-emerald-300 dark:border-emerald-500/30 hover:text-emerald-600 dark:text-emerald-400">
+          {copied ? <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
         </button>
       </div>
     </div>

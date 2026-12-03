@@ -110,7 +110,7 @@ export function LooplySplashIntro() {
       </div>
 
       {/* Ultra-thin precision emerald progress bar below logo */}
-      <div className="mt-4 h-[2px] w-44 overflow-hidden rounded-full bg-white/10">
+      <div className="mt-4 h-[2px] w-44 overflow-hidden rounded-full bg-white/10 dark:bg-[#111113]/10">
         <div
           className="looply-hairline-loader h-full w-full rounded-full"
           style={{

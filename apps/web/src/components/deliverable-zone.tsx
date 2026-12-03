@@ -21,9 +21,9 @@ export function getTaskDeliverableCategory(t: any): DeliverableKind | null {
 }
 
 const KINDS: { key: DeliverableKind; label: string; plural: string; icon: any; cls: string; ring: string }[] = [
-  { key: 'creative', label: 'Creatives', plural: 'Creative Count', icon: Palette, cls: 'from-fuchsia-500/10 to-white', ring: 'text-fuchsia-600 bg-fuchsia-50 ring-fuchsia-200' },
-  { key: 'video', label: 'Videos', plural: 'Video Count', icon: Clapperboard, cls: 'from-sky-500/10 to-white', ring: 'text-sky-600 bg-sky-50 ring-sky-200' },
-  { key: 'website', label: 'Websites', plural: 'Website Count', icon: Globe, cls: 'from-violet-500/10 to-white', ring: 'text-violet-600 bg-violet-50 ring-violet-200' },
+  { key: 'creative', label: 'Creatives', plural: 'Creative Count', icon: Palette, cls: 'from-emerald-500/10 to-white', ring: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 ring-emerald-200' },
+  { key: 'video', label: 'Videos', plural: 'Video Count', icon: Clapperboard, cls: 'from-sky-500/10 to-white', ring: 'text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-500/10 ring-sky-200' },
+  { key: 'website', label: 'Websites', plural: 'Website Count', icon: Globe, cls: 'from-emerald-500/10 to-white', ring: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 ring-emerald-200' },
 ];
 
 /** Per-kind animated micro-illustration floated in the card corner. */
@@ -43,19 +43,19 @@ function KindArt({ kind }: { kind: DeliverableKind }) {
   if (kind === 'website') {
     return (
       <svg viewBox="0 0 72 48" className="h-14 w-20 opacity-80" fill="none" aria-hidden>
-        <rect x="6" y="8" width="60" height="34" rx="6" fill="#EDE9FE" stroke="#8B5CF6" strokeWidth="1.5" />
-        <path d="M6 15 h60" stroke="#8B5CF6" strokeWidth="1.5" />
+        <rect x="6" y="8" width="60" height="34" rx="6" fill="#ecfdf5" stroke="#71717a" strokeWidth="1.5" />
+        <path d="M6 15 h60" stroke="#71717a" strokeWidth="1.5" />
         <circle cx="12" cy="11.5" r="1.6" fill="#F43F5E" /><circle cx="17" cy="11.5" r="1.6" fill="#F59E0B" /><circle cx="22" cy="11.5" r="1.6" fill="#10B981" />
-        <rect x="11" y="20" width="22" height="4" rx="2" fill="#C4B5FD" />
-        <rect x="11" y="27" width="34" height="3" rx="1.5" fill="#DDD6FE" />
-        <rect x="11" y="33" width="18" height="4" rx="2" fill="#8B5CF6" opacity="0.8" />
+        <rect x="11" y="20" width="22" height="4" rx="2" fill="#6ee7b7" />
+        <rect x="11" y="27" width="34" height="3" rx="1.5" fill="#e4e4e7" />
+        <rect x="11" y="33" width="18" height="4" rx="2" fill="#71717a" opacity="0.8" />
       </svg>
     );
   }
   return (
     <svg viewBox="0 0 72 48" className="h-14 w-20 opacity-80" fill="none" aria-hidden>
       <motion.g animate={{ rotate: [0, 4, 0, -3, 0] }} transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }} style={{ transformOrigin: '36px 24px' }}>
-        <rect x="8" y="10" width="30" height="26" rx="5" fill="#FDF4FF" stroke="#D946EF" strokeWidth="1.5" transform="rotate(-6 23 23)" />
+        <rect x="8" y="10" width="30" height="26" rx="5" fill="#FDF4FF" stroke="#10b981" strokeWidth="1.5" transform="rotate(-6 23 23)" />
         <rect x="30" y="12" width="32" height="26" rx="5" fill="#FAE8FF" stroke="#C026D3" strokeWidth="1.5" transform="rotate(5 46 25)" />
         <circle cx="46" cy="22" r="5" fill="#E879F9" opacity="0.9" />
         <path d="M38 30 h18 M40 34 h14" stroke="#F0ABFC" strokeWidth="2" strokeLinecap="round" />
@@ -165,7 +165,7 @@ function DeliverableZoneImpl({
               {/* ambient glow */}
               <div className={cn('pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-gradient-to-br to-transparent opacity-70 blur-2xl transition-opacity group-hover:opacity-100', k.ring.split(' ')[0].replace('text-', 'from-').replace('bg-', '').replace('ring-', '') + '/20')} />
               <div className="relative flex items-start justify-between">
-                <span className={cn('flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 ring-1 shadow-sm backdrop-blur', k.ring)}>
+                <span className={cn('flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 dark:bg-[#111113]/80 ring-1 shadow-sm backdrop-blur', k.ring)}>
                   <k.icon className="h-[18px] w-[18px]" />
                 </span>
                 <KindArt kind={k.key} />
@@ -196,7 +196,7 @@ function DeliverableZoneImpl({
       </div>
 
       {projectWise && (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:bg-[#111113] shadow-sm">
           <div className="flex flex-col gap-2 border-b border-slate-100 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
             <p className="text-[12px] font-bold text-slate-800">Project-Wise Deliverable Breakdown</p>
             <div className="relative w-full sm:w-56">
@@ -234,14 +234,14 @@ function DeliverableZoneImpl({
                       return (
                         <td key={k.key} className="px-3 py-3 text-center">
                           <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ring-1',
-                            c.done === c.total && c.total > 0 ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-50 text-slate-600 ring-slate-200')}>
+                            c.done === c.total && c.total > 0 ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-200' : 'bg-slate-50 text-slate-600 ring-slate-200')}>
                             <CheckCircle2 className="h-3 w-3" />{c.done}/{c.total}
                           </span>
                         </td>
                       );
                     })}
                     <td className="px-4 py-3 text-right">
-                      <span className="text-[12px] font-bold tabular-nums text-emerald-600">{p.progress}%</span>
+                      <span className="text-[12px] font-bold tabular-nums text-emerald-600 dark:text-emerald-400">{p.progress}%</span>
                     </td>
                   </tr>
                 ))}
@@ -258,13 +258,13 @@ function DeliverableZoneImpl({
               <div key={p.id} className="rounded-xl border border-slate-100 bg-slate-50/50 p-3">
                 <div className="flex items-center justify-between">
                   <p className="text-[13px] font-semibold text-slate-800">{p.name}</p>
-                  <span className="text-[11px] font-bold tabular-nums text-emerald-600">{p.progress}%</span>
+                  <span className="text-[11px] font-bold tabular-nums text-emerald-600 dark:text-emerald-400">{p.progress}%</span>
                 </div>
                 <div className="mt-2 grid grid-cols-3 gap-1.5">
                   {KINDS.map((k) => {
                     const c = p.counts[k.key];
                     return (
-                      <div key={k.key} className="rounded-lg bg-white px-2 py-1.5 text-center ring-1 ring-slate-100">
+                      <div key={k.key} className="rounded-lg bg-white dark:bg-[#111113] px-2 py-1.5 text-center ring-1 ring-slate-100">
                         <p className="text-[13px] font-bold tabular-nums text-slate-800">{c.done}/{c.total}</p>
                         <p className="text-[9px] font-semibold uppercase text-slate-400">{k.label.replace('s', '')}</p>
                       </div>

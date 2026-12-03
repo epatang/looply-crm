@@ -241,7 +241,7 @@ export function findNavItem(role: string, pathname: string): NavItem | undefined
   return items.find((i) => pathOf(i.href) === pathname) ?? items.find((i) => isNavActive(i.href, pathname));
 }
 
-const PROJECT_PALETTE = ['#10B981', '#3B82F6', '#8B5CF6', '#F59E0B', '#F97316', '#EC4899'];
+const PROJECT_PALETTE = ['#10B981', '#3B82F6', '#71717a', '#F59E0B', '#F97316', '#EC4899'];
 
 function useSidebarProjects() {
   const { projects } = useWorkspaceProjects(6);
@@ -361,7 +361,7 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
             <button
               type="button"
               onClick={onClose}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-white hover:text-gray-700"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 dark:text-zinc-500 transition hover:bg-white dark:bg-[#111113] hover:text-gray-700 dark:text-zinc-300"
               aria-label="Close menu"
             >
               <X className="h-4 w-4" />
@@ -369,7 +369,7 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
           )}
         </div>
         <label className="relative block">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-zinc-500" />
           <input
             ref={searchRef}
             value={query}
@@ -382,9 +382,9 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
             }}
             placeholder="Search tasks..."
             aria-label="Search tasks"
-            className="h-9 w-full rounded-full border border-[#E6E2F3] bg-white pl-9 pr-11 text-[12.5px] text-gray-700 shadow-xs placeholder:text-gray-400 focus:border-[#6D5DF6]/50 focus:outline-none focus:ring-2 focus:ring-[#6D5DF6]/15"
+            className="h-9 w-full rounded-full border border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#111113] pl-9 pr-11 text-[12.5px] text-gray-700 dark:text-zinc-300 shadow-xs placeholder:text-gray-400 dark:text-zinc-500 focus:border-[#10b981]/50 focus:outline-none focus:ring-2 focus:ring-[#10b981]/15"
           />
-          <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md border border-[#ECEAF4] bg-[#F6F5FB] px-1.5 py-px font-sans text-[10px] font-semibold text-gray-400">
+          <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md border border-[#e4e4e7] dark:border-[#27272a] bg-[#fafafa] dark:bg-[#1b1b1d] px-1.5 py-px font-sans text-[10px] font-semibold text-gray-400 dark:text-zinc-500">
             ⌘K
           </kbd>
         </label>
@@ -401,7 +401,7 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
                   type="button"
                   onClick={() => setCollapsedSections((prev) => ({ ...prev, [section.title]: !prev[section.title] }))}
                   aria-expanded={!isCollapsed}
-                  className="group flex w-full items-center justify-between px-3 py-1 text-[10.5px] font-bold uppercase tracking-[0.12em] text-gray-400 transition-colors hover:text-gray-600"
+                  className="group flex w-full items-center justify-between px-3 py-1 text-[10.5px] font-bold uppercase tracking-[0.12em] text-gray-400 dark:text-zinc-500 transition-colors hover:text-gray-600 dark:text-zinc-400"
                 >
                   <span>{section.title}</span>
                   <ChevronDown className={cn('h-3.5 w-3.5 opacity-60 transition-transform duration-200', isCollapsed && '-rotate-90')} />
@@ -429,11 +429,11 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
                               className={cn(
                                 'flex min-h-9 items-center gap-2.5 rounded-xl border px-3 py-2 text-[13px] transition-colors',
                                 active
-                                  ? 'border-[#E5E1F2] bg-white font-semibold text-[#18181B] shadow-2xs'
-                                  : 'border-transparent font-medium text-gray-500 hover:bg-white/70 hover:text-gray-800',
+                                  ? 'border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#111113] font-semibold text-[#18181B] dark:text-[#FAFAFA] shadow-2xs'
+                                  : 'border-transparent font-medium text-gray-500 dark:text-zinc-400 hover:bg-white/70 dark:bg-[#111113]/70 hover:text-gray-800 dark:text-zinc-200',
                               )}
                             >
-                              <Icon className={cn('h-[17px] w-[17px] shrink-0', active ? 'text-[#6D5DF6]' : 'text-gray-400')} />
+                              <Icon className={cn('h-[17px] w-[17px] shrink-0', active ? 'text-[#10b981]' : 'text-gray-400 dark:text-zinc-500')} />
                               <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate">
                                 {item.name}
                                 {item.href === '/meetings' && activeMeetings > 0 && (
@@ -441,11 +441,11 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
                                 )}
                               </span>
                               {!!badge && badge > 0 && (
-                                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#6D5DF6] px-1.5 text-[10px] font-bold tabular-nums text-white">
+                                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#10b981] px-1.5 text-[10px] font-bold tabular-nums text-white">
                                   {badge}
                                 </span>
                               )}
-                              {active && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#6D5DF6]" aria-hidden />}
+                              {active && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#10b981]" aria-hidden />}
                             </Link>
                           </li>
                         );
@@ -457,30 +457,30 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
             );
           })}
           {filteredNav.length === 0 && (
-            <p className="px-3 py-2 text-[12px] text-gray-400">No pages match. Press Enter to search tasks.</p>
+            <p className="px-3 py-2 text-[12px] text-gray-400 dark:text-zinc-500">No pages match. Press Enter to search tasks.</p>
           )}
         </nav>
 
         {/* PROJECTS */}
         {projectRows.length > 0 && (
-          <section className="border-t border-[#EAE6F5] pt-3">
-            <p className="px-3 pb-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-gray-400">Projects</p>
+          <section className="border-t border-[#e4e4e7] dark:border-[#27272a] pt-3">
+            <p className="px-3 pb-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-gray-400 dark:text-zinc-500">Projects</p>
             <ul className="space-y-1">
               {projectRows.map((p) => (
                 <li key={p.id}>
-                  <Link href={p.href} onClick={onNavigate} className="block rounded-xl px-3 py-2 transition hover:bg-white">
+                  <Link href={p.href} onClick={onNavigate} className="block rounded-xl px-3 py-2 transition hover:bg-white dark:bg-[#111113]">
                     <span className="flex items-center justify-between gap-2">
                       <span className="flex min-w-0 items-center gap-2">
                         <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: p.color }} />
-                        <span className="truncate text-[12.5px] font-semibold text-gray-700">{p.name}</span>
+                        <span className="truncate text-[12.5px] font-semibold text-gray-700 dark:text-zinc-300">{p.name}</span>
                       </span>
-                      <span className="shrink-0 text-[11px] font-bold tabular-nums text-gray-500">{p.pct}%</span>
+                      <span className="shrink-0 text-[11px] font-bold tabular-nums text-gray-500 dark:text-zinc-400">{p.pct}%</span>
                     </span>
                     <span className="mt-1.5 flex items-center gap-2 pl-4">
-                      <span className="h-1 flex-1 overflow-hidden rounded-full bg-[#EAE6F5]">
+                      <span className="h-1 flex-1 overflow-hidden rounded-full bg-[#e4e4e7]">
                         <span className="block h-full rounded-full transition-[width] duration-700" style={{ width: `${p.pct}%`, background: p.color }} />
                       </span>
-                      <span className="shrink-0 text-[10px] font-semibold tabular-nums text-gray-400">{p.open} open</span>
+                      <span className="shrink-0 text-[10px] font-semibold tabular-nums text-gray-400 dark:text-zinc-500">{p.open} open</span>
                     </span>
                   </Link>
                 </li>
@@ -500,7 +500,7 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
             <span className="ml-1.5 text-[11px] font-semibold text-[#8A7A4E]">active tasks</span>
           </p>
           <div className="mt-2.5 flex h-1.5 w-full gap-1">
-            {['#F97316', '#EAB308', '#6D5DF6'].map((color, seg) => {
+            {['#F97316', '#EAB308', '#10b981'].map((color, seg) => {
               const fill = Math.max(0, Math.min(100, ((cycle.pct - seg * (100 / 3)) / (100 / 3)) * 100));
               return (
                 <span key={color} className="h-full flex-1 overflow-hidden rounded-full bg-[#F3E5C3]">
@@ -516,20 +516,20 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
       </div>
 
       {/* Pinned bottom: user */}
-      <div className="shrink-0 border-t border-[#EAE6F5] p-3">
-        <div className="flex items-center gap-3 rounded-2xl bg-white p-2.5 shadow-xs ring-1 ring-[#ECEAF4]">
+      <div className="shrink-0 border-t border-[#e4e4e7] dark:border-[#27272a] p-3">
+        <div className="flex items-center gap-3 rounded-2xl bg-white dark:bg-[#111113] p-2.5 shadow-xs ring-1 ring-[#e4e4e7] dark:ring-[#27272a]">
           <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
             <UserAvatar name={fullName(user)} src={user?.avatar} className="h-full w-full text-xs" />
             <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-400 ring-2 ring-white" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-semibold text-gray-800">{fullName(user)}</p>
-            <p className="truncate text-[11px] text-gray-400">{user?.primaryRole ?? roleLabel}</p>
+            <p className="truncate text-[13px] font-semibold text-gray-800 dark:text-zinc-200">{fullName(user)}</p>
+            <p className="truncate text-[11px] text-gray-400 dark:text-zinc-500">{user?.primaryRole ?? roleLabel}</p>
           </div>
           <button
             type="button"
             onClick={logout}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-rose-50 hover:text-rose-500"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-400 dark:text-zinc-500 transition-colors hover:bg-rose-50 dark:bg-rose-500/10 hover:text-rose-500"
             title="Log out"
             aria-label="Log out"
           >
@@ -546,7 +546,7 @@ export function DesktopSidebar() {
   return (
     <aside
       id="primary-navigation"
-      className="fixed bottom-4 left-4 top-4 z-30 hidden w-[250px] flex-col overflow-hidden rounded-[24px] border border-[#E5E1F2] bg-[#F6F5FB] lg:flex"
+      className="fixed bottom-4 left-4 top-4 z-30 hidden w-[250px] flex-col overflow-hidden rounded-[24px] border border-[#e4e4e7] dark:border-[#27272a] bg-[#fafafa] dark:bg-[#1b1b1d] lg:flex"
     >
       <SidebarContent />
     </aside>
@@ -574,7 +574,7 @@ export function MobileSidebar({ open, onClose }: { open: boolean; onClose: () =>
             role="dialog"
             aria-modal="true"
             aria-label="Navigation"
-            className="fixed inset-y-0 left-0 z-50 w-[275px] max-w-[88vw] bg-[#F6F5FB] shadow-2xl lg:hidden"
+            className="fixed inset-y-0 left-0 z-50 w-[275px] max-w-[88vw] bg-[#fafafa] dark:bg-[#1b1b1d] shadow-2xl lg:hidden"
             initial={{ x: '-100%' }}
             animate={{ x: 0 }}
             exit={{ x: '-100%' }}

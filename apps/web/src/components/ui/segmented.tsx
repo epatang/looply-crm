@@ -33,7 +33,7 @@ export function Segmented<T extends string>({
       role="tablist"
       className={cn(
         'relative inline-flex items-center gap-0.5 rounded-full p-1',
-        dark ? 'bg-white/[0.06] ring-1 ring-white/10' : 'bg-gray-100/90 ring-1 ring-gray-200/70 shadow-inner',
+        dark ? 'bg-white/[0.06] ring-1 ring-white/10' : 'bg-gray-100/90 dark:bg-zinc-800/90 ring-1 ring-gray-200/70 shadow-inner',
         className,
       )}
     >
@@ -50,7 +50,7 @@ export function Segmented<T extends string>({
             className={cn(
               'relative z-10 flex items-center gap-1.5 rounded-full font-semibold transition-colors duration-300 focus-premium',
               size === 'sm' ? 'px-3 py-1 text-[11px]' : 'px-3.5 py-1.5 text-xs',
-              active ? 'text-white' : dark ? 'text-gray-400 hover:text-white' : 'text-gray-500 hover:text-gray-900',
+              active ? 'text-white' : dark ? 'text-gray-400 dark:text-zinc-500 hover:text-white' : 'text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:text-zinc-100',
             )}
           >
             {active && (
@@ -63,7 +63,7 @@ export function Segmented<T extends string>({
             {Icon && <Icon className="h-3.5 w-3.5" />}
             {o.label}
             {o.count !== undefined && (
-              <span className={cn('rounded-full px-1.5 text-[10px] leading-4', active ? 'bg-white/25' : 'bg-white text-gray-500 ring-1 ring-gray-200')}>{o.count}</span>
+              <span className={cn('rounded-full px-1.5 text-[10px] leading-4', active ? 'bg-white/25 dark:bg-[#111113]/25' : 'bg-white dark:bg-[#111113] text-gray-500 dark:text-zinc-400 ring-1 ring-gray-200')}>{o.count}</span>
             )}
           </button>
         );

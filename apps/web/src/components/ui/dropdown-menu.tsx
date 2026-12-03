@@ -42,7 +42,7 @@ export function DropdownMenu({ trigger, children, align = 'right', className }: 
             transition={{ type: 'spring', stiffness: 480, damping: 32 }}
             style={{ transformOrigin: align === 'right' ? 'top right' : 'top left' }}
             className={cn(
-              'absolute z-50 mt-2 w-52 overflow-hidden rounded-2xl border border-white/70 bg-white/95 p-1.5 shadow-[0_24px_60px_-20px_rgba(17,24,39,0.35)] ring-1 ring-gray-900/5 backdrop-blur-xl',
+              'absolute z-50 mt-2 w-52 overflow-hidden rounded-2xl border border-white/70 bg-white/95 dark:bg-[#111113]/95 p-1.5 shadow-[0_24px_60px_-20px_rgba(17,24,39,0.35)] ring-1 ring-gray-900/5 backdrop-blur-xl',
               align === 'right' ? 'right-0' : 'left-0',
               className,
             )}
@@ -77,7 +77,7 @@ export function DropdownMenuItem({ onClick, children, danger = false }: Dropdown
       }}
       className={cn(
         'group flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium transition-all duration-150',
-        danger ? 'text-rose-600 hover:bg-rose-50' : 'text-gray-700 hover:bg-gray-100/80 hover:text-gray-900',
+        danger ? 'text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:bg-rose-500/10' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-100/80 dark:bg-zinc-800/80 hover:text-gray-900 dark:text-zinc-100',
       )}
       role="menuitem"
     >

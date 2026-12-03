@@ -105,7 +105,7 @@ const initials = (name?: string) =>
     .toUpperCase();
 
 const TONES = [
-  'bg-[#EDE9FE] text-[#6D28D9]',
+  'bg-[#ecfdf5] text-[#047857]',
   'bg-[#DBEAFE] text-[#1D4ED8]',
   'bg-[#DCFCE7] text-[#15803D]',
   'bg-[#FFEDD5] text-[#C2410C]',
@@ -126,7 +126,7 @@ function toneFor(name?: string) {
 /* Shared bits                                                          */
 /* ------------------------------------------------------------------ */
 
-const PANEL = 'rounded-2xl border border-[#ECEAF4] bg-white';
+const PANEL = 'rounded-2xl border border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#111113]';
 
 /** Open tasks a member can carry before they're "at capacity". */
 const CAPACITY = 6;
@@ -164,11 +164,11 @@ function MicroBars({ colors, heights, className }: { colors: string[]; heights: 
 type BucketKey = 'projects' | 'review' | 'meetings' | 'design' | 'done';
 
 const BUCKETS: { key: BucketKey; label: string; color: string }[] = [
-  { key: 'projects', label: 'Projects', color: '#F97316' },
-  { key: 'review', label: 'In Review', color: '#3B82F6' },
-  { key: 'meetings', label: 'Meetings', color: '#EAB308' },
-  { key: 'design', label: 'Design', color: '#8B5CF6' },
-  { key: 'done', label: 'Done', color: '#10B981' },
+  { key: 'projects', label: 'Projects', color: '#059669' },
+  { key: 'review', label: 'In Review', color: '#10B981' },
+  { key: 'meetings', label: 'Meetings', color: '#34D399' },
+  { key: 'design', label: 'Design', color: '#71717A' },
+  { key: 'done', label: 'Done', color: '#18181B' },
 ];
 
 function bucketOf(t: any): BucketKey {
@@ -348,8 +348,8 @@ function KpiStrip({
       label: 'Pending Approvals',
       value: pendingApprovals,
       icon: CircleCheck,
-      badge: 'bg-[#FFF3EB] text-[#F97316]',
-      border: 'border-[#F5C6A5]',
+      badge: 'bg-[#FEF3C7] text-[#B45309]',
+      border: 'border-[#E4E4E7] dark:border-[#27272A]',
       href: '/tasks?approval=toApprove',
       top: ['#FBBF77', '#F59E3F', '#F97316', '#EA580C'],
       bottom: ['#FDBA74', '#FB923C', '#F97316'],
@@ -362,8 +362,8 @@ function KpiStrip({
       label: 'Overdue Tasks',
       value: overdue,
       icon: AlertTriangle,
-      badge: 'bg-[#FEF2F2] text-[#EF4444]',
-      border: 'border-[#F4B8C4]',
+      badge: 'bg-[#FFE4E6] text-[#BE123C]',
+      border: 'border-[#E4E4E7] dark:border-[#27272A]',
       href: '/tasks?overdue=true',
       top: ['#FDA4AF', '#FB7185', '#F43F5E', '#E11D48'],
       bottom: ['#FDA4AF', '#FB7185', '#F43F5E'],
@@ -376,8 +376,8 @@ function KpiStrip({
       label: 'Team Members',
       value: team,
       icon: Users,
-      badge: 'bg-[#ECFDF5] text-[#10B981]',
-      border: 'border-[#AEE3CE]',
+      badge: 'bg-[#ECFDF5] text-[#059669]',
+      border: 'border-[#E4E4E7] dark:border-[#27272A]',
       href: '/employees',
       top: ['#6EE7B7', '#34D399', '#10B981', '#059669'],
       bottom: [],
@@ -394,7 +394,7 @@ function KpiStrip({
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.55, ease: EASE }}
-        className="relative min-h-[124px] overflow-hidden rounded-2xl bg-gradient-to-br from-[#5B4DF5] via-[#6D5DF6] to-[#8475F8] p-3.5 text-white shadow-[0_18px_30px_-16px_rgba(91,77,245,0.65)] transition duration-200 hover:-translate-y-0.5 sm:min-h-[140px] sm:p-5"
+        className="relative min-h-[124px] overflow-hidden rounded-2xl bg-gradient-to-br from-[#064E3B] via-[#047857] to-[#10B981] p-3.5 text-white shadow-[0_18px_30px_-16px_rgba(5,150,105,0.65)] transition duration-200 hover:-translate-y-0.5 sm:min-h-[140px] sm:p-5"
       >
         <div className="relative z-10 flex h-full w-[64%] flex-col justify-between sm:w-[66%]">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-white/80">Cycle completion</p>
@@ -403,10 +403,10 @@ function KpiStrip({
               <AnimatedNumber value={cycle.pct} duration={0.6} />%
             </p>
             <span className="mt-2 flex flex-wrap items-center gap-1 sm:mt-4">
-              <span className="inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium tabular-nums backdrop-blur-xs">
+              <span className="inline-block rounded-full bg-white/15 dark:bg-[#111113]/15 px-2.5 py-0.5 text-[11px] font-medium tabular-nums backdrop-blur-xs">
                 {cycle.pct}% of capacity
               </span>
-              <span className="inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium tabular-nums backdrop-blur-xs">
+              <span className="inline-block rounded-full bg-white/15 dark:bg-[#111113]/15 px-2.5 py-0.5 text-[11px] font-medium tabular-nums backdrop-blur-xs">
                 {cycle.done}/{cycle.total} done
               </span>
             </span>
@@ -417,7 +417,7 @@ function KpiStrip({
           <HeroWave waveId={waveId} />
         </div>
         {/* Frosted pace badge */}
-        <span className="absolute right-3 top-3 z-10 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold tabular-nums backdrop-blur-sm sm:text-[10.5px]">
+        <span className="absolute right-3 top-3 z-10 rounded-full bg-white/20 dark:bg-[#111113]/20 px-2 py-0.5 text-[10px] font-semibold tabular-nums backdrop-blur-sm sm:text-[10.5px]">
           {paceDelta > 0 ? `+${Math.min(24, Math.max(8, paceDelta))}% pace` : 'On pace'}
         </span>
         {/* Mini equalizer bars, bottom-right corner */}
@@ -428,7 +428,7 @@ function KpiStrip({
               initial={{ scaleY: 0 }}
               animate={{ scaleY: 1 }}
               transition={{ delay: 0.1 + i * 0.05, type: 'spring', stiffness: 220, damping: 22 }}
-              className={cn('w-1 origin-bottom rounded-full sm:w-1.5', (i + 1) / HERO_BARS.length <= cycle.pct / 100 ? 'bg-white/70' : 'bg-white/30')}
+              className={cn('w-1 origin-bottom rounded-full sm:w-1.5', (i + 1) / HERO_BARS.length <= cycle.pct / 100 ? 'bg-white/70 dark:bg-[#111113]/70' : 'bg-white/30 dark:bg-[#111113]/30')}
               style={{ height: `${h}%` }}
             />
           ))}
@@ -445,7 +445,7 @@ function KpiStrip({
           <Link
             href={c.href}
             className={cn(
-              'relative flex h-full min-h-[132px] flex-col justify-between overflow-hidden rounded-2xl border bg-white p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] sm:min-h-[150px] sm:p-5',
+              'relative flex h-full min-h-[132px] flex-col justify-between overflow-hidden rounded-2xl border bg-white dark:bg-[#111113] p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] sm:min-h-[150px] sm:p-5',
               c.border,
             )}
           >
@@ -456,10 +456,10 @@ function KpiStrip({
               <MicroBars colors={c.top} heights={[40, 75, 55, 100, 70]} className="h-6 sm:h-8" />
             </div>
             <div className="min-w-0">
-              <p className="text-[26px] font-bold leading-none tabular-nums text-[#18181B] sm:text-[30px]">
+              <p className="text-[26px] font-bold leading-none tabular-nums text-[#18181B] dark:text-[#FAFAFA] sm:text-[30px]">
                 <AnimatedNumber value={c.value} duration={0.6} />
               </p>
-              <p className="mt-1 truncate text-[12px] font-medium text-gray-600 sm:mt-1.5 sm:text-[13px]">{c.label}</p>
+              <p className="mt-1 truncate text-[12px] font-medium text-gray-600 dark:text-zinc-400 sm:mt-1.5 sm:text-[13px]">{c.label}</p>
               {!c.avatars && (
                 <div className="mt-2">
                   <Sparkline color={c.wave} />
@@ -507,7 +507,7 @@ const dayDot = (n: number) => (n === 0 ? 'bg-[#D1FAE5] text-[#047857]' : n <= 2 
 function memberState(open: number) {
   if (open >= CAPACITY) return { label: 'Over', dot: 'bg-[#F43F5E]', text: 'text-[#E11D48]' };
   if (open >= CAPACITY / 2) return { label: 'Busy', dot: 'bg-[#EAB308]', text: 'text-[#A16207]' };
-  if (open > 0) return { label: 'Focus', dot: 'bg-[#8B5CF6]', text: 'text-[#7C3AED]' };
+  if (open > 0) return { label: 'Focus', dot: 'bg-[#71717a]', text: 'text-[#047857]' };
   return { label: 'Free', dot: 'bg-[#10B981]', text: 'text-[#059669]' };
 }
 
@@ -520,7 +520,7 @@ function DayDots({ days, todayIdx }: { days: number[]; todayIdx: number }) {
           title={`${days[i]} due`}
           className={cn(
             'flex h-[18px] w-[18px] items-center justify-center rounded-full text-[9px] font-bold',
-            i === todayIdx ? 'bg-[#8B5CF6] text-white' : dayDot(days[i]),
+            i === todayIdx ? 'bg-[#71717a] text-white' : dayDot(days[i]),
           )}
         >
           {d}
@@ -533,24 +533,24 @@ function DayDots({ days, todayIdx }: { days: number[]; todayIdx: number }) {
 function Ratio({ row }: { row: MemberLoad }) {
   return (
     <div className="text-right">
-      <p className="whitespace-nowrap text-[12.5px] font-semibold tabular-nums text-[#18181B]">{row.done}/{row.total} tasks</p>
-      <p className="text-[11px] font-medium tabular-nums text-gray-400">{row.pct}%</p>
+      <p className="whitespace-nowrap text-[12.5px] font-semibold tabular-nums text-[#18181B] dark:text-[#FAFAFA]">{row.done}/{row.total} tasks</p>
+      <p className="text-[11px] font-medium tabular-nums text-gray-400 dark:text-zinc-500">{row.pct}%</p>
     </div>
   );
 }
 
 /** Soft capacity preview for members with no assigned tasks. */
 const EMPTY_SEGMENTS = [
-  { color: '#F97316' },
-  { color: '#3B82F6' },
-  { color: '#EAB308' },
-  { color: '#8B5CF6' },
+  { color: '#059669' },
+  { color: '#10B981' },
+  { color: '#34D399' },
+  { color: '#71717A' },
 ];
 
 function LoadBar({ row, scale }: { row: MemberLoad; scale: number }) {
   if (row.total === 0) {
     return (
-      <div className="flex h-3.5 gap-1 overflow-hidden rounded-full bg-[#F3F2F8]">
+      <div className="flex h-3.5 gap-1 overflow-hidden rounded-full bg-[#f4f4f5] dark:bg-[#18181B]">
         {EMPTY_SEGMENTS.map((s, i) => (
           <motion.span
             key={i}
@@ -572,7 +572,7 @@ function LoadBar({ row, scale }: { row: MemberLoad; scale: number }) {
   }));
   return (
     <div className="relative h-3.5">
-      <div className="flex h-full gap-1 overflow-hidden rounded-full bg-[#F3F2F8]">
+      <div className="flex h-full gap-1 overflow-hidden rounded-full bg-[#f4f4f5] dark:bg-[#18181B]">
         {active.map((s, i) => (
           <motion.span
             key={s.key}
@@ -587,7 +587,7 @@ function LoadBar({ row, scale }: { row: MemberLoad; scale: number }) {
       </div>
       <span
         title={`${row.pct}% delivered`}
-        className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#18181B] ring-2 ring-white"
+        className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#18181B] ring-2 ring-white dark:bg-[#FAFAFA] dark:ring-[#111113]"
         style={{ left: `clamp(8px, ${row.pct}%, calc(100% - 8px))` }}
       />
     </div>
@@ -606,28 +606,28 @@ function WorkloadMatrix({ rows, range }: { rows: MemberLoad[]; range: WeekRange 
     >
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h3 className="text-[16px] font-semibold text-[#18181B]">Team Workload &amp; Delivery</h3>
-          <p className="text-[12px] text-gray-500">Resolved tasks &amp; capacity · {range === 'next' ? 'Next week' : 'This week'}</p>
+          <h3 className="text-[16px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">Team Workload &amp; Delivery</h3>
+          <p className="text-[12px] text-gray-500 dark:text-zinc-400">Resolved tasks &amp; capacity · {range === 'next' ? 'Next week' : 'This week'}</p>
         </div>
         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
           {BUCKETS.map((b) => (
-            <span key={b.key} className="flex items-center gap-1.5 text-[11.5px] font-medium text-gray-600">
+            <span key={b.key} className="flex items-center gap-1.5 text-[11.5px] font-medium text-gray-600 dark:text-zinc-400">
               <span className="h-2 w-2 rounded-full" style={{ background: b.color }} /> {b.label}
             </span>
           ))}
         </div>
       </div>
 
-      <div className="hidden border-b border-[#F1EFF8] pb-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-gray-400 sm:grid sm:grid-cols-12 sm:items-center sm:gap-3">
+      <div className="hidden border-b border-[#e4e4e7] dark:border-[#27272a] pb-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-gray-400 dark:text-zinc-500 sm:grid sm:grid-cols-12 sm:items-center sm:gap-3">
         <span className="col-span-3">Member</span>
         <span className="col-span-2">Deadlines</span>
         <span className="col-span-5">Load · delivery</span>
         <span className="col-span-2 text-right">Ratio</span>
       </div>
 
-      {rows.length === 0 && <p className="py-8 text-center text-[13px] text-gray-400">No team members or assigned tasks yet.</p>}
+      {rows.length === 0 && <p className="py-8 text-center text-[13px] text-gray-400 dark:text-zinc-500">No team members or assigned tasks yet.</p>}
 
-      <ul className="divide-y divide-[#F1EFF8]">
+      <ul className="divide-y divide-[#e4e4e7] dark:divide-[#27272a]">
         {rows.map((row, i) => {
           const state = memberState(row.open);
           return (
@@ -641,8 +641,8 @@ function WorkloadMatrix({ rows, range }: { rows: MemberLoad[]; range: WeekRange 
               <div className="flex min-w-0 items-center gap-2.5 sm:col-span-3">
                 <Avatar m={row.member} className="h-10 w-10 text-[11px]" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13.5px] font-semibold text-[#18181B]">{row.member.name}</p>
-                  <p className="flex items-center gap-1.5 text-[11px] font-medium text-gray-500">
+                  <p className="truncate text-[13.5px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">{row.member.name}</p>
+                  <p className="flex items-center gap-1.5 text-[11px] font-medium text-gray-500 dark:text-zinc-400">
                     <span className={cn('h-1.5 w-1.5 rounded-full', state.dot)} /> {state.label}
                   </p>
                 </div>
@@ -666,7 +666,7 @@ function WorkloadMatrix({ rows, range }: { rows: MemberLoad[]; range: WeekRange 
         })}
       </ul>
       <div className="mt-2 flex justify-end">
-        <Link href="/tasks" className="text-[12px] font-semibold text-[#6D5DF6] hover:underline">View board →</Link>
+        <Link href="/tasks" className="text-[12px] font-semibold text-[#10b981] hover:underline">View board →</Link>
       </div>
     </motion.section>
   );
@@ -700,22 +700,22 @@ function ApprovalsPanel({ tasks, canAct }: { tasks: any[]; canAct: boolean }) {
             <ShieldCheck className="h-4 w-4" />
           </span>
           <div>
-            <h3 className="text-[15px] font-semibold text-[#18181B]">Pending Approvals</h3>
-            <p className="text-[12px] text-gray-400">Tasks awaiting review</p>
+            <h3 className="text-[15px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">Pending Approvals</h3>
+            <p className="text-[12px] text-gray-400 dark:text-zinc-500">Tasks awaiting review</p>
           </div>
         </div>
-        <Link href="/tasks?approval=toApprove" className="shrink-0 text-[12px] font-semibold text-[#6D5DF6] hover:underline">Queue →</Link>
+        <Link href="/tasks?approval=toApprove" className="shrink-0 text-[12px] font-semibold text-[#10b981] hover:underline">Queue →</Link>
       </div>
-      {pending.length === 0 && <p className="py-6 text-center text-[13px] text-gray-400">Nothing waiting for approval.</p>}
+      {pending.length === 0 && <p className="py-6 text-center text-[13px] text-gray-400 dark:text-zinc-500">Nothing waiting for approval.</p>}
       <ul className="space-y-2.5">
         {pending.map((t) => (
-          <li key={t.id} className="flex flex-col gap-3 rounded-xl border border-[#F1EFF8] bg-[#FBFAFE] p-3 sm:flex-row sm:items-center">
+          <li key={t.id} className="flex flex-col gap-3 rounded-xl border border-[#e4e4e7] dark:border-[#27272a] bg-[#fafafa] dark:bg-[#1b1b1d] p-3 sm:flex-row sm:items-center">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <p className="truncate text-[13px] font-semibold text-gray-800">{t.title}</p>
+                <p className="truncate text-[13px] font-semibold text-gray-800 dark:text-zinc-200">{t.title}</p>
                 <span className="shrink-0 rounded-full bg-[#FFF7ED] px-2 py-0.5 text-[10.5px] font-semibold text-[#EA580C]">{statusLabel(t.status)}</span>
               </div>
-              <p className="mt-0.5 truncate text-[11.5px] text-gray-400">
+              <p className="mt-0.5 truncate text-[11.5px] text-gray-400 dark:text-zinc-500">
                 {t.project?.name ?? t.category ?? 'General'} · by {assigneeName(t)}
               </p>
             </div>
@@ -729,7 +729,7 @@ function ApprovalsPanel({ tasks, canAct }: { tasks: any[]; canAct: boolean }) {
                 <button
                   onClick={() => act(t.id, 'changes_requested')}
                   disabled={busy !== null}
-                  className="flex-1 rounded-lg border border-[#E6E2F3] bg-white px-3 py-1.5 text-[12px] font-medium text-gray-600 transition hover:border-[#F5C6A5] hover:text-[#EA580C] disabled:opacity-50 sm:flex-none"
+                  className="flex-1 rounded-lg border border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#111113] px-3 py-1.5 text-[12px] font-medium text-gray-600 dark:text-zinc-400 transition hover:border-[#F5C6A5] hover:text-[#EA580C] disabled:opacity-50 sm:flex-none"
                 >Request changes</button>
               </div>
             )}
@@ -780,16 +780,16 @@ function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.3, duration: 0.55, ease: EASE }}
-      className="group/orbit overflow-hidden rounded-2xl border border-[#F1E3DC] bg-[radial-gradient(circle_at_50%_48%,#FDE6D6_0%,#F4E6F2_50%,#FFFFFF_100%)] p-5"
+      className="group/orbit overflow-hidden rounded-2xl border border-[#e4e4e7] dark:border-[#27272a] bg-[radial-gradient(circle_at_50%_48%,#ECFDF5_0%,#F4F4F5_55%,#FFFFFF_100%)] dark:border-[#27272A] dark:bg-[radial-gradient(circle_at_50%_48%,#0B1F1A_0%,#111113_55%,#09090B_100%)] p-5"
     >
       <div className="mb-3">
-        <h3 className="text-[16px] font-semibold text-[#18181B]">Team Orbit</h3>
-        <p className="text-[12px] text-gray-500">Capacity across active projects</p>
+        <h3 className="text-[16px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">Team Orbit</h3>
+        <p className="text-[12px] text-gray-500 dark:text-zinc-400">Capacity across active projects</p>
       </div>
       <div className="relative mx-auto aspect-square w-full max-w-[260px]">
         <span
           aria-hidden
-          className="absolute left-1/2 top-1/2 h-[34%] w-[34%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#E7DDF9]"
+          className="absolute left-1/2 top-1/2 h-[34%] w-[34%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#E4E4E7] dark:border-[#27272A]"
         />
         {ORBITS.map((o) => {
           // Evenly space up to `o.max` members (90° apart outer, 120°/180° inner).
@@ -799,7 +799,7 @@ function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
             <div key={o.diameter} className={cn('absolute inset-0', o.spin, PAUSE)}>
               <span
                 aria-hidden
-                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#B8A9F0]"
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#D4D4D8] dark:border-[#3F3F46]"
                 style={{ width: `${o.diameter}%`, height: `${o.diameter}%` }}
               />
               {members.map((row, i) => {
@@ -825,12 +825,12 @@ function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
             </div>
           );
         })}
-        <div className="absolute left-1/2 top-1/2 z-10 flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-[#C4B5FD] bg-gradient-to-br from-[#EDE9FE] to-[#DDD6FE] text-[#4C3FD1] shadow-[0_0_24px_rgba(139,92,246,0.25)]">
+        <div className="absolute left-1/2 top-1/2 z-10 flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-[#A7F3D0] bg-gradient-to-br from-[#064E3B] to-[#047857] text-white shadow-[0_8px_24px_-8px_rgba(4,120,87,0.6)] dark:border-[#065F46]">
           <span className="text-[22px] font-bold leading-none tabular-nums">{booked}%</span>
-          <span className="mt-0.5 text-[10px] font-semibold text-[#6D5DC4]">Booked</span>
+          <span className="mt-0.5 text-[10px] font-semibold text-emerald-100/80">Booked</span>
         </div>
       </div>
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] font-medium text-gray-600">
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] font-medium text-gray-600 dark:text-zinc-400">
         <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#FB7F5C]" /> At capacity</span>
         <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#FBBF24]" /> Busy</span>
         <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#10B981]" /> Free room</span>
@@ -905,7 +905,7 @@ function VelocityChart({ trend, open, done, total }: { trend: TrendPoint[]; open
       x: cx(i) - BAR_W / 2,
       y: BOTTOM - barHeight,
       h: barHeight,
-      fill: barPercent >= 72 ? '#5B4DF5' : '#E8E3FC',
+      active: barPercent >= 72,
     };
   });
 
@@ -945,8 +945,8 @@ function VelocityChart({ trend, open, done, total }: { trend: TrendPoint[]; open
     >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h3 className="text-[16px] font-bold text-[#18181B]">Task Velocity &amp; Pace</h3>
-          <p className="text-[12.5px] text-gray-500">Real-time sprint momentum &amp; output</p>
+          <h3 className="text-[16px] font-bold text-[#18181B] dark:text-[#FAFAFA]">Task Velocity &amp; Pace</h3>
+          <p className="text-[12.5px] text-gray-500 dark:text-zinc-400">Real-time sprint momentum &amp; output</p>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-[12px] font-semibold text-[#059669]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
@@ -956,39 +956,39 @@ function VelocityChart({ trend, open, done, total }: { trend: TrendPoint[]; open
 
       {/* 3-column mini-metric summary strip */}
       <div className="my-4 grid grid-cols-3 gap-2.5">
-        <div className="min-w-0 rounded-xl bg-[#F5F3FF] px-3.5 py-2.5">
-          <p className="truncate text-[10.5px] font-semibold tracking-wider text-[#6D5DF6]">AVG PACE</p>
-          <p className="mt-0.5 truncate text-[14px] font-bold tabular-nums text-[#4C1D95]">{avgPace} tasks/day</p>
+        <div className="min-w-0 rounded-xl bg-[#ecfdf5] px-3.5 py-2.5 dark:bg-emerald-500/10">
+          <p className="truncate text-[10.5px] font-semibold tracking-wider text-[#10b981] dark:text-emerald-400">AVG PACE</p>
+          <p className="mt-0.5 truncate text-[14px] font-bold tabular-nums text-[#065f46] dark:text-emerald-300">{avgPace} tasks/day</p>
         </div>
-        <div className="min-w-0 rounded-xl bg-[#ECFDF5] px-3.5 py-2.5">
-          <p className="truncate text-[10.5px] font-semibold tracking-wider text-[#059669]">COMPLETED</p>
-          <p className="mt-0.5 truncate text-[14px] font-bold tabular-nums text-[#065F46]">{done}/{total} tasks</p>
+        <div className="min-w-0 rounded-xl bg-[#ECFDF5] px-3.5 py-2.5 dark:bg-emerald-500/10">
+          <p className="truncate text-[10.5px] font-semibold tracking-wider text-[#059669] dark:text-emerald-400">COMPLETED</p>
+          <p className="mt-0.5 truncate text-[14px] font-bold tabular-nums text-[#065F46] dark:text-emerald-300">{done}/{total} tasks</p>
         </div>
-        <div className="min-w-0 rounded-xl bg-[#FFF7ED] px-3.5 py-2.5">
-          <p className="truncate text-[10.5px] font-semibold tracking-wider text-[#EA580C]">EST. FINISH</p>
-          <p className="mt-0.5 truncate text-[14px] font-bold tabular-nums text-[#9A3412]">{open} left</p>
+        <div className="min-w-0 rounded-xl bg-[#FFF7ED] px-3.5 py-2.5 dark:bg-orange-500/10">
+          <p className="truncate text-[10.5px] font-semibold tracking-wider text-[#EA580C] dark:text-orange-400">EST. FINISH</p>
+          <p className="mt-0.5 truncate text-[14px] font-bold tabular-nums text-[#9A3412] dark:text-orange-300">{open} left</p>
         </div>
       </div>
 
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Task velocity: ${pctDone}% done, ${open} left`}>
         <defs>
           <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#5B4DF5" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="#5B4DF5" stopOpacity="0" />
+            <stop offset="0%" style={{ stopColor: 'var(--chart-spline)', stopOpacity: 0.22 }} />
+            <stop offset="100%" style={{ stopColor: 'var(--chart-spline)', stopOpacity: 0 }} />
           </linearGradient>
         </defs>
 
         {/* 0–100% dashed gridlines + Y labels */}
         {[0, 25, 50, 75, 100].map((t) => (
           <g key={t}>
-            <line x1={LEFT} x2={RIGHT} y1={y(t)} y2={y(t)} stroke="#ECEAF4" strokeWidth="1" strokeDasharray="4 4" />
-            <text x={36} y={y(t) + 3} textAnchor="end" fontSize="9" fill="#A8A3B8" fontWeight="500">{t}%</text>
+            <line x1={LEFT} x2={RIGHT} y1={y(t)} y2={y(t)} strokeWidth="1" strokeDasharray="4 4" style={{ stroke: 'var(--chart-grid)' }} />
+            <text x={36} y={y(t) + 3} textAnchor="end" fontSize="9" fontWeight="500" style={{ fill: 'var(--chart-label)' }}>{t}%</text>
           </g>
         ))}
 
         {/* Baseline vertical gridlines per bucket */}
         {bars.map((b) => (
-          <line key={b.i} x1={b.x + BAR_W / 2} x2={b.x + BAR_W / 2} y1={TOP} y2={BOTTOM} stroke="#F7F6FC" strokeWidth="1" />
+          <line key={b.i} x1={b.x + BAR_W / 2} x2={b.x + BAR_W / 2} y1={TOP} y2={BOTTOM} strokeWidth="1" style={{ stroke: 'var(--chart-grid)' }} />
         ))}
 
         {/* 10 daily bars — all anchored at y=200 */}
@@ -1000,11 +1000,10 @@ function VelocityChart({ trend, open, done, total }: { trend: TrendPoint[]; open
             width={BAR_W}
             height={b.h}
             rx="6"
-            fill={b.fill}
             initial={{ scaleY: 0.85, opacity: 0.7 }}
             animate={{ scaleY: [0.9, 1, 0.9], opacity: [0.75, 1, 0.75] }}
             transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 5, delay: b.i * 0.05, ease: 'easeInOut' }}
-            style={{ transformBox: 'fill-box', transformOrigin: 'bottom' }}
+            style={{ transformBox: 'fill-box', transformOrigin: 'bottom', fill: b.active ? 'var(--chart-bar-active)' : 'var(--chart-bar)' }}
           />
         ))}
 
@@ -1012,10 +1011,10 @@ function VelocityChart({ trend, open, done, total }: { trend: TrendPoint[]; open
         <motion.path
           d={`M${cx(0)},${y(0)} Q${(cx(0) + lastX) / 2},${Math.max(TOP + 6, Math.min(y(0), y(endPct)) - 18)} ${lastX},${y(endPct)}`}
           fill="none"
-          stroke="#F97316"
           strokeWidth="2"
           strokeDasharray="5 5"
           strokeLinecap="round"
+          style={{ stroke: 'var(--chart-target)' }}
           initial={{ pathLength: 0, opacity: 0 }}
           animate={{ pathLength: 1, opacity: 1 }}
           transition={{ delay: 0.9, duration: 0.9, ease: 'easeInOut' }}
@@ -1034,9 +1033,9 @@ function VelocityChart({ trend, open, done, total }: { trend: TrendPoint[]; open
         <motion.path
           d={spline(pacePts)}
           fill="none"
-          stroke="#5B4DF5"
           strokeWidth="2.5"
           strokeLinecap="round"
+          style={{ stroke: 'var(--chart-spline)' }}
           initial={{ pathLength: 0 }}
           animate={{ pathLength: 1, opacity: [0.7, 1, 0.7] }}
           transition={{
@@ -1050,13 +1049,12 @@ function VelocityChart({ trend, open, done, total }: { trend: TrendPoint[]; open
           cx={lastX}
           cy={lastY}
           r="10"
-          fill="#5B4DF5"
           fillOpacity="0.18"
           animate={{ scale: [1, 1.35, 1], opacity: [0.7, 1, 0.7] }}
           transition={{ duration: 1.8, repeat: Infinity, repeatDelay: 5, ease: 'easeInOut' }}
-          style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+          style={{ fill: 'var(--chart-spline)', transformBox: 'fill-box', transformOrigin: 'center' }}
         />
-        <circle cx={lastX} cy={lastY} r="4.5" fill="#5B4DF5" stroke="#FFFFFF" strokeWidth="2" />
+        <circle cx={lastX} cy={lastY} r="4.5" style={{ fill: 'var(--chart-spline)' }} stroke="#FFFFFF" strokeWidth="2" />
         <g>
           <rect x={tipX} y={tipY} width={tipW} height="22" rx="11" fill="#18181B" />
           <text x={tipX + tipW / 2} y={tipY + 14.5} textAnchor="middle" fontSize="11" fontWeight="600" fill="white">{tip}</text>
@@ -1064,17 +1062,17 @@ function VelocityChart({ trend, open, done, total }: { trend: TrendPoint[]; open
 
         {/* X-axis date labels centered under each bar */}
         {bars.map((b, i) => (
-          <text key={i} x={cx(i)} y={222} textAnchor="middle" fontSize="11" fill="#71717A" fontWeight="500">
+          <text key={i} x={cx(i)} y={222} textAnchor="middle" fontSize="11" fontWeight="500" style={{ fill: 'var(--chart-label)' }}>
             {labelAt(i)}
           </text>
         ))}
       </svg>
 
       {/* Bottom legend */}
-      <div className="mt-1 flex items-center justify-center gap-4 text-[11px] font-medium text-gray-500">
-        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#5B4DF5]" /> Actual Pace</span>
-        <span className="flex items-center gap-1.5"><span className="h-0 w-3 border-t-2 border-dashed border-[#F97316]" /> Target</span>
-        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-[3px] bg-[#E8E3FC]" /> Daily Output</span>
+      <div className="mt-1 flex items-center justify-center gap-4 text-[11px] font-medium text-gray-500 dark:text-zinc-400">
+        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: 'var(--chart-spline)' }} /> Actual Pace</span>
+        <span className="flex items-center gap-1.5"><span className="h-0 w-3 border-t-2 border-dashed" style={{ borderColor: 'var(--chart-target)' }} /> Target</span>
+        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-[3px]" style={{ background: 'var(--chart-bar)' }} /> Daily Output</span>
       </div>
     </motion.section>
   );
@@ -1171,7 +1169,7 @@ function Highlight({ text, q }: { text: string; q: string }) {
   return (
     <>
       {text.slice(0, i)}
-      <mark className="rounded bg-[#EDE9FE] px-0.5 text-[#4C3FD1]">{text.slice(i, i + q.length)}</mark>
+      <mark className="rounded bg-[#ecfdf5] px-0.5 text-[#065f46]">{text.slice(i, i + q.length)}</mark>
       {text.slice(i + q.length)}
     </>
   );
@@ -1179,7 +1177,7 @@ function Highlight({ text, q }: { text: string; q: string }) {
 
 function Kbd({ children }: { children: React.ReactNode }) {
   return (
-    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-[#E6E2F3] bg-white px-1 text-[10.5px] font-medium text-gray-500">
+    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#111113] px-1 text-[10.5px] font-medium text-gray-500 dark:text-zinc-400">
       {children}
     </kbd>
   );
@@ -1274,17 +1272,17 @@ function CommandPalette({ open, onClose, nav }: Props) {
             exit={{ opacity: 0, y: -10, scale: 0.97 }}
             transition={{ type: 'spring', stiffness: 380, damping: 30 }}
             onMouseDown={(e) => e.stopPropagation()}
-            className="w-full max-w-[560px] overflow-hidden rounded-2xl border border-[#ECEAF4] bg-white shadow-[0_30px_80px_-20px_rgba(60,40,160,0.45)]"
+            className="w-full max-w-[560px] overflow-hidden rounded-2xl border border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#111113] shadow-[0_30px_80px_-20px_rgba(6,95,70,0.45)]"
           >
-            <div className="flex items-center gap-3 border-b border-[#F1EFF8] px-4 py-3.5">
-              <Search className="h-[18px] w-[18px] text-[#6D5DF6]" />
+            <div className="flex items-center gap-3 border-b border-[#e4e4e7] dark:border-[#27272a] px-4 py-3.5">
+              <Search className="h-[18px] w-[18px] text-[#10b981]" />
               <input
                 ref={inputRef}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 onKeyDown={onKeyDown}
                 placeholder="Search pages, tasks and people…"
-                className="w-full bg-transparent text-[15px] text-[#18181B] outline-none placeholder:text-gray-400"
+                className="w-full bg-transparent text-[15px] text-[#18181B] dark:text-[#FAFAFA] outline-none placeholder:text-gray-400 dark:text-zinc-500"
               />
               <Kbd>esc</Kbd>
             </div>
@@ -1292,8 +1290,8 @@ function CommandPalette({ open, onClose, nav }: Props) {
             <div ref={listRef} className="max-h-[360px] overflow-y-auto p-2">
               {results.length === 0 && (
                 <div className="py-10 text-center">
-                  <p className="text-[13.5px] font-medium text-gray-600">No matches for “{q}”</p>
-                  <p className="mt-1 text-[12px] text-gray-400">Try a task title, a page name or a teammate.</p>
+                  <p className="text-[13.5px] font-medium text-gray-600 dark:text-zinc-400">No matches for “{q}”</p>
+                  <p className="mt-1 text-[12px] text-gray-400 dark:text-zinc-500">Try a task title, a page name or a teammate.</p>
                 </div>
               )}
               {results.map((it, i) => {
@@ -1301,29 +1299,29 @@ function CommandPalette({ open, onClose, nav }: Props) {
                 const showHeading = i === 0 || results[i - 1].group !== it.group;
                 return (
                   <div key={it.id}>
-                    {showHeading && <p className="px-3 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-400">{it.group}</p>}
+                    {showHeading && <p className="px-3 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-400 dark:text-zinc-500">{it.group}</p>}
                     <button
                       data-active={active}
                       onMouseMove={() => setIdx(i)}
                       onClick={() => go(it)}
                       className="relative flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left"
                     >
-                      {active && <motion.span layoutId="cmd-active" className="absolute inset-0 rounded-xl bg-[#F1EEFC]" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
-                      <span className={cn('relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', active ? 'bg-white text-[#6D5DF6] shadow-sm' : 'bg-[#F6F5FB] text-gray-500')}>
+                      {active && <motion.span layoutId="cmd-active" className="absolute inset-0 rounded-xl bg-[#e4e4e7]" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+                      <span className={cn('relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', active ? 'bg-white dark:bg-[#111113] text-[#10b981] shadow-sm' : 'bg-[#fafafa] dark:bg-[#1b1b1d] text-gray-500 dark:text-zinc-400')}>
                         <it.icon className="h-4 w-4" />
                       </span>
                       <span className="relative z-10 min-w-0 flex-1">
-                        <span className="block truncate text-[13.5px] font-medium text-[#18181B]"><Highlight text={it.label} q={q} /></span>
-                        {it.hint && <span className="block truncate text-[11.5px] text-gray-400">{it.hint}</span>}
+                        <span className="block truncate text-[13.5px] font-medium text-[#18181B] dark:text-[#FAFAFA]"><Highlight text={it.label} q={q} /></span>
+                        {it.hint && <span className="block truncate text-[11.5px] text-gray-400 dark:text-zinc-500">{it.hint}</span>}
                       </span>
-                      {active && <CornerDownLeft className="relative z-10 h-3.5 w-3.5 text-[#6D5DF6]" />}
+                      {active && <CornerDownLeft className="relative z-10 h-3.5 w-3.5 text-[#10b981]" />}
                     </button>
                   </div>
                 );
               })}
             </div>
 
-            <div className="flex items-center justify-between border-t border-[#F1EFF8] bg-[#FBFAFE] px-4 py-2.5 text-[11.5px] text-gray-500">
+            <div className="flex items-center justify-between border-t border-[#e4e4e7] dark:border-[#27272a] bg-[#fafafa] dark:bg-[#1b1b1d] px-4 py-2.5 text-[11.5px] text-gray-500 dark:text-zinc-400">
               <span className="flex items-center gap-1.5"><Kbd><ArrowUp className="h-3 w-3" /></Kbd><Kbd><ArrowDown className="h-3 w-3" /></Kbd> navigate</span>
               <span className="flex items-center gap-1.5"><Kbd><CornerDownLeft className="h-3 w-3" /></Kbd> open</span>
               <span>{results.length} result{results.length === 1 ? '' : 's'}</span>
@@ -1428,7 +1426,7 @@ function NotificationsPopover() {
         aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={cn('relative rounded-full p-2 transition hover:bg-[#F3F1FA]', open ? 'bg-[#F3F1FA] text-[#6D5DF6]' : 'text-gray-500')}
+        className={cn('relative rounded-full p-2 transition hover:bg-[#f4f4f5] dark:bg-[#18181b]', open ? 'bg-[#f4f4f5] dark:bg-[#18181b] text-[#10b981]' : 'text-gray-500 dark:text-zinc-400')}
       >
         <motion.span key={unread} className="block" animate={{ rotate: [0, -14, 12, -8, 6, 0] }} transition={{ duration: 0.8 }}>
           <Bell className="h-[18px] w-[18px]" />
@@ -1457,23 +1455,23 @@ function NotificationsPopover() {
             exit={{ opacity: 0, y: -6, scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
             style={{ transformOrigin: 'top right' }}
-            className="absolute right-0 top-12 z-40 w-[360px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[#ECEAF4] bg-white shadow-[0_24px_60px_-20px_rgba(60,40,160,0.4)]"
+            className="absolute right-0 top-12 z-40 w-[360px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#111113] shadow-[0_24px_60px_-20px_rgba(6,95,70,0.4)]"
           >
             <div className="flex items-center justify-between px-4 pb-2 pt-3.5">
               <div className="flex items-center gap-2">
-                <h3 className="text-[15px] font-semibold text-[#18181B]">Notifications</h3>
+                <h3 className="text-[15px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">Notifications</h3>
                 {unread > 0 && <span className="rounded-full bg-[#FFE4E8] px-2 py-0.5 text-[11px] font-semibold text-[#E11D48]">{unread} new</span>}
               </div>
-              <button onClick={markAll} disabled={unread === 0} className="flex items-center gap-1 text-[12px] font-semibold text-[#6D5DF6] transition hover:underline disabled:opacity-40 disabled:hover:no-underline">
+              <button onClick={markAll} disabled={unread === 0} className="flex items-center gap-1 text-[12px] font-semibold text-[#10b981] transition hover:underline disabled:opacity-40 disabled:hover:no-underline">
                 <CheckCheck className="h-3.5 w-3.5" /> Mark all read
               </button>
             </div>
 
             <LayoutGroup id="notif-tabs">
-              <div className="mx-4 mb-2 flex gap-1 rounded-xl bg-[#F3F1FA] p-1">
+              <div className="mx-4 mb-2 flex gap-1 rounded-xl bg-[#f4f4f5] dark:bg-[#18181b] p-1">
                 {(['all', 'unread'] as const).map((k) => (
-                  <button key={k} onClick={() => setTab(k)} className={cn('relative flex-1 rounded-lg py-1.5 text-[12.5px] font-semibold capitalize transition-colors', tab === k ? 'text-[#18181B]' : 'text-gray-500')}>
-                    {tab === k && <motion.span layoutId="notif-tab" className="absolute inset-0 rounded-lg bg-white shadow-sm" transition={{ type: 'spring', stiffness: 450, damping: 34 }} />}
+                  <button key={k} onClick={() => setTab(k)} className={cn('relative flex-1 rounded-lg py-1.5 text-[12.5px] font-semibold capitalize transition-colors', tab === k ? 'text-[#18181B] dark:text-[#FAFAFA]' : 'text-gray-500 dark:text-zinc-400')}>
+                    {tab === k && <motion.span layoutId="notif-tab" className="absolute inset-0 rounded-lg bg-white dark:bg-[#111113] shadow-sm" transition={{ type: 'spring', stiffness: 450, damping: 34 }} />}
                     <span className="relative z-10">{k}</span>
                   </button>
                 ))}
@@ -1483,9 +1481,9 @@ function NotificationsPopover() {
             <div className="max-h-[380px] overflow-y-auto px-2 pb-2">
               {shown.length === 0 && (
                 <div className="flex flex-col items-center py-10 text-center">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#F1EEFC] text-[#6D5DF6]"><Inbox className="h-5 w-5" /></span>
-                  <p className="mt-3 text-[13.5px] font-medium text-gray-700">You’re all caught up</p>
-                  <p className="text-[12px] text-gray-400">New reminders show up here.</p>
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#e4e4e7] text-[#10b981]"><Inbox className="h-5 w-5" /></span>
+                  <p className="mt-3 text-[13.5px] font-medium text-gray-700 dark:text-zinc-300">You’re all caught up</p>
+                  <p className="text-[12px] text-gray-400 dark:text-zinc-500">New reminders show up here.</p>
                 </div>
               )}
               <AnimatePresence initial={false}>
@@ -1500,15 +1498,15 @@ function NotificationsPopover() {
                           markRead(n.id);
                           setOpen(false);
                         }}
-                        className={cn('flex items-start gap-3 rounded-xl px-2.5 py-2.5 transition hover:bg-[#F8F7FC]', isNew && 'bg-[#FBFAFE]')}
+                        className={cn('flex items-start gap-3 rounded-xl px-2.5 py-2.5 transition hover:bg-[#fafafa] dark:bg-[#1b1b1d]', isNew && 'bg-[#fafafa] dark:bg-[#1b1b1d]')}
                       >
                         <span className={cn('mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full', k.tone)}><k.icon className="h-4 w-4" /></span>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[12.5px] font-semibold text-[#18181B]">{n.title}</span>
-                          <span className="block truncate text-[12px] text-gray-500">{n.body}</span>
-                          <span className="text-[11px] text-gray-400">{n.time}</span>
+                          <span className="block text-[12.5px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">{n.title}</span>
+                          <span className="block truncate text-[12px] text-gray-500 dark:text-zinc-400">{n.body}</span>
+                          <span className="text-[11px] text-gray-400 dark:text-zinc-500">{n.time}</span>
                         </span>
-                        {isNew && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#6D5DF6]" />}
+                        {isNew && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#10b981]" />}
                       </Link>
                     </motion.div>
                   );
@@ -1531,8 +1529,8 @@ type ActKind = 'done' | 'review' | 'progress' | 'todo';
 const ACT_KIND: Record<ActKind, { icon: LucideIcon; verb: string; ring: string }> = {
   done: { icon: CheckCircle2, verb: 'completed', ring: 'bg-[#DCFCE7] text-[#15803D]' },
   review: { icon: Eye, verb: 'sent for review', ring: 'bg-[#FEF3C7] text-[#B45309]' },
-  progress: { icon: Zap, verb: 'started working on', ring: 'bg-[#EDE9FE] text-[#6D28D9]' },
-  todo: { icon: Circle, verb: 'created', ring: 'bg-[#F3F2F8] text-gray-500' },
+  progress: { icon: Zap, verb: 'started working on', ring: 'bg-[#ecfdf5] text-[#047857]' },
+  todo: { icon: Circle, verb: 'created', ring: 'bg-[#f4f4f5] dark:bg-[#18181b] text-gray-500 dark:text-zinc-400' },
 };
 
 function kindOf(t: any): ActKind {
@@ -1560,12 +1558,12 @@ function ActivityFeed({ tasks, limit = 7 }: { tasks: any[]; limit?: number }) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.5, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-      className="rounded-2xl border border-[#ECEAF4] bg-white p-5"
+      className="rounded-2xl border border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#111113] p-5"
     >
       <div className="mb-4 flex items-start justify-between">
         <div>
-          <h3 className="text-[16px] font-semibold text-[#18181B]">Recent activity</h3>
-          <p className="text-[12px] text-gray-500">Latest task updates across the team</p>
+          <h3 className="text-[16px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">Recent activity</h3>
+          <p className="text-[12px] text-gray-500 dark:text-zinc-400">Latest task updates across the team</p>
         </div>
         <span className="flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-semibold text-[#059669]">
           <span className="relative flex h-1.5 w-1.5">
@@ -1576,26 +1574,26 @@ function ActivityFeed({ tasks, limit = 7 }: { tasks: any[]; limit?: number }) {
         </span>
       </div>
 
-      {items.length === 0 && <p className="py-6 text-center text-[13px] text-gray-400">No activity yet this cycle.</p>}
+      {items.length === 0 && <p className="py-6 text-center text-[13px] text-gray-400 dark:text-zinc-500">No activity yet this cycle.</p>}
 
       <ol className="relative">
-        {items.length > 1 && <span aria-hidden className="absolute bottom-3 left-[15px] top-3 w-px bg-gradient-to-b from-[#DDD6FE] to-transparent" />}
+        {items.length > 1 && <span aria-hidden className="absolute bottom-3 left-[15px] top-3 w-px bg-gradient-to-b from-[#e4e4e7] to-transparent" />}
         {items.map((t, i) => {
           const k = ACT_KIND[kindOf(t)];
           const name = who(t);
           return (
             <motion.li key={t.id} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.55 + i * 0.06, duration: 0.4 }}>
-              <Link href={`/tasks?task=${t.id}`} className="group relative flex gap-3 rounded-xl py-2 pr-2 transition hover:bg-[#FBFAFE]">
+              <Link href={`/tasks?task=${t.id}`} className="group relative flex gap-3 rounded-xl py-2 pr-2 transition hover:bg-[#fafafa] dark:bg-[#1b1b1d]">
                 <span className={cn('relative z-10 flex h-[31px] w-[31px] shrink-0 items-center justify-center rounded-full ring-4 ring-white transition-transform duration-200 group-hover:scale-110', k.ring)}>
                   <k.icon className="h-4 w-4" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[12.5px] leading-snug text-gray-600">
+                  <p className="text-[12.5px] leading-snug text-gray-600 dark:text-zinc-400">
                     <span className={cn('mr-1 inline-flex h-4 w-4 items-center justify-center rounded-full align-middle text-[8px] font-bold', toneFor(name))}>{initials(name)}</span>
-                    <span className="font-semibold text-[#18181B]">{name}</span> {k.verb}{' '}
-                    <span className="font-medium text-[#18181B]">{t.title}</span>
+                    <span className="font-semibold text-[#18181B] dark:text-[#FAFAFA]">{name}</span> {k.verb}{' '}
+                    <span className="font-medium text-[#18181B] dark:text-[#FAFAFA]">{t.title}</span>
                   </p>
-                  <p className="mt-0.5 text-[11px] text-gray-400">{ago(updatedAt(t))}</p>
+                  <p className="mt-0.5 text-[11px] text-gray-400 dark:text-zinc-500">{ago(updatedAt(t))}</p>
                 </div>
               </Link>
             </motion.li>
@@ -1603,7 +1601,7 @@ function ActivityFeed({ tasks, limit = 7 }: { tasks: any[]; limit?: number }) {
         })}
       </ol>
       <div className="mt-1 flex justify-end">
-        <Link href="/tasks" className="text-[12px] font-semibold text-[#6D5DF6] hover:underline">View all →</Link>
+        <Link href="/tasks" className="text-[12px] font-semibold text-[#10b981] hover:underline">View all →</Link>
       </div>
     </motion.section>
   );
@@ -1617,13 +1615,13 @@ const DAYS = 7;
 type Sel = 'overdue' | number;
 
 const heat = (n: number) =>
-  n === 0 ? 'bg-[#F6F5FB] text-gray-400' : n <= 2 ? 'bg-[#DCFCE7] text-[#15803D]' : n <= 4 ? 'bg-[#FEF3C7] text-[#B45309]' : 'bg-[#FFE4E6] text-[#BE123C]';
+  n === 0 ? 'bg-[#fafafa] dark:bg-[#1b1b1d] text-gray-400 dark:text-zinc-500' : n <= 2 ? 'bg-[#DCFCE7] text-[#15803D]' : n <= 4 ? 'bg-[#FEF3C7] text-[#B45309]' : 'bg-[#FFE4E6] text-[#BE123C]';
 
 const priorityBar = (p?: string) => {
   const v = String(p ?? '').toLowerCase();
   if (v === 'urgent' || v === 'high') return 'bg-[#F43F5E]';
   if (v === 'medium') return 'bg-[#EAB308]';
-  return 'bg-[#8B5CF6]';
+  return 'bg-[#71717a]';
 };
 
 function UpcomingDeadlines({ tasks }: { tasks: any[] }) {
@@ -1667,17 +1665,17 @@ function UpcomingDeadlines({ tasks }: { tasks: any[] }) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.3, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-      className="rounded-2xl border border-[#ECEAF4] bg-white p-4 sm:p-5"
+      className="rounded-2xl border border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#111113] p-4 sm:p-5"
     >
       <div className="mb-4 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EDE9FE] text-[#6D5DF6]"><CalendarCheck2 className="h-4 w-4" /></span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#ecfdf5] text-[#10b981]"><CalendarCheck2 className="h-4 w-4" /></span>
           <div>
-            <h3 className="text-[15px] font-semibold text-[#18181B]">Upcoming deadlines</h3>
-            <p className="text-[12px] text-gray-500">{total} due in the next {DAYS} days{overdue.length ? ` · ${overdue.length} overdue` : ''}</p>
+            <h3 className="text-[15px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">Upcoming deadlines</h3>
+            <p className="text-[12px] text-gray-500 dark:text-zinc-400">{total} due in the next {DAYS} days{overdue.length ? ` · ${overdue.length} overdue` : ''}</p>
           </div>
         </div>
-        <Link href="/tasks?sort=deadline" className="shrink-0 text-[12px] font-semibold text-[#6D5DF6] hover:underline">Calendar →</Link>
+        <Link href="/tasks?sort=deadline" className="shrink-0 text-[12px] font-semibold text-[#10b981] hover:underline">Calendar →</Link>
       </div>
 
       <LayoutGroup id="deadline-chips">
@@ -1690,18 +1688,18 @@ function UpcomingDeadlines({ tasks }: { tasks: any[] }) {
               <button
                 key={String(c.id)}
                 onClick={() => setSel(c.id)}
-                className={cn('relative flex min-w-[58px] flex-1 flex-col items-center gap-0.5 rounded-xl px-2 pb-2 pt-2 transition-colors', active ? 'text-white' : 'text-gray-600 hover:bg-[#F8F7FC]')}
+                className={cn('relative flex min-w-[58px] flex-1 flex-col items-center gap-0.5 rounded-xl px-2 pb-2 pt-2 transition-colors', active ? 'text-white' : 'text-gray-600 dark:text-zinc-400 hover:bg-[#fafafa] dark:bg-[#1b1b1d]')}
               >
                 {active && (
-                  <motion.span layoutId="deadline-pill" className={cn('absolute inset-0 rounded-xl', late ? 'bg-[#F43F5E]' : 'bg-[#6D5DF6]')} transition={{ type: 'spring', stiffness: 420, damping: 32 }} />
+                  <motion.span layoutId="deadline-pill" className={cn('absolute inset-0 rounded-xl', late ? 'bg-[#F43F5E]' : 'bg-[#10b981]')} transition={{ type: 'spring', stiffness: 420, damping: 32 }} />
                 )}
                 <span className="relative z-10 text-[10.5px] font-medium opacity-80">{c.top}</span>
                 <span className="relative z-10 text-[16px] font-bold leading-none tabular-nums">{c.bottom}</span>
-                <span className={cn('relative z-10 mt-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums', active ? 'bg-white/25 text-white' : late ? 'bg-[#FFE4E6] text-[#BE123C]' : heat(c.count))}>
+                <span className={cn('relative z-10 mt-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums', active ? 'bg-white/25 dark:bg-[#111113]/25 text-white' : late ? 'bg-[#FFE4E6] text-[#BE123C]' : heat(c.count))}>
                   {c.count}
                 </span>
                 <span className="relative z-10 mt-1 h-1 w-full overflow-hidden rounded-full bg-black/5">
-                  <motion.span initial={{ scaleX: 0 }} animate={{ scaleX: ratio }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className={cn('block h-full origin-left rounded-full', active ? 'bg-white/80' : late ? 'bg-[#F43F5E]' : 'bg-[#8B5CF6]')} />
+                  <motion.span initial={{ scaleX: 0 }} animate={{ scaleX: ratio }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className={cn('block h-full origin-left rounded-full', active ? 'bg-white/80 dark:bg-[#111113]/80' : late ? 'bg-[#F43F5E]' : 'bg-[#71717a]')} />
                 </span>
               </button>
             );
@@ -1718,27 +1716,27 @@ function UpcomingDeadlines({ tasks }: { tasks: any[] }) {
           transition={{ duration: 0.22 }}
           className="mt-3 space-y-2"
         >
-          {list.length === 0 && <li className="rounded-xl bg-[#FBFAFE] py-6 text-center text-[13px] text-gray-400">Nothing due — enjoy the quiet day.</li>}
+          {list.length === 0 && <li className="rounded-xl bg-[#fafafa] dark:bg-[#1b1b1d] py-6 text-center text-[13px] text-gray-400 dark:text-zinc-500">Nothing due — enjoy the quiet day.</li>}
           {list.slice(0, 5).map((t, i) => {
             const person = taskAssignees(t).find((a) => a.name)?.name;
             const n = daysFromToday(t.deadline);
             return (
               <motion.li key={t.id} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }}>
-                <Link href={`/tasks?task=${t.id}`} className="group flex items-center gap-3 rounded-xl border border-[#F1EFF8] bg-[#FBFAFE] p-2.5 transition hover:border-[#DDD6FE] hover:bg-white hover:shadow-sm">
+                <Link href={`/tasks?task=${t.id}`} className="group flex items-center gap-3 rounded-xl border border-[#e4e4e7] dark:border-[#27272a] bg-[#fafafa] dark:bg-[#1b1b1d] p-2.5 transition hover:border-[#e4e4e7] dark:border-[#27272a] hover:bg-white dark:bg-[#111113] hover:shadow-sm">
                   <span className={cn('h-8 w-1 shrink-0 rounded-full', priorityBar(t.priority))} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-semibold text-[#18181B]">{t.title}</span>
-                    <span className="block truncate text-[11.5px] text-gray-400">{t.project?.name ?? t.category ?? 'General'}</span>
+                    <span className="block truncate text-[13px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">{t.title}</span>
+                    <span className="block truncate text-[11.5px] text-gray-400 dark:text-zinc-500">{t.project?.name ?? t.category ?? 'General'}</span>
                   </span>
                   {person && <span title={person} className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[9px] font-bold', toneFor(person))}>{initials(person)}</span>}
-                  <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold', n < 0 ? 'bg-[#FFE4E6] text-[#BE123C]' : n === 0 ? 'bg-[#FEF3C7] text-[#B45309]' : 'bg-[#F3F2F8] text-gray-500')}>
+                  <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold', n < 0 ? 'bg-[#FFE4E6] text-[#BE123C]' : n === 0 ? 'bg-[#FEF3C7] text-[#B45309]' : 'bg-[#f4f4f5] dark:bg-[#18181b] text-gray-500 dark:text-zinc-400')}>
                     {dueLabel(t.deadline)}
                   </span>
                 </Link>
               </motion.li>
             );
           })}
-          {list.length > 5 && <li className="pt-0.5 text-center text-[12px] text-gray-400">+{list.length - 5} more</li>}
+          {list.length > 5 && <li className="pt-0.5 text-center text-[12px] text-gray-400 dark:text-zinc-500">+{list.length - 5} more</li>}
         </motion.ul>
       </AnimatePresence>
     </motion.section>
@@ -1773,7 +1771,7 @@ interface Insight {
 const TONE: Record<Tone, string> = {
   bad: 'bg-[#FFE4E8] text-[#F43F5E]',
   warn: 'bg-[#FEF3C7] text-[#B45309]',
-  info: 'bg-[#EDE9FE] text-[#6D28D9]',
+  info: 'bg-[#ecfdf5] text-[#047857]',
   good: 'bg-[#DCFCE7] text-[#15803D]',
 };
 
@@ -1830,21 +1828,21 @@ function SmartInsights(props: { rows: Row[]; overdue: number; pendingApprovals: 
     >
       <motion.span
         aria-hidden
-        className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[#C4B5FD]/40 blur-2xl"
+        className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[#6ee7b7]/40 blur-2xl"
         animate={{ scale: [1, 1.25, 1], opacity: [0.5, 0.9, 0.5] }}
         transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
       />
       <div className="relative mb-3 flex items-center gap-2.5">
         <motion.span
-          className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#6D5DF6] to-[#A78BFA] text-white shadow-[0_6px_16px_-6px_rgba(109,93,246,0.8)]"
+          className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#10b981] to-[#a1a1aa] text-white shadow-[0_6px_16px_-6px_rgba(5,150,105,0.8)]"
           animate={{ rotate: [0, 12, -8, 0] }}
           transition={{ duration: 4, repeat: Infinity, repeatDelay: 2 }}
         >
           <Sparkles className="h-4 w-4" />
         </motion.span>
         <div>
-          <h3 className="text-[16px] font-semibold text-[#18181B]">Smart insights</h3>
-          <p className="text-[12px] text-gray-500">What needs attention right now</p>
+          <h3 className="text-[16px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">Smart insights</h3>
+          <p className="text-[12px] text-gray-500 dark:text-zinc-400">What needs attention right now</p>
         </div>
       </div>
 
@@ -1855,14 +1853,14 @@ function SmartInsights(props: { rows: Row[]; overdue: number; pendingApprovals: 
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.5 + i * 0.08, duration: 0.45 }}
-            className="flex items-start gap-3 rounded-xl border border-white bg-white/80 p-3 shadow-[0_1px_0_rgba(24,24,27,0.03)] backdrop-blur"
+            className="flex items-start gap-3 rounded-xl border border-white bg-white/80 dark:bg-[#111113]/80 p-3 shadow-[0_1px_0_rgba(24,24,27,0.03)] backdrop-blur"
           >
             <span className={cn('mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full', TONE[it.tone])}><it.icon className="h-4 w-4" /></span>
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-semibold text-[#18181B]">{it.title}</p>
-              <p className="text-[12px] leading-snug text-gray-500">{it.body}</p>
+              <p className="text-[13px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">{it.title}</p>
+              <p className="text-[12px] leading-snug text-gray-500 dark:text-zinc-400">{it.body}</p>
               {it.href && (
-                <Link href={it.href} className="group mt-1.5 inline-flex items-center gap-1 text-[12px] font-semibold text-[#6D5DF6]">
+                <Link href={it.href} className="group mt-1.5 inline-flex items-center gap-1 text-[12px] font-semibold text-[#10b981]">
                   {it.action}
                   <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-1" />
                 </Link>
@@ -1914,7 +1912,7 @@ function Logo() {
         <motion.path d="M28 22c0 4-3 6-8 6h-9c-3 0-5-2-5-5s2-5 5-5h11" stroke="#18181B" strokeWidth="4" strokeLinecap="round"
           initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1, delay: 0.2, ease: 'easeInOut' }} />
       </motion.svg>
-      <span className="text-[24px] font-extrabold tracking-tight text-[#18181B]">Loopl<span className="text-[#6D5DF6]">y</span></span>
+      <span className="text-[24px] font-extrabold tracking-tight text-[#18181B] dark:text-[#FAFAFA]">Loopl<span className="text-[#10b981]">y</span></span>
     </div>
   );
 }
@@ -1924,12 +1922,12 @@ function NavItem({ item, active, i }: { item: (typeof MAIN)[number]; active: boo
     <motion.li initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 + i * 0.035, duration: 0.45, ease: EASE }}>
       <Link
         href={item.href}
-        className={cn('group relative flex items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] font-medium transition-colors', active ? 'text-[#18181B]' : 'text-gray-500 hover:text-[#18181B]')}
+        className={cn('group relative flex items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] font-medium transition-colors', active ? 'text-[#18181B] dark:text-[#FAFAFA]' : 'text-gray-500 dark:text-zinc-400 hover:text-[#18181B] dark:text-[#FAFAFA]')}
       >
         {active && (
-          <motion.span layoutId="nav-active" className="absolute inset-0 rounded-xl bg-white shadow-[0_4px_14px_-6px_rgba(91,77,245,0.45)]" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />
+          <motion.span layoutId="nav-active" className="absolute inset-0 rounded-xl bg-white dark:bg-[#111113] shadow-[0_4px_14px_-6px_rgba(16,185,129,0.45)]" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />
         )}
-        <item.icon className={cn('relative z-10 h-[17px] w-[17px] transition-transform duration-200 group-hover:scale-110', active && 'text-[#6D5DF6]')} />
+        <item.icon className={cn('relative z-10 h-[17px] w-[17px] transition-transform duration-200 group-hover:scale-110', active && 'text-[#10b981]')} />
         <span className="relative z-10 transition-transform duration-200 group-hover:translate-x-0.5">{item.label}</span>
       </Link>
     </motion.li>
@@ -1938,7 +1936,7 @@ function NavItem({ item, active, i }: { item: (typeof MAIN)[number]; active: boo
 
 function Section({ title, open, onToggle }: { title: string; open: boolean; onToggle: () => void }) {
   return (
-    <button onClick={onToggle} className="flex w-full items-center justify-between px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-400">
+    <button onClick={onToggle} className="flex w-full items-center justify-between px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-400 dark:text-zinc-500">
       {title}
       <motion.span animate={{ rotate: open ? 0 : 180 }}><ChevronDown className="h-3.5 w-3.5 rotate-180" /></motion.span>
     </button>
@@ -1966,12 +1964,12 @@ function Sidebar({ user, role, onLogout, onSearch }: { user: any; role?: string;
   const initials = name.split(' ').map((p: string) => p[0]).join('').slice(0, 2).toUpperCase();
 
   return (
-    <aside className="sticky top-3 hidden h-[calc(100vh-1.5rem)] w-[250px] shrink-0 flex-col rounded-3xl bg-[#F1EEFC] p-4 lg:flex">
+    <aside className="sticky top-3 hidden h-[calc(100vh-1.5rem)] w-[250px] shrink-0 flex-col rounded-3xl bg-[#e4e4e7] p-4 lg:flex">
       <div className="flex items-center justify-between">
         <Logo />
-        <button className="flex h-6 w-6 items-center justify-center rounded-full bg-white/70 text-gray-500 transition hover:bg-white"><ChevronLeft className="h-4 w-4" /></button>
+        <button className="flex h-6 w-6 items-center justify-center rounded-full bg-white/70 dark:bg-[#111113]/70 text-gray-500 dark:text-zinc-400 transition hover:bg-white dark:bg-[#111113]"><ChevronLeft className="h-4 w-4" /></button>
       </div>
-      <label className="group mt-4 flex items-center gap-2 rounded-xl border border-[#E6E2F3] bg-white px-3 py-2 text-[13px] text-gray-400 transition focus-within:border-[#6D5DF6] focus-within:shadow-[0_0_0_4px_rgba(109,93,246,0.12)]">
+      <label className="group mt-4 flex items-center gap-2 rounded-xl border border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#111113] px-3 py-2 text-[13px] text-gray-400 dark:text-zinc-500 transition focus-within:border-[#10b981] focus-within:shadow-[0_0_0_4px_rgba(5,150,105,0.12)]">
         <Search className="h-4 w-4" />
         <input
           readOnly
@@ -1980,9 +1978,9 @@ function Sidebar({ user, role, onLogout, onSearch }: { user: any; role?: string;
             onSearch?.();
           }}
           placeholder="Search tasks..."
-          className="w-full cursor-pointer bg-transparent text-gray-700 outline-none placeholder:text-gray-400"
+          className="w-full cursor-pointer bg-transparent text-gray-700 dark:text-zinc-300 outline-none placeholder:text-gray-400 dark:text-zinc-500"
         />
-        <kbd className="shrink-0 text-[11px] text-gray-400">⌘K</kbd>
+        <kbd className="shrink-0 text-[11px] text-gray-400 dark:text-zinc-500">⌘K</kbd>
       </label>
 
       <nav className="mt-2 min-h-0 flex-1 overflow-y-auto pr-0.5">
@@ -1998,8 +1996,8 @@ function Sidebar({ user, role, onLogout, onSearch }: { user: any; role?: string;
         initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, ease: EASE }}
         className="relative mt-3 overflow-hidden rounded-2xl bg-gradient-to-br from-[#FFE3D2] to-[#FFD2BC] p-3"
       >
-        <p className="text-[13px] font-semibold text-[#18181B]">Project/sprint</p>
-        <p className="text-[12px] text-gray-600">Indicators</p>
+        <p className="text-[13px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">Project/sprint</p>
+        <p className="text-[12px] text-gray-600 dark:text-zinc-400">Indicators</p>
         <div className="absolute bottom-3 right-3 flex h-9 items-end gap-1">
           {[35, 55, 45, 75, 60, 100].map((h, i) => (
             <motion.span key={i} className="w-1.5 origin-bottom rounded-full bg-[#F97316]" style={{ height: `${h}%`, opacity: 0.45 + i * 0.1 }}
@@ -2008,16 +2006,16 @@ function Sidebar({ user, role, onLogout, onSearch }: { user: any; role?: string;
         </div>
       </motion.div>
 
-      <div className="mt-3 flex items-center gap-2.5 rounded-2xl bg-white p-2.5 shadow-sm">
-        <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#6D5DF6] to-[#8B7BFF] text-[12px] font-bold text-white">
+      <div className="mt-3 flex items-center gap-2.5 rounded-2xl bg-white dark:bg-[#111113] p-2.5 shadow-sm">
+        <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#10b981] to-[#10b981] text-[12px] font-bold text-white">
           {initials}
           <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#10B981] ring-2 ring-white" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-semibold text-[#18181B]">{name}</p>
-          <p className="truncate text-[11px] capitalize text-gray-400">{role === 'admin' ? 'Super Admin' : role ?? 'Member'}</p>
+          <p className="truncate text-[13px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">{name}</p>
+          <p className="truncate text-[11px] capitalize text-gray-400 dark:text-zinc-500">{role === 'admin' ? 'Super Admin' : role ?? 'Member'}</p>
         </div>
-        <button onClick={onLogout} title="Log out" className="rounded-lg p-1.5 text-gray-400 transition hover:bg-[#F3F1FA] hover:text-[#18181B]"><LogOut className="h-4 w-4" /></button>
+        <button onClick={onLogout} title="Log out" className="rounded-lg p-1.5 text-gray-400 dark:text-zinc-500 transition hover:bg-[#f4f4f5] dark:bg-[#18181b] hover:text-[#18181B] dark:text-[#FAFAFA]"><LogOut className="h-4 w-4" /></button>
       </div>
     </aside>
   );
@@ -2033,10 +2031,10 @@ function ProgressRing({ pct }: { pct: number }) {
     <div className="relative h-11 w-11" title={`${pct}% complete`}>
       <svg viewBox="0 0 44 44" className="-rotate-90">
         <circle cx="22" cy="22" r={r} fill="none" stroke="#E7E3FA" strokeWidth="4" />
-        <motion.circle cx="22" cy="22" r={r} fill="none" stroke="#6D5DF6" strokeWidth="4" strokeLinecap="round" strokeDasharray={c}
+        <motion.circle cx="22" cy="22" r={r} fill="none" stroke="#10b981" strokeWidth="4" strokeLinecap="round" strokeDasharray={c}
           initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - pct / 100) }} transition={{ duration: 1.4, delay: 0.3, ease: 'easeOut' }} />
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-[11px] font-bold tabular-nums text-[#18181B]">{pct}%</span>
+      <span className="absolute inset-0 flex items-center justify-center text-[11px] font-bold tabular-nums text-[#18181B] dark:text-[#FAFAFA]">{pct}%</span>
     </div>
   );
 }
@@ -2049,13 +2047,13 @@ function AvatarStack({ members }: { members: any[] }) {
       {shown.map((m, i) => (
         <motion.span key={m.key} initial={{ opacity: 0, scale: 0.5, x: -8 }} animate={{ opacity: 1, scale: 1, x: 0 }} transition={{ delay: 0.4 + i * 0.08, type: 'spring', stiffness: 260, damping: 18 }}
           whileHover={{ y: -3, zIndex: 10 }} title={m.name}
-          className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#F3F1FA] ring-2 ring-white">
+          className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#f4f4f5] dark:bg-[#18181b] ring-2 ring-white">
           <UserAvatar name={m.name} src={m.avatar} className="h-full w-full" textClassName="text-[11px]" />
         </motion.span>
       ))}
       {extra > 0 && (
         <motion.span initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.7, type: 'spring' }}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#6D5DF6] text-[11px] font-bold text-white ring-2 ring-white">+{extra}</motion.span>
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#10b981] text-[11px] font-bold text-white ring-2 ring-white">+{extra}</motion.span>
       )}
     </div>
   );
@@ -2072,28 +2070,28 @@ const TABS = [
 function Tabs({ range, onRange }: { range: WeekRange; onRange: (r: WeekRange) => void }) {
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, ease: EASE }}
-      className="mt-4 flex items-center justify-between gap-3 overflow-x-auto rounded-2xl border border-[#ECEAF4] bg-white p-1.5">
+      className="mt-4 flex items-center justify-between gap-3 overflow-x-auto rounded-2xl border border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#111113] p-1.5">
       <LayoutGroup id="tabs">
         <div className="flex items-center gap-1">
           {TABS.map((t) => {
             const active = t.id === 'overview';
             const inner = (
               <>
-                {active && <motion.span layoutId="tab-active" className="absolute inset-0 rounded-xl bg-[#F1EEFC]" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
-                <t.icon className={cn('relative z-10 h-4 w-4', active && 'text-[#6D5DF6]')} />
+                {active && <motion.span layoutId="tab-active" className="absolute inset-0 rounded-xl bg-[#e4e4e7]" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
+                <t.icon className={cn('relative z-10 h-4 w-4', active && 'text-[#10b981]')} />
                 <span className="relative z-10">{t.label}</span>
               </>
             );
-            const cls = cn('relative flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-[13px] font-medium transition-colors', active ? 'text-[#6D5DF6]' : 'text-gray-500 hover:bg-[#F8F7FC] hover:text-[#18181B]');
+            const cls = cn('relative flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-[13px] font-medium transition-colors', active ? 'text-[#10b981]' : 'text-gray-500 dark:text-zinc-400 hover:bg-[#fafafa] dark:bg-[#1b1b1d] hover:text-[#18181B] dark:text-[#FAFAFA]');
             return t.href ? <Link key={t.id} href={t.href} className={cls}>{inner}</Link> : <button key={t.id} className={cls}>{inner}</button>;
           })}
         </div>
       </LayoutGroup>
       <LayoutGroup id="range">
-        <div className="flex shrink-0 items-center rounded-xl bg-[#F3F1FA] p-1">
+        <div className="flex shrink-0 items-center rounded-xl bg-[#f4f4f5] dark:bg-[#18181b] p-1">
           {([['this', 'This week'], ['next', 'Next week']] as const).map(([k, label]) => (
-            <button key={k} onClick={() => onRange(k)} className={cn('relative rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition-colors', range === k ? 'text-[#18181B]' : 'text-gray-500')}>
-              {range === k && <motion.span layoutId="range-pill" className="absolute inset-0 rounded-lg bg-white shadow-sm" transition={{ type: 'spring', stiffness: 450, damping: 34 }} />}
+            <button key={k} onClick={() => onRange(k)} className={cn('relative rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition-colors', range === k ? 'text-[#18181B] dark:text-[#FAFAFA]' : 'text-gray-500 dark:text-zinc-400')}>
+              {range === k && <motion.span layoutId="range-pill" className="absolute inset-0 rounded-lg bg-white dark:bg-[#111113] shadow-sm" transition={{ type: 'spring', stiffness: 450, damping: 34 }} />}
               <span className="relative z-10">{label}</span>
             </button>
           ))}
@@ -2114,14 +2112,14 @@ function Header({ range, onRange, user, onSearch }: { range: WeekRange; onRange:
     <header>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <motion.div initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ ease: EASE, duration: 0.5 }} className="flex items-center gap-3">
-          <motion.span whileHover={{ rotate: 8, scale: 1.05 }} className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F1EEFC] text-[#6D5DF6]"><LayoutDashboard className="h-5 w-5" /></motion.span>
+          <motion.span whileHover={{ rotate: 8, scale: 1.05 }} className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#e4e4e7] text-[#10b981]"><LayoutDashboard className="h-5 w-5" /></motion.span>
           <div>
-            <p className="flex items-center gap-2 text-[11.5px] font-medium uppercase tracking-wide text-gray-400">
+            <p className="flex items-center gap-2 text-[11.5px] font-medium uppercase tracking-wide text-gray-400 dark:text-zinc-500">
               Workspace <span>/</span> {title}
               <span className="rounded-full bg-[#DCFCEE] px-2 py-0.5 text-[10.5px] font-semibold normal-case tracking-normal text-[#059669]">Active cycle</span>
             </p>
             <div className="flex items-center gap-2.5">
-              <h1 className="text-[26px] font-bold leading-tight tracking-tight text-[#18181B]">{title}</h1>
+              <h1 className="text-[26px] font-bold leading-tight tracking-tight text-[#18181B] dark:text-[#FAFAFA]">{title}</h1>
               <span className="flex items-center gap-1.5 rounded-full bg-[#DCFCEE] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#059669]">
                 <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#10B981] opacity-70" /><span className="relative h-1.5 w-1.5 rounded-full bg-[#10B981]" /></span>
                 On track
@@ -2135,17 +2133,17 @@ function Header({ range, onRange, user, onSearch }: { range: WeekRange; onRange:
           <AvatarStack members={members} />
           <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }}>
             <Link href="/tasks?new=1" className="group relative flex items-center gap-2 overflow-hidden rounded-2xl bg-[#18181B] px-5 py-3 text-[14px] font-semibold text-white shadow-[0_10px_24px_-10px_rgba(24,24,27,0.7)]">
-              <span className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-white/20 opacity-0 transition-all duration-700 group-hover:left-[130%] group-hover:opacity-100" />
+              <span className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-white/20 dark:bg-[#111113]/20 opacity-0 transition-all duration-700 group-hover:left-[130%] group-hover:opacity-100" />
               <Plus className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90" /> New Task
             </Link>
           </motion.div>
-          <span className="hidden h-7 w-px bg-[#ECEAF4] sm:block" />
-          <button aria-label="Search" onClick={onSearch} className="rounded-full p-2 text-gray-500 transition hover:bg-[#F3F1FA]"><Search className="h-[18px] w-[18px]" /></button>
-          <button aria-label="Timer" className="rounded-full p-2 text-gray-500 transition hover:bg-[#F3F1FA]"><Timer className="h-[18px] w-[18px]" /></button>
+          <span className="hidden h-7 w-px bg-[#e4e4e7] sm:block" />
+          <button aria-label="Search" onClick={onSearch} className="rounded-full p-2 text-gray-500 dark:text-zinc-400 transition hover:bg-[#f4f4f5] dark:bg-[#18181b]"><Search className="h-[18px] w-[18px]" /></button>
+          <button aria-label="Timer" className="rounded-full p-2 text-gray-500 dark:text-zinc-400 transition hover:bg-[#f4f4f5] dark:bg-[#18181b]"><Timer className="h-[18px] w-[18px]" /></button>
           <NotificationsPopover />
           <button className="flex items-center gap-1 rounded-full">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#6D5DF6] to-[#8B7BFF] text-[12px] font-bold text-white ring-2 ring-[#DDD6FE]">{initials}</span>
-            <ChevronDown className="h-3.5 w-3.5 text-gray-400" />
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#10b981] to-[#10b981] text-[12px] font-bold text-white ring-2 ring-[#e4e4e7] dark:ring-[#27272a]">{initials}</span>
+            <ChevronDown className="h-3.5 w-3.5 text-gray-400 dark:text-zinc-500" />
           </button>
         </motion.div>
       </div>
@@ -2184,7 +2182,7 @@ export default function DashboardPage() {
 
       <div className="relative z-10 flex gap-3">
         <Sidebar user={auth.user} role={auth.role} onLogout={auth.logout} onSearch={() => setPalette(true)} />
-        <main className="min-w-0 flex-1 rounded-3xl bg-[#FBFAFF] p-4 shadow-[0_20px_60px_-30px_rgba(91,77,245,0.35)] sm:p-6">
+        <main className="min-w-0 flex-1 rounded-3xl bg-[#fafafa] dark:bg-[#1b1b1d] p-4 shadow-[0_20px_60px_-30px_rgba(16,185,129,0.35)] sm:p-6">
           <Header range={range} onRange={setRange} user={auth.user} onSearch={() => setPalette(true)} />
           <div className="mt-5">
             <AnimatePresence mode="wait">

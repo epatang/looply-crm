@@ -99,10 +99,10 @@ export function CreativeApprovalPanel({ task, onChanged }: { task: any; onChange
   };
 
   return (
-    <div className="rounded-2xl border border-emerald-200/70 bg-gradient-to-b from-emerald-50/60 to-white p-4">
+    <div className="rounded-2xl border border-emerald-200/70 dark:border-emerald-500/30/70 bg-gradient-to-b from-emerald-50/60 to-white p-4">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <p className="text-sm font-bold text-gray-900">Creative Approval Pipeline</p>
-        <span className={cn('rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide', done ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700')}>
+        <p className="text-sm font-bold text-gray-900 dark:text-zinc-100">Creative Approval Pipeline</p>
+        <span className={cn('rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide', done ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400' : 'bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400')}>
           {done ? 'Posted ✓' : `Stage ${stage}/4`}
         </span>
       </div>
@@ -117,16 +117,16 @@ export function CreativeApprovalPanel({ task, onChanged }: { task: any; onChange
               <div className="flex flex-col items-center">
                 <span className={cn(
                   'flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold ring-2 transition',
-                  reached ? 'bg-emerald-500 text-white ring-emerald-300' : 'bg-white text-gray-400 ring-gray-200',
+                  reached ? 'bg-emerald-500 text-white ring-emerald-300' : 'bg-white dark:bg-[#111113] text-gray-400 dark:text-zinc-500 ring-gray-200',
                 )}>
                   {reached ? <Check className="h-3.5 w-3.5" /> : s.n}
                 </span>
-                <span className={cn('mt-1.5 max-w-[72px] text-center text-[9px] font-semibold leading-tight', reached ? 'text-emerald-700' : 'text-gray-400')}>
+                <span className={cn('mt-1.5 max-w-[72px] text-center text-[9px] font-semibold leading-tight', reached ? 'text-emerald-700 dark:text-emerald-400' : 'text-gray-400 dark:text-zinc-500')}>
                   {s.label}
                 </span>
               </div>
               {i < STAGES.length - 1 && (
-                <div className={cn('mx-1 mt-3 h-0.5 flex-1 rounded-full', stage > s.n ? 'bg-emerald-400' : 'bg-gray-200')} />
+                <div className={cn('mx-1 mt-3 h-0.5 flex-1 rounded-full', stage > s.n ? 'bg-emerald-400' : 'bg-gray-200 dark:bg-zinc-700')} />
               )}
             </div>
           );
@@ -138,16 +138,16 @@ export function CreativeApprovalPanel({ task, onChanged }: { task: any; onChange
         <div
           onPaste={onPaste}
           onClick={() => fileRef.current?.click()}
-          className="group mb-3 flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-emerald-300/70 bg-white/70 px-4 py-4 text-center transition hover:border-emerald-400 hover:bg-emerald-50/60"
+          className="group mb-3 flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-emerald-300/70 dark:border-emerald-500/30/70 bg-white/70 dark:bg-[#111113]/70 px-4 py-4 text-center transition hover:border-emerald-400 hover:bg-emerald-50/60 dark:bg-emerald-500/10/60"
         >
-          {upload.isPending ? <Loader2 className="h-5 w-5 animate-spin text-emerald-600" /> : <ClipboardPaste className="h-5 w-5 text-emerald-600" />}
-          <p className="text-xs font-semibold text-gray-700">Paste Screenshot <span className="font-normal text-gray-400">(Ctrl+V)</span> or Upload</p>
-          <p className="text-[10px] text-gray-400"> attaches to this task&apos;s deliverables</p>
+          {upload.isPending ? <Loader2 className="h-5 w-5 animate-spin text-emerald-600 dark:text-emerald-400" /> : <ClipboardPaste className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />}
+          <p className="text-xs font-semibold text-gray-700 dark:text-zinc-300">Paste Screenshot <span className="font-normal text-gray-400 dark:text-zinc-500">(Ctrl+V)</span> or Upload</p>
+          <p className="text-[10px] text-gray-400 dark:text-zinc-500"> attaches to this task&apos;s deliverables</p>
           <input ref={fileRef} type="file" accept="image/*,video/*,audio/*,application/pdf" className="hidden" onChange={(e) => { handleFiles(e.target.files); e.target.value = ''; }} />
         </div>
       )}
-      {pasteMsg && <p className="mb-2 text-center text-[11px] font-semibold text-emerald-700">{pasteMsg}</p>}
-      {error && <p className="mb-2 text-center text-[11px] font-medium text-rose-600">{error}</p>}
+      {pasteMsg && <p className="mb-2 text-center text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">{pasteMsg}</p>}
+      {error && <p className="mb-2 text-center text-[11px] font-medium text-rose-600 dark:text-rose-400">{error}</p>}
 
       {/* Stage actions */}
       {!done && (
@@ -173,19 +173,19 @@ export function CreativeApprovalPanel({ task, onChanged }: { task: any; onChange
             <button
               type="button"
               onClick={() => setRevisionOpen((v) => !v)}
-              className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-[12px] font-semibold text-rose-600 transition hover:bg-rose-100"
+              className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-3 text-[12px] font-semibold text-rose-600 dark:text-rose-400 transition hover:bg-rose-100 dark:bg-rose-500/15"
             >
               <XCircle className="h-3.5 w-3.5" /> Request Revision
             </button>
           </div>
 
           {revisionOpen && (
-            <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50/60 p-3">
+            <div className="space-y-2 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/60 dark:bg-rose-500/10/60 p-3">
               <input
                 value={revisionNote}
                 onChange={(e) => setRevisionNote(e.target.value)}
                 placeholder="What needs to change?"
-                className="h-9 w-full rounded-lg border border-rose-200 bg-white px-3 text-xs outline-none focus:ring-2 focus:ring-rose-300"
+                className="h-9 w-full rounded-lg border border-rose-200 dark:border-rose-500/30 bg-white dark:bg-[#111113] px-3 text-xs outline-none focus:ring-2 focus:ring-rose-300"
               />
               <button
                 type="button"
@@ -201,14 +201,14 @@ export function CreativeApprovalPanel({ task, onChanged }: { task: any; onChange
       )}
 
       {done && (
-        <div className="rounded-xl bg-emerald-100/70 px-3 py-2.5 text-center">
-          <p className="text-xs font-bold text-emerald-800">🎉 Posted — task completed at 100%</p>
-          <p className="mt-0.5 text-[10px] text-emerald-600">Full approval pipeline finished</p>
+        <div className="rounded-xl bg-emerald-100/70 dark:bg-emerald-500/15/70 px-3 py-2.5 text-center">
+          <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300">🎉 Posted — task completed at 100%</p>
+          <p className="mt-0.5 text-[10px] text-emerald-600 dark:text-emerald-400">Full approval pipeline finished</p>
         </div>
       )}
 
       {(task.attachments?.length ?? 0) > 0 && (
-        <p className="mt-3 text-center text-[10px] text-gray-400">{task.attachments.length} deliverable{task.attachments.length === 1 ? '' : 's'} attached</p>
+        <p className="mt-3 text-center text-[10px] text-gray-400 dark:text-zinc-500">{task.attachments.length} deliverable{task.attachments.length === 1 ? '' : 's'} attached</p>
       )}
     </div>
   );

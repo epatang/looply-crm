@@ -12,8 +12,8 @@ type Gender = 'female' | 'male';
 
 const SKIN = ['#F9D7C0', '#F1C3A1', '#E0A98A', '#C68863', '#9C6644'];
 const HAIR = ['#2B1B17', '#4A2F27', '#7A4A2A', '#B5651D', '#1F2937', '#8E6A4F'];
-const OUTFIT = ['#A5B4FC', '#F9A8D4', '#86EFAC', '#FCD34D', '#93C5FD', '#FDBA74', '#C4B5FD'];
-const BG = ['#EDE9FE', '#FCE7F3', '#DCFCE7', '#FEF3C7', '#DBEAFE', '#FFEDD5', '#E0F2FE'];
+const OUTFIT = ['#34d399', '#F9A8D4', '#86EFAC', '#FCD34D', '#93C5FD', '#FDBA74', '#6ee7b7'];
+const BG = ['#ecfdf5', '#FCE7F3', '#DCFCE7', '#FEF3C7', '#DBEAFE', '#FFEDD5', '#E0F2FE'];
 
 const FEMALE_NAMES = new Set([
   'priya', 'pooja', 'neha', 'anjali', 'sneha', 'riya', 'divya', 'kavya', 'shreya', 'simran', 'aisha', 'sara',
@@ -106,14 +106,14 @@ export function CharacterAvatar({ name, gender, className }: CharacterAvatarProp
         {beard && <path d="M22 31 C22 41 27 44 32 44 C37 44 42 41 42 31 C39 36 36 37 32 37 C28 37 25 36 22 31 Z" fill={hair} opacity="0.9" />}
 
         {/* Face */}
-        <circle cx="27.5" cy="29" r="1.45" fill="#2B2135" />
-        <circle cx="36.5" cy="29" r="1.45" fill="#2B2135" />
-        <circle cx="25" cy="33.2" r="1.9" fill="#F472B6" opacity="0.28" />
-        <circle cx="39" cy="33.2" r="1.9" fill="#F472B6" opacity="0.28" />
+        <circle cx="27.5" cy="29" r="1.45" fill="#18181b" />
+        <circle cx="36.5" cy="29" r="1.45" fill="#18181b" />
+        <circle cx="25" cy="33.2" r="1.9" fill="#f43f5e" opacity="0.28" />
+        <circle cx="39" cy="33.2" r="1.9" fill="#f43f5e" opacity="0.28" />
         <path d="M28.6 34.2 Q32 37.2 35.4 34.2" fill="none" stroke="#7A3E2E" strokeWidth="1.4" strokeLinecap="round" />
 
         {glasses && (
-          <g fill="none" stroke="#2B2135" strokeWidth="1.1">
+          <g fill="none" stroke="#18181b" strokeWidth="1.1">
             <circle cx="27.5" cy="29" r="3.6" />
             <circle cx="36.5" cy="29" r="3.6" />
             <path d="M31.1 29 H32.9" />

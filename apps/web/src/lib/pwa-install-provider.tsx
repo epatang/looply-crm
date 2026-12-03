@@ -94,12 +94,12 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
           onClick={() => setModal(null)}
         >
           <div
-            className="relative z-[10000] w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+            className="relative z-[10000] w-full max-w-md rounded-2xl bg-white dark:bg-[#111113] p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setModal(null)}
-              className="absolute right-4 top-4 rounded-full p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+              className="absolute right-4 top-4 rounded-full p-1.5 text-gray-400 dark:text-zinc-500 transition-colors hover:bg-gray-100 dark:bg-zinc-800 hover:text-gray-600 dark:text-zinc-400"
               aria-label="Close"
             >
               <X className="h-4 w-4" />
@@ -112,8 +112,8 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src="/icons/icon-192.png" alt="LOOPLY" className="h-12 w-12 rounded-2xl shadow-md" />
                     <div>
-                      <h3 className="text-base font-bold text-gray-900">Open in Safari to Install on iPhone</h3>
-                      <p className="text-xs text-gray-500">iOS only allows installing web apps from Safari</p>
+                      <h3 className="text-base font-bold text-gray-900 dark:text-zinc-100">Open in Safari to Install on iPhone</h3>
+                      <p className="text-xs text-gray-500 dark:text-zinc-400">iOS only allows installing web apps from Safari</p>
                     </div>
                   </div>
 
@@ -133,19 +133,19 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
                   </button>
 
                   <div className="mt-4 space-y-3">
-                    <div className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-gray-50/70 p-3">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600 ring-1 ring-sky-100">
+                    <div className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-gray-50/70 dark:bg-[#1B1B1D]/70 p-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400 ring-1 ring-sky-100">
                         <Compass className="h-5 w-5" />
                       </span>
-                      <p className="text-sm text-gray-700">
+                      <p className="text-sm text-gray-700 dark:text-zinc-300">
                         <span className="font-semibold">Step 1:</span> Open <span className="font-semibold">Safari</span> (blue compass icon) and paste the copied link
                       </p>
                     </div>
-                    <div className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-gray-50/70 p-3">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100">
+                    <div className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-gray-50/70 dark:bg-[#1B1B1D]/70 p-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400 ring-1 ring-brand-100">
                         <Share className="h-5 w-5" />
                       </span>
-                      <p className="text-sm text-gray-700">
+                      <p className="text-sm text-gray-700 dark:text-zinc-300">
                         <span className="font-semibold">Step 2:</span> Tap the <span className="font-semibold">Share</span> icon at the bottom → <span className="font-semibold">&ldquo;Add to Home Screen&rdquo;</span> → <span className="font-semibold">Add</span>
                       </p>
                     </div>
@@ -153,7 +153,7 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
 
                   <button
                     onClick={() => setModal(null)}
-                    className="mt-5 h-10 w-full rounded-xl text-sm font-medium text-gray-500 hover:text-gray-700"
+                    className="mt-5 h-10 w-full rounded-xl text-sm font-medium text-gray-500 dark:text-zinc-400 hover:text-gray-700 dark:text-zinc-300"
                   >
                     Close
                   </button>
@@ -164,33 +164,33 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/icons/icon-192.png" alt="LOOPLY" className="h-12 w-12 rounded-2xl shadow-md" />
                   <div>
-                    <h3 className="text-base font-bold text-gray-900">Install LOOPLY on your iPhone</h3>
-                    <p className="text-xs text-gray-500">Add it to your Home Screen for the full app experience</p>
+                    <h3 className="text-base font-bold text-gray-900 dark:text-zinc-100">Install LOOPLY on your iPhone</h3>
+                    <p className="text-xs text-gray-500 dark:text-zinc-400">Add it to your Home Screen for the full app experience</p>
                   </div>
                 </div>
 
                 <div className="mt-5 space-y-3">
-                  <div className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-gray-50/70 p-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100">
+                  <div className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-gray-50/70 dark:bg-[#1B1B1D]/70 p-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400 ring-1 ring-brand-100">
                       <Share className="h-5 w-5" />
                     </span>
-                    <p className="text-sm text-gray-700">
-                      <span className="font-semibold">Step 1:</span> Tap the <span className="font-semibold">Share</span> icon <Share className="mx-0.5 inline h-3.5 w-3.5 text-brand-600" /> at the bottom center of Safari
+                    <p className="text-sm text-gray-700 dark:text-zinc-300">
+                      <span className="font-semibold">Step 1:</span> Tap the <span className="font-semibold">Share</span> icon <Share className="mx-0.5 inline h-3.5 w-3.5 text-brand-600 dark:text-brand-400" /> at the bottom center of Safari
                     </p>
                   </div>
-                  <div className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-gray-50/70 p-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100">
+                  <div className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-gray-50/70 dark:bg-[#1B1B1D]/70 p-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400 ring-1 ring-brand-100">
                       <PlusSquare className="h-5 w-5" />
                     </span>
-                    <p className="text-sm text-gray-700">
+                    <p className="text-sm text-gray-700 dark:text-zinc-300">
                       <span className="font-semibold">Step 2:</span> Scroll down and tap <span className="font-semibold">&ldquo;Add to Home Screen&rdquo;</span>
                     </p>
                   </div>
-                  <div className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-gray-50/70 p-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100">
+                  <div className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-gray-50/70 dark:bg-[#1B1B1D]/70 p-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400 ring-1 ring-brand-100">
                       <Download className="h-5 w-5" />
                     </span>
-                    <p className="text-sm text-gray-700">
+                    <p className="text-sm text-gray-700 dark:text-zinc-300">
                       <span className="font-semibold">Step 3:</span> Tap <span className="font-semibold">Add</span> in the top-right corner to install LOOPLY
                     </p>
                   </div>
@@ -207,15 +207,15 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
             ) : (
               <>
                 <div className="flex items-center gap-3 pr-8">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 ring-1 ring-brand-100">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400 ring-1 ring-brand-100">
                     <MonitorSmartphone className="h-6 w-6" />
                   </span>
                   <div>
-                    <h3 className="text-base font-bold text-gray-900">Install LOOPLY</h3>
-                    <p className="text-xs text-gray-500">Add LOOPLY to your device for quick access</p>
+                    <h3 className="text-base font-bold text-gray-900 dark:text-zinc-100">Install LOOPLY</h3>
+                    <p className="text-xs text-gray-500 dark:text-zinc-400">Add LOOPLY to your device for quick access</p>
                   </div>
                 </div>
-                <p className="mt-4 text-sm text-gray-600">
+                <p className="mt-4 text-sm text-gray-600 dark:text-zinc-400">
                   Your browser hasn&apos;t offered the install prompt yet. Look for the{' '}
                   <span className="font-semibold">install icon in the address bar</span> (desktop) or{' '}
                   <span className="font-semibold">browser menu → Install app / Add to Home screen</span> (mobile).
@@ -229,7 +229,7 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
                   </button>
                   <button
                     onClick={() => setModal(null)}
-                    className="h-11 rounded-xl border border-gray-200 px-4 text-sm font-medium text-gray-600 hover:bg-gray-50"
+                    className="h-11 rounded-xl border border-gray-200 dark:border-zinc-800 px-4 text-sm font-medium text-gray-600 dark:text-zinc-400 hover:bg-gray-50 dark:bg-[#1B1B1D]"
                   >
                     Close
                   </button>

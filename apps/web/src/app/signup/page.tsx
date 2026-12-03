@@ -254,17 +254,17 @@ export default function SignupPage() {
 
   if (done) {
     return (
-      <div className="flex min-h-[100dvh] w-full flex-col items-center justify-center overflow-y-auto overflow-x-hidden bg-white px-4 py-8 pb-20">
+      <div className="flex min-h-[100dvh] w-full flex-col items-center justify-center overflow-y-auto overflow-x-hidden bg-white dark:bg-[#111113] px-4 py-8 pb-20">
         <div className="w-full max-w-md animate-fade-in-blur text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl gradient-brand shadow-lg shadow-brand-500/25">
             <CheckCircle2 className="h-7 w-7 text-white" />
           </div>
-          <h1 className="mt-6 text-2xl font-semibold text-gray-900">Registration submitted</h1>
-          <p className="mt-2 text-sm text-gray-500">
-            Your email <span className="font-medium text-gray-700">{form.email}</span> is verified.
+          <h1 className="mt-6 text-2xl font-semibold text-gray-900 dark:text-zinc-100">Registration submitted</h1>
+          <p className="mt-2 text-sm text-gray-500 dark:text-zinc-400">
+            Your email <span className="font-medium text-gray-700 dark:text-zinc-300">{form.email}</span> is verified.
             HR and an admin will review your account — you&apos;ll be able to sign in once approved.
           </p>
-          <Link href="/login" className="mt-6 inline-block text-sm font-medium text-brand-600 hover:underline">Back to sign in</Link>
+          <Link href="/login" className="mt-6 inline-block text-sm font-medium text-brand-600 dark:text-brand-400 hover:underline">Back to sign in</Link>
         </div>
       </div>
     );
@@ -283,10 +283,10 @@ export default function SignupPage() {
   const pwLabel = ['Weak', 'Fair', 'Strong', 'Enterprise Strong'][pwScore];
 
   const inputCls =
-    'h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-4 py-2.5 text-base sm:text-sm text-slate-900 shadow-sm transition-all focus:bg-white focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10';
+    'h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-4 py-2.5 text-base sm:text-sm text-slate-900 shadow-sm transition-all focus:bg-white dark:bg-[#111113] focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10';
 
   return (
-    <div className="relative grid min-h-[100dvh] w-full grid-cols-1 overflow-x-hidden bg-[#F6F8FA] lg:grid-cols-12">
+    <div className="relative grid min-h-[100dvh] w-full grid-cols-1 overflow-x-hidden bg-[#fafafa] dark:bg-[#1b1b1d] lg:grid-cols-12">
       {/* soft emerald radial mesh + dot grid */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[480px] bg-[radial-gradient(60%_50%_at_50%_0%,rgba(16,185,129,0.10),transparent)]" />
       <div
@@ -326,7 +326,7 @@ export default function SignupPage() {
               { t: 'Real-Time Sprint Velocity Analytics', d: 'Live progress, burndown and delivery metrics across every project' },
               { t: 'Zoho & Google Enterprise SSO', d: 'One-click verified sign-in for your whole team' },
             ].map((f) => (
-              <li key={f.t} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-3.5 backdrop-blur-sm transition hover:border-emerald-400/30 hover:bg-white/[0.08]">
+              <li key={f.t} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 dark:bg-[#111113]/5 p-3.5 backdrop-blur-sm transition hover:border-emerald-400/30 hover:bg-white/[0.08]">
                 <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
                 <div>
                   <p className="text-sm font-semibold text-white">{f.t}</p>
@@ -352,16 +352,16 @@ export default function SignupPage() {
           <LooplyLogo animate={true} size="md" theme="light" />
         </div>
 
-        <div className="w-full max-w-[540px] animate-fade-in-blur rounded-2xl border border-slate-200/80 bg-white/90 p-6 shadow-[0_24px_60px_-12px_rgba(15,23,42,0.12)] backdrop-blur sm:p-8">
+        <div className="w-full max-w-[540px] animate-fade-in-blur rounded-2xl border border-slate-200/80 bg-white/90 dark:bg-[#111113]/90 p-6 shadow-[0_24px_60px_-12px_rgba(15,23,42,0.12)] backdrop-blur sm:p-8">
           <div className="mb-6 hidden lg:block">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[10px] font-bold tracking-[0.14em] text-emerald-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-1 text-[10px] font-bold tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
               ✨ ENTERPRISE WORKSPACE
             </span>
             <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900">Create your account</h1>
             <p className="mt-1 text-sm text-slate-500">Join the LOOPLY workspace — instant SSO &amp; role-based onboarding</p>
           </div>
           <div className="mb-6 lg:hidden">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[10px] font-bold tracking-[0.14em] text-emerald-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-1 text-[10px] font-bold tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
               ✨ ENTERPRISE WORKSPACE
             </span>
           </div>
@@ -372,7 +372,7 @@ export default function SignupPage() {
                 type="button"
                 onClick={signInWithGoogle}
                 disabled={googleLoading}
-                className="flex h-11 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-slate-200/90 bg-slate-50/70 px-4 text-sm font-semibold text-slate-700 transition-all hover:bg-white hover:border-emerald-400/60 hover:shadow-sm disabled:opacity-60"
+                className="flex h-11 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-slate-200/90 bg-slate-50/70 px-4 text-sm font-semibold text-slate-700 transition-all hover:bg-white dark:bg-[#111113] hover:border-emerald-400/60 hover:shadow-sm disabled:opacity-60"
               >
                 {googleLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -385,7 +385,7 @@ export default function SignupPage() {
                 type="button"
                 onClick={signInWithZoho}
                 disabled={zohoLoading}
-                className="flex h-11 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-slate-200/90 bg-slate-50/70 px-4 text-sm font-semibold text-slate-700 transition-all hover:bg-white hover:border-emerald-400/60 hover:shadow-sm disabled:opacity-60"
+                className="flex h-11 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-slate-200/90 bg-slate-50/70 px-4 text-sm font-semibold text-slate-700 transition-all hover:bg-white dark:bg-[#111113] hover:border-emerald-400/60 hover:shadow-sm disabled:opacity-60"
               >
                 {zohoLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -403,9 +403,9 @@ export default function SignupPage() {
             </div>
 
             {error && (
-              <div className="flex items-center gap-2.5 rounded-xl border border-rose-200/80 bg-rose-50 p-3.5">
-                <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
-                <p className="text-[13px] font-medium text-rose-700">{error}</p>
+              <div className="flex items-center gap-2.5 rounded-xl border border-rose-200/80 dark:border-rose-500/30/80 bg-rose-50 dark:bg-rose-500/10 p-3.5">
+                <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                <p className="text-[13px] font-medium text-rose-700 dark:text-rose-400">{error}</p>
               </div>
             )}
 
@@ -449,10 +449,10 @@ export default function SignupPage() {
                 <div className="flex gap-2">
                   <div className="relative flex-1">
                     <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <input required type="email" value={form.email} onChange={(e) => { if (emailLocked) return; set('email')(e); }} readOnly={emailLocked} placeholder="you@company.com" className={`${inputCls} pl-10 ${emailLocked ? 'bg-emerald-50/60 text-slate-600' : ''}`} />
+                    <input required type="email" value={form.email} onChange={(e) => { if (emailLocked) return; set('email')(e); }} readOnly={emailLocked} placeholder="you@company.com" className={`${inputCls} pl-10 ${emailLocked ? 'bg-emerald-50/60 dark:bg-emerald-500/10/60 text-slate-600' : ''}`} />
                   </div>
                   {!(emailProof || otpToken) ? (
-                    <button type="button" onClick={sendVerificationEmail} disabled={fbLoading} className="flex h-11 shrink-0 items-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 text-[12px] font-semibold text-emerald-700 transition-all hover:bg-emerald-500/20 disabled:opacity-50">
+                    <button type="button" onClick={sendVerificationEmail} disabled={fbLoading} className="flex h-11 shrink-0 items-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 text-[12px] font-semibold text-emerald-700 dark:text-emerald-400 transition-all hover:bg-emerald-500/20 disabled:opacity-50">
                       {fbLoading ? '…' : otpSent ? 'Resend code' : 'Verify Email'}
                     </button>
                   ) : (
@@ -493,7 +493,7 @@ export default function SignupPage() {
                     Verify Email Now
                   </button>
                 )}
-                {fbMsg && <p className="text-[11px] text-emerald-700">{fbMsg}</p>}
+                {fbMsg && <p className="text-[11px] text-emerald-700 dark:text-emerald-400">{fbMsg}</p>}
               </div>
 
               <div className="sm:col-span-2">
@@ -509,7 +509,7 @@ export default function SignupPage() {
                     <p className="truncate text-xs font-medium text-slate-600">{photo ? photo.name : 'Upload profile photo'}</p>
                     <p className="text-[10px] text-slate-400">JPG/PNG • max 5MB</p>
                   </div>
-                  <label className="shrink-0 cursor-pointer rounded-lg bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-100">
+                  <label className="shrink-0 cursor-pointer rounded-lg bg-emerald-50 dark:bg-emerald-500/10 px-3 py-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-200 transition hover:bg-emerald-100 dark:bg-emerald-500/15">
                     {photo ? 'Change' : 'Upload'}
                     <input
                       type="file"
@@ -583,7 +583,7 @@ export default function SignupPage() {
 
           <p className="mt-5 text-center text-[13px] text-slate-500">
             Already have an account?{' '}
-            <Link href="/login" className="font-semibold text-emerald-600 transition hover:text-emerald-700 hover:underline">Sign in</Link>
+            <Link href="/login" className="font-semibold text-emerald-600 dark:text-emerald-400 transition hover:text-emerald-700 dark:text-emerald-400 hover:underline">Sign in</Link>
           </p>
         </div>
       </main>

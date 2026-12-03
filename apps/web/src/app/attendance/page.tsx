@@ -146,15 +146,15 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const STATUS_STYLES: Record<string, string> = {
-  absent: 'bg-rose-50 text-rose-700 ring-rose-100',
-  late: 'bg-rose-50 text-rose-700 ring-rose-100',
-  slightly_late: 'bg-amber-50 text-amber-700 ring-amber-100',
-  half_day: 'bg-orange-50 text-orange-700 ring-orange-100',
-  on_time: 'bg-emerald-50 text-emerald-700 ring-emerald-100',
-  present: 'bg-emerald-50 text-emerald-700 ring-emerald-100',
-  pending: 'bg-amber-50 text-amber-700 ring-amber-100',
-  approved: 'bg-emerald-50 text-emerald-700 ring-emerald-100',
-  rejected: 'bg-rose-50 text-rose-700 ring-rose-100',
+  absent: 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 ring-rose-100',
+  late: 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 ring-rose-100',
+  slightly_late: 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 ring-amber-100',
+  half_day: 'bg-orange-50 dark:bg-orange-500/10 text-orange-700 dark:text-orange-400 ring-orange-100',
+  on_time: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-100',
+  present: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-100',
+  pending: 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 ring-amber-100',
+  approved: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-100',
+  rejected: 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 ring-rose-100',
 };
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -205,7 +205,7 @@ function formatDuration(minutes: number) {
 
 function StatusBadge({ status }: { status: string }) {
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${STATUS_STYLES[status] ?? 'bg-gray-100 text-gray-600 ring-gray-200'}`}>
+    <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${STATUS_STYLES[status] ?? 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 ring-gray-200'}`}>
       {STATUS_LABELS[status] ?? status.replaceAll('_', ' ')}
     </span>
   );
@@ -225,18 +225,18 @@ function StatCard({
   tone?: 'brand' | 'amber' | 'rose' | 'blue';
 }) {
   const tones = {
-    brand: 'bg-brand-50 text-brand-700',
-    amber: 'bg-amber-50 text-amber-700',
-    rose: 'bg-rose-50 text-rose-700',
-    blue: 'bg-sky-50 text-sky-700',
+    brand: 'bg-brand-50 dark:bg-brand-500/10 text-brand-700 dark:text-brand-300',
+    amber: 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400',
+    rose: 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400',
+    blue: 'bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-400',
   };
   return (
     <Card className="card-premium">
       <CardContent className="flex items-start justify-between gap-3 p-4 sm:p-5">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-gray-500">{label}</p>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-gray-900">{value}</p>
-          {detail && <p className="mt-1 truncate text-[11px] text-gray-400">{detail}</p>}
+          <p className="text-xs font-medium text-gray-500 dark:text-zinc-400">{label}</p>
+          <p className="mt-2 text-2xl font-semibold tracking-tight text-gray-900 dark:text-zinc-100">{value}</p>
+          {detail && <p className="mt-1 truncate text-[11px] text-gray-400 dark:text-zinc-500">{detail}</p>}
         </div>
         <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tones[tone]}`}>
           <Icon className="h-5 w-5" />
@@ -262,14 +262,14 @@ function ProtectedPhotoDialog({ url, onClose }: { url: string; onClose: () => vo
 
   return (
     <div className="fixed inset-0 z-[90] flex items-center justify-center bg-gray-950/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Attendance photo">
-      <div className="w-[95vw] sm:w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-2xl">
+      <div className="w-[95vw] sm:w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#111113] shadow-2xl">
         <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
-          <h2 className="font-semibold text-gray-900">Attendance verification photo</h2>
+          <h2 className="font-semibold text-gray-900 dark:text-zinc-100">Attendance verification photo</h2>
           <Button type="button" variant="ghost" size="icon" aria-label="Close photo" onClick={onClose}><X className="h-4 w-4" /></Button>
         </div>
-        <div className="flex min-h-48 items-center justify-center bg-gray-50 p-4">
-          {photoQuery.isPending && <p className="text-sm text-gray-500">Loading secure photo…</p>}
-          {photoQuery.isError && <p role="alert" className="text-sm text-rose-600">Could not load this attendance photo.</p>}
+        <div className="flex min-h-48 items-center justify-center bg-gray-50 dark:bg-[#1B1B1D] p-4">
+          {photoQuery.isPending && <p className="text-sm text-gray-500 dark:text-zinc-400">Loading secure photo…</p>}
+          {photoQuery.isError && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">Could not load this attendance photo.</p>}
           {objectUrl && <Image src={objectUrl} alt="Attendance verification" width={1600} height={1200} unoptimized className="max-h-[70vh] max-w-full rounded-lg object-contain" />}
         </div>
       </div>
@@ -280,7 +280,7 @@ function ProtectedPhotoDialog({ url, onClose }: { url: string; onClose: () => vo
 function PhotoButton({ url, label, onSelect }: { url: string | null; label: string; onSelect: (url: string) => void }) {
   if (!url) return <span className="text-xs text-gray-300">—</span>;
   return (
-    <button type="button" onClick={() => onSelect(url)} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-brand-700 hover:bg-brand-50">
+    <button type="button" onClick={() => onSelect(url)} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-brand-700 dark:text-brand-300 hover:bg-brand-50 dark:bg-brand-500/10">
       <ImageIcon className="h-3.5 w-3.5" />{label}
     </button>
   );
@@ -290,8 +290,8 @@ function MetricBar({ label, value, total, color }: { label: string; value: numbe
   const percent = total ? Math.max(0, Math.min(100, (value / total) * 100)) : 0;
   return (
     <div className="space-y-1.5">
-      <div className="flex justify-between text-xs"><span className="text-gray-500">{label}</span><span className="font-medium text-gray-700">{value}</span></div>
-      <div className="h-2 overflow-hidden rounded-full bg-gray-100"><div className={`h-full rounded-full ${color}`} style={{ width: `${percent}%` }} /></div>
+      <div className="flex justify-between text-xs"><span className="text-gray-500 dark:text-zinc-400">{label}</span><span className="font-medium text-gray-700 dark:text-zinc-300">{value}</span></div>
+      <div className="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-zinc-800"><div className={`h-full rounded-full ${color}`} style={{ width: `${percent}%` }} /></div>
     </div>
   );
 }
@@ -533,30 +533,30 @@ export default function AttendancePage() {
     <div className="space-y-5 animate-fade-in">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-600">People operations</p>
-          <h1 className="mt-1 text-[26px] font-semibold tracking-tight text-gray-900">Attendance</h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-600 dark:text-brand-400">People operations</p>
+          <h1 className="mt-1 text-[26px] font-semibold tracking-tight text-gray-900 dark:text-zinc-100">Attendance</h1>
+          <p className="mt-1 text-sm text-gray-500 dark:text-zinc-400">
             {isHr ? 'Monitor attendance, review corrections and manage company policy.' : 'Your attendance, working hours and monthly summary.'}
           </p>
         </div>
-        <div className="flex items-center gap-2 text-xs text-gray-500">
-          <Clock3 className="h-4 w-4 text-brand-600" />
+        <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-zinc-400">
+          <Clock3 className="h-4 w-4 text-brand-600 dark:text-brand-400" />
           <span>{today ? formatDate(today.date, `${timeZone}`) : 'Today'}</span>
           <span className="text-gray-300">·</span>
           <span>{new Intl.DateTimeFormat(undefined, { timeZone, hour: 'numeric', minute: '2-digit' }).format(clock)}</span>
         </div>
       </div>
 
-      <div className="flex gap-1 overflow-x-auto rounded-xl border border-gray-100 bg-white/70 p-1.5">
+      <div className="flex gap-1 overflow-x-auto rounded-xl border border-gray-100 bg-white/70 dark:bg-[#111113]/70 p-1.5">
         {tabs.map(({ id, label, icon: Icon }) => (
-          <button key={id} type="button" onClick={() => setTab(id)} className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${tab === id ? 'bg-brand-600 text-white shadow-sm' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800'}`}>
+          <button key={id} type="button" onClick={() => setTab(id)} className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${tab === id ? 'bg-brand-600 text-white shadow-sm' : 'text-gray-500 dark:text-zinc-400 hover:bg-gray-50 dark:bg-[#1B1B1D] hover:text-gray-800 dark:text-zinc-200'}`}>
             <Icon className="h-4 w-4" />{label}
           </button>
         ))}
       </div>
 
       {todayQuery.isError && (
-        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div role="alert" className="rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-400">
           Could not load your attendance. {errorMessage(todayQuery.error)}
         </div>
       )}
@@ -568,16 +568,16 @@ export default function AttendancePage() {
               <div className="p-5 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <p className="text-sm font-semibold text-gray-900">{user?.firstName} {user?.lastName}</p>
-                    <p className="mt-1 text-xs text-gray-500">Office shift · {today?.settings?.officeStartTime ?? '10:30'} – {today?.settings?.officeEndTime ?? '19:00'} ({timeZone})</p>
+                    <p className="text-sm font-semibold text-gray-900 dark:text-zinc-100">{user?.firstName} {user?.lastName}</p>
+                    <p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">Office shift · {today?.settings?.officeStartTime ?? '10:30'} – {today?.settings?.officeEndTime ?? '19:00'} ({timeZone})</p>
                   </div>
                   {todayMetrics && <StatusBadge status={todayMetrics.status} />}
                 </div>
                 <div className="mt-7 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
                   <div>
-                    <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Working duration today</p>
-                    <p className="mt-1 text-4xl font-semibold tracking-tight text-gray-900">{formatDuration(liveMinutes)}</p>
-                    <p className="mt-2 text-xs text-gray-500">
+                    <p className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-zinc-500">Working duration today</p>
+                    <p className="mt-1 text-4xl font-semibold tracking-tight text-gray-900 dark:text-zinc-100">{formatDuration(liveMinutes)}</p>
+                    <p className="mt-2 text-xs text-gray-500 dark:text-zinc-400">
                       {todayMetrics?.firstCheckIn
                         ? `Punched in ${formatTime(todayMetrics.firstCheckIn, timeZone)}`
                         : 'No punch recorded yet'}
@@ -597,12 +597,12 @@ export default function AttendancePage() {
                 {!!today?.sessions?.length && (
                   <div className="mt-5 flex flex-wrap gap-2">
                     {today.sessions.map((session: AttendanceSession, index: number) => (
-                      <div key={session.id} className="flex items-center gap-2 rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">
+                      <div key={session.id} className="flex items-center gap-2 rounded-lg bg-gray-50 dark:bg-[#1B1B1D] px-3 py-2 text-xs text-gray-600 dark:text-zinc-400">
                         <span>Session {index + 1}</span>
-                        <span className="font-medium text-gray-800">{formatTime(session.checkIn, timeZone)}</span>
+                        <span className="font-medium text-gray-800 dark:text-zinc-200">{formatTime(session.checkIn, timeZone)}</span>
                         <PhotoButton url={session.checkInPhotoUrl} label="In photo" onSelect={setSelectedPhoto} />
                         <span className="text-gray-300">→</span>
-                        <span className="font-medium text-gray-800">{formatTime(session.checkOut, timeZone)}</span>
+                        <span className="font-medium text-gray-800 dark:text-zinc-200">{formatTime(session.checkOut, timeZone)}</span>
                         <PhotoButton url={session.checkOutPhotoUrl} label="Out photo" onSelect={setSelectedPhoto} />
                       </div>
                     ))}
@@ -614,35 +614,35 @@ export default function AttendancePage() {
                   <div>
                     <div className="flex items-center justify-between gap-3">
                       <div>
-                        <p className="text-sm font-semibold text-gray-900">Team presence</p>
-                        <p className="mt-1 text-xs text-gray-500">{dashboard?.date ? formatDate(dashboard.date, timeZone) : 'Today'}</p>
+                        <p className="text-sm font-semibold text-gray-900 dark:text-zinc-100">Team presence</p>
+                        <p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">{dashboard?.date ? formatDate(dashboard.date, timeZone) : 'Today'}</p>
                       </div>
-                      <Users className="h-5 w-5 text-brand-600" />
+                      <Users className="h-5 w-5 text-brand-600 dark:text-brand-400" />
                     </div>
                     {dashboardQuery.isPending ? (
-                      <p className="mt-8 text-sm text-gray-400">Loading attendance summary…</p>
+                      <p className="mt-8 text-sm text-gray-400 dark:text-zinc-500">Loading attendance summary…</p>
                     ) : dashboardQuery.isError ? (
-                      <p role="alert" className="mt-8 text-sm text-rose-600">Could not load team attendance.</p>
+                      <p role="alert" className="mt-8 text-sm text-rose-600 dark:text-rose-400">Could not load team attendance.</p>
                     ) : (
                       <div className="mt-5 grid grid-cols-2 gap-3">
-                        <div className="rounded-xl bg-white/80 p-3"><p className="text-xs text-gray-500">Present</p><p className="mt-1 text-xl font-semibold text-emerald-700">{dashboard?.presentToday ?? 0}<span className="ml-1 text-xs font-normal text-gray-400">/ {dashboard?.totalEmployees ?? 0}</span></p></div>
-                        <div className="rounded-xl bg-white/80 p-3"><p className="text-xs text-gray-500">Currently working</p><p className="mt-1 text-xl font-semibold text-gray-900">{dashboard?.currentlyWorking ?? 0}</p></div>
-                        <div className="rounded-xl bg-white/80 p-3"><p className="text-xs text-gray-500">Late arrivals</p><p className="mt-1 text-xl font-semibold text-amber-700">{dashboard?.lateArrivals ?? 0}</p></div>
-                        <div className="rounded-xl bg-white/80 p-3"><p className="text-xs text-gray-500">Not punched in</p><p className="mt-1 text-xl font-semibold text-rose-700">{dashboard?.notPunchedIn ?? 0}</p></div>
+                        <div className="rounded-xl bg-white/80 dark:bg-[#111113]/80 p-3"><p className="text-xs text-gray-500 dark:text-zinc-400">Present</p><p className="mt-1 text-xl font-semibold text-emerald-700 dark:text-emerald-400">{dashboard?.presentToday ?? 0}<span className="ml-1 text-xs font-normal text-gray-400 dark:text-zinc-500">/ {dashboard?.totalEmployees ?? 0}</span></p></div>
+                        <div className="rounded-xl bg-white/80 dark:bg-[#111113]/80 p-3"><p className="text-xs text-gray-500 dark:text-zinc-400">Currently working</p><p className="mt-1 text-xl font-semibold text-gray-900 dark:text-zinc-100">{dashboard?.currentlyWorking ?? 0}</p></div>
+                        <div className="rounded-xl bg-white/80 dark:bg-[#111113]/80 p-3"><p className="text-xs text-gray-500 dark:text-zinc-400">Late arrivals</p><p className="mt-1 text-xl font-semibold text-amber-700 dark:text-amber-400">{dashboard?.lateArrivals ?? 0}</p></div>
+                        <div className="rounded-xl bg-white/80 dark:bg-[#111113]/80 p-3"><p className="text-xs text-gray-500 dark:text-zinc-400">Not punched in</p><p className="mt-1 text-xl font-semibold text-rose-700 dark:text-rose-400">{dashboard?.notPunchedIn ?? 0}</p></div>
                       </div>
                     )}
                   </div>
                 ) : (
                   <>
-                    <p className="text-sm font-semibold text-gray-900">This month</p>
-                    <p className="mt-1 text-xs text-gray-500">{monthly?.totalWorkingDays ?? 0} scheduled working days to date</p>
+                    <p className="text-sm font-semibold text-gray-900 dark:text-zinc-100">This month</p>
+                    <p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">{monthly?.totalWorkingDays ?? 0} scheduled working days to date</p>
                     <div className="mt-5 grid grid-cols-2 gap-3">
-                      <div className="rounded-xl bg-white/80 p-3"><p className="text-xs text-gray-500">Present days</p><p className="mt-1 text-xl font-semibold text-gray-900">{monthly?.presentDays ?? 0}</p></div>
-                      <div className="rounded-xl bg-white/80 p-3"><p className="text-xs text-gray-500">Attendance</p><p className="mt-1 text-xl font-semibold text-brand-700">{monthly?.attendancePercentage ?? 0}%</p></div>
-                      <div className="rounded-xl bg-white/80 p-3"><p className="text-xs text-gray-500">Working hours</p><p className="mt-1 text-xl font-semibold text-gray-900">{formatDuration(monthly?.workingMinutes ?? 0)}</p></div>
-                      <div className="rounded-xl bg-white/80 p-3"><p className="text-xs text-gray-500">This week</p><p className="mt-1 text-xl font-semibold text-gray-900">{formatDuration(today?.weeklyMinutes ?? 0)}</p></div>
-                      <div className="rounded-xl bg-white/80 p-3"><p className="text-xs text-gray-500">Half days</p><p className="mt-1 text-xl font-semibold text-orange-700">{monthly?.halfDays ?? 0}<span className="ml-1 text-[11px] font-normal text-gray-400">· {monthly?.halfDayDeductionEquivalent ?? 0} day deduction</span></p></div>
-                      <div className="rounded-xl bg-white/80 p-3"><p className="text-xs text-gray-500">Late days</p><p className="mt-1 text-xl font-semibold text-amber-700">{monthly?.lateDays ?? 0}</p></div>
+                      <div className="rounded-xl bg-white/80 dark:bg-[#111113]/80 p-3"><p className="text-xs text-gray-500 dark:text-zinc-400">Present days</p><p className="mt-1 text-xl font-semibold text-gray-900 dark:text-zinc-100">{monthly?.presentDays ?? 0}</p></div>
+                      <div className="rounded-xl bg-white/80 dark:bg-[#111113]/80 p-3"><p className="text-xs text-gray-500 dark:text-zinc-400">Attendance</p><p className="mt-1 text-xl font-semibold text-brand-700 dark:text-brand-300">{monthly?.attendancePercentage ?? 0}%</p></div>
+                      <div className="rounded-xl bg-white/80 dark:bg-[#111113]/80 p-3"><p className="text-xs text-gray-500 dark:text-zinc-400">Working hours</p><p className="mt-1 text-xl font-semibold text-gray-900 dark:text-zinc-100">{formatDuration(monthly?.workingMinutes ?? 0)}</p></div>
+                      <div className="rounded-xl bg-white/80 dark:bg-[#111113]/80 p-3"><p className="text-xs text-gray-500 dark:text-zinc-400">This week</p><p className="mt-1 text-xl font-semibold text-gray-900 dark:text-zinc-100">{formatDuration(today?.weeklyMinutes ?? 0)}</p></div>
+                      <div className="rounded-xl bg-white/80 dark:bg-[#111113]/80 p-3"><p className="text-xs text-gray-500 dark:text-zinc-400">Half days</p><p className="mt-1 text-xl font-semibold text-orange-700 dark:text-orange-400">{monthly?.halfDays ?? 0}<span className="ml-1 text-[11px] font-normal text-gray-400 dark:text-zinc-500">· {monthly?.halfDayDeductionEquivalent ?? 0} day deduction</span></p></div>
+                      <div className="rounded-xl bg-white/80 dark:bg-[#111113]/80 p-3"><p className="text-xs text-gray-500 dark:text-zinc-400">Late days</p><p className="mt-1 text-xl font-semibold text-amber-700 dark:text-amber-400">{monthly?.lateDays ?? 0}</p></div>
                     </div>
                   </>
                 )}
@@ -666,30 +666,30 @@ export default function AttendancePage() {
           {isHr && dashboard && (
             <div className="grid gap-4 lg:grid-cols-3">
               <Card className="card-premium">
-                <CardHeader className="pb-3"><CardTitle>Currently working</CardTitle><p className="mt-1 text-xs text-gray-500">Open sessions awaiting punch out</p></CardHeader>
+                <CardHeader className="pb-3"><CardTitle>Currently working</CardTitle><p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">Open sessions awaiting punch out</p></CardHeader>
                 <CardContent className="space-y-2">
                   {dashboard.currentlyWorkingEmployees.slice(0, 6).map((entry) => (
-                    <div key={entry.user.id} className="flex items-center justify-between gap-2 text-sm"><span className="truncate text-gray-700">{entry.user.firstName} {entry.user.lastName}</span><span className="shrink-0 text-xs text-gray-400">{formatTime(entry.checkIn, timeZone)}</span></div>
+                    <div key={entry.user.id} className="flex items-center justify-between gap-2 text-sm"><span className="truncate text-gray-700 dark:text-zinc-300">{entry.user.firstName} {entry.user.lastName}</span><span className="shrink-0 text-xs text-gray-400 dark:text-zinc-500">{formatTime(entry.checkIn, timeZone)}</span></div>
                   ))}
-                  {!dashboard.currentlyWorkingEmployees?.length && <p className="py-2 text-sm text-gray-400">No open sessions.</p>}
+                  {!dashboard.currentlyWorkingEmployees?.length && <p className="py-2 text-sm text-gray-400 dark:text-zinc-500">No open sessions.</p>}
                 </CardContent>
               </Card>
               <Card className="card-premium">
-                <CardHeader className="pb-3"><CardTitle>Late arrivals</CardTitle><p className="mt-1 text-xs text-gray-500">Employees beyond the on-time threshold</p></CardHeader>
+                <CardHeader className="pb-3"><CardTitle>Late arrivals</CardTitle><p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">Employees beyond the on-time threshold</p></CardHeader>
                 <CardContent className="space-y-2">
                   {dashboard.lateEmployees.slice(0, 6).map((employee) => (
-                    <div key={employee.id} className="flex items-center justify-between gap-2 text-sm"><span className="truncate text-gray-700">{employee.firstName} {employee.lastName}</span><span className="text-xs text-amber-700">Late</span></div>
+                    <div key={employee.id} className="flex items-center justify-between gap-2 text-sm"><span className="truncate text-gray-700 dark:text-zinc-300">{employee.firstName} {employee.lastName}</span><span className="text-xs text-amber-700 dark:text-amber-400">Late</span></div>
                   ))}
-                  {!dashboard.lateEmployees?.length && <p className="py-2 text-sm text-gray-400">No late arrivals today.</p>}
+                  {!dashboard.lateEmployees?.length && <p className="py-2 text-sm text-gray-400 dark:text-zinc-500">No late arrivals today.</p>}
                 </CardContent>
               </Card>
               <Card className="card-premium">
-                <CardHeader className="pb-3"><CardTitle>Not punched in</CardTitle><p className="mt-1 text-xs text-gray-500">Absent from today&apos;s scheduled shift</p></CardHeader>
+                <CardHeader className="pb-3"><CardTitle>Not punched in</CardTitle><p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">Absent from today&apos;s scheduled shift</p></CardHeader>
                 <CardContent className="space-y-2">
                   {dashboard.absentEmployees.slice(0, 6).map((employee) => (
-                    <div key={employee.id} className="truncate text-sm text-gray-700">{employee.firstName} {employee.lastName}</div>
+                    <div key={employee.id} className="truncate text-sm text-gray-700 dark:text-zinc-300">{employee.firstName} {employee.lastName}</div>
                   ))}
-                  {!dashboard.absentEmployees?.length && <p className="py-2 text-sm text-gray-400">No one is currently absent.</p>}
+                  {!dashboard.absentEmployees?.length && <p className="py-2 text-sm text-gray-400 dark:text-zinc-500">No one is currently absent.</p>}
                 </CardContent>
               </Card>
             </div>
@@ -698,38 +698,38 @@ export default function AttendancePage() {
           {isHr && (
             <Card className="card-premium">
               <CardHeader className="flex-col items-stretch gap-2 pb-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0"><CardTitle>Monthly attendance overview</CardTitle><p className="mt-1 text-xs text-gray-500">Month-to-date employee attendance summary</p></div>
-                <input aria-label="Attendance report month" type="month" value={month} onChange={(event) => setMonth(event.target.value)} className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 outline-none focus:border-brand-400 sm:w-auto" />
+                <div className="min-w-0"><CardTitle>Monthly attendance overview</CardTitle><p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">Month-to-date employee attendance summary</p></div>
+                <input aria-label="Attendance report month" type="month" value={month} onChange={(event) => setMonth(event.target.value)} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm text-gray-700 dark:text-zinc-300 outline-none focus:border-brand-400 sm:w-auto" />
               </CardHeader>
               <CardContent className="space-y-5">
-                {dashboardQuery.isError && <p role="alert" className="text-sm text-rose-600">Could not load the attendance overview. {errorMessage(dashboardQuery.error)}</p>}
-                {dashboardQuery.isPending ? <p className="py-4 text-sm text-gray-400">Loading monthly report…</p> : (
+                {dashboardQuery.isError && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">Could not load the attendance overview. {errorMessage(dashboardQuery.error)}</p>}
+                {dashboardQuery.isPending ? <p className="py-4 text-sm text-gray-400 dark:text-zinc-500">Loading monthly report…</p> : (
                   <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
-                    <div className="space-y-4 rounded-xl bg-gray-50/80 p-4">
-                      <div className="flex items-center justify-between"><p className="text-sm font-semibold text-gray-800">Attendance distribution</p><span className="text-xs text-gray-400">{chartTotal} day entries</span></div>
+                    <div className="space-y-4 rounded-xl bg-gray-50/80 dark:bg-[#1B1B1D]/80 p-4">
+                      <div className="flex items-center justify-between"><p className="text-sm font-semibold text-gray-800 dark:text-zinc-200">Attendance distribution</p><span className="text-xs text-gray-400 dark:text-zinc-500">{chartTotal} day entries</span></div>
                       <MetricBar label="Present days" value={reportTotals.present} total={chartTotal} color="bg-emerald-500" />
                       <MetricBar label="Half days" value={reportTotals.half} total={chartTotal} color="bg-amber-400" />
                       <MetricBar label="Absent days" value={reportTotals.absent} total={chartTotal} color="bg-rose-400" />
-                      <div className="flex flex-wrap gap-4 pt-1 text-xs text-gray-500">
-                        <span>On time <strong className="ml-1 text-gray-800">{reportTotals.onTime}</strong></span>
-                        <span>Late days <strong className="ml-1 text-gray-800">{reportTotals.late}</strong></span>
+                      <div className="flex flex-wrap gap-4 pt-1 text-xs text-gray-500 dark:text-zinc-400">
+                        <span>On time <strong className="ml-1 text-gray-800 dark:text-zinc-200">{reportTotals.onTime}</strong></span>
+                        <span>Late days <strong className="ml-1 text-gray-800 dark:text-zinc-200">{reportTotals.late}</strong></span>
                       </div>
                     </div>
                     <div className="overflow-x-auto">
                       <table className="w-full min-w-[560px] text-left">
-                        <thead><tr className="border-b border-gray-100 text-[11px] uppercase tracking-wide text-gray-400"><th className="px-3 py-2">Employee</th><th className="px-3 py-2">Present</th><th className="px-3 py-2">Absent</th><th className="px-3 py-2">Half days</th><th className="px-3 py-2">Hours</th><th className="px-3 py-2">Attendance</th></tr></thead>
+                        <thead><tr className="border-b border-gray-100 text-[11px] uppercase tracking-wide text-gray-400 dark:text-zinc-500"><th className="px-3 py-2">Employee</th><th className="px-3 py-2">Present</th><th className="px-3 py-2">Absent</th><th className="px-3 py-2">Half days</th><th className="px-3 py-2">Hours</th><th className="px-3 py-2">Attendance</th></tr></thead>
                         <tbody>
                           {report.slice(0, 8).map((entry) => (
                             <tr key={entry.user.id} className="border-b border-gray-50 last:border-0">
-                              <td className="px-3 py-3 text-sm font-medium text-gray-800">{entry.user.firstName} {entry.user.lastName}</td>
-                              <td className="px-3 py-3 text-sm text-gray-600">{entry.presentDays}</td>
-                              <td className="px-3 py-3 text-sm text-gray-600">{entry.absentDays}</td>
-                              <td className="px-3 py-3 text-sm text-gray-600">{entry.halfDays}</td>
-                              <td className="px-3 py-3 text-sm text-gray-600">{formatDuration(entry.workingMinutes)}</td>
-                              <td className="px-3 py-3 text-sm font-semibold text-brand-700">{entry.attendancePercentage}%</td>
+                              <td className="px-3 py-3 text-sm font-medium text-gray-800 dark:text-zinc-200">{entry.user.firstName} {entry.user.lastName}</td>
+                              <td className="px-3 py-3 text-sm text-gray-600 dark:text-zinc-400">{entry.presentDays}</td>
+                              <td className="px-3 py-3 text-sm text-gray-600 dark:text-zinc-400">{entry.absentDays}</td>
+                              <td className="px-3 py-3 text-sm text-gray-600 dark:text-zinc-400">{entry.halfDays}</td>
+                              <td className="px-3 py-3 text-sm text-gray-600 dark:text-zinc-400">{formatDuration(entry.workingMinutes)}</td>
+                              <td className="px-3 py-3 text-sm font-semibold text-brand-700 dark:text-brand-300">{entry.attendancePercentage}%</td>
                             </tr>
                           ))}
-                          {!report.length && <tr><td colSpan={6} className="px-3 py-8 text-center text-sm text-gray-400">No employee attendance data</td></tr>}
+                          {!report.length && <tr><td colSpan={6} className="px-3 py-8 text-center text-sm text-gray-400 dark:text-zinc-500">No employee attendance data</td></tr>}
                         </tbody>
                       </table>
                     </div>
@@ -744,28 +744,28 @@ export default function AttendancePage() {
       {tab === 'reports' && isHr && (
         <Card className="card-premium">
           <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
-            <div><CardTitle>Monthly attendance report</CardTitle><p className="mt-1 text-xs text-gray-500">Working-day totals, hours, punctuality and half-day deductions</p></div>
+            <div><CardTitle>Monthly attendance report</CardTitle><p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">Working-day totals, hours, punctuality and half-day deductions</p></div>
             <div className="flex flex-wrap gap-2">
-              <input aria-label="Report month" type="month" value={month} onChange={(event) => setMonth(event.target.value)} className="h-9 rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-600" />
+              <input aria-label="Report month" type="month" value={month} onChange={(event) => setMonth(event.target.value)} className="h-9 rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 text-sm text-gray-600 dark:text-zinc-400" />
               <Button type="button" variant="outline" onClick={exportReport} disabled={!report.length}><Download className="h-4 w-4" />Export CSV</Button>
             </div>
           </CardHeader>
           <CardContent className="p-0">
-            {reportQuery.isError && <p role="alert" className="px-5 py-4 text-sm text-rose-600">Could not load monthly reports. {errorMessage(reportQuery.error)}</p>}
+            {reportQuery.isError && <p role="alert" className="px-5 py-4 text-sm text-rose-600 dark:text-rose-400">Could not load monthly reports. {errorMessage(reportQuery.error)}</p>}
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1150px] text-left">
-                <thead><tr className="border-y border-gray-100 bg-gray-50/60 text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                <thead><tr className="border-y border-gray-100 bg-gray-50/60 dark:bg-[#1B1B1D]/60 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-zinc-500">
                   <th className="px-4 py-3">Employee</th><th className="px-4 py-3">Working days</th><th className="px-4 py-3">Present</th><th className="px-4 py-3">Absent</th><th className="px-4 py-3">Half days</th><th className="px-4 py-3">Deduction</th><th className="px-4 py-3">Late / on time</th><th className="px-4 py-3">Hours</th><th className="px-4 py-3">Expected hours</th><th className="px-4 py-3">Attendance</th>
                 </tr></thead>
                 <tbody>
-                  {reportQuery.isPending && <tr><td colSpan={10} className="px-4 py-10 text-center text-sm text-gray-400">Loading monthly report…</td></tr>}
+                  {reportQuery.isPending && <tr><td colSpan={10} className="px-4 py-10 text-center text-sm text-gray-400 dark:text-zinc-500">Loading monthly report…</td></tr>}
                   {report.map((entry) => (
-                    <tr key={entry.user.id} className="border-b border-gray-50 hover:bg-gray-50/50">
-                      <td className="px-4 py-3"><p className="text-sm font-medium text-gray-800">{entry.user.firstName} {entry.user.lastName}</p><p className="text-[11px] text-gray-400">{entry.user.department?.name ?? entry.user.email}</p></td>
-                      <td className="px-4 py-3 text-sm text-gray-600">{entry.totalWorkingDays}</td><td className="px-4 py-3 text-sm text-gray-600">{entry.presentDays}</td><td className="px-4 py-3 text-sm text-gray-600">{entry.absentDays}</td><td className="px-4 py-3 text-sm text-gray-600">{entry.halfDays}</td><td className="px-4 py-3 text-sm text-gray-600">{entry.halfDayDeductionEquivalent} days</td><td className="px-4 py-3 text-sm text-gray-600">{entry.lateDays} / {entry.onTimeDays}</td><td className="px-4 py-3 text-sm text-gray-600">{formatDuration(entry.workingMinutes)}</td><td className="px-4 py-3 text-sm text-gray-600">{formatDuration(entry.expectedMinutes)}</td><td className="px-4 py-3 text-sm font-semibold text-brand-700">{entry.attendancePercentage}%</td>
+                    <tr key={entry.user.id} className="border-b border-gray-50 hover:bg-gray-50/50 dark:bg-[#1B1B1D]/50">
+                      <td className="px-4 py-3"><p className="text-sm font-medium text-gray-800 dark:text-zinc-200">{entry.user.firstName} {entry.user.lastName}</p><p className="text-[11px] text-gray-400 dark:text-zinc-500">{entry.user.department?.name ?? entry.user.email}</p></td>
+                      <td className="px-4 py-3 text-sm text-gray-600 dark:text-zinc-400">{entry.totalWorkingDays}</td><td className="px-4 py-3 text-sm text-gray-600 dark:text-zinc-400">{entry.presentDays}</td><td className="px-4 py-3 text-sm text-gray-600 dark:text-zinc-400">{entry.absentDays}</td><td className="px-4 py-3 text-sm text-gray-600 dark:text-zinc-400">{entry.halfDays}</td><td className="px-4 py-3 text-sm text-gray-600 dark:text-zinc-400">{entry.halfDayDeductionEquivalent} days</td><td className="px-4 py-3 text-sm text-gray-600 dark:text-zinc-400">{entry.lateDays} / {entry.onTimeDays}</td><td className="px-4 py-3 text-sm text-gray-600 dark:text-zinc-400">{formatDuration(entry.workingMinutes)}</td><td className="px-4 py-3 text-sm text-gray-600 dark:text-zinc-400">{formatDuration(entry.expectedMinutes)}</td><td className="px-4 py-3 text-sm font-semibold text-brand-700 dark:text-brand-300">{entry.attendancePercentage}%</td>
                     </tr>
                   ))}
-                  {!report.length && !reportQuery.isPending && <tr><td colSpan={10} className="px-4 py-12 text-center text-sm text-gray-400">No attendance for this month.</td></tr>}
+                  {!report.length && !reportQuery.isPending && <tr><td colSpan={10} className="px-4 py-12 text-center text-sm text-gray-400 dark:text-zinc-500">No attendance for this month.</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -776,42 +776,42 @@ export default function AttendancePage() {
       {(tab === 'records' || tab === 'history') && (
         <Card className="card-premium">
           <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 pb-3">
-            <div><CardTitle>{isHr ? 'Attendance records' : 'My attendance history'}</CardTitle><p className="mt-1 text-xs text-gray-500">Punch sessions, hours, punctuality and verification photos</p></div>
+            <div><CardTitle>{isHr ? 'Attendance records' : 'My attendance history'}</CardTitle><p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">Punch sessions, hours, punctuality and verification photos</p></div>
             <div className="flex flex-wrap gap-2">
-              {isHr && <label className="relative"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-400" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search employees" className="h-9 w-48 rounded-lg border border-gray-200 bg-white pl-8 pr-3 text-sm outline-none focus:border-brand-400" /></label>}
-              <select aria-label="Filter by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-9 rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-600">
+              {isHr && <label className="relative"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-400 dark:text-zinc-500" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search employees" className="h-9 w-48 rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] pl-8 pr-3 text-sm outline-none focus:border-brand-400" /></label>}
+              <select aria-label="Filter by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-9 rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 text-sm text-gray-600 dark:text-zinc-400">
                 <option value="">All statuses</option>
                 <option value="on_time">On time</option><option value="slightly_late">Slightly late</option><option value="late">Late</option><option value="half_day">Half day</option><option value="absent">Absent</option>
               </select>
-              <input aria-label="Filter attendance month" type="month" value={month} onChange={(event) => setMonth(event.target.value)} className="h-9 rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-600" />
+              <input aria-label="Filter attendance month" type="month" value={month} onChange={(event) => setMonth(event.target.value)} className="h-9 rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 text-sm text-gray-600 dark:text-zinc-400" />
             </div>
           </CardHeader>
           <CardContent className="p-0">
-            {historyQuery.isError && <p role="alert" className="px-5 py-4 text-sm text-rose-600">Could not load records. {errorMessage(historyQuery.error)}</p>}
+            {historyQuery.isError && <p role="alert" className="px-5 py-4 text-sm text-rose-600 dark:text-rose-400">Could not load records. {errorMessage(historyQuery.error)}</p>}
             <div className="overflow-x-auto">
               <table className="w-full min-w-[900px] text-left">
-                <thead><tr className="border-y border-gray-100 bg-gray-50/60 text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                <thead><tr className="border-y border-gray-100 bg-gray-50/60 dark:bg-[#1B1B1D]/60 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-zinc-500">
                   {isHr && <th className="px-4 py-3">Employee</th>}<th className="px-4 py-3">Date</th><th className="px-4 py-3">Punch in</th><th className="px-4 py-3">Punch out</th><th className="px-4 py-3">Working hours</th><th className="px-4 py-3">Late / early</th><th className="px-4 py-3">Status</th>{isHr && <th className="px-4 py-3">Action</th>}
                 </tr></thead>
                 <tbody>
-                  {historyQuery.isPending && <tr><td colSpan={isHr ? 8 : 6} className="px-4 py-10 text-center text-sm text-gray-400">Loading attendance…</td></tr>}
+                  {historyQuery.isPending && <tr><td colSpan={isHr ? 8 : 6} className="px-4 py-10 text-center text-sm text-gray-400 dark:text-zinc-500">Loading attendance…</td></tr>}
                   {history.map((record) => {
                     const first = record.sessions[0];
                     const last = record.sessions[record.sessions.length - 1];
                     return (
-                      <tr key={record.id} className="border-b border-gray-50 transition-colors hover:bg-gray-50/50">
-                        {isHr && <td className="px-4 py-3"><p className="text-sm font-medium text-gray-800">{record.user?.firstName} {record.user?.lastName}</p><p className="text-[11px] text-gray-400">{record.user?.department?.name ?? 'No department'}</p></td>}
-                        <td className="px-4 py-3 text-sm text-gray-600">{formatDate(record.date, timeZone)}</td>
-                        <td className="px-4 py-3"><div className="flex items-center gap-2 text-sm text-gray-600">{formatTime(record.checkIn, timeZone)}<PhotoButton url={first?.checkInPhotoUrl ?? null} label="Photo" onSelect={setSelectedPhoto} /></div></td>
-                        <td className="px-4 py-3"><div className="flex items-center gap-2 text-sm text-gray-600">{formatTime(record.checkOut, timeZone)}<PhotoButton url={last?.checkOutPhotoUrl ?? null} label="Photo" onSelect={setSelectedPhoto} /></div></td>
-                        <td className="px-4 py-3 text-sm text-gray-700">{record.totalHours !== null ? `${record.totalHours}h` : record.checkIn && !record.checkOut ? 'Ongoing' : '—'}</td>
-                        <td className="px-4 py-3 text-xs text-gray-500">{record.lateMinutes ? `${record.lateMinutes}m late` : '—'}{record.earlyDepartureMinutes ? ` · ${record.earlyDepartureMinutes}m early` : ''}</td>
+                      <tr key={record.id} className="border-b border-gray-50 transition-colors hover:bg-gray-50/50 dark:bg-[#1B1B1D]/50">
+                        {isHr && <td className="px-4 py-3"><p className="text-sm font-medium text-gray-800 dark:text-zinc-200">{record.user?.firstName} {record.user?.lastName}</p><p className="text-[11px] text-gray-400 dark:text-zinc-500">{record.user?.department?.name ?? 'No department'}</p></td>}
+                        <td className="px-4 py-3 text-sm text-gray-600 dark:text-zinc-400">{formatDate(record.date, timeZone)}</td>
+                        <td className="px-4 py-3"><div className="flex items-center gap-2 text-sm text-gray-600 dark:text-zinc-400">{formatTime(record.checkIn, timeZone)}<PhotoButton url={first?.checkInPhotoUrl ?? null} label="Photo" onSelect={setSelectedPhoto} /></div></td>
+                        <td className="px-4 py-3"><div className="flex items-center gap-2 text-sm text-gray-600 dark:text-zinc-400">{formatTime(record.checkOut, timeZone)}<PhotoButton url={last?.checkOutPhotoUrl ?? null} label="Photo" onSelect={setSelectedPhoto} /></div></td>
+                        <td className="px-4 py-3 text-sm text-gray-700 dark:text-zinc-300">{record.totalHours !== null ? `${record.totalHours}h` : record.checkIn && !record.checkOut ? 'Ongoing' : '—'}</td>
+                        <td className="px-4 py-3 text-xs text-gray-500 dark:text-zinc-400">{record.lateMinutes ? `${record.lateMinutes}m late` : '—'}{record.earlyDepartureMinutes ? ` · ${record.earlyDepartureMinutes}m early` : ''}</td>
                         <td className="px-4 py-3"><StatusBadge status={record.status} /></td>
                         {isHr && <td className="px-4 py-3"><Button type="button" size="sm" variant="outline" onClick={() => openEdit(record)}>Edit</Button></td>}
                       </tr>
                     );
                   })}
-                  {!history.length && !historyQuery.isPending && <tr><td colSpan={isHr ? 8 : 6} className="px-4 py-12 text-center text-sm text-gray-400">No attendance records for this month.</td></tr>}
+                  {!history.length && !historyQuery.isPending && <tr><td colSpan={isHr ? 8 : 6} className="px-4 py-12 text-center text-sm text-gray-400 dark:text-zinc-500">No attendance records for this month.</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -823,39 +823,39 @@ export default function AttendancePage() {
         <div className="grid gap-5 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
           {!isHr && (
             <Card className="card-premium">
-              <CardHeader><CardTitle>Request an attendance correction</CardTitle><p className="mt-1 text-xs text-gray-500">Explain the missed or incorrect punch. HR will review it.</p></CardHeader>
+              <CardHeader><CardTitle>Request an attendance correction</CardTitle><p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">Explain the missed or incorrect punch. HR will review it.</p></CardHeader>
               <CardContent>
                 <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); submitCorrection.mutate(); }}>
-                  <label className="block space-y-1.5 text-xs font-medium text-gray-600">Attendance date<input required type="date" value={correctionDateValue} onChange={(event) => setCorrectionDate(event.target.value)} className="h-10 w-full rounded-lg border border-gray-200 px-3 text-sm" /></label>
+                  <label className="block space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Attendance date<input required type="date" value={correctionDateValue} onChange={(event) => setCorrectionDate(event.target.value)} className="h-10 w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 text-sm" /></label>
                   <div className="grid grid-cols-2 gap-3">
-                    <label className="block space-y-1.5 text-xs font-medium text-gray-600">Requested punch in<input type="time" value={correctionCheckIn} onChange={(event) => setCorrectionCheckIn(event.target.value)} className="h-10 w-full rounded-lg border border-gray-200 px-3 text-sm" /></label>
-                    <label className="block space-y-1.5 text-xs font-medium text-gray-600">Requested punch out<input type="time" value={correctionCheckOut} onChange={(event) => setCorrectionCheckOut(event.target.value)} className="h-10 w-full rounded-lg border border-gray-200 px-3 text-sm" /></label>
+                    <label className="block space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Requested punch in<input type="time" value={correctionCheckIn} onChange={(event) => setCorrectionCheckIn(event.target.value)} className="h-10 w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 text-sm" /></label>
+                    <label className="block space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Requested punch out<input type="time" value={correctionCheckOut} onChange={(event) => setCorrectionCheckOut(event.target.value)} className="h-10 w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 text-sm" /></label>
                   </div>
-                  <label className="block space-y-1.5 text-xs font-medium text-gray-600">Reason<textarea required maxLength={1000} value={correctionReason} onChange={(event) => setCorrectionReason(event.target.value)} rows={3} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm" placeholder="Add context for the correction" /></label>
+                  <label className="block space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Reason<textarea required maxLength={1000} value={correctionReason} onChange={(event) => setCorrectionReason(event.target.value)} rows={3} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm" placeholder="Add context for the correction" /></label>
                   <Button type="submit" disabled={submitCorrection.isPending} className="gradient-brand-btn text-white">Submit for review</Button>
                 </form>
               </CardContent>
             </Card>
           )}
           <Card className="card-premium">
-            <CardHeader><CardTitle>{isHr ? 'Pending correction requests' : 'My correction requests'}</CardTitle><p className="mt-1 text-xs text-gray-500">{isHr ? 'Review employee-submitted corrections.' : 'Track the approval status of your requests.'}</p></CardHeader>
+            <CardHeader><CardTitle>{isHr ? 'Pending correction requests' : 'My correction requests'}</CardTitle><p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">{isHr ? 'Review employee-submitted corrections.' : 'Track the approval status of your requests.'}</p></CardHeader>
             <CardContent className="space-y-3">
-              {correctionsQuery.isError && <p role="alert" className="text-sm text-rose-600">Could not load correction requests. {errorMessage(correctionsQuery.error)}</p>}
-              {correctionsQuery.isPending && <p className="text-sm text-gray-400">Loading correction requests…</p>}
+              {correctionsQuery.isError && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">Could not load correction requests. {errorMessage(correctionsQuery.error)}</p>}
+              {correctionsQuery.isPending && <p className="text-sm text-gray-400 dark:text-zinc-500">Loading correction requests…</p>}
               {(correctionsQuery.data ?? []).map((correction) => (
                 <div key={correction.id} className="rounded-xl border border-gray-100 p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="text-sm font-semibold text-gray-800">{correction.user ? `${correction.user.firstName} ${correction.user.lastName}` : formatDate(correction.date, timeZone)}</p>
-                      <p className="mt-1 text-xs text-gray-500">{formatDate(correction.date, timeZone)} · Submitted by {correction.requestedBy ? `${correction.requestedBy.firstName} ${correction.requestedBy.lastName}` : 'you'}</p>
+                      <p className="text-sm font-semibold text-gray-800 dark:text-zinc-200">{correction.user ? `${correction.user.firstName} ${correction.user.lastName}` : formatDate(correction.date, timeZone)}</p>
+                      <p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">{formatDate(correction.date, timeZone)} · Submitted by {correction.requestedBy ? `${correction.requestedBy.firstName} ${correction.requestedBy.lastName}` : 'you'}</p>
                     </div>
                     <StatusBadge status={correction.status} />
                   </div>
-                  <p className="mt-3 text-sm text-gray-700">{correction.reason}</p>
-                  <p className="mt-2 text-xs text-gray-500">
+                  <p className="mt-3 text-sm text-gray-700 dark:text-zinc-300">{correction.reason}</p>
+                  <p className="mt-2 text-xs text-gray-500 dark:text-zinc-400">
                     Requested: {correction.requestedCheckIn ? formatTime(correction.requestedCheckIn, timeZone) : '—'} – {correction.requestedCheckOut ? formatTime(correction.requestedCheckOut, timeZone) : '—'}
                   </p>
-                  {correction.reviewNotes && <p className="mt-2 text-xs text-gray-500">Review note: {correction.reviewNotes}</p>}
+                  {correction.reviewNotes && <p className="mt-2 text-xs text-gray-500 dark:text-zinc-400">Review note: {correction.reviewNotes}</p>}
                   {isHr && correction.status === 'pending' && (
                     <div className="mt-3 flex gap-2">
                       <Button type="button" size="sm" onClick={() => decideCorrection.mutate({ id: correction.id, status: 'approved' })} disabled={decideCorrection.isPending}><Check className="h-3.5 w-3.5" />Approve</Button>
@@ -864,7 +864,7 @@ export default function AttendancePage() {
                   )}
                 </div>
               ))}
-              {!correctionsQuery.isPending && !(correctionsQuery.data ?? []).length && <p className="py-8 text-center text-sm text-gray-400">No correction requests.</p>}
+              {!correctionsQuery.isPending && !(correctionsQuery.data ?? []).length && <p className="py-8 text-center text-sm text-gray-400 dark:text-zinc-500">No correction requests.</p>}
             </CardContent>
           </Card>
         </div>
@@ -873,34 +873,34 @@ export default function AttendancePage() {
       {tab === 'settings' && isHr && (
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
           <Card className="card-premium">
-            <CardHeader><CardTitle>Attendance policy</CardTitle><p className="mt-1 text-xs text-gray-500">Policy is applied using the organization time zone: {activeSettings?.timeZone ?? '…'}</p></CardHeader>
+            <CardHeader><CardTitle>Attendance policy</CardTitle><p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">Policy is applied using the organization time zone: {activeSettings?.timeZone ?? '…'}</p></CardHeader>
             <CardContent>
-              {settingsQuery.isError && <p role="alert" className="mb-4 text-sm text-rose-600">Could not load attendance settings. {errorMessage(settingsQuery.error)}</p>}
-              {!activeSettings && settingsQuery.isPending ? <p className="text-sm text-gray-400">Loading settings…</p> : activeSettings && (
+              {settingsQuery.isError && <p role="alert" className="mb-4 text-sm text-rose-600 dark:text-rose-400">Could not load attendance settings. {errorMessage(settingsQuery.error)}</p>}
+              {!activeSettings && settingsQuery.isPending ? <p className="text-sm text-gray-400 dark:text-zinc-500">Loading settings…</p> : activeSettings && (
                 <form className="space-y-5" onSubmit={(event) => { event.preventDefault(); updateSettings.mutate(activeSettings); }}>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="space-y-1.5 text-xs font-medium text-gray-600">Office start<input type="time" value={activeSettings.officeStartTime} onChange={(event) => setSettingsForm({ ...activeSettings, officeStartTime: event.target.value })} className="h-10 w-full rounded-lg border border-gray-200 px-3 text-sm" /></label>
-                    <label className="space-y-1.5 text-xs font-medium text-gray-600">Office end<input type="time" value={activeSettings.officeEndTime} onChange={(event) => setSettingsForm({ ...activeSettings, officeEndTime: event.target.value })} className="h-10 w-full rounded-lg border border-gray-200 px-3 text-sm" /></label>
+                    <label className="space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Office start<input type="time" value={activeSettings.officeStartTime} onChange={(event) => setSettingsForm({ ...activeSettings, officeStartTime: event.target.value })} className="h-10 w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 text-sm" /></label>
+                    <label className="space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Office end<input type="time" value={activeSettings.officeEndTime} onChange={(event) => setSettingsForm({ ...activeSettings, officeEndTime: event.target.value })} className="h-10 w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 text-sm" /></label>
                     <NumberInput label="Grace period (minutes)" value={activeSettings.gracePeriodMinutes} onChange={(value) => setSettingsForm({ ...activeSettings, gracePeriodMinutes: value })} />
                     <NumberInput label="Break deduction (minutes)" value={activeSettings.breakDeductionMinutes} onChange={(value) => setSettingsForm({ ...activeSettings, breakDeductionMinutes: value })} />
                     <NumberInput label="Minimum full-day hours (minutes)" value={activeSettings.fullDayMinimumMinutes} onChange={(value) => setSettingsForm({ ...activeSettings, fullDayMinimumMinutes: value })} />
                     <NumberInput label="Half-day threshold (minutes)" value={activeSettings.halfDayMinimumMinutes} onChange={(value) => setSettingsForm({ ...activeSettings, halfDayMinimumMinutes: value })} />
                     <NumberInput label="Half days per full-day deduction" value={activeSettings.halfDaysPerDeduction} min={1} onChange={(value) => setSettingsForm({ ...activeSettings, halfDaysPerDeduction: value })} />
-                    <label className="space-y-1.5 text-xs font-medium text-gray-600">Below half-day threshold<select value={activeSettings.belowHalfDayStatus} onChange={(event) => setSettingsForm({ ...activeSettings, belowHalfDayStatus: event.target.value })} className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm"><option value="absent">Absent</option><option value="half_day">Half day</option></select></label>
-                    <label className="space-y-1.5 text-xs font-medium text-gray-600">Overtime calculation<select value={activeSettings.overtimeMode} onChange={(event) => setSettingsForm({ ...activeSettings, overtimeMode: event.target.value })} className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm"><option value="after_shift_end">After office end</option><option value="after_expected_hours">After expected daily hours</option></select></label>
-                    <label className="flex items-center gap-2 self-end rounded-lg border border-gray-100 px-3 py-2.5 text-xs text-gray-600"><input type="checkbox" checked={activeSettings.trackEarlyDeparture} onChange={(event) => setSettingsForm({ ...activeSettings, trackEarlyDeparture: event.target.checked })} className="accent-brand-600" />Track early departures</label>
+                    <label className="space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Below half-day threshold<select value={activeSettings.belowHalfDayStatus} onChange={(event) => setSettingsForm({ ...activeSettings, belowHalfDayStatus: event.target.value })} className="h-10 w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 text-sm"><option value="absent">Absent</option><option value="half_day">Half day</option></select></label>
+                    <label className="space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Overtime calculation<select value={activeSettings.overtimeMode} onChange={(event) => setSettingsForm({ ...activeSettings, overtimeMode: event.target.value })} className="h-10 w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 text-sm"><option value="after_shift_end">After office end</option><option value="after_expected_hours">After expected daily hours</option></select></label>
+                    <label className="flex items-center gap-2 self-end rounded-lg border border-gray-100 px-3 py-2.5 text-xs text-gray-600 dark:text-zinc-400"><input type="checkbox" checked={activeSettings.trackEarlyDeparture} onChange={(event) => setSettingsForm({ ...activeSettings, trackEarlyDeparture: event.target.checked })} className="accent-brand-600" />Track early departures</label>
                   </div>
                   <div className="rounded-xl border border-gray-100 p-4">
-                    <p className="text-sm font-semibold text-gray-800">Weekly non-working days</p>
+                    <p className="text-sm font-semibold text-gray-800 dark:text-zinc-200">Weekly non-working days</p>
                     <div className="mt-3 flex flex-wrap gap-3">
                       {WEEKDAYS.map((day) => (
-                        <label key={day} className="inline-flex items-center gap-2 text-xs text-gray-600"><input type="checkbox" checked={activeSettings.weeklyOffDays.includes(day)} onChange={(event) => setSettingsForm({
+                        <label key={day} className="inline-flex items-center gap-2 text-xs text-gray-600 dark:text-zinc-400"><input type="checkbox" checked={activeSettings.weeklyOffDays.includes(day)} onChange={(event) => setSettingsForm({
                           ...activeSettings,
                           weeklyOffDays: event.target.checked ? [...activeSettings.weeklyOffDays, day] : activeSettings.weeklyOffDays.filter((item) => item !== day),
                         })} className="accent-brand-600" />{day}</label>
                       ))}
                     </div>
-                    <label className="mt-4 inline-flex items-center gap-2 text-xs text-gray-600"><input type="checkbox" checked={activeSettings.firstSaturdayOff} onChange={(event) => setSettingsForm({ ...activeSettings, firstSaturdayOff: event.target.checked })} className="accent-brand-600" />First Saturday of each month is non-working</label>
+                    <label className="mt-4 inline-flex items-center gap-2 text-xs text-gray-600 dark:text-zinc-400"><input type="checkbox" checked={activeSettings.firstSaturdayOff} onChange={(event) => setSettingsForm({ ...activeSettings, firstSaturdayOff: event.target.checked })} className="accent-brand-600" />First Saturday of each month is non-working</label>
                   </div>
                   <Button type="submit" disabled={updateSettings.isPending} className="gradient-brand-btn text-white">Save attendance policy</Button>
                 </form>
@@ -908,22 +908,22 @@ export default function AttendancePage() {
             </CardContent>
           </Card>
           <Card className="card-premium">
-            <CardHeader><CardTitle>Company holidays</CardTitle><p className="mt-1 text-xs text-gray-500">Holidays are excluded from scheduled working days.</p></CardHeader>
+            <CardHeader><CardTitle>Company holidays</CardTitle><p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">Holidays are excluded from scheduled working days.</p></CardHeader>
             <CardContent className="space-y-4">
               <form className="grid gap-2 sm:grid-cols-[1fr_150px_auto]" onSubmit={(event) => { event.preventDefault(); addHoliday.mutate(); }}>
-                <input required value={holidayName} onChange={(event) => setHolidayName(event.target.value)} placeholder="Holiday name" className="h-10 rounded-lg border border-gray-200 px-3 text-sm" />
-                <input required type="date" value={holidayDate} onChange={(event) => setHolidayDate(event.target.value)} className="h-10 rounded-lg border border-gray-200 px-3 text-sm" />
+                <input required value={holidayName} onChange={(event) => setHolidayName(event.target.value)} placeholder="Holiday name" className="h-10 rounded-lg border border-gray-200 dark:border-zinc-800 px-3 text-sm" />
+                <input required type="date" value={holidayDate} onChange={(event) => setHolidayDate(event.target.value)} className="h-10 rounded-lg border border-gray-200 dark:border-zinc-800 px-3 text-sm" />
                 <Button type="submit" disabled={addHoliday.isPending}>Add holiday</Button>
               </form>
-              {holidaysQuery.isError && <p role="alert" className="text-sm text-rose-600">Could not load company holidays. {errorMessage(holidaysQuery.error)}</p>}
+              {holidaysQuery.isError && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">Could not load company holidays. {errorMessage(holidaysQuery.error)}</p>}
               <div className="divide-y divide-gray-100">
                 {(holidaysQuery.data ?? []).map((holiday) => (
                   <div key={holiday.id} className="flex items-center justify-between gap-3 py-3">
-                    <div><p className="text-sm font-medium text-gray-800">{holiday.name}</p><p className="mt-0.5 text-xs text-gray-400">{formatDate(holiday.date, timeZone)}</p></div>
-                    <Button type="button" variant="ghost" size="sm" onClick={() => removeHoliday.mutate(holiday.id)} disabled={removeHoliday.isPending} aria-label={`Remove ${holiday.name}`}><X className="h-4 w-4 text-gray-400" /></Button>
+                    <div><p className="text-sm font-medium text-gray-800 dark:text-zinc-200">{holiday.name}</p><p className="mt-0.5 text-xs text-gray-400 dark:text-zinc-500">{formatDate(holiday.date, timeZone)}</p></div>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => removeHoliday.mutate(holiday.id)} disabled={removeHoliday.isPending} aria-label={`Remove ${holiday.name}`}><X className="h-4 w-4 text-gray-400 dark:text-zinc-500" /></Button>
                   </div>
                 ))}
-                {!holidaysQuery.isPending && !(holidaysQuery.data ?? []).length && <p className="py-7 text-center text-sm text-gray-400">No company holidays configured.</p>}
+                {!holidaysQuery.isPending && !(holidaysQuery.data ?? []).length && <p className="py-7 text-center text-sm text-gray-400 dark:text-zinc-500">No company holidays configured.</p>}
               </div>
             </CardContent>
           </Card>
@@ -934,8 +934,8 @@ export default function AttendancePage() {
       {selectedPhoto && <ProtectedPhotoDialog url={selectedPhoto} onClose={() => setSelectedPhoto('')} />}
       {editingRecord && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-gray-950/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="edit-attendance-title">
-          <div className="w-[95vw] sm:w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
-            <div className="flex items-center justify-between"><div><h2 id="edit-attendance-title" className="font-semibold text-gray-900">Correct attendance record</h2><p className="mt-1 text-xs text-gray-500">{editingRecord.user?.firstName} {editingRecord.user?.lastName} · {formatDate(editingRecord.date, timeZone)}</p></div><Button type="button" variant="ghost" size="icon" onClick={() => setEditingRecord(null)} aria-label="Close"><X className="h-4 w-4" /></Button></div>
+          <div className="w-[95vw] sm:w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#111113] p-5 shadow-2xl">
+            <div className="flex items-center justify-between"><div><h2 id="edit-attendance-title" className="font-semibold text-gray-900 dark:text-zinc-100">Correct attendance record</h2><p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">{editingRecord.user?.firstName} {editingRecord.user?.lastName} · {formatDate(editingRecord.date, timeZone)}</p></div><Button type="button" variant="ghost" size="icon" onClick={() => setEditingRecord(null)} aria-label="Close"><X className="h-4 w-4" /></Button></div>
             <form className="mt-5 space-y-4" onSubmit={(event) => {
               event.preventDefault();
               const values: Record<string, string> = { notes: editNotes };
@@ -944,10 +944,10 @@ export default function AttendancePage() {
               editAttendance.mutate({ id: editingRecord.id, values });
             }}>
               <div className="grid grid-cols-2 gap-3">
-                <label className="space-y-1.5 text-xs font-medium text-gray-600">Punch in<input type="time" value={editCheckIn} onChange={(event) => setEditCheckIn(event.target.value)} className="h-10 w-full rounded-lg border border-gray-200 px-3 text-sm" /></label>
-                <label className="space-y-1.5 text-xs font-medium text-gray-600">Punch out<input type="time" value={editCheckOut} onChange={(event) => setEditCheckOut(event.target.value)} className="h-10 w-full rounded-lg border border-gray-200 px-3 text-sm" /></label>
+                <label className="space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Punch in<input type="time" value={editCheckIn} onChange={(event) => setEditCheckIn(event.target.value)} className="h-10 w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 text-sm" /></label>
+                <label className="space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Punch out<input type="time" value={editCheckOut} onChange={(event) => setEditCheckOut(event.target.value)} className="h-10 w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 text-sm" /></label>
               </div>
-              <label className="block space-y-1.5 text-xs font-medium text-gray-600">Attendance note<textarea value={editNotes} onChange={(event) => setEditNotes(event.target.value)} rows={3} maxLength={1000} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm" /></label>
+              <label className="block space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Attendance note<textarea value={editNotes} onChange={(event) => setEditNotes(event.target.value)} rows={3} maxLength={1000} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm" /></label>
               <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setEditingRecord(null)}>Cancel</Button><Button type="submit" disabled={editAttendance.isPending}>Save correction</Button></div>
             </form>
           </div>
@@ -959,8 +959,8 @@ export default function AttendancePage() {
 
 function NumberInput({ label, value, min = 0, onChange }: { label: string; value: number; min?: number; onChange: (value: number) => void }) {
   return (
-    <label className="space-y-1.5 text-xs font-medium text-gray-600">{label}
-      <input type="number" min={min} max={1440} step={1} value={value} onChange={(event) => onChange(Number(event.target.value))} className="h-10 w-full rounded-lg border border-gray-200 px-3 text-sm" />
+    <label className="space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">{label}
+      <input type="number" min={min} max={1440} step={1} value={value} onChange={(event) => onChange(Number(event.target.value))} className="h-10 w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 text-sm" />
     </label>
   );
 }

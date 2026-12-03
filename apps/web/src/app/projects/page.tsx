@@ -84,11 +84,11 @@ const TASK_DOT: Record<string, string> = {
 };
 
 const TASK_PILL: Record<string, { label: string; cls: string }> = {
-  completed: { label: 'Completed', cls: 'bg-emerald-50 text-emerald-700' },
-  approved: { label: 'Completed', cls: 'bg-emerald-50 text-emerald-700' },
-  in_progress: { label: 'In Progress', cls: 'bg-amber-50 text-amber-700' },
-  in_review: { label: 'In Review', cls: 'bg-sky-50 text-sky-700' },
-  changes_requested: { label: 'Changes', cls: 'bg-amber-50 text-amber-700' },
+  completed: { label: 'Completed', cls: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' },
+  approved: { label: 'Completed', cls: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' },
+  in_progress: { label: 'In Progress', cls: 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400' },
+  in_review: { label: 'In Review', cls: 'bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-400' },
+  changes_requested: { label: 'Changes', cls: 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400' },
 };
 const taskPillOf = (s: string) => TASK_PILL[s] ?? { label: 'To Do', cls: 'bg-slate-100 text-slate-600' };
 
@@ -384,20 +384,20 @@ export default function ProjectsPage() {
 
   const getStatusColor = (status: string) => {
     const colors: Record<string, string> = {
-      planning: 'bg-gray-100 text-gray-700 border-gray-200',
-      active: 'bg-brand-100 text-brand-700 border-brand-200',
-      on_hold: 'bg-gray-100 text-gray-700 border-gray-200',
-      completed: 'bg-brand-100 text-brand-700 border-brand-200',
-      cancelled: 'bg-red-100 text-red-700 border-red-200',
+      planning: 'bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 border-gray-200 dark:border-zinc-800',
+      active: 'bg-brand-100 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300 border-brand-200 dark:border-brand-500/30',
+      on_hold: 'bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 border-gray-200 dark:border-zinc-800',
+      completed: 'bg-brand-100 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300 border-brand-200 dark:border-brand-500/30',
+      cancelled: 'bg-red-100 dark:bg-red-500/15 text-red-700 dark:text-red-400 border-red-200 dark:border-red-500/30',
     };
     return colors[status] || colors.planning;
   };
 
   const getPriorityColor = (priority: string) => {
     const colors: Record<string, string> = {
-      low: 'bg-gray-100 text-gray-700 border-gray-200',
-      medium: 'bg-brand-100 text-brand-700 border-brand-200',
-      high: 'bg-white text-gray-900 border-gray-400',
+      low: 'bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 border-gray-200 dark:border-zinc-800',
+      medium: 'bg-brand-100 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300 border-brand-200 dark:border-brand-500/30',
+      high: 'bg-white dark:bg-[#111113] text-gray-900 dark:text-zinc-100 border-gray-400',
       urgent: 'bg-gray-900 text-white border-gray-900',
     };
     return colors[priority] || colors.medium;
@@ -432,13 +432,13 @@ export default function ProjectsPage() {
     <div className="space-y-6">
       <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold text-gray-900">Projects</h1>
-          <p className="text-sm text-gray-500 mt-1">Manage and track your projects</p>
+          <h1 className="text-2xl font-semibold text-gray-900 dark:text-zinc-100">Projects</h1>
+          <p className="text-sm text-gray-500 dark:text-zinc-400 mt-1">Manage and track your projects</p>
         </div>
         <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row">
           <Button
             variant="outline"
-            className="w-full justify-center whitespace-nowrap border-emerald-200 bg-emerald-50/60 px-3.5 py-2 text-xs font-bold text-emerald-700 shadow-sm hover:bg-emerald-50 sm:w-auto sm:text-sm"
+            className="w-full justify-center whitespace-nowrap border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-500/10/60 px-3.5 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 shadow-sm hover:bg-emerald-50 dark:bg-emerald-500/10 sm:w-auto sm:text-sm"
             onClick={() => setAllotOpen(true)}
           >
             <Layers className="mr-2 h-4 w-4" />
@@ -465,7 +465,7 @@ export default function ProjectsPage() {
 
       {/* Team Lead progress — crowned manager widgets per project manager */}
       {managerSummaries.length > 0 && (
-        <div className="rounded-2xl border border-slate-200/80 bg-white/80 p-4 shadow-sm backdrop-blur-sm">
+        <div className="rounded-2xl border border-slate-200/80 bg-white/80 dark:bg-[#111113]/80 p-4 shadow-sm backdrop-blur-sm">
           <p className="mb-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Team Lead Progress</p>
           <div className="flex gap-4 overflow-x-auto pb-1">
             {managerSummaries.map((m) => (
@@ -477,25 +477,25 @@ export default function ProjectsPage() {
         </div>
       )}
 
-      <Card className="border-gray-200 shadow-sm">
+      <Card className="border-gray-200 dark:border-zinc-800 shadow-sm">
         <CardContent className="p-4">
           <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
             <div className="relative w-full sm:min-w-[200px] sm:max-w-md sm:flex-1">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-zinc-500" />
               <input
                 type="search"
                 placeholder="Search projects..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-lg border border-gray-200 bg-gray-50 py-2 pl-10 pr-4 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-gray-50 dark:bg-[#1B1B1D] py-2 pl-10 pr-4 text-sm text-gray-900 dark:text-zinc-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
               />
             </div>
             <div className="flex w-full items-center gap-2 sm:w-auto">
-              <Filter className="h-4 w-4 shrink-0 text-gray-500" />
+              <Filter className="h-4 w-4 shrink-0 text-gray-500 dark:text-zinc-400" />
               <select
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
-                className="w-full min-w-0 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                className="w-full min-w-0 rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
               >
                 <option value="all">All Status</option>
                 <option value="planning">Planning</option>
@@ -506,11 +506,11 @@ export default function ProjectsPage() {
               </select>
             </div>
             <div className="flex w-full items-center gap-2 sm:w-auto">
-              <FolderKanban className="h-4 w-4 shrink-0 text-gray-500" />
+              <FolderKanban className="h-4 w-4 shrink-0 text-gray-500 dark:text-zinc-400" />
               <select
                 value={sectionFilter}
                 onChange={(e) => setSectionFilter(e.target.value)}
-                className="w-full min-w-0 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                className="w-full min-w-0 rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
               >
                 {SECTIONS.map(section => (
                   <option key={section.value} value={section.value}>{section.label}</option>
@@ -521,7 +521,7 @@ export default function ProjectsPage() {
               <button
                 type="button"
                 onClick={() => { setSearchQuery(''); setFilter('all'); setSectionFilter('all'); }}
-                className="flex h-9 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"
+                className="flex h-9 items-center gap-1.5 rounded-lg border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-3 text-xs font-bold text-emerald-700 dark:text-emerald-400 transition hover:bg-emerald-100 dark:bg-emerald-500/15"
               >
                 <span className="rounded-full bg-emerald-600 px-1.5 py-px text-[10px] font-extrabold text-white">
                   {[searchQuery, filter !== 'all', sectionFilter !== 'all'].filter(Boolean).length}
@@ -546,10 +546,10 @@ export default function ProjectsPage() {
 
       {isLoading ? (
         <div className="flex items-center justify-center py-12">
-          <div className="text-gray-500">Loading projects...</div>
+          <div className="text-gray-500 dark:text-zinc-400">Loading projects...</div>
         </div>
       ) : filteredProjects.length === 0 ? (
-        <Card className="border-gray-200 shadow-sm">
+        <Card className="border-gray-200 dark:border-zinc-800 shadow-sm">
           <CardContent className="p-0">
             <AnimatedEmptyState
               title="No projects found"
@@ -583,7 +583,7 @@ export default function ProjectsPage() {
                   const isDone = project.status === 'completed' || pct >= 100;
                   const isLate = !isDone && project.deadline && new Date(project.deadline) < new Date();
                   return (
-                    <div className={cn('h-1.5 w-full rounded-t-[inherit]', isDone ? 'bg-gradient-to-r from-slate-300 to-slate-400' : isLate ? 'bg-gradient-to-r from-rose-400 to-orange-400' : 'bg-gradient-to-r from-emerald-400 via-teal-400 to-indigo-400')} />
+                    <div className={cn('h-1.5 w-full rounded-t-[inherit]', isDone ? 'bg-gradient-to-r from-slate-300 to-slate-400' : isLate ? 'bg-gradient-to-r from-rose-400 to-orange-400' : 'bg-gradient-to-r from-emerald-400 via-teal-400 to-emerald-400')} />
                   );
                 })()}
                 <div className="p-5">
@@ -604,7 +604,7 @@ export default function ProjectsPage() {
                         type="button"
                         title="Content Calendar"
                         onClick={() => document.getElementById('content-calendar')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-emerald-600"
+                        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-emerald-600 dark:text-emerald-400"
                       >
                         <Calendar className="h-4 w-4" />
                       </button>
@@ -629,7 +629,7 @@ export default function ProjectsPage() {
                             toast?.error?.('Could not start meeting');
                           }
                         }}
-                        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-emerald-600 disabled:opacity-50"
+                        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-emerald-600 dark:text-emerald-400 disabled:opacity-50"
                       >
                         {meetStartingId === project.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Video className="h-4 w-4" />}
                       </button>
@@ -661,7 +661,7 @@ export default function ProjectsPage() {
                   {/* cycle + priority pill */}
                   <div className="mt-2 flex items-center gap-1.5">
                     {project.projectType === 'recurring' && (
-                      <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[9.5px] font-extrabold text-brand-700 ring-1 ring-brand-200">Cycle {project.currentCycle ?? 1}</span>
+                      <span className="rounded-full bg-brand-50 dark:bg-brand-500/10 px-2 py-0.5 text-[9.5px] font-extrabold text-brand-700 dark:text-brand-300 ring-1 ring-brand-200">Cycle {project.currentCycle ?? 1}</span>
                     )}
                     <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[9.5px] font-extrabold capitalize text-slate-500 ring-1 ring-slate-200">{project.priority} Priority</span>
                   </div>
@@ -674,15 +674,15 @@ export default function ProjectsPage() {
                     const isDone = project.status === 'completed' || pct >= 100;
                     const isLate = !isDone && project.deadline && new Date(project.deadline) < new Date();
                     const badge = isDone
-                      ? { label: 'Completed', cls: 'text-emerald-600 bg-emerald-50 ring-emerald-200' }
+                      ? { label: 'Completed', cls: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 ring-emerald-200' }
                       : isLate
-                        ? { label: 'Overdue', cls: 'text-rose-600 bg-rose-50 ring-rose-200' }
-                        : { label: 'On Track', cls: 'text-emerald-600 bg-emerald-50 ring-emerald-200' };
+                        ? { label: 'Overdue', cls: 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10 ring-rose-200' }
+                        : { label: 'On Track', cls: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 ring-emerald-200' };
                     const ringR = 17, ringC = 2 * Math.PI * ringR;
                     const counters = [
                       { label: 'Total', value: total, cls: 'text-slate-800' },
-                      { label: 'Done', value: doneCount, cls: 'text-emerald-600' },
-                      { label: 'Active', value: activeCount, cls: 'text-blue-600' },
+                      { label: 'Done', value: doneCount, cls: 'text-emerald-600 dark:text-emerald-400' },
+                      { label: 'Active', value: activeCount, cls: 'text-blue-600 dark:text-blue-400' },
                       { label: 'To Do', value: todoCount, cls: 'text-slate-500' },
                     ];
                     const segTotal = Math.max(1, doneCount + activeCount + todoCount);
@@ -692,7 +692,7 @@ export default function ProjectsPage() {
                           {/* radial ring */}
                           <div className="relative h-12 w-12 shrink-0">
                             <svg viewBox="0 0 44 44" className="h-full w-full -rotate-90">
-                              <circle cx="22" cy="22" r={ringR} fill="none" stroke="#eef2f7" strokeWidth="5" />
+                              <circle cx="22" cy="22" r={ringR} fill="none" stroke="#f4f4f5" strokeWidth="5" />
                               <circle cx="22" cy="22" r={ringR} fill="none" stroke={isLate ? '#f43f5e' : '#10b981'} strokeWidth="5" strokeLinecap="round"
                                 strokeDasharray={ringC} strokeDashoffset={ringC * (1 - pct / 100)}
                                 style={{ filter: `drop-shadow(0 0 3px ${isLate ? '#f43f5e' : '#10b981'}66)`, transition: 'stroke-dashoffset .7s' }} />
@@ -740,7 +740,7 @@ export default function ProjectsPage() {
                           const role = first?.employeeProfile?.designation ?? first?.roles?.[0]?.role?.name;
                           const tooltip = assignees.map((a: any) => fullName(a.user)).join(', ');
                           return (
-                            <div key={t.id} className="flex items-center gap-2 rounded-lg px-1.5 py-1 transition hover:bg-white">
+                            <div key={t.id} className="flex items-center gap-2 rounded-lg px-1.5 py-1 transition hover:bg-white dark:bg-[#111113]">
                               <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${TASK_DOT[t.status] ?? 'bg-slate-300'}`} />
                               <span className="min-w-0 flex-1 truncate text-[11.5px] font-semibold text-slate-700">{t.title}</span>
                               {first ? (
@@ -765,7 +765,7 @@ export default function ProjectsPage() {
                         <button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); document.getElementById('content-calendar')?.scrollIntoView({ behavior: 'smooth' }); }}
-                          className="text-[10px] font-bold text-emerald-600 hover:text-emerald-700 hover:underline"
+                          className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:text-emerald-400 hover:underline"
                         >
                           Content Calendar →
                         </button>
@@ -784,7 +784,7 @@ export default function ProjectsPage() {
                       <span className="flex items-center gap-1.5">
                         <span className="flex -space-x-1.5">
                           {(project.members ?? []).slice(0, 4).map((m: any) => (
-                            <span key={m.user.id} title={fullName(m.user)} className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 text-[7px] font-extrabold text-emerald-700 ring-2 ring-white">
+                            <span key={m.user.id} title={fullName(m.user)} className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-500/15 text-[7px] font-extrabold text-emerald-700 dark:text-emerald-400 ring-2 ring-white">
                               {initials(m.user.firstName, m.user.lastName)}
                             </span>
                           ))}
@@ -822,7 +822,7 @@ export default function ProjectsPage() {
       {/* Create Project Modal — smart auto-dated wizard */}
       {showCreateModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 p-2 sm:p-4 animate-fade-in">
-          <Card className="mx-auto w-[94vw] max-w-lg max-h-[88dvh] overflow-y-auto overflow-x-hidden border-gray-200 shadow-2xl animate-scale-in">
+          <Card className="mx-auto w-[94vw] max-w-lg max-h-[88dvh] overflow-y-auto overflow-x-hidden border-gray-200 dark:border-zinc-800 shadow-2xl animate-scale-in">
             <CardHeader className="p-4 pb-4 sm:p-6 sm:pb-4">
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="min-w-0 text-lg font-semibold">Create New Project</CardTitle>
@@ -835,7 +835,7 @@ export default function ProjectsPage() {
                   <X className="h-4 w-4" />
                 </Button>
               </div>
-              <p className="text-xs text-gray-500">All task due dates are auto-computed from the start date — no manual date entry.</p>
+              <p className="text-xs text-gray-500 dark:text-zinc-400">All task due dates are auto-computed from the start date — no manual date entry.</p>
             </CardHeader>
             <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
               <form onSubmit={(e) => {
@@ -866,55 +866,55 @@ export default function ProjectsPage() {
                 createProjectMutation.mutate(projectData);
               }} className="space-y-5">
                 {formError && (
-                  <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[13px] font-medium text-rose-700">{formError}</div>
+                  <div className="rounded-lg border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-[13px] font-medium text-rose-700 dark:text-rose-400">{formError}</div>
                 )}
 
                 {/* Step 1 — title */}
                 <div>
-                  <label className="text-sm font-medium text-gray-700 mb-1 block">Project Title *</label>
+                  <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Project Title *</label>
                   <input
                     type="text"
                     value={smart.name}
                     onChange={(e) => setSmart({ ...smart, name: e.target.value })}
                     placeholder="e.g. Monthly SMM Campaign"
-                    className="w-full rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     required
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-700 mb-1 block">Start Date</label>
+                  <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Start Date</label>
                   <input
                     type="date"
                     value={smart.startDate}
                     onChange={(e) => setSmart({ ...smart, startDate: e.target.value })}
-                    className="w-full rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     required
                   />
-                  <p className="text-[11px] text-gray-400 mt-1">Day 1 of every cycle is anchored to this date.</p>
+                  <p className="text-[11px] text-gray-400 dark:text-zinc-500 mt-1">Day 1 of every cycle is anchored to this date.</p>
                 </div>
 
                 {/* Step 2 — project type */}
                 <div>
-                  <label className="text-sm font-medium text-gray-700 mb-2 block">Project Type</label>
+                  <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2 block">Project Type</label>
                   <div className="flex gap-2">
                     {(['recurring', 'one_time'] as const).map((t) => (
                       <button
                         key={t}
                         type="button"
                         onClick={() => setSmart({ ...smart, projectType: t })}
-                        className={`flex-1 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all ${smart.projectType === t ? 'border-brand-500 bg-brand-50 text-brand-700 shadow-sm' : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'}`}
+                        className={`flex-1 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all ${smart.projectType === t ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10 text-brand-700 dark:text-brand-300 shadow-sm' : 'border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] text-gray-600 dark:text-zinc-400 hover:border-gray-300'}`}
                       >
                         {t === 'recurring' ? '🔁 Recurring' : '📌 One-Time'}
                       </button>
                     ))}
                   </div>
                   {smart.projectType === 'recurring' && (
-                    <div className="mt-3 grid w-full grid-cols-12 items-center gap-2 rounded-xl border border-brand-100 bg-brand-50/50 p-3">
-                      <span className="col-span-12 text-xs font-medium text-gray-600 sm:col-span-3">Tenure:</span>
+                    <div className="mt-3 grid w-full grid-cols-12 items-center gap-2 rounded-xl border border-brand-100 bg-brand-50/50 dark:bg-brand-500/10/50 p-3">
+                      <span className="col-span-12 text-xs font-medium text-gray-600 dark:text-zinc-400 sm:col-span-3">Tenure:</span>
                       <select
                         value={smart.tenureUnit}
                         onChange={(e) => setSmart({ ...smart, tenureUnit: e.target.value })}
-                        className="col-span-8 w-full min-w-0 rounded-lg border border-gray-200 bg-white px-2.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500 sm:col-span-6"
+                        className="col-span-8 w-full min-w-0 rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-2.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500 sm:col-span-6"
                       >
                         <option value="days">Days</option>
                         <option value="weeks">Weeks</option>
@@ -925,9 +925,9 @@ export default function ProjectsPage() {
                         min={1}
                         value={smart.tenureValue}
                         onChange={(e) => setSmart({ ...smart, tenureValue: Number(e.target.value) })}
-                        className="col-span-4 w-full min-w-0 rounded-lg border border-gray-200 bg-white px-2.5 py-2 text-center text-xs focus:outline-none focus:ring-2 focus:ring-brand-500 sm:col-span-3"
+                        className="col-span-4 w-full min-w-0 rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-2.5 py-2 text-center text-xs focus:outline-none focus:ring-2 focus:ring-brand-500 sm:col-span-3"
                       />
-                      <span className="col-span-12 text-xs leading-snug text-gray-500">
+                      <span className="col-span-12 text-xs leading-snug text-gray-500 dark:text-zinc-400">
                         {smart.tenureUnit === 'days' ? 'day(s)' : smart.tenureUnit === 'weeks' ? 'week(s)' : 'month(s)'} per cycle — use “Generate Next Cycle” on the project card to renew.
                       </span>
                     </div>
@@ -936,14 +936,14 @@ export default function ProjectsPage() {
 
                 {/* Step 3 — plan structure */}
                 <div>
-                  <label className="text-sm font-medium text-gray-700 mb-2 block">Plan Structure</label>
+                  <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2 block">Plan Structure</label>
                   <div className="flex gap-2">
                     {(['fixed', 'customised'] as const).map((p) => (
                       <button
                         key={p}
                         type="button"
                         onClick={() => setSmart({ ...smart, planStructure: p })}
-                        className={`flex-1 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all ${smart.planStructure === p ? 'border-brand-500 bg-brand-50 text-brand-700 shadow-sm' : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'}`}
+                        className={`flex-1 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all ${smart.planStructure === p ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10 text-brand-700 dark:text-brand-300 shadow-sm' : 'border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] text-gray-600 dark:text-zinc-400 hover:border-gray-300'}`}
                       >
                         {p === 'fixed' ? '📋 Fixed Template' : '✏️ Customised'}
                       </button>
@@ -953,14 +953,14 @@ export default function ProjectsPage() {
 
                 {/* Step 4 — service */}
                 <div>
-                  <label className="text-sm font-medium text-gray-700 mb-2 block">Service</label>
+                  <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2 block">Service</label>
                   <div className="grid w-full grid-cols-2 gap-2">
                     {PROJECT_SERVICES.map((s) => (
                       <button
                         key={s.value}
                         type="button"
                         onClick={() => setSmart({ ...smart, service: s.value })}
-                        className={`w-full min-w-0 whitespace-normal break-words rounded-xl border px-2 py-2.5 text-center text-xs font-semibold leading-tight transition-all ${smart.service === s.value ? 'border-brand-500 bg-brand-50 text-brand-700 shadow-sm' : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'}`}
+                        className={`w-full min-w-0 whitespace-normal break-words rounded-xl border px-2 py-2.5 text-center text-xs font-semibold leading-tight transition-all ${smart.service === s.value ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10 text-brand-700 dark:text-brand-300 shadow-sm' : 'border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] text-gray-600 dark:text-zinc-400 hover:border-gray-300'}`}
                       >
                         {s.label}
                       </button>
@@ -969,15 +969,15 @@ export default function ProjectsPage() {
                 </div>
 
                 {/* Step 4b — assign project lead & team */}
-                <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-4">
-                  <p className="text-sm font-semibold text-gray-900 mb-3">Assign Project</p>
+                <div className="rounded-xl border border-gray-200 dark:border-zinc-800 bg-gray-50/60 dark:bg-[#1B1B1D]/60 p-4">
+                  <p className="text-sm font-semibold text-gray-900 dark:text-zinc-100 mb-3">Assign Project</p>
                   <div className="space-y-3">
                     <div>
-                      <label className="text-xs font-medium text-gray-600 mb-1 block">Assign Manager / Lead</label>
+                      <label className="text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1 block">Assign Manager / Lead</label>
                       <select
                         value={smart.managerId}
                         onChange={(e) => setSmart({ ...smart, managerId: e.target.value })}
-                        className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                        className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                       >
                         <option value="">No lead — defaults to you</option>
                         {leadOptions.map((u) => (
@@ -988,18 +988,18 @@ export default function ProjectsPage() {
                       </select>
                     </div>
                     <div>
-                      <label className="text-xs font-medium text-gray-600 mb-1.5 flex items-center justify-between gap-2">
+                      <label className="text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1.5 flex items-center justify-between gap-2">
                         <span>
                           Assign Team Employees{smart.employeeIds.length > 0 && (
-                            <span className="ml-1.5 rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-semibold text-brand-700">{smart.employeeIds.length} selected</span>
+                            <span className="ml-1.5 rounded-full bg-brand-100 dark:bg-brand-500/15 px-2 py-0.5 text-[10px] font-semibold text-brand-700 dark:text-brand-300">{smart.employeeIds.length} selected</span>
                           )}
                         </span>
-                        <label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
+                        <label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
                           <input
                             type="checkbox"
                             checked={autoTeam}
                             onChange={(e) => setAutoTeam(e.target.checked)}
-                            className="h-3.5 w-3.5 rounded border-gray-300 text-emerald-600"
+                            className="h-3.5 w-3.5 rounded border-gray-300 text-emerald-600 dark:text-emerald-400"
                           />
                           Auto-Assign Team &amp; Tasks by Role
                         </label>
@@ -1009,11 +1009,11 @@ export default function ProjectsPage() {
                         <button
                           type="button"
                           onClick={() => setTeamOpen((v) => !v)}
-                          className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-gray-800 shadow-sm transition hover:border-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                          className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white dark:bg-[#111113] px-3.5 py-2.5 text-sm text-gray-800 dark:text-zinc-200 shadow-sm transition hover:border-emerald-300 dark:border-emerald-500/30 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                         >
                           <span className="flex min-w-0 items-center gap-2">
                             {smart.employeeIds.length === 0 ? (
-                              <span className="text-gray-400">Select team members…</span>
+                              <span className="text-gray-400 dark:text-zinc-500">Select team members…</span>
                             ) : (
                               <>
                                 <span className="flex -space-x-1.5">
@@ -1021,7 +1021,7 @@ export default function ProjectsPage() {
                                     const u = assignablePool.find((x) => x.id === id);
                                     if (!u) return null;
                                     return (
-                                      <span key={id} className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 text-[8px] font-bold text-emerald-700 ring-2 ring-white">
+                                      <span key={id} className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-500/15 text-[8px] font-bold text-emerald-700 dark:text-emerald-400 ring-2 ring-white">
                                         {initials(u.firstName, u.lastName)}
                                       </span>
                                     );
@@ -1033,11 +1033,11 @@ export default function ProjectsPage() {
                               </>
                             )}
                           </span>
-                          <ChevronDown className={`h-4 w-4 shrink-0 text-gray-400 transition-transform ${teamOpen ? 'rotate-180' : ''}`} />
+                          <ChevronDown className={`h-4 w-4 shrink-0 text-gray-400 dark:text-zinc-500 transition-transform ${teamOpen ? 'rotate-180' : ''}`} />
                         </button>
 
                         {teamOpen && (
-                          <div className="absolute left-0 right-0 z-30 mt-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+                          <div className="absolute left-0 right-0 z-30 mt-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white dark:bg-[#111113] shadow-xl">
                             <div className="flex items-center gap-2 border-b border-slate-100 px-3 py-2">
                               <button
                                 type="button"
@@ -1049,7 +1049,7 @@ export default function ProjectsPage() {
                               <button
                                 type="button"
                                 onClick={() => setSmart({ ...smart, employeeIds: autoPickRoles() })}
-                                className="rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100"
+                                className="rounded-lg bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-200 hover:bg-emerald-100 dark:bg-emerald-500/15"
                               >
                                 ✨ Auto-Select by Role
                               </button>
@@ -1057,7 +1057,7 @@ export default function ProjectsPage() {
                                 <button
                                   type="button"
                                   onClick={() => setSmart({ ...smart, employeeIds: [] })}
-                                  className="ml-auto text-[11px] font-medium text-gray-400 hover:text-rose-500"
+                                  className="ml-auto text-[11px] font-medium text-gray-400 dark:text-zinc-500 hover:text-rose-500"
                                 >
                                   Clear
                                 </button>
@@ -1065,7 +1065,7 @@ export default function ProjectsPage() {
                             </div>
                             <div className="max-h-52 overflow-y-auto p-1.5">
                               {assignablePool.length === 0 && (
-                                <p className="px-2 py-3 text-center text-xs text-gray-400">No employees available to assign.</p>
+                                <p className="px-2 py-3 text-center text-xs text-gray-400 dark:text-zinc-500">No employees available to assign.</p>
                               )}
                               {assignablePool.map((u) => {
                                 const selected = smart.employeeIds.includes(u.id);
@@ -1081,16 +1081,16 @@ export default function ProjectsPage() {
                                           : [...smart.employeeIds, u.id],
                                       })
                                     }
-                                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-gray-700 transition hover:bg-emerald-50/60"
+                                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-gray-700 dark:text-zinc-300 transition hover:bg-emerald-50/60 dark:bg-emerald-500/10/60"
                                   >
-                                    <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${selected ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-gray-300 bg-white'}`}>
+                                    <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${selected ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-gray-300 bg-white dark:bg-[#111113]'}`}>
                                       {selected && <Check className="h-3 w-3" />}
                                     </span>
-                                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[8px] font-bold text-emerald-700">
+                                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-500/15 text-[8px] font-bold text-emerald-700 dark:text-emerald-400">
                                       {initials(u.firstName, u.lastName)}
                                     </span>
                                     <span className="min-w-0 flex-1 truncate font-medium">{fullName(u)}</span>
-                                    <span className="shrink-0 text-[11px] text-gray-400">{roleLabelOf(u)}</span>
+                                    <span className="shrink-0 text-[11px] text-gray-400 dark:text-zinc-500">{roleLabelOf(u)}</span>
                                   </button>
                                 );
                               })}
@@ -1098,7 +1098,7 @@ export default function ProjectsPage() {
                           </div>
                         )}
                       </div>
-                      <p className="mt-1.5 text-[11px] text-gray-500">
+                      <p className="mt-1.5 text-[11px] text-gray-500 dark:text-zinc-400">
                         Tasks will be automatically assigned to selected team members by role on creation.
                       </p>
                     </div>
@@ -1107,40 +1107,40 @@ export default function ProjectsPage() {
 
                 {/* Step 5 — task templates: 24-day content plan + custom tasks */}
                 {showContentPlan && (
-                  <div className="rounded-xl border border-brand-200 bg-brand-50/40 p-3 sm:p-4">
+                  <div className="rounded-xl border border-brand-200 dark:border-brand-500/30 bg-brand-50/40 dark:bg-brand-500/10/40 p-3 sm:p-4">
                     <div className="mb-2 flex items-center justify-between gap-2">
                       <div>
-                        <p className="text-sm font-semibold text-gray-900">
+                        <p className="text-sm font-semibold text-gray-900 dark:text-zinc-100">
                           24-Day Content Plan ({smmTasks.filter((t) => t.title.trim()).length} Tasks)
                         </p>
-                        <span className="text-[11px] text-gray-500">Auto-scheduled · dates from start date · role-matched assignees</span>
+                        <span className="text-[11px] text-gray-500 dark:text-zinc-400">Auto-scheduled · dates from start date · role-matched assignees</span>
                       </div>
-                      <label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
+                      <label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
                         <input
                           type="checkbox"
                           checked={useContentPlan}
                           onChange={(e) => setUseContentPlan(e.target.checked)}
-                          className="h-3.5 w-3.5 rounded border-gray-300 text-emerald-600"
+                          className="h-3.5 w-3.5 rounded border-gray-300 text-emerald-600 dark:text-emerald-400"
                         />
                         {useContentPlan ? 'Enabled' : 'Disabled'}
                       </label>
                     </div>
                     {useContentPlan && (
                       <>
-                        <p className="text-[11px] text-gray-500 mb-2">
+                        <p className="text-[11px] text-gray-500 dark:text-zinc-400 mb-2">
                           Recurring Month 2+ cycles automatically skip Day 1–3 onboarding and run Day 4–24 from the new cycle start.
                         </p>
                         <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
                           {smmTasks.map((t, i) => (
-                            <div key={t.dayOffset} className="flex w-full flex-col gap-0.5 rounded-lg border border-gray-100 bg-white/80 p-2.5 text-xs">
+                            <div key={t.dayOffset} className="flex w-full flex-col gap-0.5 rounded-lg border border-gray-100 bg-white/80 dark:bg-[#111113]/80 p-2.5 text-xs">
                               <div className="flex items-center justify-between gap-2">
                                 <span className="flex shrink-0 items-center gap-1.5">
-                                  <span className="text-[11px] font-bold text-brand-600">Day {t.dayOffset}</span>
-                                  <span className="rounded-full bg-emerald-50 px-1.5 py-px text-[9px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                                  <span className="text-[11px] font-bold text-brand-600 dark:text-brand-400">Day {t.dayOffset}</span>
+                                  <span className="rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-px text-[9px] font-semibold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-200">
                                     {roleForTask(t.title)}
                                   </span>
                                 </span>
-                                <span className="shrink-0 text-right text-[11px] text-gray-400">
+                                <span className="shrink-0 text-right text-[11px] text-gray-400 dark:text-zinc-500">
                                   {fmtShortDate(dueDateFor(smart.startDate, t.dayOffset))}
                                 </span>
                               </div>
@@ -1152,7 +1152,7 @@ export default function ProjectsPage() {
                                   next[i] = { ...next[i], title: e.target.value };
                                   setSmmTasks(next);
                                 }}
-                                className="w-full min-w-0 rounded-md border border-transparent bg-transparent px-0 py-1 !text-xs font-medium text-gray-800 hover:border-gray-200 focus:border-brand-400 focus:bg-white focus:outline-none"
+                                className="w-full min-w-0 rounded-md border border-transparent bg-transparent px-0 py-1 !text-xs font-medium text-gray-800 dark:text-zinc-200 hover:border-gray-200 dark:border-zinc-800 focus:border-brand-400 focus:bg-white dark:bg-[#111113] focus:outline-none"
                               />
                             </div>
                           ))}
@@ -1163,9 +1163,9 @@ export default function ProjectsPage() {
                 )}
 
                 {/* Custom day-offset tasks — always available to append */}
-                <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-4">
+                <div className="rounded-xl border border-gray-200 dark:border-zinc-800 bg-gray-50/60 dark:bg-[#1B1B1D]/60 p-4">
                   <div className="flex items-center justify-between mb-2">
-                    <p className="text-sm font-semibold text-gray-900">Custom tasks — day offsets (optional)</p>
+                    <p className="text-sm font-semibold text-gray-900 dark:text-zinc-100">Custom tasks — day offsets (optional)</p>
                     <Button
                       type="button"
                       size="sm"
@@ -1177,7 +1177,7 @@ export default function ProjectsPage() {
                     </Button>
                   </div>
                   {customTasks.length === 0 ? (
-                    <p className="text-xs text-gray-400 py-2">No custom tasks — add extra day-offset tasks below the content plan if needed.</p>
+                    <p className="text-xs text-gray-400 dark:text-zinc-500 py-2">No custom tasks — add extra day-offset tasks below the content plan if needed.</p>
                   ) : (
                     <div className="space-y-1.5">
                       {customTasks.map((t, i) => (
@@ -1191,7 +1191,7 @@ export default function ProjectsPage() {
                               setCustomTasks(next);
                             }}
                             placeholder={`Task ${i + 1} title`}
-                            className="flex-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
+                            className="flex-1 rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
                           />
                           <input
                             type="number"
@@ -1202,16 +1202,16 @@ export default function ProjectsPage() {
                               next[i] = { ...next[i], dayOffset: Number(e.target.value) };
                               setCustomTasks(next);
                             }}
-                            className="w-20 rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
+                            className="w-20 rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
                             title="Day offset"
                           />
-                          <span className="w-16 text-right text-[11px] text-gray-400">
+                          <span className="w-16 text-right text-[11px] text-gray-400 dark:text-zinc-500">
                             {t.dayOffset > 0 ? fmtShortDate(dueDateFor(smart.startDate, t.dayOffset)) : '—'}
                           </span>
                           <button
                             type="button"
                             onClick={() => setCustomTasks(customTasks.filter((_, j) => j !== i))}
-                            className="text-gray-400 hover:text-rose-500"
+                            className="text-gray-400 dark:text-zinc-500 hover:text-rose-500"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -1222,11 +1222,11 @@ export default function ProjectsPage() {
                 </div>
 
                 <div>
-                  <label className="text-sm font-medium text-gray-700 mb-1 block">Description (optional)</label>
+                  <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Description (optional)</label>
                   <textarea
                     value={smart.description}
                     onChange={(e) => setSmart({ ...smart, description: e.target.value })}
-                    className="w-full rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     rows={2}
                   />
                 </div>
@@ -1257,7 +1257,7 @@ export default function ProjectsPage() {
       {/* Edit Project Modal */}
       {showEditModal && selectedProject && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 p-4 animate-fade-in">
-          <Card className="w-[95vw] sm:w-full max-w-md max-h-[90vh] overflow-y-auto border-gray-200 shadow-2xl animate-scale-in">
+          <Card className="w-[95vw] sm:w-full max-w-md max-h-[90vh] overflow-y-auto border-gray-200 dark:border-zinc-800 shadow-2xl animate-scale-in">
             <CardHeader className="pb-4">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-lg font-semibold">Edit Project</CardTitle>
@@ -1286,34 +1286,34 @@ export default function ProjectsPage() {
                 updateProjectMutation.mutate({ id: selectedProject.id, data: projectData });
               }} className="space-y-4">
                 {formError && (
-                  <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[13px] font-medium text-rose-700">{formError}</div>
+                  <div className="rounded-lg border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-[13px] font-medium text-rose-700 dark:text-rose-400">{formError}</div>
                 )}
                 <div>
-                  <label className="text-sm font-medium text-gray-700 mb-1 block">Project Name</label>
+                  <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Project Name</label>
                   <input
                     type="text"
                     value={newProject.name}
                     onChange={(e) => setNewProject({ ...newProject, name: e.target.value })}
-                    className="w-full rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     required
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-700 mb-1 block">Description</label>
+                  <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Description</label>
                   <textarea
                     value={newProject.description}
                     onChange={(e) => setNewProject({ ...newProject, description: e.target.value })}
-                    className="w-full rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     rows={3}
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="text-sm font-medium text-gray-700 mb-1 block">Status</label>
+                    <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Status</label>
                     <select
                       value={newProject.status}
                       onChange={(e) => setNewProject({ ...newProject, status: e.target.value })}
-                      className="w-full rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     >
                       <option value="planning">Planning</option>
                       <option value="active">Active</option>
@@ -1322,11 +1322,11 @@ export default function ProjectsPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-700 mb-1 block">Priority</label>
+                    <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Priority</label>
                     <select
                       value={newProject.priority}
                       onChange={(e) => setNewProject({ ...newProject, priority: e.target.value })}
-                      className="w-full rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     >
                       <option value="low">Low</option>
                       <option value="medium">Medium</option>
@@ -1337,21 +1337,21 @@ export default function ProjectsPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="text-sm font-medium text-gray-700 mb-1 block">Start Date</label>
+                    <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Start Date</label>
                     <input
                       type="date"
                       value={newProject.startDate}
                       onChange={(e) => setNewProject({ ...newProject, startDate: e.target.value })}
-                      className="w-full rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     />
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-700 mb-1 block">Deadline</label>
+                    <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Deadline</label>
                     <input
                       type="date"
                       value={newProject.deadline}
                       onChange={(e) => setNewProject({ ...newProject, deadline: e.target.value })}
-                      className="w-full rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     />
                   </div>
                 </div>

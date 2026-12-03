@@ -144,8 +144,8 @@ export function AssigneePopoverSelect({
     <div ref={wrapRef}>
       {/* Header bar: label + auto-assign toggle */}
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-[13px] font-medium text-gray-600">
-          <UserIcon className="h-3.5 w-3.5 text-gray-400" />
+        <span className="flex items-center gap-1.5 text-[13px] font-medium text-gray-600 dark:text-zinc-400">
+          <UserIcon className="h-3.5 w-3.5 text-gray-400 dark:text-zinc-500" />
           {label}
         </span>
         {autoAssign && (
@@ -158,7 +158,7 @@ export function AssigneePopoverSelect({
               'inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors',
               autoAssign.checked
                 ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
-                : 'border-[#E5E1F2] bg-[#F8F7FC] text-gray-500',
+                : 'border-[#e4e4e7] dark:border-[#27272a] bg-[#fafafa] dark:bg-[#1b1b1d] text-gray-500 dark:text-zinc-400',
             )}
           >
             Auto-Assign by Role
@@ -170,7 +170,7 @@ export function AssigneePopoverSelect({
             >
               <span
                 className={cn(
-                  'absolute top-[2px] h-[14px] w-[14px] rounded-full bg-white shadow transition-all duration-200',
+                  'absolute top-[2px] h-[14px] w-[14px] rounded-full bg-white dark:bg-[#111113] shadow transition-all duration-200',
                   autoAssign.checked ? 'left-[16px]' : 'left-[2px]',
                 )}
               />
@@ -194,40 +194,40 @@ export function AssigneePopoverSelect({
             }
           }}
           className={cn(
-            'flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#E5E1F2] bg-white px-3 py-1.5 transition hover:border-[#C4B5FD] focus:border-[#6D5DF6] focus:outline-none focus:ring-2 focus:ring-[#6D5DF6]/15',
+            'flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#111113] px-3 py-1.5 transition hover:border-[#6ee7b7] focus:border-[#10b981] focus:outline-none focus:ring-2 focus:ring-[#10b981]/15',
             disabled && 'cursor-not-allowed opacity-60',
           )}
         >
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
             {shownChips.length === 0 ? (
-              <span className="text-[13px] text-gray-400">{placeholder}</span>
+              <span className="text-[13px] text-gray-400 dark:text-zinc-500">{placeholder}</span>
             ) : (
               <>
                 {shownChips.map((m) => (
                   <span
                     key={m.id}
-                    className="inline-flex items-center gap-2 rounded-lg border border-[#ECEAF4] bg-[#F8F7FC] px-2.5 py-1"
+                    className="inline-flex items-center gap-2 rounded-lg border border-[#e4e4e7] dark:border-[#27272a] bg-[#fafafa] dark:bg-[#1b1b1d] px-2.5 py-1"
                   >
                     <MemberAvatar m={m} size="h-6 w-6" />
-                    <span className="max-w-[140px] truncate text-[13px] font-semibold text-[#18181B]">{m.name}</span>
-                    <span className="hidden rounded bg-[#ECEAF4] px-1.5 py-0.5 text-[11px] font-medium text-gray-600 sm:inline">{m.role}</span>
+                    <span className="max-w-[140px] truncate text-[13px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">{m.name}</span>
+                    <span className="hidden rounded bg-[#e4e4e7] px-1.5 py-0.5 text-[11px] font-medium text-gray-600 dark:text-zinc-400 sm:inline">{m.role}</span>
                     <button
                       type="button"
                       aria-label={`Remove ${m.name}`}
                       onClick={(e) => removeOne(m.id, e)}
-                      className="ml-0.5 text-gray-400 transition-colors hover:text-[#EF4444]"
+                      className="ml-0.5 text-gray-400 dark:text-zinc-500 transition-colors hover:text-[#EF4444]"
                     >
                       <X className="h-3 w-3" />
                     </button>
                   </span>
                 ))}
                 {overflow > 0 && (
-                  <span className="rounded-lg bg-[#ECEAF4] px-2 py-1 text-[11px] font-semibold text-gray-600">+{overflow}</span>
+                  <span className="rounded-lg bg-[#e4e4e7] px-2 py-1 text-[11px] font-semibold text-gray-600 dark:text-zinc-400">+{overflow}</span>
                 )}
               </>
             )}
           </div>
-          <ChevronDown className={cn('h-4 w-4 shrink-0 text-gray-400 transition-transform duration-200', open && 'rotate-180')} />
+          <ChevronDown className={cn('h-4 w-4 shrink-0 text-gray-400 dark:text-zinc-500 transition-transform duration-200', open && 'rotate-180')} />
         </div>
 
         {/* Anchored dropdown — rendered in-flow below the trigger, never covers the header */}
@@ -236,29 +236,29 @@ export function AssigneePopoverSelect({
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.16, ease: EASE_OUT }}
-            className="absolute inset-x-0 top-full z-30 mt-1.5 overflow-hidden rounded-2xl border border-[#E5E1F2] bg-white shadow-[0_12px_30px_rgba(24,20,50,0.08)]"
+            className="absolute inset-x-0 top-full z-30 mt-1.5 overflow-hidden rounded-2xl border border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#111113] shadow-[0_12px_30px_rgba(24,24,27,0.08)]"
             role="listbox"
             aria-multiselectable={multiple}
           >
             {/* Sticky search — divider only, no focus ring */}
-            <div className="flex items-center gap-2.5 border-b border-[#F1EFF8] px-3.5 py-2.5">
-              <Search className="h-4 w-4 shrink-0 text-gray-400" />
+            <div className="flex items-center gap-2.5 border-b border-[#e4e4e7] dark:border-[#27272a] px-3.5 py-2.5">
+              <Search className="h-4 w-4 shrink-0 text-gray-400 dark:text-zinc-500" />
               <input
                 ref={searchRef}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => e.stopPropagation()}
                 placeholder="Search member..."
-                className="w-full border-0 bg-transparent text-[13px] text-[#18181B] shadow-none outline-none ring-0 placeholder:text-gray-400 focus:border-0 focus:outline-none focus:ring-0 focus:shadow-none focus-visible:border-0 focus-visible:outline-none focus-visible:ring-0 focus-visible:shadow-none"
+                className="w-full border-0 bg-transparent text-[13px] text-[#18181B] dark:text-[#FAFAFA] shadow-none outline-none ring-0 placeholder:text-gray-400 dark:text-zinc-500 focus:border-0 focus:outline-none focus:ring-0 focus:shadow-none focus-visible:border-0 focus-visible:outline-none focus-visible:ring-0 focus-visible:shadow-none"
               />
             </div>
 
-            <div className="max-h-[224px] overflow-y-auto overscroll-contain divide-y divide-[#F5F4FA]">
+            <div className="max-h-[224px] overflow-y-auto overscroll-contain divide-y divide-[#f4f4f5] dark:divide-[#27272a]">
               {clearLabel && (
                 <button
                   type="button"
                   onClick={() => { onChange([]); close(); }}
-                  className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left text-[13px] font-medium text-gray-500 transition-colors hover:bg-[#F7F5FD]"
+                  className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left text-[13px] font-medium text-gray-500 dark:text-zinc-400 transition-colors hover:bg-[#f4f4f5] dark:bg-[#18181b]"
                 >
                   {clearLabel}
                 </button>
@@ -274,25 +274,25 @@ export function AssigneePopoverSelect({
                     onClick={() => pick(m.id)}
                     className={cn(
                       'flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors',
-                      isSelected ? 'bg-[#F5F3FF]' : 'hover:bg-[#F7F5FD]',
+                      isSelected ? 'bg-[#ecfdf5]' : 'hover:bg-[#f4f4f5] dark:bg-[#18181b]',
                     )}
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
                       <MemberAvatar m={m} />
                       <span className="min-w-0">
-                        <span className="block truncate text-[13.5px] font-semibold text-[#18181B]">{m.name}</span>
-                        {m.dept && <span className="block truncate text-[12.5px] text-gray-400">{m.dept}</span>}
+                        <span className="block truncate text-[13.5px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">{m.name}</span>
+                        {m.dept && <span className="block truncate text-[12.5px] text-gray-400 dark:text-zinc-500">{m.dept}</span>}
                       </span>
                     </span>
                     <span className="flex shrink-0 items-center gap-2">
-                      <span className="rounded-md bg-[#F3F2F8] px-2 py-0.5 text-[11px] font-medium text-gray-600">{m.role}</span>
-                      {isSelected && <Check className="h-4 w-4 text-[#6D5DF6]" />}
+                      <span className="rounded-md bg-[#f4f4f5] dark:bg-[#18181b] px-2 py-0.5 text-[11px] font-medium text-gray-600 dark:text-zinc-400">{m.role}</span>
+                      {isSelected && <Check className="h-4 w-4 text-[#10b981]" />}
                     </span>
                   </button>
                 );
               })}
               {filtered.length === 0 && (
-                <p className="px-3.5 py-6 text-center text-[12.5px] text-gray-400">
+                <p className="px-3.5 py-6 text-center text-[12.5px] text-gray-400 dark:text-zinc-500">
                   {list.length === 0 ? 'No team members available' : 'No members match your search'}
                 </p>
               )}

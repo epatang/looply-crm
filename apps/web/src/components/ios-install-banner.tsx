@@ -48,7 +48,7 @@ export function IosInstallBanner() {
             try { localStorage.setItem(DISMISS_KEY, '1'); } catch { /* ignore */ }
             setVisible(false);
           }}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-white/10 hover:text-white"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-400 dark:text-zinc-500 transition-colors hover:bg-white/10 dark:bg-[#111113]/10 hover:text-white"
         >
           <X className="h-4 w-4" />
         </button>

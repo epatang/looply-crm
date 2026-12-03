@@ -173,8 +173,8 @@ export default function EmployeesPage() {
     <div className="space-y-5 animate-fade-in">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-[26px] font-semibold text-gray-900 tracking-tight">Employees</h1>
-          <p className="text-sm text-gray-500 mt-1">{users?.length ?? 0} people</p>
+          <h1 className="text-[26px] font-semibold text-gray-900 dark:text-zinc-100 tracking-tight">Employees</h1>
+          <p className="text-sm text-gray-500 dark:text-zinc-400 mt-1">{users?.length ?? 0} people</p>
         </div>
         {canManage && (
           <Button onClick={() => { setEditing(null); setForm({ email: '', firstName: '', lastName: '', password: '', departmentId: '', teamId: '', designation: '', reportingManager: '', phone: '', roleNames: ['Employee'], dateOfJoining: '', employmentStatus: 'active', leaveBalance: '20', emergencyContact: '', address: '' }); setShowForm(true); }} className="gradient-brand-btn text-white border-0 rounded-xl">
@@ -186,14 +186,14 @@ export default function EmployeesPage() {
       <Card className="card-premium">
         <CardContent className="p-3.5 flex flex-wrap gap-3">
           <div className="relative flex-1 min-w-[200px] max-w-sm">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-            <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search people..." className="w-full rounded-lg border border-gray-200 bg-gray-50/60 py-2 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-zinc-500" />
+            <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search people..." className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-gray-50/60 dark:bg-[#1B1B1D]/60 py-2 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
           </div>
-          <select value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm">
+          <select value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)} className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm">
             <option value="all">All departments</option>
             {(departments ?? []).map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select>
-          <select value={stageFilter} onChange={(e) => setStageFilter(e.target.value)} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm">
+          <select value={stageFilter} onChange={(e) => setStageFilter(e.target.value)} className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm">
             <option value="all">All statuses</option>
             <option value="hr_pending">Pending HR review</option>
             <option value="admin_pending">Pending admin approval</option>
@@ -206,16 +206,16 @@ export default function EmployeesPage() {
       {canManage && regStats && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 stagger">
           {[
-            { label: 'Total', value: regStats.total, cls: 'text-gray-900' },
-            { label: 'Pending HR', value: regStats.pendingHR, cls: 'text-amber-600' },
-            { label: 'Pending Admin', value: regStats.pendingAdmin, cls: 'text-sky-600' },
-            { label: 'Approved', value: regStats.approved, cls: 'text-brand-600' },
-            { label: 'Rejected', value: regStats.rejected, cls: 'text-rose-600' },
+            { label: 'Total', value: regStats.total, cls: 'text-gray-900 dark:text-zinc-100' },
+            { label: 'Pending HR', value: regStats.pendingHR, cls: 'text-amber-600 dark:text-amber-400' },
+            { label: 'Pending Admin', value: regStats.pendingAdmin, cls: 'text-sky-600 dark:text-sky-400' },
+            { label: 'Approved', value: regStats.approved, cls: 'text-brand-600 dark:text-brand-400' },
+            { label: 'Rejected', value: regStats.rejected, cls: 'text-rose-600 dark:text-rose-400' },
           ].map((s) => (
             <Card key={s.label} className="card-premium">
               <CardContent className="p-3.5 text-center">
                 <p className={`text-xl font-semibold ${s.cls}`}>{s.value}</p>
-                <p className="text-[11px] font-medium text-gray-500">{s.label}</p>
+                <p className="text-[11px] font-medium text-gray-500 dark:text-zinc-400">{s.label}</p>
               </CardContent>
             </Card>
           ))}
@@ -240,32 +240,32 @@ export default function EmployeesPage() {
                       <span className="flex h-11 w-11 items-center justify-center rounded-full gradient-brand text-sm font-semibold text-white shadow-md shadow-brand-500/25 transition-transform duration-300 group-hover:scale-110">{initials(u.firstName, u.lastName)}</span>
                     )}
                     <div>
-                      <p className="text-sm font-semibold text-gray-900">{fullName(u)}</p>
-                      <p className="text-xs text-gray-500">{u.employeeProfile?.designation ?? '—'}</p>
-                      <p className="text-[11px] font-mono text-gray-400">{u.employeeProfile?.employeeId}</p>
+                      <p className="text-sm font-semibold text-gray-900 dark:text-zinc-100">{fullName(u)}</p>
+                      <p className="text-xs text-gray-500 dark:text-zinc-400">{u.employeeProfile?.designation ?? '—'}</p>
+                      <p className="text-[11px] font-mono text-gray-400 dark:text-zinc-500">{u.employeeProfile?.employeeId}</p>
                     </div>
                   </div>
                   {canManage && (
                     <div className="flex gap-1">
-                      <button onClick={() => openEdit(u)} className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-all duration-150 hover:scale-110"><Pencil className="h-4 w-4" /></button>
-                      <button onClick={() => toggleActive.mutate(u.id)} title={u.isActive ? 'Deactivate' : 'Reactivate'} className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-all duration-150 hover:scale-110">
+                      <button onClick={() => openEdit(u)} className="rounded-lg p-1.5 text-gray-400 dark:text-zinc-500 hover:bg-gray-100 dark:bg-zinc-800 hover:text-gray-600 dark:text-zinc-400 transition-all duration-150 hover:scale-110"><Pencil className="h-4 w-4" /></button>
+                      <button onClick={() => toggleActive.mutate(u.id)} title={u.isActive ? 'Deactivate' : 'Reactivate'} className="rounded-lg p-1.5 text-gray-400 dark:text-zinc-500 hover:bg-gray-100 dark:bg-zinc-800 hover:text-gray-600 dark:text-zinc-400 transition-all duration-150 hover:scale-110">
                         {u.isActive ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
                       </button>
                       {role === 'admin' && u.id !== undefined && (
-                        <button onClick={() => confirmDelete(u)} title="Delete permanently" className="rounded-lg p-1.5 text-gray-400 hover:bg-rose-50 hover:text-rose-600 transition-all duration-150 hover:scale-110"><Trash2 className="h-4 w-4" /></button>
+                        <button onClick={() => confirmDelete(u)} title="Delete permanently" className="rounded-lg p-1.5 text-gray-400 dark:text-zinc-500 hover:bg-rose-50 dark:bg-rose-500/10 hover:text-rose-600 dark:text-rose-400 transition-all duration-150 hover:scale-110"><Trash2 className="h-4 w-4" /></button>
                       )}
                     </div>
                   )}
                 </div>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {(u.roleNames ?? []).map((r: string) => (
-                    <span key={r} className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600">{r}</span>
+                    <span key={r} className="rounded-full bg-gray-100 dark:bg-zinc-800 px-2 py-0.5 text-[10px] font-medium text-gray-600 dark:text-zinc-400">{r}</span>
                   ))}
                   {stageOf(u) !== 'approved' && (
                     <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                      stageOf(u) === 'hr_pending' ? 'bg-amber-100 text-amber-700'
-                      : stageOf(u) === 'admin_pending' ? 'bg-sky-100 text-sky-700'
-                      : 'bg-rose-100 text-rose-700'
+                      stageOf(u) === 'hr_pending' ? 'bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400'
+                      : stageOf(u) === 'admin_pending' ? 'bg-sky-100 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400'
+                      : 'bg-rose-100 dark:bg-rose-500/15 text-rose-700 dark:text-rose-400'
                     }`}>
                       {stageOf(u) === 'hr_pending' ? 'Pending HR review' : stageOf(u) === 'admin_pending' ? 'Pending admin' : 'Rejected'}
                     </span>
@@ -273,7 +273,7 @@ export default function EmployeesPage() {
                 </div>
                 {role === 'admin' && stageOf(u) !== 'rejected' && (
                   <div className="mt-2.5 flex items-center gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wide text-gray-400">Role</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wide text-gray-400 dark:text-zinc-500">Role</span>
                     <select
                       value={roleDrafts[u.id] ?? roleCodeOf(u)}
                       onChange={(e) => {
@@ -282,11 +282,11 @@ export default function EmployeesPage() {
                         if (stageOf(u) === 'approved') changeRole.mutate({ id: u.id, role: rc });
                       }}
                       disabled={changeRole.isPending}
-                      className="rounded-lg border border-gray-200 bg-white px-2 py-1 text-[11px] font-semibold text-gray-700 outline-none focus:border-brand-400"
+                      className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-2 py-1 text-[11px] font-semibold text-gray-700 dark:text-zinc-300 outline-none focus:border-brand-400"
                     >
                       {ROLE_OPTIONS.map((o) => <option key={o.code} value={o.code}>{o.label}</option>)}
                     </select>
-                    {stageOf(u) !== 'approved' && <span className="text-[10px] text-gray-400">applies on approve</span>}
+                    {stageOf(u) !== 'approved' && <span className="text-[10px] text-gray-400 dark:text-zinc-500">applies on approve</span>}
                   </div>
                 )}
                 {(u.roleNames ?? []).includes('HR Manager') && role === 'admin' && (
@@ -295,8 +295,8 @@ export default function EmployeesPage() {
                     disabled={projectAccess.isPending}
                     className={`mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-all ${
                       u.projectAccessStatus === 'approved'
-                        ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 hover:bg-rose-50 hover:text-rose-600 hover:ring-rose-200'
-                        : 'bg-gray-100 text-gray-600 ring-1 ring-gray-200 hover:bg-emerald-50 hover:text-emerald-700 hover:ring-emerald-200'
+                        ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-200 hover:bg-rose-50 dark:bg-rose-500/10 hover:text-rose-600 dark:text-rose-400 hover:ring-rose-200'
+                        : 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 ring-1 ring-gray-200 hover:bg-emerald-50 dark:bg-emerald-500/10 hover:text-emerald-700 dark:text-emerald-400 hover:ring-emerald-200'
                     }`}
                   >
                     <FolderKanban className="h-3.5 w-3.5" />
@@ -305,10 +305,10 @@ export default function EmployeesPage() {
                 )}
                 {stageOf(u) === 'hr_pending' && canManage && (
                   <div className="mt-3 flex gap-2">
-                    <button onClick={() => (role === 'admin' ? approveAs(u) : review('hr', u, true))} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-brand-50 px-2 py-1.5 text-[11px] font-semibold text-brand-700 hover:bg-brand-100">
+                    <button onClick={() => (role === 'admin' ? approveAs(u) : review('hr', u, true))} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-brand-50 dark:bg-brand-500/10 px-2 py-1.5 text-[11px] font-semibold text-brand-700 dark:text-brand-300 hover:bg-brand-100 dark:bg-brand-500/15">
                       <CheckCircle2 className="h-3.5 w-3.5" /> {role === 'admin' ? 'Admin Approve' : 'HR Approve'}
                     </button>
-                    <button onClick={() => review(role === 'admin' ? 'admin' : 'hr', u, false)} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-rose-50 px-2 py-1.5 text-[11px] font-semibold text-rose-600 hover:bg-rose-100">
+                    <button onClick={() => review(role === 'admin' ? 'admin' : 'hr', u, false)} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-rose-50 dark:bg-rose-500/10 px-2 py-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:bg-rose-500/15">
                       <XCircle className="h-3.5 w-3.5" /> Reject
                     </button>
                   </div>
@@ -316,25 +316,25 @@ export default function EmployeesPage() {
                 {stageOf(u) === 'admin_pending' && (
                   role === 'admin' ? (
                     <div className="mt-3 flex gap-2">
-                      <button onClick={() => approveAs(u)} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-brand-50 px-2 py-1.5 text-[11px] font-semibold text-brand-700 hover:bg-brand-100">
+                      <button onClick={() => approveAs(u)} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-brand-50 dark:bg-brand-500/10 px-2 py-1.5 text-[11px] font-semibold text-brand-700 dark:text-brand-300 hover:bg-brand-100 dark:bg-brand-500/15">
                         <CheckCircle2 className="h-3.5 w-3.5" /> Admin Approve
                       </button>
-                      <button onClick={() => review('admin', u, false)} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-rose-50 px-2 py-1.5 text-[11px] font-semibold text-rose-600 hover:bg-rose-100">
+                      <button onClick={() => review('admin', u, false)} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-rose-50 dark:bg-rose-500/10 px-2 py-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:bg-rose-500/15">
                         <XCircle className="h-3.5 w-3.5" /> Reject
                       </button>
                     </div>
                   ) : (
-                    <p className="mt-2 text-[11px] font-medium text-sky-600">Awaiting admin approval</p>
+                    <p className="mt-2 text-[11px] font-medium text-sky-600 dark:text-sky-400">Awaiting admin approval</p>
                   )
                 )}
                 {stageOf(u) === 'rejected' && u.rejectionReason && (
-                  <p className="mt-2 text-[11px] text-rose-600">Reason: {u.rejectionReason}</p>
+                  <p className="mt-2 text-[11px] text-rose-600 dark:text-rose-400">Reason: {u.rejectionReason}</p>
                 )}
-                <div className="mt-3 space-y-1 text-xs text-gray-500">
+                <div className="mt-3 space-y-1 text-xs text-gray-500 dark:text-zinc-400">
                   <p>{u.email}</p>
                   <p>{u.department?.name ?? 'No department'} · Joined {fmtDate(u.employeeProfile?.dateOfJoining)}</p>
                   <p>Manager: {u.employeeProfile?.reportingManager ?? '—'} · Leave balance: {u.employeeProfile?.leaveBalance ?? '—'}</p>
-                  {!u.isActive && <p className="font-medium text-rose-600">Account deactivated</p>}
+                  {!u.isActive && <p className="font-medium text-rose-600 dark:text-rose-400">Account deactivated</p>}
                 </div>
                 {(() => {
                   const stat = employeeStats.get(u.id);
@@ -359,48 +359,48 @@ export default function EmployeesPage() {
           <Card className="w-full max-w-lg max-h-[90vh] overflow-y-auto animate-scale-in shadow-2xl" onClick={(e: any) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-6 pt-5 pb-3">
               <h2 className="text-lg font-semibold">{editing ? 'Edit employee' : 'Add employee'}</h2>
-              <button onClick={() => setShowForm(false)} className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100"><X className="h-5 w-5" /></button>
+              <button onClick={() => setShowForm(false)} className="rounded-lg p-1.5 text-gray-400 dark:text-zinc-500 hover:bg-gray-100 dark:bg-zinc-800"><X className="h-5 w-5" /></button>
             </div>
             <CardContent>
               <form onSubmit={(e) => { e.preventDefault(); setError(''); save.mutate(); }} className="space-y-3.5">
                 <div className="grid grid-cols-2 gap-3">
-                  <input required value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} placeholder="First name" className="rounded-lg border border-gray-200 px-3 py-2.5 text-sm" />
-                  <input required value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} placeholder="Last name" className="rounded-lg border border-gray-200 px-3 py-2.5 text-sm" />
+                  <input required value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} placeholder="First name" className="rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm" />
+                  <input required value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} placeholder="Last name" className="rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm" />
                 </div>
-                <input required type="email" disabled={!!editing} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="Email" className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm disabled:bg-gray-50" />
-                {!editing && <input required type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="Temporary password" className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm" />}
+                <input required type="email" disabled={!!editing} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="Email" className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm disabled:bg-gray-50 dark:bg-[#1B1B1D]" />
+                {!editing && <input required type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="Temporary password" className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm" />}
                 <div className="grid grid-cols-2 gap-3">
-                  <input value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} placeholder="Designation" className="rounded-lg border border-gray-200 px-3 py-2.5 text-sm" />
-                  <input value={form.reportingManager} onChange={(e) => setForm({ ...form, reportingManager: e.target.value })} placeholder="Reporting manager" className="rounded-lg border border-gray-200 px-3 py-2.5 text-sm" />
-                  <select value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value, teamId: '' })} className="rounded-lg border border-gray-200 px-3 py-2.5 text-sm">
+                  <input value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} placeholder="Designation" className="rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm" />
+                  <input value={form.reportingManager} onChange={(e) => setForm({ ...form, reportingManager: e.target.value })} placeholder="Reporting manager" className="rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm" />
+                  <select value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value, teamId: '' })} className="rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm">
                     <option value="">No department</option>
                     {(departments ?? []).map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}
                   </select>
-                  <select value={form.teamId} onChange={(e) => setForm({ ...form, teamId: e.target.value })} className="rounded-lg border border-gray-200 px-3 py-2.5 text-sm">
+                  <select value={form.teamId} onChange={(e) => setForm({ ...form, teamId: e.target.value })} className="rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm">
                     <option value="">No team</option>
                     {((departments ?? []).find((d: any) => d.id === form.departmentId)?.teams ?? []).map((t: any) => (
                       <option key={t.id} value={t.id}>{t.name}</option>
                     ))}
                   </select>
-                  <input type="date" value={form.dateOfJoining} onChange={(e) => setForm({ ...form, dateOfJoining: e.target.value })} className="rounded-lg border border-gray-200 px-3 py-2.5 text-sm" />
-                  <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="Phone" className="rounded-lg border border-gray-200 px-3 py-2.5 text-sm" />
-                  <input value={form.emergencyContact} onChange={(e) => setForm({ ...form, emergencyContact: e.target.value })} placeholder="Emergency contact" className="rounded-lg border border-gray-200 px-3 py-2.5 text-sm" />
+                  <input type="date" value={form.dateOfJoining} onChange={(e) => setForm({ ...form, dateOfJoining: e.target.value })} className="rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm" />
+                  <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="Phone" className="rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm" />
+                  <input value={form.emergencyContact} onChange={(e) => setForm({ ...form, emergencyContact: e.target.value })} placeholder="Emergency contact" className="rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm" />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium text-gray-600">Roles</label>
+                  <label className="mb-1.5 block text-xs font-medium text-gray-600 dark:text-zinc-400">Roles</label>
                   <div className="flex flex-wrap gap-1.5">
                     {(roles ?? []).map((r: any) => {
                       const selected = form.roleNames.includes(r.name);
                       return (
                         <button key={r.id} type="button" onClick={() => setForm({ ...form, roleNames: selected ? form.roleNames.filter((n) => n !== r.name) : [...form.roleNames, r.name] })}
-                          className={`rounded-full border px-3 py-1.5 text-xs font-medium ${selected ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-gray-200 text-gray-600'}`}>
+                          className={`rounded-full border px-3 py-1.5 text-xs font-medium ${selected ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10 text-brand-700 dark:text-brand-300' : 'border-gray-200 dark:border-zinc-800 text-gray-600 dark:text-zinc-400'}`}>
                           {r.name}
                         </button>
                       );
                     })}
                   </div>
                 </div>
-                {error && <p className="text-xs text-rose-600">{error}</p>}
+                {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
                 <div className="flex gap-3 pt-1">
                   <Button type="button" variant="outline" className="flex-1 rounded-xl" onClick={() => setShowForm(false)}>Cancel</Button>
                   <Button type="submit" disabled={save.isPending} className="flex-1 gradient-brand-btn text-white border-0 rounded-xl">{save.isPending ? 'Saving...' : 'Save'}</Button>

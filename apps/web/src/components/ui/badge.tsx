@@ -9,9 +9,9 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default: 'border-transparent bg-brand-600 text-white',
-        secondary: 'border-transparent bg-gray-100 text-gray-800',
+        secondary: 'border-transparent bg-gray-100 dark:bg-zinc-800 text-gray-800 dark:text-zinc-200',
         destructive: 'border-transparent bg-red-600 text-white',
-        outline: 'border-gray-200 text-gray-700',
+        outline: 'border-gray-200 dark:border-zinc-800 text-gray-700 dark:text-zinc-300',
       },
     },
     defaultVariants: {
@@ -40,16 +40,16 @@ const DOT_COLORS: Record<string, string> = {
   internal_review: 'bg-brand-400',
   client_review: 'bg-brand-400',
   changes_requested: 'bg-gray-500',
-  approved: 'bg-white',
-  completed: 'bg-white',
-  delivered: 'bg-white',
+  approved: 'bg-white dark:bg-[#111113]',
+  completed: 'bg-white dark:bg-[#111113]',
+  delivered: 'bg-white dark:bg-[#111113]',
   present: 'bg-brand-500',
   active: 'bg-brand-500',
   cancelled: 'bg-red-500',
   rejected: 'bg-red-500',
   submitted: 'bg-brand-400',
   submitted_strategy: 'bg-sky-500',
-  pending_manager: 'bg-violet-500',
+  pending_manager: 'bg-emerald-500',
   strategy_changes_requested: 'bg-amber-500',
   manager_changes_requested: 'bg-orange-500',
   strategy_rejected: 'bg-red-500',
@@ -92,7 +92,7 @@ export function PriorityBadge({ priority, className }: { priority: string; class
 /** Small neutral pill (roles, tags, counts). */
 export function Pill({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <span className={cn('inline-flex items-center rounded-full bg-gray-100/90 px-2 py-0.5 text-[10.5px] font-semibold text-gray-600 ring-1 ring-gray-200/70', className)}>
+    <span className={cn('inline-flex items-center rounded-full bg-gray-100/90 dark:bg-zinc-800/90 px-2 py-0.5 text-[10.5px] font-semibold text-gray-600 dark:text-zinc-400 ring-1 ring-gray-200/70', className)}>
       {children}
     </span>
   );

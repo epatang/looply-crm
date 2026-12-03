@@ -113,9 +113,9 @@ export default function IssuesPage() {
 
   const getStatusColor = (status: string) => {
     const colors: Record<string, string> = {
-      open: 'bg-blue-100 text-blue-700 border-blue-200',
-      in_progress: 'bg-yellow-100 text-yellow-700 border-yellow-200',
-      ignore: 'bg-gray-100 text-gray-700 border-gray-200',
+      open: 'bg-blue-100 dark:bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-500/30',
+      in_progress: 'bg-yellow-100 dark:bg-yellow-500/15 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-500/30',
+      ignore: 'bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 border-gray-200 dark:border-zinc-800',
       closed: 'bg-green-100 text-green-700 border-green-200',
     };
     return colors[status] || colors.open;
@@ -123,10 +123,10 @@ export default function IssuesPage() {
 
   const getPriorityColor = (priority: string) => {
     const colors: Record<string, string> = {
-      low: 'bg-gray-100 text-gray-700 border-gray-200',
-      medium: 'bg-blue-100 text-blue-700 border-blue-200',
-      high: 'bg-orange-100 text-orange-700 border-orange-200',
-      critical: 'bg-red-100 text-red-700 border-red-200',
+      low: 'bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 border-gray-200 dark:border-zinc-800',
+      medium: 'bg-blue-100 dark:bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-500/30',
+      high: 'bg-orange-100 dark:bg-orange-500/15 text-orange-700 dark:text-orange-400 border-orange-200 dark:border-orange-500/30',
+      critical: 'bg-red-100 dark:bg-red-500/15 text-red-700 dark:text-red-400 border-red-200 dark:border-red-500/30',
     };
     return colors[priority] || colors.medium;
   };
@@ -179,8 +179,8 @@ export default function IssuesPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Issues</h1>
-          <p className="text-sm text-gray-500 mt-1">Track and manage issues across projects</p>
+          <h1 className="text-2xl font-semibold text-gray-900 dark:text-zinc-100">Issues</h1>
+          <p className="text-sm text-gray-500 dark:text-zinc-400 mt-1">Track and manage issues across projects</p>
         </div>
         <Button
           className="bg-brand-600 hover:bg-brand-700 text-white shadow-sm"
@@ -192,7 +192,7 @@ export default function IssuesPage() {
       </div>
 
       {/* Tabs */}
-      <Card className="border-gray-200 shadow-sm">
+      <Card className="border-gray-200 dark:border-zinc-800 shadow-sm">
         <CardContent className="max-w-full overflow-x-auto p-4">
           <Segmented
             value={activeTab}
@@ -203,25 +203,25 @@ export default function IssuesPage() {
       </Card>
 
       {/* Filters */}
-      <Card className="border-gray-200 shadow-sm">
+      <Card className="border-gray-200 dark:border-zinc-800 shadow-sm">
         <CardContent className="p-4">
           <div className="flex items-center gap-4 flex-wrap">
             <div className="relative flex-1 min-w-[200px] max-w-md">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-zinc-500" />
               <input
                 type="search"
                 placeholder="Search issues..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-lg border border-gray-200 bg-gray-50 py-2 pl-10 pr-4 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-gray-50 dark:bg-[#1B1B1D] py-2 pl-10 pr-4 text-sm text-gray-900 dark:text-zinc-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
               />
             </div>
             <div className="flex items-center gap-2">
-              <Filter className="h-4 w-4 text-gray-500" />
+              <Filter className="h-4 w-4 text-gray-500 dark:text-zinc-400" />
               <select
                 value={priorityFilter}
                 onChange={(e) => setPriorityFilter(e.target.value)}
-                className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
               >
                 <option value="all">All Priorities</option>
                 {PRIORITIES.map(p => (
@@ -233,7 +233,7 @@ export default function IssuesPage() {
               <select
                 value={projectFilter}
                 onChange={(e) => setProjectFilter(e.target.value)}
-                className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
               >
                 <option value="all">All Projects</option>
                 {(projects?.projects || []).map((p: any) => (
@@ -242,11 +242,11 @@ export default function IssuesPage() {
               </select>
             </div>
             <div className="flex items-center gap-2">
-              <User className="h-4 w-4 text-gray-500" />
+              <User className="h-4 w-4 text-gray-500 dark:text-zinc-400" />
               <select
                 value={assignedToFilter}
                 onChange={(e) => setAssignedToFilter(e.target.value)}
-                className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
               >
                 <option value="all">All Assignees</option>
                 {(users || []).map((u: any) => (
@@ -260,7 +260,7 @@ export default function IssuesPage() {
 
       {/* Bulk Actions */}
       {selectedIssues.size > 0 && (
-        <Card className="border-brand-200 bg-brand-50 shadow-sm">
+        <Card className="border-brand-200 dark:border-brand-500/30 bg-brand-50 dark:bg-brand-500/10 shadow-sm">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <p className="text-sm font-medium text-brand-900">
@@ -269,7 +269,7 @@ export default function IssuesPage() {
               <div className="flex items-center gap-2">
                 <select
                   onChange={(e) => handleBulkStatusChange(e.target.value)}
-                  className="rounded-lg border border-brand-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  className="rounded-lg border border-brand-300 dark:border-brand-500/30 bg-white dark:bg-[#111113] px-3 py-2 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                 >
                   <option value="">Change Status...</option>
                   <option value="open">Open</option>
@@ -294,22 +294,22 @@ export default function IssuesPage() {
       {/* Issues List */}
       {isLoading ? (
         <div className="flex items-center justify-center py-12">
-          <div className="text-gray-500">Loading issues...</div>
+          <div className="text-gray-500 dark:text-zinc-400">Loading issues...</div>
         </div>
       ) : filteredIssues.length === 0 ? (
-        <Card className="border-gray-200 shadow-sm">
+        <Card className="border-gray-200 dark:border-zinc-800 shadow-sm">
           <CardContent className="flex flex-col items-center justify-center py-12">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gray-100 mb-4">
-              <AlertCircle className="h-8 w-8 text-gray-400" />
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gray-100 dark:bg-zinc-800 mb-4">
+              <AlertCircle className="h-8 w-8 text-gray-400 dark:text-zinc-500" />
             </div>
-            <p className="text-gray-500">No issues found</p>
+            <p className="text-gray-500 dark:text-zinc-400">No issues found</p>
             <Button variant="outline" className="mt-4" onClick={() => setShowCreateModal(true)}>
               Create your first issue
             </Button>
           </CardContent>
         </Card>
       ) : (
-        <Card className="border-gray-200 shadow-sm">
+        <Card className="border-gray-200 dark:border-zinc-800 shadow-sm">
           <CardContent className="p-0">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[800px]">
@@ -320,36 +320,36 @@ export default function IssuesPage() {
                         type="checkbox"
                         checked={selectedIssues.size === filteredIssues.length}
                         onChange={handleSelectAll}
-                        className="rounded border-gray-300 text-brand-600 focus:ring-brand-500"
+                        className="rounded border-gray-300 text-brand-600 dark:text-brand-400 focus:ring-brand-500"
                       />
                     </th>
-                    <th className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Issue</th>
-                    <th className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Status</th>
-                    <th className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Priority</th>
-                    <th className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Project</th>
-                    <th className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Assigned To</th>
-                    <th className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Due Date</th>
-                    <th className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Created</th>
+                    <th className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-zinc-500">Issue</th>
+                    <th className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-zinc-500">Status</th>
+                    <th className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-zinc-500">Priority</th>
+                    <th className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-zinc-500">Project</th>
+                    <th className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-zinc-500">Assigned To</th>
+                    <th className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-zinc-500">Due Date</th>
+                    <th className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-zinc-500">Created</th>
                     <th className="py-3 px-4" />
                   </tr>
                 </thead>
                 <tbody>
                   {filteredIssues.map((issue: Issue) => (
-                    <tr key={issue.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/60 transition-colors">
+                    <tr key={issue.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/60 dark:bg-[#1B1B1D]/60 transition-colors">
                       <td className="py-3.5 px-4">
                         <input
                           type="checkbox"
                           checked={selectedIssues.has(issue.id)}
                           onChange={() => handleSelectIssue(issue.id)}
-                          className="rounded border-gray-300 text-brand-600 focus:ring-brand-500"
+                          className="rounded border-gray-300 text-brand-600 dark:text-brand-400 focus:ring-brand-500"
                         />
                       </td>
                       <td className="py-3.5 px-4">
-                        <Link href={`/issues/${issue.id}`} className="text-sm font-medium text-gray-900 hover:text-brand-700 transition-colors">
+                        <Link href={`/issues/${issue.id}`} className="text-sm font-medium text-gray-900 dark:text-zinc-100 hover:text-brand-700 dark:text-brand-300 transition-colors">
                           {issue.title}
                         </Link>
                         {issue.description && (
-                          <p className="text-xs text-gray-500 mt-0.5 line-clamp-1">{issue.description}</p>
+                          <p className="text-xs text-gray-500 dark:text-zinc-400 mt-0.5 line-clamp-1">{issue.description}</p>
                         )}
                       </td>
                       <td className="py-3.5 px-4">
@@ -363,32 +363,32 @@ export default function IssuesPage() {
                           {issue.priority}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 text-sm text-gray-600">
+                      <td className="py-3.5 px-4 text-sm text-gray-600 dark:text-zinc-400">
                         {issue.project?.name || '—'}
                       </td>
                       <td className="py-3.5 px-4">
                         {issue.assignedTo ? (
                           <div className="flex items-center gap-2">
-                            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-100 text-[10px] font-semibold text-brand-700">
+                            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/15 text-[10px] font-semibold text-brand-700 dark:text-brand-300">
                               {initials(issue.assignedTo.firstName, issue.assignedTo.lastName)}
                             </span>
-                            <span className="text-sm text-gray-600">{fullName(issue.assignedTo)}</span>
+                            <span className="text-sm text-gray-600 dark:text-zinc-400">{fullName(issue.assignedTo)}</span>
                           </div>
                         ) : (
-                          <span className="text-sm text-gray-400">—</span>
+                          <span className="text-sm text-gray-400 dark:text-zinc-500">—</span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-sm text-gray-600">
+                      <td className="py-3.5 px-4 text-sm text-gray-600 dark:text-zinc-400">
                         {issue.dueDate ? (
                           <div className="flex items-center gap-1">
                             <Calendar className="h-3 w-3" />
                             {new Date(issue.dueDate).toLocaleDateString()}
                           </div>
                         ) : (
-                          <span className="text-sm text-gray-400">—</span>
+                          <span className="text-sm text-gray-400 dark:text-zinc-500">—</span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-xs text-gray-500">
+                      <td className="py-3.5 px-4 text-xs text-gray-500 dark:text-zinc-400">
                         {timeAgo(issue.createdAt)}
                       </td>
                       <td className="py-3.5 px-4">
@@ -421,7 +421,7 @@ export default function IssuesPage() {
       {/* Create Issue Modal - Simplified for now */}
       {showCreateModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
-          <Card className="w-[95vw] sm:w-full max-w-lg max-h-[90vh] overflow-y-auto border-gray-200 shadow-2xl">
+          <Card className="w-[95vw] sm:w-full max-w-lg max-h-[90vh] overflow-y-auto border-gray-200 dark:border-zinc-800 shadow-2xl">
             <CardHeader className="pb-4">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-lg font-semibold">Create New Issue</CardTitle>
@@ -436,8 +436,8 @@ export default function IssuesPage() {
             </CardHeader>
             <CardContent>
               <div className="text-center py-8">
-                <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                <p className="text-gray-600">Issue creation form will be implemented with full CRUD functionality.</p>
+                <FileText className="h-12 w-12 text-gray-400 dark:text-zinc-500 mx-auto mb-4" />
+                <p className="text-gray-600 dark:text-zinc-400">Issue creation form will be implemented with full CRUD functionality.</p>
                 <Button variant="outline" className="mt-4" onClick={() => setShowCreateModal(false)}>
                   Close
                 </Button>

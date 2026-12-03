@@ -79,7 +79,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 animate={{ opacity: 1, x: 0, scale: 1, filter: 'blur(0px)' }}
                 exit={{ opacity: 0, x: 80, scale: 0.92, transition: { duration: 0.22 } }}
                 transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                className={cn('pointer-events-auto relative overflow-hidden rounded-2xl border border-white/70 bg-white/90 p-3.5 pr-10 shadow-2xl backdrop-blur-xl', s.glow)}
+                className={cn('pointer-events-auto relative overflow-hidden rounded-2xl border border-white/70 bg-white/90 dark:bg-[#111113]/90 p-3.5 pr-10 shadow-2xl backdrop-blur-xl', s.glow)}
                 role="status"
               >
                 <div className="flex items-start gap-3">
@@ -92,11 +92,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                     <Icon className="h-[18px] w-[18px]" />
                   </motion.span>
                   <div className="min-w-0 pt-0.5">
-                    <p className="text-[13px] font-semibold text-gray-900">{t.title}</p>
-                    {t.message && <p className="mt-0.5 text-xs text-gray-500 line-clamp-3">{t.message}</p>}
+                    <p className="text-[13px] font-semibold text-gray-900 dark:text-zinc-100">{t.title}</p>
+                    {t.message && <p className="mt-0.5 text-xs text-gray-500 dark:text-zinc-400 line-clamp-3">{t.message}</p>}
                   </div>
                 </div>
-                <button onClick={() => dismiss(t.id)} className="absolute right-2.5 top-2.5 rounded-lg p-1 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700" aria-label="Dismiss">
+                <button onClick={() => dismiss(t.id)} className="absolute right-2.5 top-2.5 rounded-lg p-1 text-gray-400 dark:text-zinc-500 transition hover:bg-gray-100 dark:bg-zinc-800 hover:text-gray-700 dark:text-zinc-300" aria-label="Dismiss">
                   <X className="h-3.5 w-3.5" />
                 </button>
                 <motion.span

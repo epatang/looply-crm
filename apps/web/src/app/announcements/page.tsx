@@ -35,8 +35,8 @@ export default function AnnouncementsPage() {
     <div className="space-y-5 animate-fade-in">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-[26px] font-semibold text-gray-900 tracking-tight">Announcements</h1>
-          <p className="text-sm text-gray-500 mt-1">Company and department updates</p>
+          <h1 className="text-[26px] font-semibold text-gray-900 dark:text-zinc-100 tracking-tight">Announcements</h1>
+          <p className="text-sm text-gray-500 dark:text-zinc-400 mt-1">Company and department updates</p>
         </div>
         {canPost && (
           <Button onClick={() => setShowForm(true)} className="gradient-brand-btn text-white border-0 rounded-xl"><Plus className="h-4 w-4 mr-1" /> New announcement</Button>
@@ -47,21 +47,21 @@ export default function AnnouncementsPage() {
         {isLoading ? (
           <div className="flex h-32 items-center justify-center"><div className="h-5 w-5 rounded-full border-2 border-gray-300 border-t-brand-500 animate-spin" /></div>
         ) : !(announcements ?? []).length ? (
-          <Card className="card-premium"><CardContent className="flex flex-col items-center py-14 text-gray-400"><Megaphone className="h-8 w-8 mb-2 opacity-40" /><p className="text-sm">No announcements yet</p></CardContent></Card>
+          <Card className="card-premium"><CardContent className="flex flex-col items-center py-14 text-gray-400 dark:text-zinc-500"><Megaphone className="h-8 w-8 mb-2 opacity-40" /><p className="text-sm">No announcements yet</p></CardContent></Card>
         ) : (
           (announcements ?? []).map((a: any) => (
             <Card key={a.id} className="card-premium">
               <CardContent className="p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="text-[15px] font-semibold text-gray-900">{a.title}</h3>
-                    <p className="mt-1.5 text-sm text-gray-600 whitespace-pre-wrap">{a.content}</p>
-                    <p className="mt-2.5 text-[11px] text-gray-400">
+                    <h3 className="text-[15px] font-semibold text-gray-900 dark:text-zinc-100">{a.title}</h3>
+                    <p className="mt-1.5 text-sm text-gray-600 dark:text-zinc-400 whitespace-pre-wrap">{a.content}</p>
+                    <p className="mt-2.5 text-[11px] text-gray-400 dark:text-zinc-500">
                       {a.author ? fullName(a.author) : 'System'} · {fmtDate(a.createdAt)}
                       {a.department ? ` · ${a.department.name} only` : ' · Everyone'}
                     </p>
                   </div>
-                  {canPost && <button onClick={() => remove.mutate(a.id)} className="rounded-lg p-1.5 text-gray-300 hover:bg-rose-50 hover:text-rose-500"><Trash2 className="h-4 w-4" /></button>}
+                  {canPost && <button onClick={() => remove.mutate(a.id)} className="rounded-lg p-1.5 text-gray-300 hover:bg-rose-50 dark:bg-rose-500/10 hover:text-rose-500"><Trash2 className="h-4 w-4" /></button>}
                 </div>
               </CardContent>
             </Card>
@@ -74,13 +74,13 @@ export default function AnnouncementsPage() {
           <Card className="w-[95vw] sm:w-full max-w-md max-h-[90vh] overflow-y-auto animate-scale-in shadow-2xl" onClick={(e: any) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-6 pt-5 pb-3">
               <h2 className="text-lg font-semibold">New announcement</h2>
-              <button onClick={() => setShowForm(false)} className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100"><X className="h-5 w-5" /></button>
+              <button onClick={() => setShowForm(false)} className="rounded-lg p-1.5 text-gray-400 dark:text-zinc-500 hover:bg-gray-100 dark:bg-zinc-800"><X className="h-5 w-5" /></button>
             </div>
             <CardContent>
               <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="space-y-4">
-                <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Title" className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm" />
-                <textarea required value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} placeholder="Message" rows={4} className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm" />
-                <select value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })} className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm">
+                <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Title" className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm" />
+                <textarea required value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} placeholder="Message" rows={4} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm" />
+                <select value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm">
                   <option value="">Everyone</option>
                   {(departments ?? []).map((d: any) => <option key={d.id} value={d.id}>{d.name} only</option>)}
                 </select>

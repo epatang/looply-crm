@@ -184,26 +184,26 @@ export function MyVoiceRecorder({ voice, volume }: { voice: CustomVoiceMeta | nu
   const disabled = !!busy || recording;
 
   return (
-    <div id="my-voice" className="scroll-mt-24 rounded-2xl border border-gray-200 bg-gray-50/60 p-4 space-y-3">
+    <div id="my-voice" className="scroll-mt-24 rounded-2xl border border-gray-200 dark:border-zinc-800 bg-gray-50/60 dark:bg-[#1B1B1D]/60 p-4 space-y-3">
       <div>
-        <p className="text-sm font-semibold text-gray-900 flex items-center gap-1.5"><Mic className="h-4 w-4 text-brand-600" /> Upload / Record My Voice</p>
-        <p className="text-xs text-gray-500 mt-0.5">Your own recording plays exactly as recorded whenever you complete a task. MP3, WAV or WebM, up to 10 MB.</p>
+        <p className="text-sm font-semibold text-gray-900 dark:text-zinc-100 flex items-center gap-1.5"><Mic className="h-4 w-4 text-brand-600 dark:text-brand-400" /> Upload / Record My Voice</p>
+        <p className="text-xs text-gray-500 dark:text-zinc-400 mt-0.5">Your own recording plays exactly as recorded whenever you complete a task. MP3, WAV or WebM, up to 10 MB.</p>
       </div>
 
       <audio ref={audioRef} preload="none" playsInline onEnded={() => setPlaying(null)} onPause={() => setPlaying(null)} className="hidden" />
 
       {/* Saved recording */}
       {voice ? (
-        <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-3 py-2.5">
-          <FileAudio className="h-5 w-5 shrink-0 text-brand-600" />
+        <div className="flex items-center gap-3 rounded-xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2.5">
+          <FileAudio className="h-5 w-5 shrink-0 text-brand-600 dark:text-brand-400" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-gray-800">{voice.originalName}</p>
-            <p className="text-[11px] text-gray-500">{fmtSize(voice.size)} · saved {new Date(voice.updatedAt).toLocaleString()}</p>
+            <p className="truncate text-sm font-medium text-gray-800 dark:text-zinc-200">{voice.originalName}</p>
+            <p className="text-[11px] text-gray-500 dark:text-zinc-400">{fmtSize(voice.size)} · saved {new Date(voice.updatedAt).toLocaleString()}</p>
           </div>
         </div>
       ) : (
         !take && !recording && (
-          <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
+          <div className="flex items-start gap-2 rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-3 py-2.5 text-xs text-amber-900">
             <AlertCircle className="h-4 w-4 shrink-0 mt-px" />
             <span>No celebration recording yet. Record your voice or upload an audio file — until then, completing a task only shows the animation.</span>
           </div>
@@ -212,17 +212,17 @@ export function MyVoiceRecorder({ voice, volume }: { voice: CustomVoiceMeta | nu
 
       {/* Recording in progress */}
       {recording && (
-        <div className="flex items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5">
+        <div className="flex items-center gap-3 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-3 py-2.5">
           <span className="relative flex h-3 w-3"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-75" /><span className="relative inline-flex h-3 w-3 rounded-full bg-rose-500" /></span>
-          <p className="flex-1 text-sm font-medium text-rose-800">Recording… {seconds}s / {MAX_RECORD_SECONDS}s</p>
+          <p className="flex-1 text-sm font-medium text-rose-800 dark:text-rose-300">Recording… {seconds}s / {MAX_RECORD_SECONDS}s</p>
           <Button size="sm" onClick={stopRecording} className="rounded-lg bg-rose-600 text-white hover:bg-rose-700"><Square className="h-3.5 w-3.5" /> Stop</Button>
         </div>
       )}
 
       {/* New take waiting for review */}
       {take && !recording && (
-        <div className="rounded-xl border border-brand-200 bg-white px-3 py-2.5 space-y-2">
-          <p className="text-sm font-medium text-gray-800">New recording ({seconds}s) — listen, then save it or record again.</p>
+        <div className="rounded-xl border border-brand-200 dark:border-brand-500/30 bg-white dark:bg-[#111113] px-3 py-2.5 space-y-2">
+          <p className="text-sm font-medium text-gray-800 dark:text-zinc-200">New recording ({seconds}s) — listen, then save it or record again.</p>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={() => play('take')} className="rounded-lg">
               {playing === 'take' ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />} {playing === 'take' ? 'Stop' : 'Play take'}
@@ -231,7 +231,7 @@ export function MyVoiceRecorder({ voice, volume }: { voice: CustomVoiceMeta | nu
               {busy === 'upload' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />} {voice ? 'Save & replace' : 'Save recording'}
             </Button>
             <Button size="sm" variant="outline" onClick={startRecording} disabled={!!busy} className="rounded-lg"><RotateCcw className="h-3.5 w-3.5" /> Re-record</Button>
-            <Button size="sm" variant="outline" onClick={() => setTake(null)} disabled={!!busy} className="rounded-lg text-gray-600">Discard</Button>
+            <Button size="sm" variant="outline" onClick={() => setTake(null)} disabled={!!busy} className="rounded-lg text-gray-600 dark:text-zinc-400">Discard</Button>
           </div>
         </div>
       )}
@@ -254,7 +254,7 @@ export function MyVoiceRecorder({ voice, volume }: { voice: CustomVoiceMeta | nu
             {busy === 'upload' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />} {voice ? 'Replace Audio' : 'Upload Audio'}
           </Button>
           {voice && (
-            <Button size="sm" variant="outline" onClick={remove} disabled={disabled} className="rounded-lg text-rose-600 hover:bg-rose-50">
+            <Button size="sm" variant="outline" onClick={remove} disabled={disabled} className="rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:bg-rose-500/10">
               {busy === 'delete' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />} Delete Audio
             </Button>
           )}
@@ -264,10 +264,10 @@ export function MyVoiceRecorder({ voice, volume }: { voice: CustomVoiceMeta | nu
       <input ref={fileInput} type="file" accept={ACCEPTED_AUDIO} className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
 
       {!canRecord && (
-        <p className="text-[11px] text-gray-500">Recording in the browser needs HTTPS (or localhost) and a microphone. You can still upload an MP3, WAV or WebM file.</p>
+        <p className="text-[11px] text-gray-500 dark:text-zinc-400">Recording in the browser needs HTTPS (or localhost) and a microphone. You can still upload an MP3, WAV or WebM file.</p>
       )}
-      {error && <p className="text-xs text-rose-600">{error}</p>}
-      {notice && <p className="text-xs text-brand-700">{notice}</p>}
+      {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
+      {notice && <p className="text-xs text-brand-700 dark:text-brand-300">{notice}</p>}
     </div>
   );
 }

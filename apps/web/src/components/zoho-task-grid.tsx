@@ -21,7 +21,7 @@ const STATUS_STYLE: Record<string, { bg: string; label: string }> = {
   in_progress: { bg: 'bg-blue-500', label: 'In Progress' },
   in_review: { bg: 'bg-amber-500', label: 'In Review' },
   changes_requested: { bg: 'bg-orange-500', label: 'Changes' },
-  client_review: { bg: 'bg-violet-500', label: 'Client Review' },
+  client_review: { bg: 'bg-emerald-500', label: 'Client Review' },
   on_hold: { bg: 'bg-slate-400', label: 'On Hold' },
   completed: { bg: 'bg-[#5ec269]', label: 'Completed' },
   approved: { bg: 'bg-[#5ec269]', label: 'Completed' },
@@ -58,9 +58,9 @@ function dueLabel(t: any): string {
 function countdown(t: any): { text: string; cls: string } | null {
   if (!t.deadline || isDoneT(t)) return null;
   const diff = Math.ceil((new Date(t.deadline).getTime() - Date.now()) / 86400000);
-  if (diff < 0) return { text: `(${Math.abs(diff)} day(s) overdue)`, cls: 'text-rose-600 font-semibold' };
-  if (diff === 0) return { text: '(Due today)', cls: 'text-amber-600 font-semibold' };
-  return { text: `(${diff} day(s) to go)`, cls: 'text-emerald-600' };
+  if (diff < 0) return { text: `(${Math.abs(diff)} day(s) overdue)`, cls: 'text-rose-600 dark:text-rose-400 font-semibold' };
+  if (diff === 0) return { text: '(Due today)', cls: 'text-amber-600 dark:text-amber-400 font-semibold' };
+  return { text: `(${diff} day(s) to go)`, cls: 'text-emerald-600 dark:text-emerald-400' };
 }
 function durationLabel(t: any): string {
   const h = Number(t.estimatedHours);
@@ -132,7 +132,7 @@ function TimelogCell({ taskId }: { taskId: string }) {
       <button
         type="button"
         onClick={(e) => { e.stopPropagation(); setRunning((r) => !r); }}
-        className={cn('rounded p-0.5', running ? 'text-rose-500' : 'text-emerald-600 hover:bg-emerald-50')}
+        className={cn('rounded p-0.5', running ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:bg-emerald-500/10')}
         title={running ? 'Pause timer' : 'Start timer'}
       >
         {running ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
@@ -173,7 +173,7 @@ function ZohoTaskGridImpl({
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:bg-[#111113] shadow-sm">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[1180px] border-collapse text-[11.5px]">
           <thead className="sticky top-0 z-10">
@@ -232,7 +232,7 @@ function ZohoTaskGridImpl({
 
                   {/* Manager/Strategist-Wise: crowned team-status widget under group header */}
                   {(groupBy === 'manager' || groupBy === 'strategist') && open && g.user && (
-                    <tr className="bg-violet-50/50">
+                    <tr className="bg-emerald-50/50 dark:bg-emerald-500/10/50">
                       <td className={tdCls} colSpan={2}></td>
                       <td className={tdCls} colSpan={12}>
                         <div className="max-w-md py-1">
@@ -284,7 +284,7 @@ function ZohoTaskGridImpl({
                           <td className={tdCls}></td>
                           <td className={cn(tdCls, 'whitespace-nowrap font-mono text-[10px] font-bold text-slate-500')}>{t.taskNumber ?? '—'}</td>
                           <td className={tdCls}>
-                            <Link href={`/tasks/${t.id}`} className="block max-w-[220px] truncate font-semibold text-slate-800 hover:text-emerald-700">{t.title}</Link>
+                            <Link href={`/tasks/${t.id}`} className="block max-w-[220px] truncate font-semibold text-slate-800 hover:text-emerald-700 dark:text-emerald-400">{t.title}</Link>
                           </td>
                           <td className={cn(tdCls, 'max-w-[140px] truncate text-slate-500')}>{t.project?.name ?? '—'}</td>
                           <td className={tdCls}>
@@ -324,7 +324,7 @@ function ZohoTaskGridImpl({
                           <td className={cn(tdCls, 'whitespace-nowrap')}><TimelogCell taskId={t.id} /></td>
                           {canEdit && (
                             <td className={cn(tdCls, 'w-8')}>
-                              {onEdit && <button onClick={() => onEdit(t)} className="text-[10px] font-bold text-emerald-600 hover:underline">Edit</button>}
+                              {onEdit && <button onClick={() => onEdit(t)} className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline">Edit</button>}
                             </td>
                           )}
                         </motion.tr>
@@ -342,11 +342,11 @@ function ZohoTaskGridImpl({
                             onChange={(e) => setQuickAdd((m) => ({ ...m, [g.key]: e.target.value }))}
                             onKeyDown={(e) => { if (e.key === 'Enter') addQuick(g); }}
                             placeholder={`Add task to ${g.label}…`}
-                            className="h-7 w-64 rounded-md border border-slate-200 bg-white px-2 text-[11px] outline-none focus:border-emerald-400"
+                            className="h-7 w-64 rounded-md border border-slate-200 bg-white dark:bg-[#111113] px-2 text-[11px] outline-none focus:border-emerald-400"
                           />
-                          <button type="button" onClick={() => addQuick(g)} className="flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 hover:text-emerald-700"><Plus className="h-3 w-3" /> Add Task</button>
+                          <button type="button" onClick={() => addQuick(g)} className="flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:text-emerald-400"><Plus className="h-3 w-3" /> Add Task</button>
                           <button type="button" className="flex items-center gap-1 text-[10.5px] font-semibold text-slate-400 hover:text-slate-600"><ListPlus className="h-3 w-3" /> Add Task List</button>
-                          <button type="button" className="flex items-center gap-1 text-[10.5px] font-semibold text-violet-500 hover:text-violet-600"><Sparkles className="h-3 w-3" /> Suggestions</button>
+                          <button type="button" className="flex items-center gap-1 text-[10.5px] font-semibold text-emerald-500 hover:text-emerald-600 dark:text-emerald-400"><Sparkles className="h-3 w-3" /> Suggestions</button>
                         </div>
                       </td>
                     </tr>

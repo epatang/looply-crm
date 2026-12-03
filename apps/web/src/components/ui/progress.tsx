@@ -20,7 +20,7 @@ export function ProgressBar({
   const pct = Math.max(0, Math.min(100, value || 0));
   const fill = color ? `linear-gradient(90deg, ${color}99, ${color})` : 'linear-gradient(90deg, #00936A, #00A878 50%, #007F5F)';
   return (
-    <div className={cn('relative w-full overflow-hidden rounded-full bg-gray-200/60', className)} style={{ height }}>
+    <div className={cn('relative w-full overflow-hidden rounded-full bg-gray-200/60 dark:bg-zinc-700/60', className)} style={{ height }}>
       <motion.div
         className="relative h-full rounded-full"
         style={{ background: fill, boxShadow: `0 0 12px ${color ?? '#00A878'}88` }}
@@ -28,7 +28,7 @@ export function ProgressBar({
         animate={{ width: `${pct}%` }}
         transition={{ duration: 1.1, delay, ease: [0.16, 1, 0.3, 1] }}
       >
-        {pct > 4 && <span className="absolute inset-y-0 right-0 w-3 rounded-full bg-white/60 blur-[3px]" />}
+        {pct > 4 && <span className="absolute inset-y-0 right-0 w-3 rounded-full bg-white/60 dark:bg-[#111113]/60 blur-[3px]" />}
       </motion.div>
     </div>
   );

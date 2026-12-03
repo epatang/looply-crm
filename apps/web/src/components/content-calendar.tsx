@@ -20,25 +20,25 @@ const STATUSES = ['Scheduled', 'Published', 'Draft', 'Pending Approval', 'Failed
 type PostStatus = (typeof STATUSES)[number];
 
 const STATUS_CLS: Record<PostStatus, string> = {
-  Scheduled: 'bg-sky-50 text-sky-700 ring-sky-200',
-  Published: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  Scheduled: 'bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-400 ring-sky-200',
+  Published: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-200',
   Draft: 'bg-slate-100 text-slate-600 ring-slate-200',
-  'Pending Approval': 'bg-amber-50 text-amber-700 ring-amber-200',
-  Failed: 'bg-rose-50 text-rose-700 ring-rose-200',
+  'Pending Approval': 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 ring-amber-200',
+  Failed: 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 ring-rose-200',
 };
 
 const TYPE_CLS: Record<string, string> = {
-  Reel: 'bg-violet-50 text-violet-700 ring-violet-200',
-  Carousel: 'bg-sky-50 text-sky-700 ring-sky-200',
-  Static: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  Story: 'bg-amber-50 text-amber-700 ring-amber-200',
-  Short: 'bg-red-50 text-red-700 ring-red-200',
-  Video: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
+  Reel: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-200',
+  Carousel: 'bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-400 ring-sky-200',
+  Static: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-200',
+  Story: 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 ring-amber-200',
+  Short: 'bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400 ring-red-200',
+  Video: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-200',
   Post: 'bg-slate-100 text-slate-600 ring-slate-200',
 };
 
 const CHANNEL_STYLE: Record<string, { bg: string; fg: string; label: string }> = {
-  Instagram: { bg: 'bg-gradient-to-br from-amber-400 via-pink-500 to-violet-600', fg: 'text-white', label: 'IG' },
+  Instagram: { bg: 'bg-gradient-to-br from-amber-400 via-pink-500 to-emerald-600', fg: 'text-white', label: 'IG' },
   Facebook: { bg: 'bg-blue-600', fg: 'text-white', label: 'f' },
   LinkedIn: { bg: 'bg-sky-700', fg: 'text-white', label: 'in' },
   X: { bg: 'bg-slate-900', fg: 'text-white', label: '𝕏' },
@@ -152,15 +152,15 @@ function loadNuelink(): NuelinkConfig {
   catch { return { apiKey: '', collectionId: '', autoSync: true, connected: false }; }
 }
 
-const inputCls = 'h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100';
+const inputCls = 'h-9 w-full rounded-lg border border-slate-200 bg-white dark:bg-[#111113] px-2.5 text-xs outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100';
 const labelCls = 'mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-400';
 
 /** Creative-approval state pill shown on every post card. */
 function ApprovalBadge({ approval, done }: { approval?: CalendarEntry['approval']; done?: boolean }) {
-  if (done) return <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-100 px-1.5 py-px text-[8px] font-extrabold text-emerald-700 ring-1 ring-emerald-200">Done ✓</span>;
-  if (approval === 'pending') return <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-px text-[8px] font-extrabold text-amber-700 ring-1 ring-amber-200">Needs Approval ⏳</span>;
-  if (approval === 'changes') return <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-rose-100 px-1.5 py-px text-[8px] font-extrabold text-rose-700 ring-1 ring-rose-200">Changes Req.</span>;
-  return <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-px text-[8px] font-extrabold text-emerald-600 ring-1 ring-emerald-200">Approved ✓</span>;
+  if (done) return <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/15 px-1.5 py-px text-[8px] font-extrabold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-200">Done ✓</span>;
+  if (approval === 'pending') return <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-amber-100 dark:bg-amber-500/15 px-1.5 py-px text-[8px] font-extrabold text-amber-700 dark:text-amber-400 ring-1 ring-amber-200">Needs Approval ⏳</span>;
+  if (approval === 'changes') return <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-rose-100 dark:bg-rose-500/15 px-1.5 py-px text-[8px] font-extrabold text-rose-700 dark:text-rose-400 ring-1 ring-rose-200">Changes Req.</span>;
+  return <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-px text-[8px] font-extrabold text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-200">Approved ✓</span>;
 }
 
 /** Auto-playing muted loop video thumb — no play icon overlay. */
@@ -341,7 +341,7 @@ function ContentCalendarImpl({ projects, tasks }: { projects: any[]; tasks: any[
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.97 }}
       transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-      className="flex items-center gap-3 rounded-xl border border-slate-100 bg-white px-3 py-2.5 shadow-sm transition hover:border-emerald-200 hover:shadow-md"
+      className="flex items-center gap-3 rounded-xl border border-slate-100 bg-white dark:bg-[#111113] px-3 py-2.5 shadow-sm transition hover:border-emerald-200 dark:border-emerald-500/30 hover:shadow-md"
     >
       {isVideoPost(e) ? (
         <button
@@ -364,7 +364,7 @@ function ContentCalendarImpl({ projects, tasks }: { projects: any[]; tasks: any[
         </p>
         <div className="mt-0.5 flex flex-wrap items-center gap-1">
           <ApprovalBadge approval={e.approval} done={e.status === 'Published'} />
-          {e.nuelink && e.status === 'Scheduled' && <span className="rounded-full bg-sky-50 px-1.5 py-px text-[8px] font-extrabold text-sky-600 ring-1 ring-sky-200">Nuelink</span>}
+          {e.nuelink && e.status === 'Scheduled' && <span className="rounded-full bg-sky-50 dark:bg-sky-500/10 px-1.5 py-px text-[8px] font-extrabold text-sky-600 dark:text-sky-400 ring-1 ring-sky-200">Nuelink</span>}
         </div>
       </div>
       <span className={cn('hidden shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold ring-1 sm:inline', TYPE_CLS[e.type] ?? TYPE_CLS.Post)}>{e.type}</span>
@@ -376,8 +376,8 @@ function ContentCalendarImpl({ projects, tasks }: { projects: any[]; tasks: any[
       </span>
       {showActions && e.source === 'post' && e.approval === 'pending' && (
         <span className="flex shrink-0 items-center gap-0.5">
-          <button onClick={() => setApproval(e, 'approved')} title="Approve" className="rounded-lg bg-emerald-50 px-1.5 py-1 text-[9px] font-extrabold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100">Approve</button>
-          <button onClick={() => setApproval(e, 'changes')} title="Request changes" className="rounded-lg bg-rose-50 px-1.5 py-1 text-[9px] font-extrabold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100">Changes</button>
+          <button onClick={() => setApproval(e, 'approved')} title="Approve" className="rounded-lg bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-1 text-[9px] font-extrabold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-200 hover:bg-emerald-100 dark:bg-emerald-500/15">Approve</button>
+          <button onClick={() => setApproval(e, 'changes')} title="Request changes" className="rounded-lg bg-rose-50 dark:bg-rose-500/10 px-1.5 py-1 text-[9px] font-extrabold text-rose-700 dark:text-rose-400 ring-1 ring-rose-200 hover:bg-rose-100 dark:bg-rose-500/15">Changes</button>
         </span>
       )}
       {showActions && (
@@ -385,35 +385,35 @@ function ContentCalendarImpl({ projects, tasks }: { projects: any[]; tasks: any[
           <button
             onClick={() => setPreview(e)}
             title="Preview"
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-sky-50 hover:text-sky-600"
+            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-sky-50 dark:bg-sky-500/10 hover:text-sky-600 dark:text-sky-400"
           ><Eye className="h-3.5 w-3.5" /></button>
           {e.source === 'post' && (<>
             <button
               onClick={() => setModal({ date: e.date, entry: e })}
               title="Edit"
-              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-emerald-50 hover:text-emerald-600"
+              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-emerald-50 dark:bg-emerald-500/10 hover:text-emerald-600 dark:text-emerald-400"
             ><Pencil className="h-3.5 w-3.5" /></button>
             <button
               onClick={() => duplicatePost(e)}
               title="Duplicate"
-              className="hidden rounded-lg p-1.5 text-slate-400 transition hover:bg-violet-50 hover:text-violet-600 sm:block"
+              className="hidden rounded-lg p-1.5 text-slate-400 transition hover:bg-emerald-50 dark:bg-emerald-500/10 hover:text-emerald-600 dark:text-emerald-400 sm:block"
             ><Copy className="h-3.5 w-3.5" /></button>
             {e.status !== 'Published' && (
               <button
                 onClick={() => markDone(e)}
                 title="Mark as Done"
-                className="hidden rounded-lg p-1.5 text-slate-400 transition hover:bg-emerald-50 hover:text-emerald-600 sm:block"
+                className="hidden rounded-lg p-1.5 text-slate-400 transition hover:bg-emerald-50 dark:bg-emerald-500/10 hover:text-emerald-600 dark:text-emerald-400 sm:block"
               ><CheckCircle2 className="h-3.5 w-3.5" /></button>
             )}
             <button
               onClick={() => setModal({ date: todayKey, entry: e })}
               title="Reschedule"
-              className="hidden rounded-lg p-1.5 text-slate-400 transition hover:bg-amber-50 hover:text-amber-600 sm:block"
+              className="hidden rounded-lg p-1.5 text-slate-400 transition hover:bg-amber-50 dark:bg-amber-500/10 hover:text-amber-600 dark:text-amber-400 sm:block"
             ><CalendarClock className="h-3.5 w-3.5" /></button>
             <button
               onClick={() => deletePost(e.id)}
               title="Delete"
-              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 dark:bg-rose-500/10 hover:text-rose-600 dark:text-rose-400"
             ><Trash2 className="h-3.5 w-3.5" /></button>
           </>)}
         </span>
@@ -435,10 +435,10 @@ function ContentCalendarImpl({ projects, tasks }: { projects: any[]; tasks: any[
         {/* hover caption tooltip */}
         <div className="pointer-events-none absolute left-0 top-full z-40 hidden w-52 rounded-xl border border-slate-200 bg-slate-50 p-3 text-[10px] leading-relaxed text-slate-600 shadow-xl group-hover/card:block">
           <p className="mb-1 font-bold text-slate-800">{e.caption ?? e.title}</p>
-          {e.hashtags && <p className="text-violet-600">{e.hashtags}</p>}
+          {e.hashtags && <p className="text-emerald-600 dark:text-emerald-400">{e.hashtags}</p>}
           <p className="mt-1 text-slate-400">{e.project ?? e.client ?? 'Post'} · {e.channel} · {e.type}</p>
         </div>
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition group-hover/card:border-emerald-300 group-hover/card:shadow-md">
+        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white dark:bg-[#111113] shadow-sm transition group-hover/card:border-emerald-300 dark:border-emerald-500/30 group-hover/card:shadow-md">
           {/* top row: time + collection pill + multi badge */}
           <div className="flex items-center gap-1 px-1.5 py-1">
             <Clock className="h-2.5 w-2.5 shrink-0 text-slate-400" />
@@ -491,7 +491,7 @@ function ContentCalendarImpl({ projects, tasks }: { projects: any[]; tasks: any[
           {(['week', 'month'] as const).map((v) => (
             <button key={v} onClick={() => setView(v)} className={cn('relative rounded-md px-3 py-1 text-[11px] font-bold capitalize transition-colors', view === v ? 'text-slate-800' : 'text-slate-400 hover:text-slate-600')}>
               {view === v && (
-                <motion.span layoutId="cc-view-pill" transition={{ type: 'spring', damping: 30, stiffness: 400 }} className="absolute inset-0 rounded-md bg-white shadow-sm" />
+                <motion.span layoutId="cc-view-pill" transition={{ type: 'spring', damping: 30, stiffness: 400 }} className="absolute inset-0 rounded-md bg-white dark:bg-[#111113] shadow-sm" />
               )}
               <span className="relative">{v === 'week' ? 'Weekly' : 'Monthly'}</span>
             </button>
@@ -525,7 +525,7 @@ function ContentCalendarImpl({ projects, tasks }: { projects: any[]; tasks: any[
       <div className="flex items-center gap-2 overflow-x-auto border-b border-slate-100 bg-slate-50/60 px-4 py-2">
         <span className="shrink-0 rounded-full bg-slate-800 px-2.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-white">Global Queue</span>
         {queue.slice(0, 12).map((e) => (
-          <button key={e.id} onClick={() => setPreview(e)} className="flex shrink-0 items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200 hover:ring-emerald-300">
+          <button key={e.id} onClick={() => setPreview(e)} className="flex shrink-0 items-center gap-1.5 rounded-full bg-white dark:bg-[#111113] px-2.5 py-1 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200 hover:ring-emerald-300">
             <ChannelIcon channel={e.channel} className="h-3 w-3" />{e.title.length > 22 ? e.title.slice(0, 22) + '…' : e.title}
           </button>
         ))}
@@ -550,8 +550,8 @@ function ContentCalendarImpl({ projects, tasks }: { projects: any[]; tasks: any[
               onClick={() => setModal({ date: key })}
               onKeyDown={(e) => { if (e.key === 'Enter') setModal({ date: key }); }}
               className={cn(
-                'flex min-h-[86px] cursor-pointer flex-col items-stretch gap-1 border-b border-r border-slate-100 p-1.5 text-left transition hover:bg-emerald-50/40 sm:min-h-[110px]',
-                isToday && 'bg-amber-50/70',
+                'flex min-h-[86px] cursor-pointer flex-col items-stretch gap-1 border-b border-r border-slate-100 p-1.5 text-left transition hover:bg-emerald-50/40 dark:bg-emerald-500/10/40 sm:min-h-[110px]',
+                isToday && 'bg-amber-50/70 dark:bg-amber-500/10/70',
                 !inMonth && 'opacity-40',
               )}
             >
@@ -580,15 +580,15 @@ function ContentCalendarImpl({ projects, tasks }: { projects: any[]; tasks: any[
           const dayEntries = byDate.get(key) ?? [];
           const isToday = key === todayKey;
           return (
-            <div key={key} className={cn('border-b border-slate-100 px-3 py-2.5', isToday && 'bg-amber-50/60')}>
-              <p className={cn('mb-1.5 flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wide', isToday ? 'text-amber-700' : 'text-slate-500')}>
+            <div key={key} className={cn('border-b border-slate-100 px-3 py-2.5', isToday && 'bg-amber-50/60 dark:bg-amber-500/10/60')}>
+              <p className={cn('mb-1.5 flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wide', isToday ? 'text-amber-700 dark:text-amber-400' : 'text-slate-500')}>
                 {d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' })}
                 {isToday && <span className="rounded-full bg-amber-500 px-1.5 py-px text-[8px] font-extrabold text-white">TODAY</span>}
                 <span className="ml-auto text-[9px] font-bold text-slate-300">{dayEntries.length || ''}</span>
               </p>
               <div className="flex flex-col gap-1">
                 {dayEntries.map((e) => <DayCard key={e.id} e={e} />)}
-                {!dayEntries.length && <button onClick={() => setModal({ date: key })} className="rounded-lg border border-dashed border-slate-200 px-3 py-2 text-left text-[10px] font-bold text-slate-400 hover:border-emerald-300 hover:text-emerald-600">+ Schedule a post</button>}
+                {!dayEntries.length && <button onClick={() => setModal({ date: key })} className="rounded-lg border border-dashed border-slate-200 px-3 py-2 text-left text-[10px] font-bold text-slate-400 hover:border-emerald-300 dark:border-emerald-500/30 hover:text-emerald-600 dark:text-emerald-400">+ Schedule a post</button>}
               </div>
             </div>
           );
@@ -607,7 +607,7 @@ function ContentCalendarImpl({ projects, tasks }: { projects: any[]; tasks: any[
   return (
     <div className="w-full min-w-0">
       {/* Top nav tabs */}
-      <div className="mb-4 flex items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+      <div className="mb-4 flex items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white dark:bg-[#111113] p-1 shadow-sm">
         {tabList.map((t) => (
           <button
             key={t.key}
@@ -626,14 +626,14 @@ function ContentCalendarImpl({ projects, tasks }: { projects: any[]; tasks: any[
             )}
             <span className="relative">{t.label}</span>
             {t.badge ? (
-              <span className={cn('relative rounded-full px-1.5 py-px text-[9px] font-extrabold', tab === t.key ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500')}>{t.badge}</span>
+              <span className={cn('relative rounded-full px-1.5 py-px text-[9px] font-extrabold', tab === t.key ? 'bg-white/25 dark:bg-[#111113]/25 text-white' : 'bg-slate-100 text-slate-500')}>{t.badge}</span>
             ) : null}
           </button>
         ))}
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <button
             onClick={() => setAutoOpen(true)}
-            className="flex items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3.5 py-2 text-xs font-bold text-violet-700 transition hover:bg-violet-100"
+            className="flex items-center gap-1.5 rounded-lg border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-3.5 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 transition hover:bg-emerald-100 dark:bg-emerald-500/15"
           >
             ✨ Auto Calendar
           </button>
@@ -646,14 +646,14 @@ function ContentCalendarImpl({ projects, tasks }: { projects: any[]; tasks: any[
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:bg-[#111113] shadow-sm">
         {tab === 'queue' && listBody(queue)}
         {tab === 'history' && listBody(history, false)}
         {tab === 'drafts' && listBody(drafts)}
         {tab === 'schedule' && (
           <div>
             {/* Nuelink integration panel */}
-            <div className="border-b border-slate-100 bg-gradient-to-r from-sky-50/60 to-violet-50/40 p-4">
+            <div className="border-b border-slate-100 bg-gradient-to-r from-sky-50/60 to-emerald-50/40 p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-600 text-white shadow-sm"><Send className="h-4 w-4" /></span>
@@ -661,7 +661,7 @@ function ContentCalendarImpl({ projects, tasks }: { projects: any[]; tasks: any[
                     <p className="flex items-center gap-2 text-[13px] font-bold text-slate-800">
                       Nuelink Direct Scheduling
                       {nuelink.connected ? (
-                        <span className="flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-extrabold text-emerald-700 ring-1 ring-emerald-200"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />Nuelink Connected</span>
+                        <span className="flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-500/15 px-2 py-0.5 text-[9px] font-extrabold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-200"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />Nuelink Connected</span>
                       ) : (
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-extrabold text-slate-500 ring-1 ring-slate-200">Demo mode</span>
                       )}
@@ -676,7 +676,7 @@ function ContentCalendarImpl({ projects, tasks }: { projects: any[]; tasks: any[
                   </label>
                   <button
                     onClick={() => setNlDraft(nuelink)}
-                    className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-bold text-slate-600 hover:bg-slate-50"
+                    className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white dark:bg-[#111113] px-2.5 py-1.5 text-[10px] font-bold text-slate-600 hover:bg-slate-50"
                   ><Settings2 className="h-3 w-3" /> Configure</button>
                 </div>
               </div>
@@ -699,12 +699,12 @@ function ContentCalendarImpl({ projects, tasks }: { projects: any[]; tasks: any[
       {/* Fullscreen calendar overlay — portaled to body so fixed positioning is never clipped */}
       {expanded && typeof document !== 'undefined' && createPortal(
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm md:p-10">
-          <div className="flex h-[85vh] w-[95vw] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl md:h-[72vh] md:w-[70vw] md:max-w-5xl">
-          <div className="mb-3 flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
+          <div className="flex h-[85vh] w-[95vw] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:bg-[#111113] shadow-2xl md:h-[72vh] md:w-[70vw] md:max-w-5xl">
+          <div className="mb-3 flex shrink-0 items-center justify-between border-b border-slate-200 bg-white dark:bg-[#111113] px-6 py-4">
             <p className="text-sm font-bold text-slate-800">Content Calendar — Fullscreen</p>
             <button onClick={() => setExpanded(false)} aria-label="Close" className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 text-slate-500 hover:bg-slate-100"><Minimize2 className="h-4 w-4" /></button>
           </div>
-          <div className="flex-1 overflow-hidden bg-white p-4">{calendarBody}</div>
+          <div className="flex-1 overflow-hidden bg-white dark:bg-[#111113] p-4">{calendarBody}</div>
           </div>
         </div>,
         document.body,
@@ -794,7 +794,7 @@ function PostModal({ date, entry, readOnly, clientOptions, projectOptions, assig
 
   return createPortal(
     <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm md:p-10" onClick={onClose}>
-      <div className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:bg-[#111113] shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-6 py-4">
           <div>
             <h3 className="text-sm font-bold text-slate-900">{readOnly ? 'Post Preview' : entry ? 'Edit Post' : 'Schedule Post'}</h3>
@@ -827,9 +827,9 @@ function PostModal({ date, entry, readOnly, clientOptions, projectOptions, assig
 
           {/* Nuelink integration strip */}
           {!readOnly && nuelinkConnected && (
-            <label className="mt-4 flex cursor-pointer items-center gap-2.5 rounded-xl border border-sky-200 bg-sky-50/70 px-3.5 py-2.5">
+            <label className="mt-4 flex cursor-pointer items-center gap-2.5 rounded-xl border border-sky-200 dark:border-sky-500/30 bg-sky-50/70 dark:bg-sky-500/10/70 px-3.5 py-2.5">
               <input type="checkbox" checked={viaNuelink} onChange={(e) => setViaNuelink(e.target.checked)} className="h-4 w-4 accent-sky-600" />
-              <span className="text-[11px] font-bold text-sky-800">Schedule via Nuelink <span className="font-medium text-sky-500">— pushes to your connected collection on save</span></span>
+              <span className="text-[11px] font-bold text-sky-800 dark:text-sky-300">Schedule via Nuelink <span className="font-medium text-sky-500">— pushes to your connected collection on save</span></span>
             </label>
           )}
         </div>
@@ -882,7 +882,7 @@ function AutoCalendarModal({ projectOptions, clientOptions, channels, onClose, o
 
   return createPortal(
     <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm md:p-10" onClick={onClose}>
-      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:p-6" onClick={(e) => e.stopPropagation()}>
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white dark:bg-[#111113] p-4 shadow-2xl sm:p-6" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h3 className="text-sm font-bold text-slate-900">✨ Auto-Generate Content Calendar</h3>
@@ -910,7 +910,7 @@ function AutoCalendarModal({ projectOptions, clientOptions, channels, onClose, o
               {channels.map((c: string) => (
                 <button key={c} type="button" onClick={() => toggleChannel(c)}
                   className={cn('flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold ring-1 transition',
-                    form.channels.includes(c) ? 'bg-emerald-50 text-emerald-700 ring-emerald-300' : 'bg-slate-50 text-slate-400 ring-slate-200 hover:bg-slate-100')}>
+                    form.channels.includes(c) ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-300' : 'bg-slate-50 text-slate-400 ring-slate-200 hover:bg-slate-100')}>
                   <ChannelIcon channel={c} className="h-3 w-3" />{c}
                 </button>
               ))}
@@ -921,7 +921,7 @@ function AutoCalendarModal({ projectOptions, clientOptions, channels, onClose, o
           <button
             onClick={() => form.channels.length && onGenerate({ ...form, freq: Math.max(1, form.freq) })}
             disabled={!form.channels.length}
-            className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-violet-600 text-sm font-bold text-white transition hover:bg-violet-700 disabled:opacity-40"
+            className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:opacity-40"
           >
             <CalendarDays className="h-4 w-4" /> Generate
           </button>
@@ -943,7 +943,7 @@ function PostPreviewModal({ entry, onClose, onEdit, onDelete, onApprove, onChang
 
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm md:p-10" onClick={onClose}>
-      <div className="flex h-[85vh] w-[95vw] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl md:h-[72vh] md:w-[70vw] md:max-w-5xl" onClick={(e) => e.stopPropagation()}>
+      <div className="flex h-[85vh] w-[95vw] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:bg-[#111113] shadow-2xl md:h-[72vh] md:w-[70vw] md:max-w-5xl" onClick={(e) => e.stopPropagation()}>
         {/* header */}
         <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-6 py-4">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -1025,13 +1025,13 @@ function PostPreviewModal({ entry, onClose, onEdit, onDelete, onApprove, onChang
               )}
               <div className="mt-4 space-y-3">
                 <p className="text-[12px] font-semibold text-slate-800">{entry.caption ?? entry.title}</p>
-                {entry.hashtags && <p className="text-[11px] font-semibold text-violet-600">{entry.hashtags}</p>}
+                {entry.hashtags && <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">{entry.hashtags}</p>}
                 <div className="flex flex-wrap items-center gap-2">
                   <ApprovalBadge approval={entry.approval} done={entry.status === 'Published'} />
                   <span className={cn('rounded-full px-2 py-0.5 text-[9px] font-bold ring-1', STATUS_CLS[entry.status as PostStatus] ?? STATUS_CLS.Scheduled)}>{entry.status}{entry.nuelink ? ' • Nuelink' : ''}</span>
                   {entry.approval === 'pending' && entry.source === 'post' && (<>
                     <button onClick={onApprove} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-[10px] font-extrabold text-white hover:bg-emerald-700">Approve</button>
-                    <button onClick={onChanges} className="rounded-lg bg-rose-50 px-3 py-1.5 text-[10px] font-extrabold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100">Reject</button>
+                    <button onClick={onChanges} className="rounded-lg bg-rose-50 dark:bg-rose-500/10 px-3 py-1.5 text-[10px] font-extrabold text-rose-700 dark:text-rose-400 ring-1 ring-rose-200 hover:bg-rose-100 dark:bg-rose-500/15">Reject</button>
                   </>)}
                 </div>
               </div>
@@ -1051,7 +1051,7 @@ function PostPreviewModal({ entry, onClose, onEdit, onDelete, onApprove, onChang
             <button onClick={onEdit} className="rounded-lg border border-slate-200 px-4 py-2 text-[11px] font-bold text-slate-600 hover:bg-slate-50">Edit</button>
           )}
           {entry.source === 'post' && (
-            <button onClick={onDelete} className="rounded-lg border border-rose-200 px-4 py-2 text-[11px] font-bold text-rose-600 hover:bg-rose-50">Delete</button>
+            <button onClick={onDelete} className="rounded-lg border border-rose-200 dark:border-rose-500/30 px-4 py-2 text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:bg-rose-500/10">Delete</button>
           )}
         </div>
       </div>

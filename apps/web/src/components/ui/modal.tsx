@@ -29,7 +29,7 @@ function CloseButton({ onClose }: { onClose: () => void }) {
       whileHover={{ rotate: 90, scale: 1.08 }}
       whileTap={{ scale: 0.9 }}
       transition={{ type: 'spring', stiffness: 400, damping: 20 }}
-      className="flex h-9 w-9 items-center justify-center rounded-xl text-gray-400 ring-1 ring-gray-200/80 hover:bg-gray-50 hover:text-gray-700"
+      className="flex h-9 w-9 items-center justify-center rounded-xl text-gray-400 dark:text-zinc-500 ring-1 ring-gray-200/80 hover:bg-gray-50 dark:bg-[#1B1B1D] hover:text-gray-700 dark:text-zinc-300"
       aria-label="Close"
     >
       <X className="h-[18px] w-[18px]" />
@@ -79,7 +79,7 @@ export function Modal({
             role="dialog"
             aria-modal="true"
             className={cn(
-              'relative w-full max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto rounded-t-3xl border border-white/70 bg-white/95 shadow-[0_40px_100px_-30px_rgba(11,18,32,0.55)] backdrop-blur-2xl sm:max-h-[92vh] sm:rounded-3xl',
+              'relative w-full max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto rounded-t-3xl border border-white/70 bg-white/95 dark:bg-[#111113]/95 shadow-[0_40px_100px_-30px_rgba(11,18,32,0.55)] backdrop-blur-2xl sm:max-h-[92vh] sm:rounded-3xl',
               width,
             )}
             initial={{ opacity: 0, y: 40, scale: 0.94, filter: 'blur(8px)' }}
@@ -101,8 +101,8 @@ export function Modal({
                   </motion.span>
                 )}
                 <div>
-                  <h2 className="text-lg font-semibold tracking-tight text-gray-900">{title}</h2>
-                  {description && <p className="mt-0.5 text-[13px] text-gray-500">{description}</p>}
+                  <h2 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-zinc-100">{title}</h2>
+                  {description && <p className="mt-0.5 text-[13px] text-gray-500 dark:text-zinc-400">{description}</p>}
                 </div>
               </div>
               <CloseButton onClose={onClose} />
@@ -138,16 +138,16 @@ export function Drawer({
         <motion.div className="fixed inset-0 z-[80] flex justify-end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
           <motion.div className="absolute inset-0 bg-gray-950/45 backdrop-blur-sm" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
           <motion.div
-            className="relative h-dvh w-full max-w-xl overflow-y-auto border-l border-white/60 bg-white/95 shadow-[-30px_0_80px_-30px_rgba(11,18,32,0.45)] backdrop-blur-2xl"
+            className="relative h-dvh w-full max-w-xl overflow-y-auto border-l border-white/60 bg-white/95 dark:bg-[#111113]/95 shadow-[-30px_0_80px_-30px_rgba(11,18,32,0.45)] backdrop-blur-2xl"
             initial={{ x: '100%', opacity: 0.6 }}
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: '100%', opacity: 0.6 }}
             transition={{ type: 'spring', stiffness: 300, damping: 34 }}
           >
             <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-brand-50 via-brand-50/40 to-transparent" />
-            <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-gray-100/80 bg-white/70 px-4 py-4 pt-[calc(1rem+env(safe-area-inset-top))] backdrop-blur-xl sm:px-6 sm:py-5">
+            <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-gray-100/80 bg-white/70 dark:bg-[#111113]/70 px-4 py-4 pt-[calc(1rem+env(safe-area-inset-top))] backdrop-blur-xl sm:px-6 sm:py-5">
               <div className="min-w-0">
-                {title && <h2 className="text-lg font-semibold tracking-tight text-gray-900">{title}</h2>}
+                {title && <h2 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-zinc-100">{title}</h2>}
                 {subtitle && <div className="mt-1.5">{subtitle}</div>}
               </div>
               <CloseButton onClose={onClose} />

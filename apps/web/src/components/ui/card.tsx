@@ -8,7 +8,7 @@ const Card = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "rounded-2xl border border-white/70 bg-white/90 text-gray-950 shadow-[0_1px_2px_rgba(17,24,39,0.04),0_12px_32px_-16px_rgba(17,24,39,0.14)] backdrop-blur-xl",
+      "rounded-2xl border border-white/70 bg-white/90 dark:bg-[#111113]/90 text-gray-950 shadow-[0_1px_2px_rgba(17,24,39,0.04),0_12px_32px_-16px_rgba(17,24,39,0.14)] backdrop-blur-xl",
       className
     )}
     {...props}
@@ -35,7 +35,7 @@ const CardTitle = React.forwardRef<
   <h3
     ref={ref}
     className={cn(
-      "text-base font-semibold leading-none tracking-tight text-gray-900",
+      "text-base font-semibold leading-none tracking-tight text-gray-900 dark:text-zinc-100",
       className
     )}
     {...props}
@@ -49,7 +49,7 @@ const CardDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <p
     ref={ref}
-    className={cn("text-sm text-gray-500", className)}
+    className={cn("text-sm text-gray-500 dark:text-zinc-400", className)}
     {...props}
   />
 ))
@@ -103,8 +103,8 @@ function SectionTitle({
           </span>
         )}
         <div className="min-w-0">
-          <h3 className="text-[15px] font-semibold tracking-tight text-gray-900">{title}</h3>
-          {subtitle && <p className="mt-0.5 text-xs text-gray-500">{subtitle}</p>}
+          <h3 className="text-[15px] font-semibold tracking-tight text-gray-900 dark:text-zinc-100">{title}</h3>
+          {subtitle && <p className="mt-0.5 text-xs text-gray-500 dark:text-zinc-400">{subtitle}</p>}
         </div>
       </div>
       {action}

@@ -18,7 +18,7 @@ function isDueSoon(t: any) {
   return d <= Date.now() + 7 * 86400000;
 }
 
-const inputCls = 'h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100';
+const inputCls = 'h-9 rounded-lg border border-slate-200 bg-white dark:bg-[#111113] px-2.5 text-xs outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100';
 
 /* ---------- custom multi-layer SVG icons with glow ---------- */
 function MetricIcon({ kind, className }: { kind: string; className?: string }) {
@@ -61,10 +61,10 @@ function MetricIcon({ kind, className }: { kind: string; className?: string }) {
 }
 
 const CARDS = [
-  { key: 'clients' as const, label: 'Total Clients', icon: 'clients', glow: 'from-sky-400/25', text: 'text-sky-600', chip: 'bg-sky-50 ring-sky-200', spark: '#0EA5E9' },
-  { key: 'projects' as const, label: 'Total Projects', icon: 'projects', glow: 'from-emerald-400/25', text: 'text-emerald-600', chip: 'bg-emerald-50 ring-emerald-200', spark: '#10B981' },
-  { key: 'active' as const, label: 'Active Tasks', icon: 'active', glow: 'from-amber-400/25', text: 'text-amber-600', chip: 'bg-amber-50 ring-amber-200', spark: '#F59E0B' },
-  { key: 'due' as const, label: 'Due Tasks', icon: 'due', glow: 'from-rose-400/25', text: 'text-rose-600', chip: 'bg-rose-50 ring-rose-200', spark: '#F43F5E' },
+  { key: 'clients' as const, label: 'Total Clients', icon: 'clients', glow: 'from-sky-400/25', text: 'text-sky-600 dark:text-sky-400', chip: 'bg-sky-50 dark:bg-sky-500/10 ring-sky-200', spark: '#0EA5E9' },
+  { key: 'projects' as const, label: 'Total Projects', icon: 'projects', glow: 'from-emerald-400/25', text: 'text-emerald-600 dark:text-emerald-400', chip: 'bg-emerald-50 dark:bg-emerald-500/10 ring-emerald-200', spark: '#10B981' },
+  { key: 'active' as const, label: 'Active Tasks', icon: 'active', glow: 'from-amber-400/25', text: 'text-amber-600 dark:text-amber-400', chip: 'bg-amber-50 dark:bg-amber-500/10 ring-amber-200', spark: '#F59E0B' },
+  { key: 'due' as const, label: 'Due Tasks', icon: 'due', glow: 'from-rose-400/25', text: 'text-rose-600 dark:text-rose-400', chip: 'bg-rose-50 dark:bg-rose-500/10 ring-rose-200', spark: '#F43F5E' },
 ];
 
 /** Tiny animated area sparkline for KPI cards. */
@@ -157,7 +157,7 @@ function ProjectMetricDeckImpl({ projects, tasks }: { projects: any[]; tasks: an
             transition={{ duration: 0.4, delay: i * 0.06, ease: [0.16, 1, 0.3, 1] }}
             whileHover={{ y: -3 }}
             whileTap={{ scale: 0.98 }}
-            className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white/80 p-4 text-left shadow-[0_10px_30px_-12px_rgba(15,23,42,0.15)] backdrop-blur-sm transition-colors hover:border-emerald-300/70 hover:shadow-[0_18px_40px_-14px_rgba(16,185,129,0.25)] sm:p-5"
+            className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white/80 dark:bg-[#111113]/80 p-4 text-left shadow-[0_10px_30px_-12px_rgba(15,23,42,0.15)] backdrop-blur-sm transition-colors hover:border-emerald-300/70 dark:border-emerald-500/30/70 hover:shadow-[0_18px_40px_-14px_rgba(16,185,129,0.25)] sm:p-5"
           >
             {/* mesh glow */}
             <div className={cn('pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-gradient-to-br to-transparent blur-2xl transition-opacity opacity-60 group-hover:opacity-100', c.glow)} />
@@ -165,7 +165,7 @@ function ProjectMetricDeckImpl({ projects, tasks }: { projects: any[]; tasks: an
               <span className={cn('flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-white to-slate-50 ring-1 shadow-sm', c.chip, c.text)}>
                 <MetricIcon kind={c.icon} />
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-slate-400 ring-1 ring-slate-100 transition group-hover:bg-emerald-50 group-hover:text-emerald-600 group-hover:ring-emerald-200">
+              <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-slate-400 ring-1 ring-slate-100 transition group-hover:bg-emerald-50 dark:bg-emerald-500/10 group-hover:text-emerald-600 dark:text-emerald-400 group-hover:ring-emerald-200">
                 View All <ArrowRight className="h-2.5 w-2.5 transition-transform group-hover:translate-x-0.5" />
               </span>
             </div>
@@ -177,9 +177,9 @@ function ProjectMetricDeckImpl({ projects, tasks }: { projects: any[]; tasks: an
               <Sparkline data={series[c.key]} color={c.spark} />
               {(() => {
                 const d = deltas[c.key];
-                const toneCls = d.tone === 'good' ? 'bg-emerald-50 text-emerald-600 ring-emerald-200'
-                  : d.tone === 'bad' ? 'bg-rose-50 text-rose-600 ring-rose-200'
-                  : d.tone === 'warn' ? 'bg-amber-50 text-amber-600 ring-amber-200'
+                const toneCls = d.tone === 'good' ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 ring-emerald-200'
+                  : d.tone === 'bad' ? 'bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 ring-rose-200'
+                  : d.tone === 'warn' ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 ring-amber-200'
                   : 'bg-slate-50 text-slate-500 ring-slate-200';
                 return (
                   <span className={cn('shrink-0 rounded-full px-1.5 py-0.5 text-[8.5px] font-extrabold ring-1', toneCls)}>
@@ -282,7 +282,7 @@ export function MetricFullscreen({ kind, clients, projects, activeTasks, dueTask
       onClick={onClose}
     >
       <motion.div
-        className="flex h-[85vh] w-[95vw] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl md:h-[72vh] md:w-[70vw] md:max-w-5xl"
+        className="flex h-[85vh] w-[95vw] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:bg-[#111113] shadow-2xl md:h-[72vh] md:w-[70vw] md:max-w-5xl"
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 30 }}
@@ -290,11 +290,11 @@ export function MetricFullscreen({ kind, clients, projects, activeTasks, dueTask
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white dark:bg-[#111113] px-6 py-4">
           <div className="flex items-center gap-3">
             <button
               onClick={onClose}
-              className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-50"
+              className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 transition hover:bg-emerald-50 dark:bg-emerald-500/10"
             >
               ← Back to Projects
             </button>
@@ -346,7 +346,7 @@ export function MetricFullscreen({ kind, clients, projects, activeTasks, dueTask
           {dirty ? (
             <button
               onClick={() => { setQ(''); setFClient(''); setFProject(''); setFStatus(''); setFAssignee(''); setFPriority(''); setFFrom(''); setFTo(''); }}
-              className="h-9 rounded-lg px-2 text-xs font-semibold text-rose-500 hover:bg-rose-50"
+              className="h-9 rounded-lg px-2 text-xs font-semibold text-rose-500 hover:bg-rose-50 dark:bg-rose-500/10"
             >
               Reset
             </button>

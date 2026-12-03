@@ -110,10 +110,10 @@ export default function TemplatesPage() {
 
   const getPriorityColor = (priority: string) => {
     const colors: Record<string, string> = {
-      low: 'bg-gray-100 text-gray-700 border-gray-200',
-      medium: 'bg-blue-100 text-blue-700 border-blue-200',
-      high: 'bg-orange-100 text-orange-700 border-orange-200',
-      critical: 'bg-red-100 text-red-700 border-red-200',
+      low: 'bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 border-gray-200 dark:border-zinc-800',
+      medium: 'bg-blue-100 dark:bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-500/30',
+      high: 'bg-orange-100 dark:bg-orange-500/15 text-orange-700 dark:text-orange-400 border-orange-200 dark:border-orange-500/30',
+      critical: 'bg-red-100 dark:bg-red-500/15 text-red-700 dark:text-red-400 border-red-200 dark:border-red-500/30',
     };
     return colors[priority] || colors.medium;
   };
@@ -160,8 +160,8 @@ export default function TemplatesPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Issue Templates</h1>
-          <p className="text-sm text-gray-500 mt-1">Create reusable issue templates for consistency</p>
+          <h1 className="text-2xl font-semibold text-gray-900 dark:text-zinc-100">Issue Templates</h1>
+          <p className="text-sm text-gray-500 dark:text-zinc-400 mt-1">Create reusable issue templates for consistency</p>
         </div>
         <Button
           className="bg-brand-600 hover:bg-brand-700 text-white shadow-sm"
@@ -173,25 +173,25 @@ export default function TemplatesPage() {
       </div>
 
       {/* Filters */}
-      <Card className="border-gray-200 shadow-sm">
+      <Card className="border-gray-200 dark:border-zinc-800 shadow-sm">
         <CardContent className="p-4">
           <div className="flex items-center gap-4 flex-wrap">
             <div className="relative flex-1 min-w-[200px] max-w-md">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-zinc-500" />
               <input
                 type="search"
                 placeholder="Search templates..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-lg border border-gray-200 bg-gray-50 py-2 pl-10 pr-4 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-gray-50 dark:bg-[#1B1B1D] py-2 pl-10 pr-4 text-sm text-gray-900 dark:text-zinc-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
               />
             </div>
             <div className="flex items-center gap-2">
-              <Filter className="h-4 w-4 text-gray-500" />
+              <Filter className="h-4 w-4 text-gray-500 dark:text-zinc-400" />
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
               >
                 <option value="all">All Categories</option>
                 {(categories || []).map((cat: string) => (
@@ -206,15 +206,15 @@ export default function TemplatesPage() {
       {/* Templates Grid */}
       {isLoading ? (
         <div className="flex items-center justify-center py-12">
-          <div className="text-gray-500">Loading templates...</div>
+          <div className="text-gray-500 dark:text-zinc-400">Loading templates...</div>
         </div>
       ) : filteredTemplates.length === 0 ? (
-        <Card className="border-gray-200 shadow-sm">
+        <Card className="border-gray-200 dark:border-zinc-800 shadow-sm">
           <CardContent className="flex flex-col items-center justify-center py-12">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gray-100 mb-4">
-              <Layers className="h-8 w-8 text-gray-400" />
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gray-100 dark:bg-zinc-800 mb-4">
+              <Layers className="h-8 w-8 text-gray-400 dark:text-zinc-500" />
             </div>
-            <p className="text-gray-500">No templates found</p>
+            <p className="text-gray-500 dark:text-zinc-400">No templates found</p>
             <Button variant="outline" className="mt-4" onClick={() => setShowCreateModal(true)}>
               Create your first template
             </Button>
@@ -258,28 +258,28 @@ export default function TemplatesPage() {
               </CardHeader>
               <CardContent>
                 {template.description && (
-                  <p className="text-sm text-gray-600 mb-4 line-clamp-2">{template.description}</p>
+                  <p className="text-sm text-gray-600 dark:text-zinc-400 mb-4 line-clamp-2">{template.description}</p>
                 )}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-500">Default Priority</span>
+                    <span className="text-gray-500 dark:text-zinc-400">Default Priority</span>
                     <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${getPriorityColor(template.defaultPriority)}`}>
                       {template.defaultPriority}
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-500">Default Status</span>
-                    <span className="text-gray-900">{template.defaultStatus.replace('_', ' ')}</span>
+                    <span className="text-gray-500 dark:text-zinc-400">Default Status</span>
+                    <span className="text-gray-900 dark:text-zinc-100">{template.defaultStatus.replace('_', ' ')}</span>
                   </div>
                   {template.department && (
                     <div className="flex items-center justify-between text-sm">
-                      <span className="text-gray-500">Department</span>
-                      <span className="text-gray-900">{template.department.name}</span>
+                      <span className="text-gray-500 dark:text-zinc-400">Department</span>
+                      <span className="text-gray-900 dark:text-zinc-100">{template.department.name}</span>
                     </div>
                   )}
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-500">Issues Created</span>
-                    <span className="text-gray-900 font-medium">{template._count?.issues || 0}</span>
+                    <span className="text-gray-500 dark:text-zinc-400">Issues Created</span>
+                    <span className="text-gray-900 dark:text-zinc-100 font-medium">{template._count?.issues || 0}</span>
                   </div>
                 </div>
                 {!template.isActive && (
@@ -296,7 +296,7 @@ export default function TemplatesPage() {
       {/* Create Template Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
-          <Card className="w-[95vw] sm:w-full max-w-lg max-h-[90vh] overflow-y-auto border-gray-200 shadow-2xl">
+          <Card className="w-[95vw] sm:w-full max-w-lg max-h-[90vh] overflow-y-auto border-gray-200 dark:border-zinc-800 shadow-2xl">
             <CardHeader className="pb-4">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-lg font-semibold">Create New Template</CardTitle>
@@ -321,41 +321,41 @@ export default function TemplatesPage() {
                 className="space-y-4"
               >
                 <div>
-                  <label className="text-sm font-medium text-gray-700 mb-1 block">Template Name</label>
+                  <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Template Name</label>
                   <input
                     type="text"
                     value={newTemplate.name}
                     onChange={(e) => setNewTemplate({ ...newTemplate, name: e.target.value })}
-                    className="w-full rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     required
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-700 mb-1 block">Description</label>
+                  <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Description</label>
                   <textarea
                     value={newTemplate.description}
                     onChange={(e) => setNewTemplate({ ...newTemplate, description: e.target.value })}
-                    className="w-full rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     rows={3}
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="text-sm font-medium text-gray-700 mb-1 block">Category</label>
+                    <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Category</label>
                     <input
                       type="text"
                       value={newTemplate.category}
                       onChange={(e) => setNewTemplate({ ...newTemplate, category: e.target.value })}
-                      className="w-full rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                       placeholder="e.g. Bug, Feature"
                     />
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-700 mb-1 block">Department</label>
+                    <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Department</label>
                     <select
                       value={newTemplate.departmentId}
                       onChange={(e) => setNewTemplate({ ...newTemplate, departmentId: e.target.value })}
-                      className="w-full rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     >
                       <option value="">None</option>
                       {(departments || []).map((d: any) => (
@@ -364,11 +364,11 @@ export default function TemplatesPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-700 mb-1 block">Default Priority</label>
+                    <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Default Priority</label>
                     <select
                       value={newTemplate.defaultPriority}
                       onChange={(e) => setNewTemplate({ ...newTemplate, defaultPriority: e.target.value })}
-                      className="w-full rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     >
                       {PRIORITIES.map(p => (
                         <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>
@@ -376,11 +376,11 @@ export default function TemplatesPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-700 mb-1 block">Default Status</label>
+                    <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Default Status</label>
                     <select
                       value={newTemplate.defaultStatus}
                       onChange={(e) => setNewTemplate({ ...newTemplate, defaultStatus: e.target.value })}
-                      className="w-full rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     >
                       <option value="open">Open</option>
                       <option value="in_progress">In Progress</option>
@@ -390,11 +390,11 @@ export default function TemplatesPage() {
                   </div>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-700 mb-1 block">Instructions</label>
+                  <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Instructions</label>
                   <textarea
                     value={newTemplate.instructions}
                     onChange={(e) => setNewTemplate({ ...newTemplate, instructions: e.target.value })}
-                    className="w-full rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     rows={4}
                     placeholder="Predefined instructions for issues created from this template..."
                   />
@@ -425,7 +425,7 @@ export default function TemplatesPage() {
       {/* Edit Template Modal */}
       {showEditModal && selectedTemplate && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
-          <Card className="w-[95vw] sm:w-full max-w-lg max-h-[90vh] overflow-y-auto border-gray-200 shadow-2xl">
+          <Card className="w-[95vw] sm:w-full max-w-lg max-h-[90vh] overflow-y-auto border-gray-200 dark:border-zinc-800 shadow-2xl">
             <CardHeader className="pb-4">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-lg font-semibold">Edit Template</CardTitle>
@@ -453,40 +453,40 @@ export default function TemplatesPage() {
                 className="space-y-4"
               >
                 <div>
-                  <label className="text-sm font-medium text-gray-700 mb-1 block">Template Name</label>
+                  <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Template Name</label>
                   <input
                     type="text"
                     value={newTemplate.name}
                     onChange={(e) => setNewTemplate({ ...newTemplate, name: e.target.value })}
-                    className="w-full rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     required
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-700 mb-1 block">Description</label>
+                  <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Description</label>
                   <textarea
                     value={newTemplate.description}
                     onChange={(e) => setNewTemplate({ ...newTemplate, description: e.target.value })}
-                    className="w-full rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     rows={3}
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="text-sm font-medium text-gray-700 mb-1 block">Category</label>
+                    <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Category</label>
                     <input
                       type="text"
                       value={newTemplate.category}
                       onChange={(e) => setNewTemplate({ ...newTemplate, category: e.target.value })}
-                      className="w-full rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     />
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-700 mb-1 block">Department</label>
+                    <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Department</label>
                     <select
                       value={newTemplate.departmentId}
                       onChange={(e) => setNewTemplate({ ...newTemplate, departmentId: e.target.value })}
-                      className="w-full rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     >
                       <option value="">None</option>
                       {(departments || []).map((d: any) => (
@@ -495,11 +495,11 @@ export default function TemplatesPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-700 mb-1 block">Default Priority</label>
+                    <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Default Priority</label>
                     <select
                       value={newTemplate.defaultPriority}
                       onChange={(e) => setNewTemplate({ ...newTemplate, defaultPriority: e.target.value })}
-                      className="w-full rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     >
                       {PRIORITIES.map(p => (
                         <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>
@@ -507,11 +507,11 @@ export default function TemplatesPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-700 mb-1 block">Default Status</label>
+                    <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Default Status</label>
                     <select
                       value={newTemplate.defaultStatus}
                       onChange={(e) => setNewTemplate({ ...newTemplate, defaultStatus: e.target.value })}
-                      className="w-full rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     >
                       <option value="open">Open</option>
                       <option value="in_progress">In Progress</option>
@@ -521,11 +521,11 @@ export default function TemplatesPage() {
                   </div>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-700 mb-1 block">Instructions</label>
+                  <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Instructions</label>
                   <textarea
                     value={newTemplate.instructions}
                     onChange={(e) => setNewTemplate({ ...newTemplate, instructions: e.target.value })}
-                    className="w-full rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     rows={4}
                   />
                 </div>

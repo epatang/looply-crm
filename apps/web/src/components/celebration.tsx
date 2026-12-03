@@ -12,7 +12,7 @@ interface CelebrationProps {
 
 const VISIBLE_MS = 2600;
 const EMOJIS = ['🥳', '🎉', '🔥', '🚀', '🤩'];
-const COLORS = ['#00A878', '#FFD700', '#FF6B6B', '#4ECDC4', '#A78BFA', '#F38181', '#FB923C'];
+const COLORS = ['#00A878', '#FFD700', '#FF6B6B', '#4ECDC4', '#a1a1aa', '#F38181', '#FB923C'];
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
@@ -103,7 +103,7 @@ function Burst({ celebration, reduced }: { celebration: ActiveCelebration; reduc
       {/* Dialogue card */}
       <div className="absolute inset-x-0 top-[38%] flex justify-center px-4">
         <motion.div
-          className="max-w-[min(92vw,34rem)] rounded-3xl border border-white/60 bg-white/85 px-5 py-4 text-center shadow-2xl shadow-brand-500/20 backdrop-blur-md sm:px-8 sm:py-5 dark:border-white/10 dark:bg-gray-900/85"
+          className="max-w-[min(92vw,34rem)] rounded-3xl border border-white/60 bg-white/85 dark:bg-[#111113]/85 px-5 py-4 text-center shadow-2xl shadow-brand-500/20 backdrop-blur-md sm:px-8 sm:py-5 dark:border-white/10 dark:bg-gray-900/85"
           initial={{ opacity: 0, scale: 0.3, y: 40 }}
           animate={{ opacity: [0, 1, 1, 0], scale: [0.3, 1.12, 1, 0.92], y: [40, 0, 0, -20] }}
           transition={{ duration, times: [0, 0.18, 0.82, 1], ease: 'easeOut' }}
@@ -123,7 +123,7 @@ function Burst({ celebration, reduced }: { celebration: ActiveCelebration; reduc
             <span>{title}</span>
             {celebration.kind === 'completed' ? ' 🎉' : ''}
           </motion.div>
-          <p className="mt-1.5 text-[clamp(0.95rem,3.8vw,1.2rem)] font-semibold text-gray-700 break-words dark:text-gray-200">
+          <p className="mt-1.5 text-[clamp(0.95rem,3.8vw,1.2rem)] font-semibold text-gray-700 dark:text-zinc-300 break-words dark:text-gray-200">
             {celebration.kind === 'submitted' ? 'Sent for review — fingers crossed! 🤞' : 'Ek aur task done! 🥳🔥'}
           </p>
         </motion.div>
@@ -136,7 +136,7 @@ function Burst({ celebration, reduced }: { celebration: ActiveCelebration; reduc
 function MissingVoiceNotice({ onClose }: { onClose: () => void }) {
   return (
     <motion.div
-      className="fixed inset-x-3 bottom-4 z-[10001] mx-auto max-w-md rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-xl sm:bottom-6"
+      className="fixed inset-x-3 bottom-4 z-[10001] mx-auto max-w-md rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-4 shadow-xl sm:bottom-6"
       initial={{ opacity: 0, y: 30 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 30 }}
@@ -146,12 +146,12 @@ function MissingVoiceNotice({ onClose }: { onClose: () => void }) {
         <span className="text-2xl leading-none" aria-hidden>🎙️</span>
         <div className="flex-1 text-sm">
           <p className="font-semibold text-amber-900">No celebration recording yet</p>
-          <p className="mt-0.5 text-amber-800">Record or upload your own voice so it plays every time you complete a task.</p>
+          <p className="mt-0.5 text-amber-800 dark:text-amber-300">Record or upload your own voice so it plays every time you complete a task.</p>
           <Link href="/settings#my-voice" onClick={onClose} className="mt-2 inline-block rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700">
             Upload / Record My Voice
           </Link>
         </div>
-        <button onClick={onClose} className="text-amber-700 hover:text-amber-900" aria-label="Dismiss">✕</button>
+        <button onClick={onClose} className="text-amber-700 dark:text-amber-400 hover:text-amber-900" aria-label="Dismiss">✕</button>
       </div>
     </motion.div>
   );

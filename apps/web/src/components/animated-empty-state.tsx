@@ -30,7 +30,7 @@ function EmptyArt() {
       </motion.g>
       <motion.g animate={{ y: [0, 6, 0], rotate: [0, -2, 0] }} transition={{ duration: 3.8, repeat: Infinity, ease: 'easeInOut', delay: 0.6 }}>
         <rect x="40" y="96" width="48" height="32" rx="7" fill="white" stroke="#E2E8F0" strokeWidth="1.5" />
-        <rect x="48" y="104" width="20" height="5" rx="2.5" fill="#8B5CF6" opacity="0.85" />
+        <rect x="48" y="104" width="20" height="5" rx="2.5" fill="#71717a" opacity="0.85" />
         <rect x="48" y="113" width="32" height="4" rx="2" fill="#CBD5E1" />
         <circle cx="76" cy="120" r="5" fill="#10B981" opacity="0.9" />
       </motion.g>

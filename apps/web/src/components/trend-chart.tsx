@@ -19,7 +19,7 @@ function TrendTooltip({ active, payload, label }: any) {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       className="rounded-xl border border-white/10 bg-gray-950/90 px-3.5 py-2.5 text-white shadow-2xl backdrop-blur-xl"
     >
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">{fmtDay(label)}</p>
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-zinc-500">{fmtDay(label)}</p>
       {SERIES.map((s) => {
         const v = payload.find((p: any) => p.dataKey === s.key)?.value ?? 0;
         return (
@@ -40,10 +40,10 @@ export function TrendChart({ data }: { data: TrendPoint[] }) {
     <div className="min-w-0 w-full">
       <div className="mb-3 flex flex-wrap items-center gap-4">
         {SERIES.map((s) => (
-          <span key={s.key} className="flex items-center gap-2 text-xs font-semibold text-gray-600">
+          <span key={s.key} className="flex items-center gap-2 text-xs font-semibold text-gray-600 dark:text-zinc-400">
             <span className="h-2.5 w-6 rounded-full" style={{ background: `linear-gradient(90deg, ${s.light}, ${s.color})`, boxShadow: `0 0 10px ${s.color}66` }} />
             {s.label}
-            <span className="rounded-full bg-gray-100 px-1.5 text-[10px] font-bold text-gray-500 tabular">
+            <span className="rounded-full bg-gray-100 dark:bg-zinc-800 px-1.5 text-[10px] font-bold text-gray-500 dark:text-zinc-400 tabular">
               {data.reduce((sum, d) => sum + d[s.key], 0)}
             </span>
           </span>

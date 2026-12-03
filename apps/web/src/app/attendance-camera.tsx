@@ -108,13 +108,13 @@ export default function AttendanceCamera({
 
   return (
     <div className="fixed inset-0 z-[90] flex items-center justify-center bg-gray-950/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="attendance-camera-title">
-      <div className="w-[95vw] sm:w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-2xl">
+      <div className="w-[95vw] sm:w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#111113] shadow-2xl">
         <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
           <div>
-            <h2 id="attendance-camera-title" className="font-semibold text-gray-900">
+            <h2 id="attendance-camera-title" className="font-semibold text-gray-900 dark:text-zinc-100">
               Verify {action === 'check-in' ? 'punch in' : 'punch out'}
             </h2>
-            <p className="mt-1 text-xs text-gray-500">Take a current photo to securely record this attendance action.</p>
+            <p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">Take a current photo to securely record this attendance action.</p>
           </div>
           <Button type="button" variant="ghost" size="icon" aria-label="Close camera" onClick={onClose}>
             <X className="h-4 w-4" />
@@ -131,7 +131,7 @@ export default function AttendanceCamera({
             )}
             {ready && <span className="absolute bottom-3 left-3 rounded-full bg-black/50 px-2.5 py-1 text-xs text-white">Live camera</span>}
           </div>
-          {cameraError && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{cameraError}</p>}
+          {cameraError && <p role="alert" className="rounded-lg bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-400">{cameraError}</p>}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
             <Button type="button" onClick={capture} disabled={!ready || saving} className="gradient-brand-btn text-white">

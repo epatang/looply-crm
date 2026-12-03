@@ -129,9 +129,9 @@ export default function IssueDetailPage() {
 
   const getStatusColor = (status: string) => {
     const colors: Record<string, string> = {
-      open: 'bg-blue-100 text-blue-700 border-blue-200',
-      in_progress: 'bg-yellow-100 text-yellow-700 border-yellow-200',
-      ignore: 'bg-gray-100 text-gray-700 border-gray-200',
+      open: 'bg-blue-100 dark:bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-500/30',
+      in_progress: 'bg-yellow-100 dark:bg-yellow-500/15 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-500/30',
+      ignore: 'bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 border-gray-200 dark:border-zinc-800',
       closed: 'bg-green-100 text-green-700 border-green-200',
     };
     return colors[status] || colors.open;
@@ -139,10 +139,10 @@ export default function IssueDetailPage() {
 
   const getPriorityColor = (priority: string) => {
     const colors: Record<string, string> = {
-      low: 'bg-gray-100 text-gray-700 border-gray-200',
-      medium: 'bg-blue-100 text-blue-700 border-blue-200',
-      high: 'bg-orange-100 text-orange-700 border-orange-200',
-      critical: 'bg-red-100 text-red-700 border-red-200',
+      low: 'bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 border-gray-200 dark:border-zinc-800',
+      medium: 'bg-blue-100 dark:bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-500/30',
+      high: 'bg-orange-100 dark:bg-orange-500/15 text-orange-700 dark:text-orange-400 border-orange-200 dark:border-orange-500/30',
+      critical: 'bg-red-100 dark:bg-red-500/15 text-red-700 dark:text-red-400 border-red-200 dark:border-red-500/30',
     };
     return colors[priority] || colors.medium;
   };
@@ -176,7 +176,7 @@ export default function IssueDetailPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="text-gray-500">Loading issue...</div>
+        <div className="text-gray-500 dark:text-zinc-400">Loading issue...</div>
       </div>
     );
   }
@@ -184,7 +184,7 @@ export default function IssueDetailPage() {
   if (!issue) {
     return (
       <div className="flex flex-col items-center justify-center py-12">
-        <p className="text-gray-500">Issue not found</p>
+        <p className="text-gray-500 dark:text-zinc-400">Issue not found</p>
         <Link href="/issues">
           <Button variant="outline" className="mt-4">
             Back to Issues
@@ -204,8 +204,8 @@ export default function IssueDetailPage() {
           </Button>
         </Link>
         <div className="flex-1">
-          <h1 className="text-2xl font-semibold text-gray-900">{issue.title}</h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <h1 className="text-2xl font-semibold text-gray-900 dark:text-zinc-100">{issue.title}</h1>
+          <p className="text-sm text-gray-500 dark:text-zinc-400 mt-1">
             Created {timeAgo(issue.createdAt)} by {fullName(issue.createdBy)}
           </p>
         </div>
@@ -227,21 +227,21 @@ export default function IssueDetailPage() {
         {/* Main Content */}
         <div className="lg:col-span-2 space-y-6">
           {/* Description */}
-          <Card className="border-gray-200 shadow-sm">
+          <Card className="border-gray-200 dark:border-zinc-800 shadow-sm">
             <CardHeader>
               <CardTitle className="text-lg">Description</CardTitle>
             </CardHeader>
             <CardContent>
               {issue.description ? (
-                <p className="text-gray-700 whitespace-pre-wrap">{issue.description}</p>
+                <p className="text-gray-700 dark:text-zinc-300 whitespace-pre-wrap">{issue.description}</p>
               ) : (
-                <p className="text-gray-400 italic">No description provided</p>
+                <p className="text-gray-400 dark:text-zinc-500 italic">No description provided</p>
               )}
             </CardContent>
           </Card>
 
           {/* Comments */}
-          <Card className="border-gray-200 shadow-sm">
+          <Card className="border-gray-200 dark:border-zinc-800 shadow-sm">
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <MessageSquare className="h-5 w-5" />
@@ -251,7 +251,7 @@ export default function IssueDetailPage() {
             <CardContent className="space-y-4">
               {/* Add Comment */}
               <form onSubmit={handleAddComment} className="flex gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/15 text-sm font-semibold text-brand-700 dark:text-brand-300">
                   {initials(user?.firstName, user?.lastName)}
                 </span>
                 <div className="flex-1">
@@ -259,7 +259,7 @@ export default function IssueDetailPage() {
                     value={newComment}
                     onChange={(e) => setNewComment(e.target.value)}
                     placeholder="Add a comment..."
-                    className="w-full rounded-lg border border-gray-200 bg-gray-50 py-2 px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
+                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-gray-50 dark:bg-[#1B1B1D] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
                     rows={3}
                   />
                   <div className="flex justify-end mt-2">
@@ -280,15 +280,15 @@ export default function IssueDetailPage() {
               <div className="space-y-4">
                 {issue.comments.map((comment) => (
                   <div key={comment.id} className="flex gap-3">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-xs font-semibold text-gray-600">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 dark:bg-zinc-800 text-xs font-semibold text-gray-600 dark:text-zinc-400">
                       {initials(comment.user.firstName, comment.user.lastName)}
                     </span>
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-gray-900">{fullName(comment.user)}</span>
-                        <span className="text-xs text-gray-500">{timeAgo(comment.createdAt)}</span>
+                        <span className="text-sm font-medium text-gray-900 dark:text-zinc-100">{fullName(comment.user)}</span>
+                        <span className="text-xs text-gray-500 dark:text-zinc-400">{timeAgo(comment.createdAt)}</span>
                       </div>
-                      <p className="text-sm text-gray-700 mt-1">{comment.content}</p>
+                      <p className="text-sm text-gray-700 dark:text-zinc-300 mt-1">{comment.content}</p>
                     </div>
                     {comment.user.id === user?.id && (
                       <Button
@@ -303,14 +303,14 @@ export default function IssueDetailPage() {
                   </div>
                 ))}
                 {issue.comments.length === 0 && (
-                  <p className="text-sm text-gray-400 text-center py-4">No comments yet</p>
+                  <p className="text-sm text-gray-400 dark:text-zinc-500 text-center py-4">No comments yet</p>
                 )}
               </div>
             </CardContent>
           </Card>
 
           {/* Attachments */}
-          <Card className="border-gray-200 shadow-sm">
+          <Card className="border-gray-200 dark:border-zinc-800 shadow-sm">
             <CardHeader>
               <CardTitle className="text-lg flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -327,13 +327,13 @@ export default function IssueDetailPage() {
               {issue.attachments.length > 0 ? (
                 <div className="space-y-2">
                   {issue.attachments.map((attachment) => (
-                    <div key={attachment.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div key={attachment.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-[#1B1B1D] rounded-lg">
                       <div className="flex items-center gap-3">
-                        <FileText className="h-5 w-5 text-gray-400" />
+                        <FileText className="h-5 w-5 text-gray-400 dark:text-zinc-500" />
                         <div>
-                          <p className="text-sm font-medium text-gray-900">{attachment.name}</p>
+                          <p className="text-sm font-medium text-gray-900 dark:text-zinc-100">{attachment.name}</p>
                           {attachment.size && (
-                            <p className="text-xs text-gray-500">{(attachment.size / 1024).toFixed(1)} KB</p>
+                            <p className="text-xs text-gray-500 dark:text-zinc-400">{(attachment.size / 1024).toFixed(1)} KB</p>
                           )}
                         </div>
                       </div>
@@ -356,13 +356,13 @@ export default function IssueDetailPage() {
                   ))}
                 </div>
               ) : (
-                <p className="text-sm text-gray-400 text-center py-4">No attachments yet</p>
+                <p className="text-sm text-gray-400 dark:text-zinc-500 text-center py-4">No attachments yet</p>
               )}
             </CardContent>
           </Card>
 
           {/* Activity Timeline */}
-          <Card className="border-gray-200 shadow-sm">
+          <Card className="border-gray-200 dark:border-zinc-800 shadow-sm">
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Clock className="h-5 w-5" />
@@ -373,19 +373,19 @@ export default function IssueDetailPage() {
               <div className="space-y-4">
                 {issue.activities.map((activity) => (
                   <div key={activity.id} className="flex gap-3">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100">
-                      <Clock className="h-4 w-4 text-gray-400" />
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 dark:bg-zinc-800">
+                      <Clock className="h-4 w-4 text-gray-400 dark:text-zinc-500" />
                     </div>
                     <div className="flex-1">
-                      <p className="text-sm text-gray-700">
+                      <p className="text-sm text-gray-700 dark:text-zinc-300">
                         <span className="font-medium">{activity.changedBy}</span> {getActivityText(activity)}
                       </p>
-                      <p className="text-xs text-gray-500 mt-1">{timeAgo(activity.createdAt)}</p>
+                      <p className="text-xs text-gray-500 dark:text-zinc-400 mt-1">{timeAgo(activity.createdAt)}</p>
                     </div>
                   </div>
                 ))}
                 {issue.activities.length === 0 && (
-                  <p className="text-sm text-gray-400 text-center py-4">No activity yet</p>
+                  <p className="text-sm text-gray-400 dark:text-zinc-500 text-center py-4">No activity yet</p>
                 )}
               </div>
             </CardContent>
@@ -395,17 +395,17 @@ export default function IssueDetailPage() {
         {/* Sidebar */}
         <div className="space-y-6">
           {/* Status & Priority */}
-          <Card className="border-gray-200 shadow-sm">
+          <Card className="border-gray-200 dark:border-zinc-800 shadow-sm">
             <CardHeader>
               <CardTitle className="text-base">Status & Priority</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <label className="text-xs font-medium text-gray-500 mb-2 block">Status</label>
+                <label className="text-xs font-medium text-gray-500 dark:text-zinc-400 mb-2 block">Status</label>
                 <select
                   value={issue.status}
                   onChange={(e) => updateStatusMutation.mutate(e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                 >
                   <option value="open">Open</option>
                   <option value="in_progress">In Progress</option>
@@ -414,7 +414,7 @@ export default function IssueDetailPage() {
                 </select>
               </div>
               <div>
-                <label className="text-xs font-medium text-gray-500 mb-2 block">Priority</label>
+                <label className="text-xs font-medium text-gray-500 dark:text-zinc-400 mb-2 block">Priority</label>
                 <span className={`inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium border ${getPriorityColor(issue.priority)}`}>
                   {issue.priority}
                 </span>
@@ -423,44 +423,44 @@ export default function IssueDetailPage() {
           </Card>
 
           {/* Details */}
-          <Card className="border-gray-200 shadow-sm">
+          <Card className="border-gray-200 dark:border-zinc-800 shadow-sm">
             <CardHeader>
               <CardTitle className="text-base">Details</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {issue.category && (
                 <div>
-                  <label className="text-xs font-medium text-gray-500 mb-1 block">Category</label>
-                  <p className="text-sm text-gray-900">{issue.category}</p>
+                  <label className="text-xs font-medium text-gray-500 dark:text-zinc-400 mb-1 block">Category</label>
+                  <p className="text-sm text-gray-900 dark:text-zinc-100">{issue.category}</p>
                 </div>
               )}
               {issue.project && (
                 <div>
-                  <label className="text-xs font-medium text-gray-500 mb-1 block">Project</label>
-                  <p className="text-sm text-gray-900">{issue.project.name}</p>
+                  <label className="text-xs font-medium text-gray-500 dark:text-zinc-400 mb-1 block">Project</label>
+                  <p className="text-sm text-gray-900 dark:text-zinc-100">{issue.project.name}</p>
                 </div>
               )}
               {issue.assignedTo && (
                 <div>
-                  <label className="text-xs font-medium text-gray-500 mb-1 block">Assigned To</label>
+                  <label className="text-xs font-medium text-gray-500 dark:text-zinc-400 mb-1 block">Assigned To</label>
                   <div className="flex items-center gap-2">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 text-[10px] font-semibold text-brand-700">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/15 text-[10px] font-semibold text-brand-700 dark:text-brand-300">
                       {initials(issue.assignedTo.firstName, issue.assignedTo.lastName)}
                     </span>
-                    <span className="text-sm text-gray-900">{fullName(issue.assignedTo)}</span>
+                    <span className="text-sm text-gray-900 dark:text-zinc-100">{fullName(issue.assignedTo)}</span>
                   </div>
                 </div>
               )}
               {issue.team && (
                 <div>
-                  <label className="text-xs font-medium text-gray-500 mb-1 block">Team</label>
-                  <p className="text-sm text-gray-900">{issue.team.name}</p>
+                  <label className="text-xs font-medium text-gray-500 dark:text-zinc-400 mb-1 block">Team</label>
+                  <p className="text-sm text-gray-900 dark:text-zinc-100">{issue.team.name}</p>
                 </div>
               )}
               {issue.dueDate && (
                 <div>
-                  <label className="text-xs font-medium text-gray-500 mb-1 block">Due Date</label>
-                  <div className="flex items-center gap-2 text-sm text-gray-900">
+                  <label className="text-xs font-medium text-gray-500 dark:text-zinc-400 mb-1 block">Due Date</label>
+                  <div className="flex items-center gap-2 text-sm text-gray-900 dark:text-zinc-100">
                     <Calendar className="h-4 w-4" />
                     {new Date(issue.dueDate).toLocaleDateString()}
                   </div>
@@ -470,28 +470,28 @@ export default function IssueDetailPage() {
           </Card>
 
           {/* People */}
-          <Card className="border-gray-200 shadow-sm">
+          <Card className="border-gray-200 dark:border-zinc-800 shadow-sm">
             <CardHeader>
               <CardTitle className="text-base">People</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex items-center gap-3">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/15 text-xs font-semibold text-brand-700 dark:text-brand-300">
                   {initials(issue.createdBy.firstName, issue.createdBy.lastName)}
                 </span>
                 <div>
-                  <p className="text-sm font-medium text-gray-900">{fullName(issue.createdBy)}</p>
-                  <p className="text-xs text-gray-500">Created by</p>
+                  <p className="text-sm font-medium text-gray-900 dark:text-zinc-100">{fullName(issue.createdBy)}</p>
+                  <p className="text-xs text-gray-500 dark:text-zinc-400">Created by</p>
                 </div>
               </div>
               {issue.assignedTo && (
                 <div className="flex items-center gap-3">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/15 text-xs font-semibold text-brand-700 dark:text-brand-300">
                     {initials(issue.assignedTo.firstName, issue.assignedTo.lastName)}
                   </span>
                   <div>
-                    <p className="text-sm font-medium text-gray-900">{fullName(issue.assignedTo)}</p>
-                    <p className="text-xs text-gray-500">Assigned to</p>
+                    <p className="text-sm font-medium text-gray-900 dark:text-zinc-100">{fullName(issue.assignedTo)}</p>
+                    <p className="text-xs text-gray-500 dark:text-zinc-400">Assigned to</p>
                   </div>
                 </div>
               )}
