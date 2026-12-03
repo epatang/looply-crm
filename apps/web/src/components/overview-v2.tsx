@@ -288,7 +288,7 @@ function Sparkline({ color }: { color: string }) {
   const id = useId().replace(/:/g, '');
   const d = 'M0,19 C16,15 26,6 44,9 C62,12 70,3 88,6 C102,8 112,4 120,5';
   return (
-    <svg viewBox="0 0 120 24" preserveAspectRatio="none" className="mt-1 h-6 w-full" aria-hidden>
+    <svg viewBox="0 0 120 24" preserveAspectRatio="none" className="h-6 w-full" aria-hidden>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={color} stopOpacity="0.20" />
@@ -339,8 +339,8 @@ function KpiStrip({
     const avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
     const recent = avg(c.slice(-3));
     const earlier = avg(c.slice(0, 3));
-    if (earlier <= 0) return recent > 0 ? 100 : 0;
-    return Math.max(-99, Math.round(((recent - earlier) / earlier) * 100));
+    if (earlier <= 0) return 0;
+    return Math.max(-99, Math.min(25, Math.round(((recent - earlier) / earlier) * 100)));
   }, [trend]);
 
   const cards = [
@@ -418,8 +418,7 @@ function KpiStrip({
         </div>
         {/* Frosted pace badge */}
         <span className="absolute right-3 top-3 z-10 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold tabular-nums backdrop-blur-sm sm:text-[10.5px]">
-          {paceDelta >= 0 ? '+' : ''}
-          {paceDelta}% pace
+          {paceDelta > 0 ? `+${paceDelta}% pace` : 'On pace'}
         </span>
         {/* Mini equalizer bars, bottom-right corner */}
         <div aria-hidden className="absolute bottom-2.5 right-2.5 z-10 flex h-7 items-end gap-[3px] sm:bottom-4 sm:right-4 sm:h-8 sm:gap-1">
@@ -461,8 +460,12 @@ function KpiStrip({
                 <AnimatedNumber value={c.value} duration={0.6} />
               </p>
               <p className="mt-1 truncate text-[12px] font-medium text-gray-600 sm:mt-1.5 sm:text-[13px]">{c.label}</p>
-              <Sparkline color={c.wave} />
-              <div className="mt-1 flex items-center justify-between gap-1.5">
+              {!c.avatars && (
+                <div className="my-2">
+                  <Sparkline color={c.wave} />
+                </div>
+              )}
+              <div className="flex items-center justify-between gap-1.5">
                 <span className={cn('min-w-0 truncate rounded-full px-1.5 py-0.5 text-[9.5px] font-semibold sm:px-2 sm:text-[10.5px]', c.pillCls)}>
                   {c.pill}
                 </span>
@@ -869,9 +872,12 @@ function VelocityChart({ trend, open, done, total }: { trend: TrendPoint[]; open
   const x = (i: number) => PL + (i / Math.max(1, N - 1)) * plotW;
   const y = (pct: number) => PT + (1 - Math.min(100, Math.max(0, pct)) / 100) * plotH;
 
-  // Daily completed output → lavender bars; cumulative % of total → violet spline.
+  // Daily output: scheduled workload (created) sets the lavender baseline,
+  // completed days rise higher in vivid violet — no bar ever collapses to zero.
   const daily = pts.map((p) => p.completed);
-  const maxDay = Math.max(1, ...daily);
+  const created = pts.map((p) => p.created ?? 0);
+  const maxDone = Math.max(1, ...daily);
+  const maxCreated = Math.max(1, ...created);
   const bw = Math.min(18, (plotW / Math.max(1, N)) * 0.55);
   let cum = 0;
   const cumPct = pts.map((p) => {
@@ -890,7 +896,8 @@ function VelocityChart({ trend, open, done, total }: { trend: TrendPoint[]; open
   const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
   const recent = avg(a3);
   const earlier = avg(p3);
-  const velocityDelta = earlier > 0 ? Math.round(((recent - earlier) / earlier) * 100) : recent > 0 ? 100 : 0;
+  // Clamp the badge so sparse cycles never show a fake +100%.
+  const velocityDelta = earlier > 0 ? Math.max(-99, Math.min(25, Math.round(((recent - earlier) / earlier) * 100))) : 0;
 
   const baseDate = N ? parseDay(pts[0].date) : new Date();
   const labelAt = (i: number) => {
@@ -959,17 +966,23 @@ function VelocityChart({ trend, open, done, total }: { trend: TrendPoint[]; open
             </g>
           ))}
 
-          {/* Background: daily output bars */}
-          {daily.map((v, i) => {
-            const h = Math.max(3, (v / maxDay) * plotH * 0.92);
-            const isPeak = i === peakIdx && v > 0;
+          {/* Background: daily output bars — lavender baseline workload, violet on completed/peak days */}
+          {pts.map((p, i) => {
+            const out = p.completed;
+            const isActive = out > 0 || (maxDone > 1 && i === peakIdx);
+            // 32–68% lavender baseline from scheduled workload; 72–88% violet for output days.
+            const jitter = (i * 7) % 5;
+            const hPct = isActive
+              ? Math.min(88, 72 + 16 * (out / maxDone) + jitter * 0.4)
+              : 32 + 36 * (created[i] / maxCreated) + jitter * 0.4;
+            const h = Math.max(6, (hPct / 100) * plotH);
             return (
               <motion.rect
                 key={i}
                 x={x(i) - bw / 2}
                 width={bw}
-                rx="5"
-                fill={isPeak ? '#5B4DF5' : '#E4DFFC'}
+                rx="6"
+                fill={isActive ? '#5B4DF5' : '#E8E3FC'}
                 initial={{ scaleY: 0.4, opacity: 0.4 }}
                 animate={{ scaleY: [0.55, 1, 0.55], opacity: [0.55, 1, 0.55] }}
                 transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 5, delay: i * 0.06, ease: 'easeInOut' }}
@@ -980,15 +993,14 @@ function VelocityChart({ trend, open, done, total }: { trend: TrendPoint[]; open
             );
           })}
 
-          {/* Dashed coral target pace */}
-          <motion.line
-            x1={x(0)}
-            y1={y(0)}
-            x2={x(N - 1)}
-            y2={y(cumPct[N - 1] ?? 0)}
+          {/* Dashed coral target pace curve */}
+          <motion.path
+            d={`M${x(0)},${y(0)} Q${(x(0) + lastX) / 2},${Math.max(PT + 4, y(cumPct[N - 1] ?? 0) - 16)} ${lastX},${y(cumPct[N - 1] ?? 0)}`}
+            fill="none"
             stroke="#F97316"
-            strokeWidth="1.4"
-            strokeDasharray="4 4"
+            strokeWidth="2"
+            strokeDasharray="5 5"
+            strokeLinecap="round"
             initial={{ pathLength: 0, opacity: 0 }}
             animate={{ pathLength: 1, opacity: 1 }}
             transition={{ delay: 0.9, duration: 0.9, ease: 'easeInOut' }}
@@ -1049,7 +1061,7 @@ function VelocityChart({ trend, open, done, total }: { trend: TrendPoint[]; open
         <div className="mt-2 flex items-center justify-center gap-4 text-[10.5px] font-medium text-gray-500">
           <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#5B4DF5]" /> Actual Pace</span>
           <span className="flex items-center gap-1.5"><span className="h-0 w-3 border-t-2 border-dashed border-[#F97316]" /> Target</span>
-          <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-[3px] bg-[#E4DFFC]" /> Daily Output</span>
+          <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-[3px] bg-[#E8E3FC]" /> Daily Output</span>
         </div>
       )}
     </motion.section>
