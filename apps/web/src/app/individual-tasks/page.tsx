@@ -8,6 +8,7 @@ import api from '@/lib/api-client';
 import { Card, CardContent } from '@/components/ui/card';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
 import { TaskActions } from '@/components/task-actions';
+import { AssigneePopoverSelect } from '@/components/ui/assignee-popover-select';
 import { EmployeeTaskProgressWidget } from '@/components/employee-task-progress';
 import { fmtDate, fullName, initials, isOverdue } from '@/lib/format';
 import { useAuth } from '@/lib/auth-context';
@@ -220,28 +221,13 @@ export default function IndividualTasksPage() {
                   ))}
                 </div>
               </div>
-              <div>
-                <label className="text-sm font-medium text-gray-700 mb-1 block">Assign To</label>
-                <div className="max-h-36 space-y-1 overflow-y-auto rounded-lg border border-gray-200 p-2">
-                  {assignees.map((u: any) => (
-                    <label key={u.id} className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-gray-50 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={form.assigneeIds.includes(u.id)}
-                        onChange={(e) =>
-                          setForm({
-                            ...form,
-                            assigneeIds: e.target.checked ? [...form.assigneeIds, u.id] : form.assigneeIds.filter((id) => id !== u.id),
-                          })
-                        }
-                        className="h-4 w-4 rounded border-gray-300 text-brand-600"
-                      />
-                      <span className="text-sm text-gray-700">{fullName(u)}</span>
-                      <span className="text-[11px] text-gray-400">{u.email}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
+              <AssigneePopoverSelect
+                label="Assign to"
+                members={assignees}
+                selectedIds={form.assigneeIds}
+                onChange={(ids) => setForm({ ...form, assigneeIds: ids })}
+                placeholder="Select team member..."
+              />
               <label className="flex items-center gap-2 text-sm text-gray-700">
                 <input
                   type="checkbox"

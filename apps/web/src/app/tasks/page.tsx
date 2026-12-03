@@ -18,6 +18,7 @@ import { smartAutoAssignTask, candidateText } from '@/lib/autoAssign';
 import { TaskProgressBar } from '@/components/task-progress-bar';
 import { TaskProgressOverview } from '@/components/task-progress-overview';
 import { ZohoTaskGrid } from '@/components/zoho-task-grid';
+import { AssigneePopoverSelect } from '@/components/ui/assignee-popover-select';
 import Link from 'next/link';
 
 const STATUS_COLUMNS = ['todo', 'in_progress', 'in_review', 'changes_requested', 'completed'];
@@ -113,6 +114,7 @@ function TasksPageInner() {
   const [formError, setFormError] = useState('');
   const [catChoice, setCatChoice] = useState('');
   const [customCategory, setCustomCategory] = useState('');
+  const [autoAssignOn, setAutoAssignOn] = useState(true);
   const queryClient = useQueryClient();
 
   const params: any = { limit: 100 };
@@ -183,6 +185,7 @@ function TasksPageInner() {
     setEditing(null);
     setForm({ ...emptyForm, assigneeIds: [], approverId: '' });
     setCatChoice(''); setCustomCategory(''); setFormError('');
+    setAutoAssignOn(true);
     saveTask.reset();
   };
 
@@ -270,25 +273,14 @@ function TasksPageInner() {
     return map;
   }, [users]);
 
-  // Internal assignee candidates grouped by department → role
-  const assigneeGroups = useMemo(() => {
-    const groups = new Map<string, Map<string, any[]>>();
-    for (const u of users ?? []) {
-      if (!u.isActive) continue;
-      const roleNames: string[] = u.roleNames ?? u.roles ?? [];
-      if (roleNames.some((r: string) => r === 'Client')) continue;
-      const dept = u.department?.name ?? u.departmentName ?? 'No Department';
-      const role = roleNames[0] ?? 'Employee';
-      if (!groups.has(dept)) groups.set(dept, new Map());
-      const byRole = groups.get(dept)!;
-      if (!byRole.has(role)) byRole.set(role, []);
-      byRole.get(role)!.push(u);
-    }
-    return [...groups.entries()].map(([dept, byRole]) => ({
-      dept,
-      roles: [...byRole.entries()].map(([role, members]) => ({ role, members })),
-    }));
-  }, [users]);
+  // Internal assignee candidates: active users, excluding Client-role accounts
+  const assigneeMembers = useMemo(
+    () =>
+      (users?.users ?? users ?? []).filter(
+        (u: any) => u.isActive && !(u.roleNames ?? u.roles ?? []).some((r: any) => (typeof r === 'string' ? r : r?.role?.name ?? r?.name) === 'Client'),
+      ),
+    [users],
+  );
   const GROUP_LABELS: Record<string, string> = { tasklist: 'Task List', project: 'Project-Wise', employee: 'Employee-Wise', strategist: 'Strategist-Wise', manager: 'Manager-Wise' };
 
   // Projects with unassigned tasks → one-click auto-assign to the project team
@@ -598,61 +590,31 @@ function TasksPageInner() {
                     <input type="number" min={0} value={form.estimatedHours} onChange={(e) => setForm({ ...form, estimatedHours: e.target.value })} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm" />
                   </div>
                 </div>
-                <div>
-                  <label className="mb-1.5 flex items-center justify-between text-xs font-medium text-gray-600">
-                    <span>Assign to</span>
-                    {!form.assigneeIds.length && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
-                        ✨ Auto-Assign by Role (Recommended)
-                      </span>
-                    )}
-                  </label>
-                  {autoSuggestion && !form.assigneeIds.length && (
-                    <p className="mb-2 text-[11px] font-medium text-emerald-700">
-                      Will auto-assign to <span className="font-semibold">{autoSuggestion.candidate.name}</span> ({autoSuggestion.role})
-                    </p>
-                  )}
-                  <div className="max-h-56 space-y-3 overflow-y-auto rounded-xl border border-gray-100 bg-gray-50/50 p-2.5">
-                    {assigneeGroups.map((g) => (
-                      <div key={g.dept}>
-                        <p className="px-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">{g.dept}</p>
-                        {g.roles.map((r) => (
-                          <div key={r.role} className="mb-1.5">
-                            <p className="px-1.5 pb-0.5 text-[10px] font-semibold text-gray-500">{r.role}</p>
-                            <div className="flex flex-wrap gap-1.5">
-                              {r.members.map((u: any) => {
-                                const selected = form.assigneeIds.includes(u.id);
-                                return (
-                                  <button
-                                    key={u.id}
-                                    type="button"
-                                    onClick={() => setForm({ ...form, assigneeIds: selected ? form.assigneeIds.filter((id) => id !== u.id) : [...form.assigneeIds, u.id] })}
-                                    className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-150 active:scale-95 ${selected ? 'border-brand-500 bg-brand-50 text-brand-700 shadow-sm shadow-brand-200' : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:bg-gray-50'}`}
-                                  >
-                                    {fullName(u)}
-                                    <span className={`ml-1.5 rounded-full px-1.5 py-px text-[9px] font-semibold ${selected ? 'bg-brand-100 text-brand-700' : 'bg-gray-100 text-gray-500'}`}>{r.role}</span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    ))}
-                    {form.assigneeIds.length > 0 && (
-                      <button type="button" onClick={() => setForm({ ...form, assigneeIds: [] })} className="px-1.5 text-[11px] font-medium text-gray-400 hover:text-rose-600">Clear selection</button>
-                    )}
-                  </div>
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-gray-600">Send for Approval to <span className="font-normal text-gray-400">(optional)</span></label>
-                  <select value={form.approverId} onChange={(e) => setForm({ ...form, approverId: e.target.value })} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm">
-                    <option value="">No specific approver</option>
-                    {(users ?? []).filter((u: any) => u.isActive && u.id !== user?.id).map((u: any) => (
-                      <option key={u.id} value={u.id}>{fullName(u)}{(u.roleNames ?? u.roles ?? [])[0] ? ` — ${(u.roleNames ?? u.roles ?? [])[0]}` : ''}</option>
-                    ))}
-                  </select>
-                </div>
+                <AssigneePopoverSelect
+                  label="Assign to"
+                  members={assigneeMembers}
+                  selectedIds={form.assigneeIds}
+                  onChange={(ids) => setForm({ ...form, assigneeIds: ids })}
+                  autoAssign={{
+                    checked: autoAssignOn,
+                    onChange: setAutoAssignOn,
+                    hint:
+                      autoAssignOn && autoSuggestion && !form.assigneeIds.length ? (
+                        <p className="mt-1.5 text-[11px] font-medium text-emerald-700">
+                          Will auto-assign to <span className="font-semibold">{autoSuggestion.candidate.name}</span> ({autoSuggestion.role})
+                        </p>
+                      ) : undefined,
+                  }}
+                />
+                <AssigneePopoverSelect
+                  label="Send for Approval to"
+                  placeholder="No specific approver"
+                  clearLabel="No specific approver"
+                  multiple={false}
+                  members={(users?.users ?? users ?? []).filter((u: any) => u.isActive && u.id !== user?.id)}
+                  selectedIds={form.approverId ? [form.approverId] : []}
+                  onChange={(ids) => setForm({ ...form, approverId: ids[0] ?? '' })}
+                />
                 <label className="flex items-center gap-2.5 cursor-pointer">
                   <input type="checkbox" checked={form.requiresApproval} onChange={(e) => setForm({ ...form, requiresApproval: e.target.checked })} className="h-4 w-4 rounded border-gray-300 text-brand-600" />
                   <span className="text-sm text-gray-700">Requires manager approval before completion</span>
