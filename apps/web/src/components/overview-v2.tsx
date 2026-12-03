@@ -11,7 +11,6 @@ import {
   REVIEW_STATUSES,
   isDone,
   isOpen,
-  isTaskOverdue,
   statusOf,
   taskAssignees,
   taskBelongsTo,
@@ -19,12 +18,12 @@ import {
   useRoleStats,
   useTaskTrend,
   useTeamMembers,
-  useWorkspaceProjects,
   useWorkspaceTasks,
   type TeamMember,
 } from '@/lib/hooks/workspace';
 import { cn } from '@/lib/utils';
 import { CharacterAvatar } from '@/components/ui/character-avatar';
+import { AnimatedNumber } from '@/components/ui/animated-number';
 import { ShieldCheck, Users, AlertTriangle } from 'lucide-react';
 import { PendingApprovals } from '@/components/pending-approvals';
 import { HrAccessRequests } from '@/components/hr-access-requests';
@@ -90,18 +89,17 @@ function MicroBars({ colors, heights, className }: { colors: string[]; heights: 
 /* Per-member workload model (shared by Workload + Orbit)              */
 /* ------------------------------------------------------------------ */
 
-type BucketKey = 'projects' | 'review' | 'meetings' | 'design' | 'over';
+type BucketKey = 'projects' | 'review' | 'meetings' | 'design' | 'done';
 
 const BUCKETS: { key: BucketKey; label: string; color: string }[] = [
   { key: 'projects', label: 'Projects', color: '#F97316' },
   { key: 'review', label: 'In Review', color: '#3B82F6' },
   { key: 'meetings', label: 'Meetings', color: '#EAB308' },
   { key: 'design', label: 'Design', color: '#8B5CF6' },
-  { key: 'over', label: 'Over', color: '#F43F5E' },
+  { key: 'done', label: 'Done', color: '#10B981' },
 ];
 
 function bucketOf(t: any): BucketKey {
-  if (isTaskOverdue(t)) return 'over';
   if (REVIEW_STATUSES.includes(statusOf(t))) return 'review';
   const text = `${t.category ?? ''} ${t.department?.name ?? ''} ${t.title ?? ''}`.toLowerCase();
   if (/design|creative|video|graphic|reel|banner/.test(text)) return 'design';
@@ -136,7 +134,7 @@ function useMemberLoads(tasks: any[], members: TeamMember[], range: WeekRange): 
         const mine = tasks.filter((t) => taskBelongsTo(t, member));
         const open = mine.filter(isOpen);
         const done = mine.filter(isDone).length;
-        const buckets = { projects: 0, review: 0, meetings: 0, design: 0, over: 0 } as Record<BucketKey, number>;
+        const buckets = { projects: 0, review: 0, meetings: 0, design: 0, done } as Record<BucketKey, number>;
         for (const t of open) buckets[bucketOf(t)] += 1;
         const days = [0, 0, 0, 0, 0];
         for (const t of open) {
@@ -171,14 +169,12 @@ function KpiStrip({
   pendingApprovals,
   overdue,
   team,
-  projects,
   members,
 }: {
   cycle: ReturnType<typeof useCycleCompletion>;
   pendingApprovals: number;
   overdue: number;
   team: number;
-  projects: number;
   members: TeamMember[];
 }) {
   const cards = [
@@ -206,7 +202,7 @@ function KpiStrip({
     },
     {
       label: 'Team Members',
-      sub: `${projects} active project${projects === 1 ? '' : 's'}`,
+      sub: 'Active team',
       value: team,
       icon: Users,
       badge: 'bg-[#ECFDF5] text-[#10B981]',
@@ -220,15 +216,18 @@ function KpiStrip({
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
       <motion.div
-        initial={{ opacity: 0, y: 8 }}
+        initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#6D5DF6] via-[#7A6BF8] to-[#8B7CF8] p-5 text-white"
+        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#5B4DF5] via-[#6D5DF6] to-[#8475F8] p-5 text-white transition duration-200 hover:-translate-y-0.5 hover:shadow-md"
       >
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75">Cycle completion</p>
-        <p className="mt-2 text-[34px] font-bold leading-none tabular-nums">{cycle.pct}%</p>
+        <p className="mt-2 text-[34px] font-bold leading-none tabular-nums">
+          <AnimatedNumber value={cycle.pct} duration={0.6} />%
+        </p>
         <div className="relative z-10 mt-4 flex flex-wrap items-center gap-1.5">
-          <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-medium tabular-nums">{cycle.done}/{cycle.total} done</span>
-          <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-medium tabular-nums">{cycle.open} open</span>
+          <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-medium tabular-nums">{cycle.pct}% of capacity</span>
+          <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-medium tabular-nums">{cycle.done}/{cycle.total} tasks done</span>
         </div>
         <div aria-hidden className="absolute bottom-5 right-5 top-5 flex items-end gap-1.5">
           {HERO_BARS.map((h, i) => (
@@ -245,16 +244,23 @@ function KpiStrip({
       </motion.div>
 
       {cards.map((c, i) => (
-        <motion.div key={c.label} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 * (i + 1) }}>
+        <motion.div
+          key={c.label}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.06 * (i + 1), duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+        >
           <Link
             href={c.href}
-            className={cn('relative block h-full overflow-hidden rounded-2xl border bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-18px_rgba(24,20,50,0.25)]', c.border)}
+            className={cn('relative block h-full overflow-hidden rounded-2xl border bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98]', c.border)}
           >
             <MicroBars colors={c.colors} heights={[45, 70, 55, 85, 60, 100]} className="absolute right-5 top-5 h-8" />
             <span className={cn('flex h-10 w-10 items-center justify-center rounded-xl', c.badge)}>
               <c.icon className="h-5 w-5" />
             </span>
-            <p className="mt-4 text-[28px] font-bold leading-none tabular-nums text-[#18181B]">{c.value}</p>
+            <p className="mt-4 text-[28px] font-bold leading-none tabular-nums text-[#18181B]">
+              <AnimatedNumber value={c.value} duration={0.6} />
+            </p>
             <p className="mt-1.5 text-[13px] font-medium text-gray-600">{c.label}</p>
             <p className="text-[11.5px] text-gray-400">{c.sub}</p>
             <div className="absolute bottom-5 right-5">
@@ -314,37 +320,24 @@ function Ratio({ row }: { row: MemberLoad }) {
   );
 }
 
-/** Soft tints for unbooked capacity, split in fixed proportions so idle rows still read as a colourful track. */
-const FREE_TINTS = [
-  { color: '#F97316', share: 0.3 },
-  { color: '#3B82F6', share: 0.27 },
-  { color: '#EAB308', share: 0.23 },
-  { color: '#8B5CF6', share: 0.2 },
-];
-
 function LoadBar({ row, scale }: { row: MemberLoad; scale: number }) {
   const active = BUCKETS.filter((b) => row.buckets[b.key] > 0).map((b) => ({
     key: b.key,
     color: b.color,
     weight: (row.buckets[b.key] / scale) * 100,
     title: `${b.label}: ${row.buckets[b.key]}`,
-    tint: false,
   }));
-  const free = Math.max(0, 100 - active.reduce((a, s) => a + s.weight, 0));
-  const tinted = free >= 6
-    ? FREE_TINTS.map((t, i) => ({ key: `free-${i}`, color: t.color, weight: free * t.share, title: 'Free capacity', tint: true }))
-    : [];
   return (
     <div className="relative h-3.5">
-      <div className="flex h-full gap-1">
-        {[...active, ...tinted].map((s) => (
+      <div className="flex h-full gap-1 overflow-hidden rounded-full bg-[#F3F2F8]">
+        {active.map((s, i) => (
           <motion.span
             key={s.key}
-            initial={{ opacity: 0, scaleX: 0.4 }}
-            animate={{ opacity: s.tint ? 0.22 : 1, scaleX: 1 }}
-            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: i * 0.05 }}
             title={s.title}
-            className="h-full min-w-[8px] origin-left rounded-full"
+            className="h-full min-w-[6px] origin-left rounded-full"
             style={{ flex: `${s.weight} 1 0%`, background: s.color }}
           />
         ))}
@@ -361,9 +354,14 @@ function LoadBar({ row, scale }: { row: MemberLoad; scale: number }) {
 }
 
 function WorkloadMatrix({ rows, range }: { rows: MemberLoad[]; range: WeekRange }) {
-  const scale = Math.max(CAPACITY, ...rows.map((r) => r.open));
+  const scale = Math.max(CAPACITY, ...rows.map((r) => r.total));
   return (
-    <section className={cn(PANEL, 'p-4 sm:p-5')}>
+    <motion.section
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.24, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      className={cn(PANEL, 'p-4 sm:p-5')}
+    >
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h3 className="text-[15px] font-semibold text-[#18181B]">Team Workload &amp; Delivery</h3>
@@ -428,7 +426,7 @@ function WorkloadMatrix({ rows, range }: { rows: MemberLoad[]; range: WeekRange 
       <div className="mt-2 flex justify-end">
         <Link href="/tasks" className="text-[12px] font-semibold text-[#6D5DF6] hover:underline">View board →</Link>
       </div>
-    </section>
+    </motion.section>
   );
 }
 
@@ -517,14 +515,14 @@ function orbitTag(load: number) {
  */
 const ORBITS = [
   {
-    diameter: 64,
-    spin: 'animate-[spin_20s_linear_infinite_reverse]',
-    counter: 'animate-[spin_20s_linear_infinite]',
+    diameter: 94,
+    spin: 'animate-[spin_32s_linear_infinite]',
+    counter: 'animate-[spin_32s_linear_infinite_reverse]',
   },
   {
-    diameter: 94,
-    spin: 'animate-[spin_28s_linear_infinite]',
-    counter: 'animate-[spin_28s_linear_infinite_reverse]',
+    diameter: 62,
+    spin: 'animate-[spin_22s_linear_infinite_reverse]',
+    counter: 'animate-[spin_22s_linear_infinite]',
   },
 ];
 const PAUSE = 'group-hover/orbit:[animation-play-state:paused] motion-reduce:animate-none';
@@ -533,7 +531,12 @@ function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
   const orbit = rows.slice(0, 6);
   const booked = rows.length ? Math.round(rows.reduce((a, r) => a + r.load, 0) / rows.length) : 0;
   return (
-    <section className="group/orbit overflow-hidden rounded-2xl border border-[#ECEAF4] bg-[radial-gradient(circle_at_50%_48%,#F4E6DC_0%,#EAE3FC_48%,#FFFFFF_100%)] p-5">
+    <motion.section
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.3, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      className="group/orbit overflow-hidden rounded-2xl border border-[#ECEAF4] bg-[radial-gradient(circle_at_50%_48%,#F5EAE2_0%,#EDE7FC_52%,#FFFFFF_100%)] p-5"
+    >
       <div className="mb-3">
         <h3 className="text-[15px] font-semibold text-[#18181B]">Team Orbit</h3>
         <p className="text-[12px] text-gray-500">Capacity across active work · hover to pause</p>
@@ -541,7 +544,7 @@ function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
       <div className="relative mx-auto aspect-square w-full max-w-[260px]">
         <span
           aria-hidden
-          className="absolute left-1/2 top-1/2 h-[34%] w-[34%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#C4B5FD]"
+          className="absolute left-1/2 top-1/2 h-[34%] w-[34%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#EBE3FC]"
         />
         {ORBITS.map((o, oi) => {
           const members = orbit.filter((_, i) => i % 2 === oi);
@@ -549,7 +552,7 @@ function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
             <div key={o.diameter} className={cn('absolute inset-0', o.spin, PAUSE)}>
               <span
                 aria-hidden
-                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#C4B5FD]"
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#C4B5FD]"
                 style={{ width: `${o.diameter}%`, height: `${o.diameter}%` }}
               />
               {members.map((row, i) => {
@@ -566,7 +569,7 @@ function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
                       className={cn('flex flex-col items-center gap-0.5', o.counter, PAUSE)}
                       title={`${row.member.name} — ${row.open} open · ${row.load}% booked`}
                     >
-                      <Avatar m={row.member} className="h-9 w-9 shadow-sm" />
+                      <Avatar m={row.member} className="h-9 w-9 shadow-sm transition-transform duration-200 hover:scale-110" />
                       <span className={cn('rounded-full px-1.5 py-px text-[8.5px] font-bold ring-1', tag.cls)}>{tag.label}</span>
                     </div>
                   </div>
@@ -575,7 +578,7 @@ function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
             </div>
           );
         })}
-        <div className="absolute left-1/2 top-1/2 z-10 flex h-[84px] w-[84px] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-[#C4B5FD] bg-[#EDE9FE] text-[#4C3FD1] shadow-[0_8px_24px_-12px_rgba(109,93,246,0.55)]">
+        <div className="absolute left-1/2 top-1/2 z-10 flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-[#C4B5FD] bg-gradient-to-br from-[#EDE9FE] to-[#DDD6FE] text-[#4C3FD1] shadow-xs">
           <span className="text-[22px] font-bold leading-none tabular-nums">{booked}%</span>
           <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#7C6BC4]">Booked</span>
         </div>
@@ -585,7 +588,7 @@ function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
         <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#EAB308]" /> Busy</span>
         <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#10B981]" /> Free room</span>
       </div>
-    </section>
+    </motion.section>
   );
 }
 
@@ -654,7 +657,12 @@ function VelocityChart({ trend, open }: { trend: TrendPoint[]; open: number }) {
   const tipY = Math.max(2, lastY - 28);
 
   return (
-    <section className={cn(PANEL, 'p-5')}>
+    <motion.section
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.36, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      className={cn(PANEL, 'p-5')}
+    >
       <div className="mb-3 flex items-start justify-between gap-2">
         <div>
           <h3 className="text-[15px] font-semibold text-[#18181B]">Task Velocity</h3>
@@ -680,10 +688,45 @@ function VelocityChart({ trend, open }: { trend: TrendPoint[]; open: number }) {
               <text x={PL - 6} y={y(t) + 3} textAnchor="end" fontSize="9" fill="#A8A3B8" fontWeight="500">{t}</text>
             </g>
           ))}
-          <path d={`${spline(actualPts)} L${lastX},${y(0)} L${x(0)},${y(0)} Z`} fill={`url(#${gradId})`} />
+          <motion.path
+            d={`${spline(actualPts)} L${lastX},${y(0)} L${x(0)},${y(0)} Z`}
+            fill={`url(#${gradId})`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.5, duration: 0.8 }}
+          />
           <line x1={x(0)} y1={y(0)} x2={x(D - 1)} y2={y(100)} stroke="#A1A1AA" strokeWidth="1.5" strokeDasharray="5 4" />
-          <path d={spline(projectedPts)} fill="none" stroke="#F97316" strokeWidth="2" strokeDasharray="1 4" strokeLinecap="round" />
-          <path d={spline(actualPts)} fill="none" stroke="#6D5DF6" strokeWidth="2.5" strokeLinecap="round" />
+          <motion.path
+            d={spline(projectedPts)}
+            fill="none"
+            stroke="#F97316"
+            strokeWidth="2"
+            strokeDasharray="1 4"
+            strokeLinecap="round"
+            initial={{ pathLength: 0 }}
+            animate={{ pathLength: 1 }}
+            transition={{ delay: 0.9, duration: 0.8, ease: 'easeInOut' }}
+          />
+          <motion.path
+            d={spline(actualPts)}
+            fill="none"
+            stroke="#6D5DF6"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            initial={{ pathLength: 0 }}
+            animate={{ pathLength: 1 }}
+            transition={{ delay: 0.3, duration: 1.1, ease: 'easeInOut' }}
+          />
+          <motion.circle
+            cx={lastX}
+            cy={lastY}
+            r="4.5"
+            fill="#6D5DF6"
+            initial={{ scale: 1, opacity: 0.55 }}
+            animate={{ scale: [1, 3], opacity: [0.55, 0] }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeOut' }}
+            style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+          />
           <circle cx={lastX} cy={lastY} r="4.5" fill="#6D5DF6" stroke="white" strokeWidth="2" />
           <g>
             <rect x={tipX} y={tipY} width={tipW} height="18" rx="9" fill="#18181B" />
@@ -701,7 +744,7 @@ function VelocityChart({ trend, open }: { trend: TrendPoint[]; open: number }) {
         <span className="flex items-center gap-1.5"><span className="w-4 border-t-[1.5px] border-dashed border-[#A1A1AA]" /> Ideal</span>
         <span className="flex items-center gap-1.5"><span className="w-4 border-t-2 border-dotted border-[#F97316]" /> Projected</span>
       </div>
-    </section>
+    </motion.section>
   );
 }
 
@@ -713,7 +756,6 @@ export function WorkspaceOverview({ range = 'this' }: { range?: WeekRange }) {
   const { role } = useAuth();
   const { data: stats } = useRoleStats(role);
   const { tasks } = useWorkspaceTasks();
-  const { projects } = useWorkspaceProjects(6);
   const members = useTeamMembers(role);
   const cycle = useCycleCompletion(role);
   const trend = useTaskTrend(role);
@@ -722,7 +764,6 @@ export function WorkspaceOverview({ range = 'this' }: { range?: WeekRange }) {
 
   const pendingApprovals = stats?.approvals?.inReview ?? tasks.filter((t) => REVIEW_STATUSES.includes(statusOf(t))).length;
   const team = stats?.org?.activeUsers ?? members.length;
-  const projectCount = stats?.org?.activeProjects ?? stats?.org?.projects ?? projects.length;
 
   return (
     <div className="mb-5 space-y-4 sm:mb-6 sm:space-y-5">
@@ -731,7 +772,6 @@ export function WorkspaceOverview({ range = 'this' }: { range?: WeekRange }) {
         pendingApprovals={pendingApprovals}
         overdue={cycle.overdue}
         team={team}
-        projects={projectCount}
         members={members}
       />
 

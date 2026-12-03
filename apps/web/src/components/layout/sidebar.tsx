@@ -7,8 +7,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useAuth } from '@/lib/auth-context';
 import { homeFor } from '@/lib/roles';
-import { fullName, initials, avatarSrc } from '@/lib/format';
+import { fullName, avatarSrc } from '@/lib/format';
 import { LooplyLogo } from '@/components/LooplyLogo';
+import { CharacterAvatar } from '@/components/ui/character-avatar';
 import { useDashboardNavStats } from '@/lib/hooks/dashboard';
 import { isOpen, useCycleCompletion, useWorkspaceProjects, useWorkspaceTasks } from '@/lib/hooks/workspace';
 import {
@@ -439,6 +440,7 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
                                   <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-emerald-400" title="Meeting in progress" />
                                 )}
                               </span>
+                              {active && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#6D5DF6]" aria-hidden />}
                               {!!badge && badge > 0 && (
                                 <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#6D5DF6] px-1.5 text-[10px] font-bold tabular-nums text-white">
                                   {badge}
@@ -521,7 +523,7 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={avatarSrc(user?.avatar)!} alt="" className="h-full w-full rounded-full object-cover" />
             ) : (
-              initials(user?.firstName, user?.lastName)
+              <CharacterAvatar name={fullName(user)} />
             )}
             <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-400 ring-2 ring-white" />
           </span>
@@ -577,7 +579,7 @@ export function MobileSidebar({ open, onClose }: { open: boolean; onClose: () =>
             role="dialog"
             aria-modal="true"
             aria-label="Navigation"
-            className="fixed inset-y-0 left-0 z-50 w-[270px] max-w-[88vw] bg-[#F6F5FB] shadow-2xl lg:hidden"
+            className="fixed inset-y-0 left-0 z-50 w-[275px] max-w-[88vw] bg-[#F6F5FB] shadow-2xl lg:hidden"
             initial={{ x: '-100%' }}
             animate={{ x: 0 }}
             exit={{ x: '-100%' }}
