@@ -52,7 +52,7 @@ function ProgressRing({ pct, size = 40 }: { pct: number; size?: number }) {
   );
 }
 
-export function WorkspaceHeader({ section }: { section?: string }) {
+export function WorkspaceHeader({ section, onOpenMenu }: { section?: string; onOpenMenu?: () => void }) {
   const { user, role } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -92,7 +92,17 @@ export function WorkspaceHeader({ section }: { section?: string }) {
   return (
     <div className="mb-5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F3F1F8] text-[#6D5DF6] ring-1 ring-[#ECEAF4]">
+        {onOpenMenu && (
+          <button
+            type="button"
+            onClick={onOpenMenu}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-gray-500 transition hover:bg-[#F3F1F8] hover:text-gray-800 lg:hidden"
+            aria-label="Open menu"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+        )}
+        <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F3F1FA] text-[#6D5DF6] ring-1 ring-[#ECEAF4]">
           <LayoutGrid className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
@@ -134,6 +144,13 @@ export function WorkspaceHeader({ section }: { section?: string }) {
         >
           <Plus className="h-4 w-4" /> New Task
         </motion.button>
+
+        <div className="mx-1 hidden h-6 w-px bg-[#ECEAF4] sm:block" />
+        <div className="flex items-center gap-1">
+          <TimeTrackerButton />
+          <NotificationsMenu />
+          <UserMenu />
+        </div>
       </div>
 
       <div className="mt-4 flex items-center gap-1 overflow-x-auto rounded-2xl border border-[#ECEAF4] bg-white p-1 shadow-[0_8px_24px_-18px_rgba(17,24,39,0.2)]">
@@ -156,28 +173,6 @@ export function WorkspaceHeader({ section }: { section?: string }) {
           <span className="rounded-lg bg-white px-2.5 py-1 text-gray-800 shadow-sm">This week</span>
           <span className="px-2.5 py-1 text-gray-400">Next week</span>
         </div>
-      </div>
-    </div>
-  );
-}
-
-/** Slim icon-only utility strip — replaces the legacy top navbar (no search/CTA duplication). */
-export function WorkspaceUtilityBar({ onOpenMenu }: { onOpenMenu: () => void }) {
-  return (
-    <div className="flex h-14 shrink-0 items-center justify-between border-b border-[#F0EEF7] bg-white/80 px-3 backdrop-blur-md sm:px-5">
-      <button
-        type="button"
-        onClick={onOpenMenu}
-        className="flex h-10 w-10 items-center justify-center rounded-xl text-gray-500 transition hover:bg-[#F3F1F8] hover:text-gray-800 lg:hidden"
-        aria-label="Open menu"
-      >
-        <Menu className="h-5 w-5" />
-      </button>
-      <div className="hidden lg:block" />
-      <div className="flex items-center gap-1.5">
-        <TimeTrackerButton />
-        <NotificationsMenu />
-        <UserMenu />
       </div>
     </div>
   );

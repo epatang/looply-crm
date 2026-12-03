@@ -8,7 +8,10 @@ import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
 import { TimeTrackerProvider } from '@/lib/time-tracker';
 import { NotificationAlarms } from '@/components/notification-alarms';
 import { ClientPortalLayout } from './client-portal-layout';
-import { WorkspaceHeader, WorkspaceUtilityBar } from './workspace-header';
+import { WorkspaceHeader } from './workspace-header';
+import { NotificationsMenu, UserMenu } from './header';
+import { TimeTrackerButton } from '@/components/time-tracker';
+import { Menu } from 'lucide-react';
 import { WorkspaceOverview } from '@/components/overview-v2';
 import { homeFor } from '@/lib/roles';
 
@@ -95,7 +98,7 @@ function BootScreen() {
 const COLLAPSE_KEY = 'sidebar_collapsed';
 
 /** Scrollable content area with a scroll-progress bar (mounted only with the app shell). */
-function MainArea({ pathname, isHome, children }: { pathname: string; isHome: boolean; children: React.ReactNode }) {
+function MainArea({ pathname, isHome, onOpenMenu, children }: { pathname: string; isHome: boolean; onOpenMenu: () => void; children: React.ReactNode }) {
   const mainRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ container: mainRef });
   const progress = useSpring(scrollYProgress, { stiffness: 200, damping: 30, restDelta: 0.001 });
@@ -113,7 +116,7 @@ function MainArea({ pathname, isHome, children }: { pathname: string; isHome: bo
           transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
           className="mx-auto w-full min-w-0 max-w-[1600px] p-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:p-4 md:p-5 lg:p-6"
         >
-          {isHome && <WorkspaceHeader />}
+          {isHome && <WorkspaceHeader onOpenMenu={onOpenMenu} />}
           {isHome && <WorkspaceOverview />}
           {children}
         </motion.div>
@@ -242,8 +245,24 @@ export function AuthenticatedLayout({ children }: { children: React.ReactNode })
 
       {/* Main content — floating white workspace card */}
       <div className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[20px] border border-[#E5E1F2] bg-white shadow-[0_8px_30px_rgba(24,20,50,0.04)] sm:rounded-[24px]">
-        <WorkspaceUtilityBar onOpenMenu={() => setIsMobileSidebarOpen(true)} />
-        <MainArea pathname={pathname} isHome={isHome}>{children}</MainArea>
+        {!isHome && (
+          <div className="pointer-events-none absolute right-3 top-3 z-30 flex items-center gap-1 sm:right-5 sm:top-4">
+            <button
+              type="button"
+              onClick={() => setIsMobileSidebarOpen(true)}
+              className="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-xl border border-[#ECEAF4] bg-white/90 text-gray-500 shadow-sm backdrop-blur transition hover:text-gray-800 lg:hidden"
+              aria-label="Open menu"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+            <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-[#ECEAF4] bg-white/90 p-1 shadow-sm backdrop-blur">
+              <TimeTrackerButton />
+              <NotificationsMenu />
+              <UserMenu />
+            </div>
+          </div>
+        )}
+        <MainArea pathname={pathname} isHome={isHome} onOpenMenu={() => setIsMobileSidebarOpen(true)}>{children}</MainArea>
       </div>
     </div>
     </TimeTrackerProvider>

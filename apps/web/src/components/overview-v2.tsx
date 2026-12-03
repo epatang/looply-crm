@@ -49,6 +49,15 @@ function useProjects() {
   });
 }
 
+function useTeamUsers() {
+  return useQuery({
+    queryKey: ['overview-v2', 'users'],
+    queryFn: () => api.get('/users', { params: { limit: 50 } }).then((r) => r.data).catch(() => null),
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
 function taskList(data: any): any[] {
   if (!data) return [];
   if (Array.isArray(data)) return data;
@@ -220,23 +229,52 @@ function KpiStrip({ tasks, stats, teamMembers }: { tasks: any[]; stats: any; tea
 /* Workload matrix — 4-zone rows                                        */
 /* ------------------------------------------------------------------ */
 
-function WorkloadMatrix({ tasks }: { tasks: any[] }) {
+function WorkloadMatrix({ tasks, users }: { tasks: any[]; users: { name: string; avatar?: string; email?: string }[] }) {
+  // Per-user status buckets
+  const byName = useMemo(() => {
+    const map = new Map<string, Record<string, number>>();
+    for (const t of tasks) {
+      const name = assigneeName(t).toLowerCase();
+      const s = (t.status ?? 'todo').toLowerCase();
+      const cur = map.get(name) ?? {};
+      cur[s] = (cur[s] ?? 0) + 1;
+      map.set(name, cur);
+    }
+    return map;
+  }, [tasks]);
+
   const members = useMemo(() => {
-    const map = new Map<string, { name: string; avatar?: string; statuses: Record<string, number>; total: number }>();
+    const list = users.slice(0, 8).map((u) => ({
+      name: u.name,
+      avatar: u.avatar,
+      statuses: byName.get(u.name.toLowerCase()) ?? {},
+      total: Object.values(byName.get(u.name.toLowerCase()) ?? {}).reduce((a, b) => a + b, 0),
+    }));
+    // If users list is empty/short, fall back to task assignees
+    if (list.length >= 3) return list;
+    const seen = new Map<string, { name: string; avatar?: string; statuses: Record<string, number>; total: number }>();
     for (const t of tasks) {
       const name = assigneeName(t);
       if (name === 'Unassigned') continue;
-      const m = map.get(name) ?? { name, avatar: assigneeAvatar(t), statuses: {}, total: 0 };
+      const m = seen.get(name) ?? { name, avatar: assigneeAvatar(t), statuses: {}, total: 0 };
       const s = (t.status ?? 'todo').toLowerCase();
       m.statuses[s] = (m.statuses[s] ?? 0) + 1;
       m.total += 1;
-      map.set(name, m);
+      seen.set(name, m);
     }
-    return [...map.values()].slice(0, 7);
-  }, [tasks]);
+    const extra = [...seen.values()].filter((m) => !list.some((u) => u.name.toLowerCase() === m.name.toLowerCase()));
+    return [...list, ...extra].slice(0, 8);
+  }, [tasks, users, byName]);
 
   const DAYS = ['M', 'T', 'W', 'T', 'F'];
   const DAY_COLORS = ['#A7F3D0', '#FDE68A', '#FECACA', '#A7F3D0', '#FDE68A'];
+  const BUCKETS = [
+    { label: 'In progress', keys: ['in_progress'], color: '#F97316' },
+    { label: 'In review', keys: ['in_review', 'pending_approval', 'changes_requested'], color: '#3B82F6' },
+    { label: 'To do', keys: ['todo', 'pending'], color: '#EAB308' },
+    { label: 'Done', keys: ['completed', 'approved', 'done'], color: '#8B5CF6' },
+    { label: 'Over', keys: ['cancelled', 'overdue'], color: '#F43F5E' },
+  ];
   const LEGEND = [
     { label: 'Projects', color: '#F97316' },
     { label: 'In Review', color: '#3B82F6' },
@@ -244,15 +282,6 @@ function WorkloadMatrix({ tasks }: { tasks: any[] }) {
     { label: 'Design', color: '#8B5CF6' },
     { label: 'Over', color: '#F43F5E' },
   ];
-  const bucket = (s: string) => {
-    const k = s.toLowerCase();
-    if (['completed', 'approved', 'done'].includes(k)) return '#8B5CF6';
-    if (['in_review', 'pending_approval', 'changes_requested'].includes(k)) return '#3B82F6';
-    if (k === 'in_progress') return '#F97316';
-    if (k === 'cancelled') return '#F43F5E';
-    return '#EAB308';
-  };
-
   return (
     <section className={CARD}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -289,7 +318,6 @@ function WorkloadMatrix({ tasks }: { tasks: any[] }) {
           const done = (m.statuses.completed ?? 0) + (m.statuses.approved ?? 0) + (m.statuses.done ?? 0);
           const totalTasks = m.total;
           const pct = totalTasks ? Math.round((done / totalTasks) * 100) : 0;
-          const entries = Object.entries(m.statuses);
           const state = pct >= 70 ? { label: 'Available', cls: 'text-emerald-600' } : pct >= 40 ? { label: 'Focus Mode', cls: 'text-violet-500' } : { label: 'Over', cls: 'text-rose-500' };
           return (
             <motion.div
@@ -319,12 +347,28 @@ function WorkloadMatrix({ tasks }: { tasks: any[] }) {
                   </span>
                 ))}
               </div>
-              {/* Thick multi-segment bar */}
+              {/* Thick multi-segment bar — always 4 colored buckets */}
               <div className="relative w-[46%]">
                 <div className="relative flex h-3.5 items-center gap-1 overflow-hidden rounded-full bg-[#F3F2F8] p-0.5">
-                  {entries.map(([s, n]) => (
-                    <span key={s} className="h-full min-w-[6px] rounded-full" style={{ width: `${(n / Math.max(totalTasks, 1)) * 100}%`, background: bucket(s) }} title={`${statusLabel(s)}: ${n}`} />
-                  ))}
+                  {totalTasks === 0 ? (
+                    // Idle member — soft multi-tone placeholder segments
+                    ['#F97316', '#3B82F6', '#EAB308', '#8B5CF6'].map((c, ci) => (
+                      <span key={ci} className="h-full rounded-full opacity-30" style={{ width: `${25 - ci * 3}%`, background: c }} />
+                    ))
+                  ) : (
+                    BUCKETS.map((b) => {
+                      const n = b.keys.reduce((acc, k) => acc + (m.statuses[k] ?? 0), 0);
+                      if (n === 0) return null;
+                      return (
+                        <span
+                          key={b.label}
+                          className="h-full min-w-[8px] rounded-full"
+                          style={{ width: `${(n / totalTasks) * 100}%`, background: b.color }}
+                          title={`${b.label}: ${n}`}
+                        />
+                      );
+                    })
+                  )}
                   {/* 85% target marker */}
                   <span className="absolute bottom-0 top-0 w-px bg-slate-400/50" style={{ left: '85%' }} />
                 </div>
@@ -559,12 +603,26 @@ export function WorkspaceOverview() {
   const statsQuery = useRoleStats(role);
   const tasksQuery = useTasks();
   const projectsQuery = useProjects();
+  const usersQuery = useTeamUsers();
   const tasks = taskList(tasksQuery.data);
   const stats = statsQuery.data;
   const canAct = role === 'admin' || role === 'manager';
   const projects = projectList(projectsQuery.data);
 
+  // Prefer the real users list; fall back to task assignees
+  const rawUsers: any[] = (() => {
+    const d: any = usersQuery.data;
+    const list = Array.isArray(d) ? d : d?.items ?? d?.data ?? d?.users ?? [];
+    return list.filter((u: any) => u && (u.isActive ?? u.active ?? true) !== false).slice(0, 8);
+  })();
   const members = useMemo(() => {
+    if (rawUsers.length > 0) {
+      return rawUsers.map((u: any) => ({
+        name: `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() || u.email || 'Member',
+        avatar: avatarSrc(u.avatar) ?? undefined,
+        email: u.email,
+      }));
+    }
     const seen = new Map<string, { name: string; avatar?: string }>();
     for (const t of tasks) {
       const name = assigneeName(t);
@@ -572,7 +630,8 @@ export function WorkspaceOverview() {
       if (seen.size >= 8) break;
     }
     return [...seen.values()];
-  }, [tasks]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [usersQuery.data, tasks]);
 
   const teamMembers = members.slice(0, 4);
 
@@ -610,7 +669,7 @@ export function WorkspaceOverview() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[65fr_35fr]">
         <div className="space-y-4">
-          <WorkloadMatrix tasks={tasks} />
+          <WorkloadMatrix tasks={tasks} users={members} />
           <ApprovalsPanel tasks={tasks} canAct={canAct} />
           {(role === 'admin' || role === 'manager' || role === 'hr') && <PendingApprovals />}
           {(role === 'admin' || role === 'hr') && <HrAccessRequests />}

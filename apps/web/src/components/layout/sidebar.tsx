@@ -551,48 +551,48 @@ export function Sidebar({ isMobileSidebarOpen = false, setIsMobileSidebarOpen, c
               </div>
             </div>
           )}
+
+          {/* Sprint summary card — inside scroll area, below PROJECTS */}
+          {!mini && (
+            <div className="mt-4 px-1 pb-2">
+              <div className="rounded-2xl border border-[#F3E5C3] bg-[#FDF6E7] p-3.5 shadow-[0_8px_20px_-14px_rgba(180,140,60,0.35)]">
+                <div className="flex items-center gap-2">
+                  <Zap className="h-4 w-4 text-[#B8860B]" />
+                  <p className="text-[12px] font-bold text-[#4A3F22]">Current sprint</p>
+                </div>
+                <p className="mt-1.5 text-[22px] font-extrabold tabular-nums leading-none text-[#2E2812]">
+                  {stats?.tasks?.inProgress ?? stats?.sprint?.active ?? '—'}
+                  <span className="ml-1.5 text-[11px] font-semibold text-[#8A7A4E]">active tasks</span>
+                </p>
+                <div className="mt-2.5 flex h-1.5 w-full gap-1">
+                  {[0, 1, 2].map((seg) => {
+                    const fill = Math.min(100, stats?.tasks?.completion ?? stats?.sprint?.progress ?? 62);
+                    const segFill = Math.max(0, Math.min(100, (fill - seg * 34) / 34));
+                    return (
+                      <span key={seg} className="h-full flex-1 overflow-hidden rounded-full bg-[#F3E5C3]">
+                        <motion.span
+                          initial={{ width: 0 }}
+                          animate={{ width: `${segFill}%` }}
+                          transition={{ duration: 0.9, delay: seg * 0.12, ease: [0.16, 1, 0.3, 1] }}
+                          className="block h-full rounded-full"
+                          style={{ background: seg === 0 ? '#F97316' : seg === 1 ? '#EAB308' : '#6D5DF6' }}
+                        />
+                      </span>
+                    );
+                  })}
+                </div>
+                {(() => {
+                  const now = new Date();
+                  const day = now.getDate();
+                  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+                  const pct = Math.round(stats?.tasks?.completion ?? stats?.sprint?.progress ?? 62);
+                  return <p className="mt-1.5 text-[10.5px] font-semibold text-[#8A7A4E]">Day {day} of {daysInMonth} · {pct}%</p>;
+                })()}
+              </div>
+            </div>
+          )}
         </nav>
       </LayoutGroup>
-
-      {/* Sprint summary card — warm pastel, normal flex flow */}
-      {!mini && (
-        <div className="relative shrink-0 px-3 pb-2">
-          <div className="rounded-2xl border border-[#F3E5C3] bg-[#FDF6E7] p-3.5 shadow-[0_8px_20px_-14px_rgba(180,140,60,0.35)]">
-            <div className="flex items-center gap-2">
-              <Zap className="h-4 w-4 text-[#B8860B]" />
-              <p className="text-[12px] font-bold text-[#4A3F22]">Current sprint</p>
-            </div>
-            <p className="mt-1.5 text-[22px] font-extrabold tabular-nums leading-none text-[#2E2812]">
-              {stats?.tasks?.inProgress ?? stats?.sprint?.active ?? '—'}
-              <span className="ml-1.5 text-[11px] font-semibold text-[#8A7A4E]">active tasks</span>
-            </p>
-            <div className="mt-2.5 flex h-1.5 w-full gap-1">
-              {[0, 1, 2].map((seg) => {
-                const fill = Math.min(100, stats?.tasks?.completion ?? stats?.sprint?.progress ?? 62);
-                const segFill = Math.max(0, Math.min(100, (fill - seg * 34) / 34));
-                return (
-                  <span key={seg} className="h-full flex-1 overflow-hidden rounded-full bg-[#F3E5C3]">
-                    <motion.span
-                      initial={{ width: 0 }}
-                      animate={{ width: `${segFill}%` }}
-                      transition={{ duration: 0.9, delay: seg * 0.12, ease: [0.16, 1, 0.3, 1] }}
-                      className="block h-full rounded-full"
-                      style={{ background: seg === 0 ? '#F97316' : seg === 1 ? '#EAB308' : '#6D5DF6' }}
-                    />
-                  </span>
-                );
-              })}
-            </div>
-            {(() => {
-              const now = new Date();
-              const day = now.getDate();
-              const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-              const pct = Math.round(stats?.tasks?.completion ?? stats?.sprint?.progress ?? 62);
-              return <p className="mt-1.5 text-[10.5px] font-semibold text-[#8A7A4E]">Day {day} of {daysInMonth} · {pct}%</p>;
-            })()}
-          </div>
-        </div>
-      )}
 
       {/* Expand toggle (collapsed desktop) */}
       {mini && (
