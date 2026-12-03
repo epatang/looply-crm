@@ -287,26 +287,26 @@ function KpiStrip({
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.55, ease: EASE }}
-        className="relative min-h-[126px] overflow-hidden rounded-2xl bg-gradient-to-br from-[#5B4DF5] via-[#6757F5] to-[#7C6CF8] p-5 text-white shadow-[0_18px_30px_-16px_rgba(91,77,245,0.65)] transition duration-200 hover:-translate-y-0.5"
+        className="relative min-h-[112px] overflow-hidden rounded-2xl bg-gradient-to-br from-[#5B4DF5] via-[#6757F5] to-[#7C6CF8] p-3.5 text-white shadow-[0_18px_30px_-16px_rgba(91,77,245,0.65)] transition duration-200 hover:-translate-y-0.5 sm:min-h-[126px] sm:p-5"
       >
-        <p className="text-[12px] font-medium uppercase tracking-[0.06em] text-white/80">Cycle completion</p>
-        <p className="mt-1.5 text-[34px] font-bold leading-none tabular-nums">
+        <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-white/80 sm:text-[12px]">Cycle completion</p>
+        <p className="mt-1 text-[26px] font-bold leading-none tabular-nums sm:mt-1.5 sm:text-[34px]">
           <AnimatedNumber value={cycle.pct} duration={0.6} />%
         </p>
-        <span className="relative z-10 mt-4 flex flex-wrap items-center gap-1.5">
-          <span className="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-medium tabular-nums">
+        <span className="relative z-10 mt-2.5 flex flex-wrap items-center gap-1 sm:mt-4">
+          <span className="inline-block rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-medium tabular-nums sm:px-2.5 sm:py-0.5 sm:text-[11px]">
             {cycle.pct}% of capacity
           </span>
-          <span className="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-medium tabular-nums">
-            {cycle.done}/{cycle.total} tasks done
+          <span className="inline-block rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-medium tabular-nums sm:px-2.5 sm:py-0.5 sm:text-[11px]">
+            {cycle.done}/{cycle.total} done
           </span>
         </span>
-        <div aria-hidden className="absolute bottom-5 right-5 top-12 flex items-end gap-1.5">
+        <div aria-hidden className="absolute bottom-3 right-3 top-auto flex h-16 items-end gap-1 sm:bottom-5 sm:right-5 sm:top-12 sm:h-auto sm:gap-1.5">
           {HERO_BARS.map((h, i) => (
             <motion.span
               key={i}
@@ -330,31 +330,31 @@ function KpiStrip({
           <Link
             href={c.href}
             className={cn(
-              'relative flex h-full min-h-[126px] flex-col justify-between overflow-hidden rounded-2xl border bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98]',
+              'relative flex h-full min-h-[104px] flex-col justify-between overflow-hidden rounded-2xl border bg-white p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] sm:min-h-[126px] sm:p-5',
               c.border,
             )}
           >
             <div className="flex items-start justify-between">
-              <span className={cn('flex h-10 w-10 items-center justify-center rounded-xl', c.badge)}>
-                <c.icon className="h-[18px] w-[18px]" />
+              <span className={cn('flex h-8 w-8 items-center justify-center rounded-xl sm:h-10 sm:w-10', c.badge)}>
+                <c.icon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
               </span>
-              <MicroBars colors={c.top} heights={[40, 75, 55, 100, 70, 90]} className="h-8" />
+              <MicroBars colors={c.top} heights={[40, 75, 55, 100, 70, 90]} className="h-6 sm:h-8" />
             </div>
             <div className="flex items-end justify-between gap-2">
-              <div>
-                <p className="text-[26px] font-bold leading-none tabular-nums text-[#18181B]">
+              <div className="min-w-0">
+                <p className="text-[22px] font-bold leading-none tabular-nums text-[#18181B] sm:text-[28px]">
                   <AnimatedNumber value={c.value} duration={0.6} />
                 </p>
-                <p className="mt-1.5 text-[13px] font-medium text-gray-600">{c.label}</p>
+                <p className="mt-1 truncate text-[12px] font-medium text-gray-600 sm:mt-1.5 sm:text-[13px]">{c.label}</p>
               </div>
               {c.avatars ? (
-                <div className="flex -space-x-1">
+                <div className="flex shrink-0 -space-x-1">
                   {members.slice(0, 4).map((m) => (
-                    <UserAvatar key={m.key} name={m.name} src={m.avatar} className="h-[22px] w-[22px] text-[8px] ring-2 ring-white" />
+                    <UserAvatar key={m.key} name={m.name} src={m.avatar} className="h-5 w-5 text-[7px] ring-2 ring-white sm:h-6 sm:w-6 sm:text-[8px]" />
                   ))}
                 </div>
               ) : (
-                <MicroBars colors={c.bottom} heights={[30, 45, 60, 78, 100]} className="h-5" />
+                <MicroBars colors={c.bottom} heights={[30, 45, 60, 78, 100]} className="h-4 sm:h-5" />
               )}
             </div>
           </Link>

@@ -187,14 +187,14 @@ function FullHeader({
               <LooplyLogo size="sm" theme="light" animate={false} />
             </Link>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-3">
             <NotificationsMenu />
             <UserMenu />
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <h1 className="text-[20px] font-bold tracking-tight text-[#18181B]">{title}</h1>
+        <div className="mt-3 flex items-center gap-2">
+          <h1 className="truncate text-[20px] font-bold tracking-tight text-[#18181B] sm:text-[24px]">{title}</h1>
           {onTrackPill}
         </div>
 
@@ -234,7 +234,7 @@ function FullHeader({
       </div>
 
       {/* Sub-navigation tabs + week segmented toggle */}
-      <div className="mt-4 flex flex-col gap-2.5 px-4 pb-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <div className="mt-4 flex flex-col gap-2 px-4 pb-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <nav className="no-scrollbar flex items-center gap-1 overflow-x-auto" aria-label="Workspace views">
           {tabs.map((t) => {
             const active = pathname === t.href;
@@ -244,7 +244,7 @@ function FullHeader({
                 href={t.href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'relative flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-[13px] font-medium transition active:scale-[0.98]',
+                  'relative flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[12.5px] font-medium transition active:scale-[0.98] sm:px-3 sm:text-[13px]',
                   active ? 'font-semibold text-[#18181B]' : 'text-gray-500 hover:bg-[#F9F8FC] hover:text-gray-800',
                 )}
               >
@@ -261,7 +261,7 @@ function FullHeader({
             );
           })}
         </nav>
-        <div className="flex self-start rounded-xl bg-[#F5F4FA] p-1 sm:self-auto" role="group" aria-label="Week range">
+        <div className="flex self-end rounded-xl bg-[#F5F4FA] p-1 sm:self-auto" role="group" aria-label="Week range">
           {(['this', 'next'] as const).map((r) => (
             <button
               key={r}
@@ -269,7 +269,7 @@ function FullHeader({
               onClick={() => onRangeChange?.(r)}
               aria-pressed={range === r}
               className={cn(
-                'relative rounded-lg px-3 py-1 text-[12px] font-semibold transition active:scale-[0.98]',
+                'relative rounded-lg px-2.5 py-1 text-[11.5px] font-semibold transition active:scale-[0.98] sm:px-3 sm:text-[12px]',
                 range === r ? 'text-[#18181B]' : 'text-gray-400 hover:text-gray-700',
               )}
             >
