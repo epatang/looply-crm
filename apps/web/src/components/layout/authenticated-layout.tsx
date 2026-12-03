@@ -9,9 +9,18 @@ import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
 import { TimeTrackerProvider } from '@/lib/time-tracker';
 import { NotificationAlarms } from '@/components/notification-alarms';
 import { ClientPortalLayout } from './client-portal-layout';
+import { WorkspaceHeader } from './workspace-header';
+import { WorkspaceOverview } from '@/components/overview-v2';
+import { homeFor } from '@/lib/roles';
 
 function AuroraBackground() {
-  return <div className="aurora" aria-hidden />;
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+      <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-[#6D5DF6]/10 blur-[110px]" />
+      <div className="absolute -bottom-32 -right-24 h-96 w-96 rounded-full bg-[#8B7CF8]/10 blur-[110px]" />
+      <div className="absolute left-1/3 top-1/4 h-72 w-72 rounded-full bg-[#F0ABFC]/10 blur-[100px]" />
+    </div>
+  );
 }
 
 /** Feeds the cursor position to the hovered .card-premium for its spotlight effect. */
@@ -87,7 +96,7 @@ function BootScreen() {
 const COLLAPSE_KEY = 'sidebar_collapsed';
 
 /** Scrollable content area with a scroll-progress bar (mounted only with the app shell). */
-function MainArea({ pathname, children }: { pathname: string; children: React.ReactNode }) {
+function MainArea({ pathname, isHome, children }: { pathname: string; isHome: boolean; children: React.ReactNode }) {
   const mainRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ container: mainRef });
   const progress = useSpring(scrollYProgress, { stiffness: 200, damping: 30, restDelta: 0.001 });
@@ -103,8 +112,10 @@ function MainArea({ pathname, children }: { pathname: string; children: React.Re
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0, transitionEnd: { transform: 'none' } }}
           transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto w-full min-w-0 max-w-[1600px] p-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:p-4 md:p-6"
+          className="mx-auto w-full min-w-0 max-w-[1600px] p-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:p-4 md:p-5 lg:p-6"
         >
+          {isHome && <WorkspaceHeader />}
+          {isHome && <WorkspaceOverview />}
           {children}
         </motion.div>
       </main>
@@ -196,12 +207,14 @@ export function AuthenticatedLayout({ children }: { children: React.ReactNode })
     return isClientArea ? <ClientPortalLayout>{children}</ClientPortalLayout> : null;
   }
 
+  const isHome = pathname === homeFor(role);
+
   // If authenticated, show the main layout
   return (
     <TimeTrackerProvider>
     <NotificationAlarms />
     <div
-      className="relative flex h-dvh min-h-0"
+      className="relative flex h-dvh min-h-0 gap-2 bg-[#F3F1F8] p-2 sm:gap-3 sm:p-3"
       style={{ '--sidebar-w': `${collapsed ? 84 : 248}px` } as React.CSSProperties}
     >
       <AuroraBackground />
@@ -228,10 +241,10 @@ export function AuthenticatedLayout({ children }: { children: React.ReactNode })
         onToggleCollapsed={toggleCollapsed}
       />
 
-      {/* Main content */}
-      <div className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      {/* Main content — floating white workspace card */}
+      <div className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[20px] border border-[#EAE8F2] bg-white shadow-[0_24px_70px_-30px_rgba(90,80,150,0.4)] sm:rounded-[24px]">
         <Header isMobileSidebarOpen={isMobileSidebarOpen} setIsMobileSidebarOpen={setIsMobileSidebarOpen} />
-        <MainArea pathname={pathname}>{children}</MainArea>
+        <MainArea pathname={pathname} isHome={isHome}>{children}</MainArea>
       </div>
     </div>
     </TimeTrackerProvider>

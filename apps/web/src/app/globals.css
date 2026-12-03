@@ -14,11 +14,11 @@
    ============================================================ */
 :root {
   /* brand */
-  --brand: #00a878;          /* primary emerald */
-  --brand-dark: #007f5f;     /* hover / gradients / selected */
-  --brand-light: #22ba8c;
-  --brand-soft: #e8f8f2;     /* tinted surfaces */
-  --brand-ring: rgba(0, 168, 120, 0.18);
+  --brand: #6d5df6;          /* primary violet */
+  --brand-dark: #4a3fd6;     /* hover / gradients / selected */
+  --brand-light: #8b7cf8;
+  --brand-soft: #f3f1fa;     /* tinted surfaces */
+  --brand-ring: rgba(109, 93, 246, 0.18);
 
   /* neutrals */
   --ink: #111827;            /* headings, numbers */

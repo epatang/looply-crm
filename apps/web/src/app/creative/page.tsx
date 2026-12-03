@@ -5,7 +5,6 @@ import api from '@/lib/api-client';
 import { CreativeApprovalBoard } from '@/components/creative-approval-board';
 import { DeliverableZone, getTaskDeliverableCategory } from '@/components/deliverable-zone';
 import { TaskProgressOverview } from '@/components/task-progress-overview';
-import { RoleDashboardHeader } from '@/components/role-dashboard-header';
 import { StatCard } from '@/components/ui/stat-card';
 import { Stagger } from '@/components/ui/motion';
 import { isOverdue } from '@/lib/format';
@@ -50,28 +49,6 @@ export default function CreativePage() {
   ];
 
   return (
-    <div className="space-y-6">
-      <RoleDashboardHeader
-        roleLabel="Strategist"
-        title="Dashboard"
-        subtitle="Review queue, client approvals and creative output."
-      />
-
-      <Stagger className="grid grid-cols-1 gap-4 min-[520px]:grid-cols-2 xl:grid-cols-4" stagger={0.07}>
-        {cards.map((c) => (
-          <StatCard key={c.label} {...c} />
-        ))}
-      </Stagger>
-
-      {tasks.length > 0 && (
-        <TaskProgressOverview
-          tasks={tasks}
-          scopeLabel="STRATEGIST SPRINT VELOCITY"
-          onSelectStage={(s) => router.push(s ? `/tasks?status=${s}` : '/tasks')}
-        />
-      )}
-      <DeliverableZone tasks={tasks} projectWise />
-      <CreativeApprovalBoard />
-    </div>
+    <CreativeApprovalBoard />
   );
 }

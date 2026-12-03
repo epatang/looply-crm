@@ -31,17 +31,17 @@ export function ClientPortalLayout({ children }: { children: React.ReactNode }) 
     exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 
   const linkClass = (active: boolean) =>
-    `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition ${
-      active ? 'bg-brand-600 text-white' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+    `flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition ${
+      active ? 'bg-[#F3F1F8] text-[#4A3FD6] shadow-sm ring-1 ring-[#EAE8F2]' : 'text-gray-500 hover:bg-white hover:text-gray-800'
     }`;
 
   return (
-    <div className="flex min-h-dvh bg-gray-50">
+    <div className="flex min-h-dvh bg-[#F3F1F8] p-2 sm:p-3">
       {/* Sidebar — desktop */}
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-gray-200 bg-white md:flex">
-        <div className="border-b border-gray-100 px-5 py-5">
+      <aside className="hidden w-60 shrink-0 flex-col rounded-[20px] border border-[#EAE8F2] bg-[#F6F5FB] md:flex">
+        <div className="border-b border-[#EAE8F2] px-5 py-5">
           <p className="text-xl font-bold tracking-tight text-gray-900">LOOPLY</p>
-          <p className="text-xs text-gray-500">Client Portal</p>
+          <p className="text-xs font-semibold text-[#6D5DF6]">Client Portal</p>
         </div>
         <nav className="flex-1 space-y-1 overflow-y-auto p-3">
           {NAV.map((item) => (
@@ -51,14 +51,14 @@ export function ClientPortalLayout({ children }: { children: React.ReactNode }) 
             </Link>
           ))}
         </nav>
-        <div className="border-t border-gray-100 p-3">
+        <div className="border-t border-[#EAE8F2] p-3">
           <p className="truncate px-3 pb-2 text-xs text-gray-400">
             {user?.firstName} {user?.lastName}
           </p>
           <button
             type="button"
             onClick={logout}
-            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900"
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-gray-500 transition hover:bg-white hover:text-rose-500"
           >
             <LogOut className="h-4 w-4" />
             Sign out
@@ -68,16 +68,16 @@ export function ClientPortalLayout({ children }: { children: React.ReactNode }) 
 
       {/* Mobile top bar */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 border-b border-gray-200 bg-white">
+        <header className="sticky top-0 z-20">
           <div className="flex items-center justify-between px-4 py-3 md:hidden">
             <div>
               <p className="text-base font-bold text-gray-900">LOOPLY</p>
-              <p className="text-[11px] text-gray-500">Client Portal</p>
+              <p className="text-[11px] font-semibold text-[#6D5DF6]">Client Portal</p>
             </div>
             <button
               type="button"
               onClick={logout}
-              className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700"
+              className="rounded-lg border border-[#EAE8F2] bg-white px-3 py-1.5 text-xs font-medium text-gray-700"
             >
               Sign out
             </button>
@@ -88,7 +88,7 @@ export function ClientPortalLayout({ children }: { children: React.ReactNode }) 
                 key={item.href}
                 href={item.href}
                 className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium ${
-                  isActive(item.href, item.exact) ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-600'
+                  isActive(item.href, item.exact) ? 'bg-[#6D5DF6] text-white' : 'bg-white text-gray-500 ring-1 ring-[#EAE8F2]'
                 }`}
               >
                 {item.label}
@@ -96,7 +96,9 @@ export function ClientPortalLayout({ children }: { children: React.ReactNode }) 
             ))}
           </nav>
         </header>
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <div className="rounded-[20px] border border-[#EAE8F2] bg-white p-4 shadow-[0_16px_50px_-30px_rgba(90,80,150,0.4)] sm:p-6">{children}</div>
+        </main>
       </div>
     </div>
   );
