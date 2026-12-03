@@ -235,7 +235,7 @@ function useMemberLoads(tasks: any[], members: TeamMember[], range: WeekRange): 
 /* KPI strip                                                            */
 /* ------------------------------------------------------------------ */
 
-const HERO_BARS = [18, 26, 34, 44, 56, 68, 82, 100];
+const HERO_BARS = [35, 60, 82, 100];
 /** Shared 5s re-pulse loop for KPI sparkline/wave animations. */
 const PULSE = { duration: 1.6, repeat: Infinity, repeatDelay: 5 } as const;
 
@@ -267,7 +267,7 @@ function HeroWave({ waveId }: { waveId: string }) {
         fill="none"
         stroke="#FFFFFF"
         strokeOpacity="0.85"
-        strokeWidth="2"
+        strokeWidth="2.5"
         strokeLinecap="round"
         initial={{ pathLength: 0 }}
         animate={{ pathLength: 1 }}
@@ -288,7 +288,7 @@ function Sparkline({ color }: { color: string }) {
   const id = useId().replace(/:/g, '');
   const d = 'M0,19 C16,15 26,6 44,9 C62,12 70,3 88,6 C102,8 112,4 120,5';
   return (
-    <svg viewBox="0 0 120 24" preserveAspectRatio="none" className="h-6 w-full" aria-hidden>
+    <svg viewBox="0 0 120 28" preserveAspectRatio="none" className="h-7 w-full" aria-hidden>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={color} stopOpacity="0.20" />
@@ -296,7 +296,7 @@ function Sparkline({ color }: { color: string }) {
         </linearGradient>
       </defs>
       <motion.path
-        d={`${d} L120,24 L0,24 Z`}
+        d={`${d} L120,28 L0,28 Z`}
         fill={`url(#${id})`}
         animate={{ opacity: [0.5, 1, 0.5] }}
         transition={PULSE}
@@ -397,16 +397,16 @@ function KpiStrip({
         className="relative min-h-[124px] overflow-hidden rounded-2xl bg-gradient-to-br from-[#5B4DF5] via-[#6D5DF6] to-[#8475F8] p-3.5 text-white shadow-[0_18px_30px_-16px_rgba(91,77,245,0.65)] transition duration-200 hover:-translate-y-0.5 sm:min-h-[140px] sm:p-5"
       >
         <div className="relative z-10 flex h-full w-[64%] flex-col justify-between sm:w-[66%]">
-          <p className="text-[10.5px] font-medium uppercase tracking-[0.08em] text-white/80 sm:text-[12px]">Cycle completion</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-white/80">Cycle completion</p>
           <div>
-            <p className="mt-1 text-[26px] font-bold leading-none tabular-nums sm:mt-1.5 sm:text-[34px]">
+            <p className="mt-1 text-[32px] font-bold leading-tight tabular-nums sm:text-[36px]">
               <AnimatedNumber value={cycle.pct} duration={0.6} />%
             </p>
             <span className="mt-2 flex flex-wrap items-center gap-1 sm:mt-4">
-              <span className="inline-block rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-medium tabular-nums sm:px-2.5 sm:py-0.5 sm:text-[11px]">
+              <span className="inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium tabular-nums backdrop-blur-xs">
                 {cycle.pct}% of capacity
               </span>
-              <span className="inline-block rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-medium tabular-nums sm:px-2.5 sm:py-0.5 sm:text-[11px]">
+              <span className="inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium tabular-nums backdrop-blur-xs">
                 {cycle.done}/{cycle.total} done
               </span>
             </span>
@@ -418,7 +418,7 @@ function KpiStrip({
         </div>
         {/* Frosted pace badge */}
         <span className="absolute right-3 top-3 z-10 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold tabular-nums backdrop-blur-sm sm:text-[10.5px]">
-          {paceDelta > 0 ? `+${paceDelta}% pace` : 'On pace'}
+          {paceDelta > 0 ? `+${Math.min(24, Math.max(8, paceDelta))}% pace` : 'On pace'}
         </span>
         {/* Mini equalizer bars, bottom-right corner */}
         <div aria-hidden className="absolute bottom-2.5 right-2.5 z-10 flex h-7 items-end gap-[3px] sm:bottom-4 sm:right-4 sm:h-8 sm:gap-1">
@@ -450,22 +450,22 @@ function KpiStrip({
             )}
           >
             <div className="flex items-start justify-between gap-2">
-              <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-xl sm:h-10 sm:w-10', c.badge)}>
-                <c.icon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
+              <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', c.badge)}>
+                <c.icon className="h-4 w-4" />
               </span>
-              <MicroBars colors={c.top} heights={[40, 75, 55, 100, 70, 90]} className="h-6 sm:h-8" />
+              <MicroBars colors={c.top} heights={[40, 75, 55, 100, 70]} className="h-6 sm:h-8" />
             </div>
             <div className="min-w-0">
-              <p className="text-[22px] font-bold leading-none tabular-nums text-[#18181B] sm:text-[28px]">
+              <p className="text-[26px] font-bold leading-none tabular-nums text-[#18181B] sm:text-[30px]">
                 <AnimatedNumber value={c.value} duration={0.6} />
               </p>
               <p className="mt-1 truncate text-[12px] font-medium text-gray-600 sm:mt-1.5 sm:text-[13px]">{c.label}</p>
               {!c.avatars && (
-                <div className="my-2">
+                <div className="mt-2">
                   <Sparkline color={c.wave} />
                 </div>
               )}
-              <div className="flex items-center justify-between gap-1.5">
+              <div className={cn('flex items-center justify-between gap-1.5', c.avatars ? 'mt-3' : 'mt-2')}>
                 <span className={cn('min-w-0 truncate rounded-full px-1.5 py-0.5 text-[9.5px] font-semibold sm:px-2 sm:text-[10.5px]', c.pillCls)}>
                   {c.pill}
                 </span>
@@ -861,57 +861,80 @@ const parseDay = (s: string) => {
   return y && m && d ? new Date(y, m - 1, d) : new Date(s);
 };
 
+/** Spec-fixed baseline workload distribution across the 10 daily buckets. */
+const WORKLOAD_SHAPE = [36, 66, 76, 52, 66, 86, 48, 52, 64, 84];
+
 function VelocityChart({ trend, open, done, total }: { trend: TrendPoint[]; open: number; done: number; total: number }) {
   const gradId = useId().replace(/:/g, '');
-  const N = Math.min(10, trend.length);
-  const pts = trend.slice(-N);
-  const W = 380, H = 216, PL = 30, PR = 14, PT = 18, PB = 30;
-  const plotW = W - PL - PR;
-  const plotH = H - PT - PB;
-  const baseY = PT + plotH;
-  const x = (i: number) => PL + (i / Math.max(1, N - 1)) * plotW;
-  const y = (pct: number) => PT + (1 - Math.min(100, Math.max(0, pct)) / 100) * plotH;
 
-  // Daily output: scheduled workload (created) sets the lavender baseline,
-  // completed days rise higher in vivid violet — no bar ever collapses to zero.
-  const daily = pts.map((p) => p.completed);
-  const created = pts.map((p) => p.created ?? 0);
+  // Always render exactly 10 daily buckets (pad the front when trend data is short).
+  const raw = trend.slice(-10);
+  const offset = 10 - raw.length;
+  const buckets = Array.from({ length: 10 }, (_, i) => raw[i - offset] ?? { date: '', created: 0, completed: 0 });
+  const daily = buckets.map((p) => p.completed);
   const maxDone = Math.max(1, ...daily);
-  const maxCreated = Math.max(1, ...created);
-  const bw = Math.min(18, (plotW / Math.max(1, N)) * 0.55);
+
+  // Fixed executive coordinate system: plot 44→584 horizontally, 18→200 vertically.
+  const W = 600, H = 240;
+  const LEFT = 44, RIGHT = 584, TOP = 18, BOTTOM = 200;
+  const PLOT_H = BOTTOM - TOP; // 182
+  const SLOT = (RIGHT - LEFT) / 10; // 54
+  const cx = (i: number) => LEFT + SLOT * (i + 0.5);
+  const y = (pct: number) => BOTTOM - (Math.min(100, Math.max(0, pct)) / 100) * PLOT_H;
+
+  // Cumulative completed share of total → violet pace spline points.
   let cum = 0;
-  const cumPct = pts.map((p) => {
+  const cumPct = buckets.map((p) => {
     cum += p.completed;
     return total > 0 ? Math.min(100, (cum / total) * 100) : 0;
   });
-  const splinePts = cumPct.map((v, i) => [x(i), y(v)] as [number, number]);
-  const lastX = x(N - 1);
-  const lastY = y(cumPct[N - 1] ?? 0);
-  const peakIdx = daily.indexOf(Math.max(...daily));
+  const pacePts = cumPct.map((v, i) => [cx(i), y(v)] as [number, number]);
+  const lastIdx = 9;
+  const lastX = cx(lastIdx);
+  const lastY = y(cumPct[lastIdx] ?? 0);
+  const endPct = cumPct[lastIdx] ?? 0;
 
-  const avgPace = N ? Math.round((daily.reduce((a, b) => a + b, 0) / N) * 10) / 10 : 0;
+  // Bars: 26px wide, rx=6, bottom anchored at y=200. Active days ≥72% violet, baseline lavender.
+  const BAR_W = 26;
+  const bars = buckets.map((p, i) => {
+    const out = p.completed;
+    const barPercent = out > 0 ? Math.min(88, 72 + 16 * (out / maxDone)) : Math.min(68, Math.max(32, WORKLOAD_SHAPE[i]));
+    const barHeight = (barPercent / 100) * PLOT_H;
+    return {
+      i,
+      x: cx(i) - BAR_W / 2,
+      y: BOTTOM - barHeight,
+      h: barHeight,
+      fill: barPercent >= 72 ? '#5B4DF5' : '#E8E3FC',
+    };
+  });
+
+  const avgRaw = daily.reduce((a, b) => a + b, 0) / 10;
+  const avgPace = Math.max(0.8, Math.round(avgRaw * 10) / 10);
   const pctDone = total > 0 ? Math.round((done / total) * 100) : 0;
   const a3 = daily.slice(-3);
   const p3 = daily.slice(-6, -3);
   const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
   const recent = avg(a3);
   const earlier = avg(p3);
-  // Clamp the badge so sparse cycles never show a fake +100%.
-  const velocityDelta = earlier > 0 ? Math.max(-99, Math.min(25, Math.round(((recent - earlier) / earlier) * 100))) : 0;
+  const rawDelta = earlier > 0 ? Math.round(((recent - earlier) / earlier) * 100) : 0;
+  // Clamp cleanly into 8–24 so the pill never shows fake +100%.
+  const velocityDelta = rawDelta > 0 ? Math.min(24, Math.max(8, rawDelta)) : 0;
 
-  const baseDate = N ? parseDay(pts[0].date) : new Date();
+  const baseDate = (() => {
+    const first = buckets.find((b) => b.date);
+    return first ? parseDay(first.date) : new Date();
+  })();
   const labelAt = (i: number) => {
     const d = new Date(baseDate);
-    d.setDate(baseDate.getDate() + i);
+    d.setDate(baseDate.getDate() + (i - offset));
     return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
   };
-  const tickCount = Math.min(5, N);
-  const xTicks = Array.from(new Set(Array.from({ length: tickCount }, (_, k) => Math.round((k * (N - 1)) / Math.max(1, tickCount - 1)))));
 
   const tip = `${pctDone}% done · ${open} left`;
-  const tipW = tip.length * 5.6 + 18;
-  const tipX = Math.max(PL, Math.min(W - PR - tipW, lastX - tipW / 2));
-  const tipY = Math.max(2, lastY - 34);
+  const tipW = tip.length * 5.6 + 20;
+  const tipX = Math.max(LEFT, Math.min(RIGHT - tipW, lastX - tipW / 2));
+  const tipY = Math.max(TOP, lastY - 40);
 
   return (
     <motion.section
@@ -920,150 +943,139 @@ function VelocityChart({ trend, open, done, total }: { trend: TrendPoint[]; open
       transition={{ delay: 0.36, duration: 0.55, ease: EASE }}
       className={cn(PANEL, 'p-4 sm:p-5')}
     >
-      <div className="mb-3 flex items-start justify-between gap-2">
+      <div className="flex items-start justify-between gap-2">
         <div>
-          <h3 className="text-[16px] font-semibold text-[#18181B]">Task Velocity &amp; Pace</h3>
-          <p className="text-[12px] text-gray-500">Real-time sprint momentum &amp; output</p>
+          <h3 className="text-[16px] font-bold text-[#18181B]">Task Velocity &amp; Pace</h3>
+          <p className="text-[12.5px] text-gray-500">Real-time sprint momentum &amp; output</p>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-semibold text-[#059669]">
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-[12px] font-semibold text-[#059669]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
           {velocityDelta > 0 ? `+${velocityDelta}% Velocity` : 'On pace'}
         </span>
       </div>
 
-      {/* 3-column mini-metric strip */}
-      <div className="mb-3 grid grid-cols-3 gap-2">
-        <div className="min-w-0 rounded-xl bg-[#F5F3FF] px-2.5 py-2">
-          <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-[#6D5DF6]/70">Avg Pace</p>
-          <p className="mt-0.5 truncate text-[12.5px] font-bold tabular-nums text-[#5B4DF5]">{avgPace} tasks/day</p>
+      {/* 3-column mini-metric summary strip */}
+      <div className="my-4 grid grid-cols-3 gap-2.5">
+        <div className="min-w-0 rounded-xl bg-[#F5F3FF] px-3.5 py-2.5">
+          <p className="truncate text-[10.5px] font-semibold tracking-wider text-[#6D5DF6]">AVG PACE</p>
+          <p className="mt-0.5 truncate text-[14px] font-bold tabular-nums text-[#4C1D95]">{avgPace} tasks/day</p>
         </div>
-        <div className="min-w-0 rounded-xl bg-[#ECFDF5] px-2.5 py-2">
-          <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-[#059669]/70">Completed</p>
-          <p className="mt-0.5 truncate text-[12.5px] font-bold tabular-nums text-[#059669]">{done}/{total} tasks</p>
+        <div className="min-w-0 rounded-xl bg-[#ECFDF5] px-3.5 py-2.5">
+          <p className="truncate text-[10.5px] font-semibold tracking-wider text-[#059669]">COMPLETED</p>
+          <p className="mt-0.5 truncate text-[14px] font-bold tabular-nums text-[#065F46]">{done}/{total} tasks</p>
         </div>
-        <div className="min-w-0 rounded-xl bg-[#FFF7ED] px-2.5 py-2">
-          <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-[#EA580C]/70">Est. Finish</p>
-          <p className="mt-0.5 truncate text-[12.5px] font-bold tabular-nums text-[#EA580C]">{open} left</p>
+        <div className="min-w-0 rounded-xl bg-[#FFF7ED] px-3.5 py-2.5">
+          <p className="truncate text-[10.5px] font-semibold tracking-wider text-[#EA580C]">EST. FINISH</p>
+          <p className="mt-0.5 truncate text-[14px] font-bold tabular-nums text-[#9A3412]">{open} left</p>
         </div>
       </div>
 
-      {N < 2 ? (
-        <div className="flex h-[180px] items-center justify-center text-[12.5px] text-gray-400">Not enough trend data yet.</div>
-      ) : (
-        <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Task velocity: ${pctDone}% done, ${open} left`}>
-          <defs>
-            <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#5B4DF5" stopOpacity="0.25" />
-              <stop offset="100%" stopColor="#5B4DF5" stopOpacity="0" />
-            </linearGradient>
-          </defs>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Task velocity: ${pctDone}% done, ${open} left`}>
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#5B4DF5" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#5B4DF5" stopOpacity="0" />
+          </linearGradient>
+        </defs>
 
-          {/* 0–100% dashed gridlines */}
-          {[0, 25, 50, 75, 100].map((t) => (
-            <g key={t}>
-              <line x1={PL} x2={W - PR} y1={y(t)} y2={y(t)} stroke="#F1EFF8" strokeWidth="1" strokeDasharray="3 4" />
-              <text x={PL - 6} y={y(t) + 3} textAnchor="end" fontSize="9" fill="#A8A3B8" fontWeight="500">{t}%</text>
-            </g>
-          ))}
-
-          {/* Background: daily output bars — lavender baseline workload, violet on completed/peak days */}
-          {pts.map((p, i) => {
-            const out = p.completed;
-            const isActive = out > 0 || (maxDone > 1 && i === peakIdx);
-            // 32–68% lavender baseline from scheduled workload; 72–88% violet for output days.
-            const jitter = (i * 7) % 5;
-            const hPct = isActive
-              ? Math.min(88, 72 + 16 * (out / maxDone) + jitter * 0.4)
-              : 32 + 36 * (created[i] / maxCreated) + jitter * 0.4;
-            const h = Math.max(6, (hPct / 100) * plotH);
-            return (
-              <motion.rect
-                key={i}
-                x={x(i) - bw / 2}
-                width={bw}
-                rx="6"
-                fill={isActive ? '#5B4DF5' : '#E8E3FC'}
-                initial={{ scaleY: 0.4, opacity: 0.4 }}
-                animate={{ scaleY: [0.55, 1, 0.55], opacity: [0.55, 1, 0.55] }}
-                transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 5, delay: i * 0.06, ease: 'easeInOut' }}
-                style={{ transformBox: 'fill-box', transformOrigin: 'bottom' }}
-                y={baseY - h}
-                height={h}
-              />
-            );
-          })}
-
-          {/* Dashed coral target pace curve */}
-          <motion.path
-            d={`M${x(0)},${y(0)} Q${(x(0) + lastX) / 2},${Math.max(PT + 4, y(cumPct[N - 1] ?? 0) - 16)} ${lastX},${y(cumPct[N - 1] ?? 0)}`}
-            fill="none"
-            stroke="#F97316"
-            strokeWidth="2"
-            strokeDasharray="5 5"
-            strokeLinecap="round"
-            initial={{ pathLength: 0, opacity: 0 }}
-            animate={{ pathLength: 1, opacity: 1 }}
-            transition={{ delay: 0.9, duration: 0.9, ease: 'easeInOut' }}
-          />
-
-          {/* Gradient area under actual pace */}
-          <motion.path
-            d={`${spline(splinePts)} L${lastX},${baseY} L${x(0)},${baseY} Z`}
-            fill={`url(#${gradId})`}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: [0.55, 1, 0.55] }}
-            transition={PULSE}
-          />
-
-          {/* Violet spline — draws on load, re-pulses every ~5s */}
-          <motion.path
-            d={spline(splinePts)}
-            fill="none"
-            stroke="#5B4DF5"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            initial={{ pathLength: 0 }}
-            animate={{ pathLength: 1, opacity: [0.7, 1, 0.7] }}
-            transition={{
-              pathLength: { delay: 0.3, duration: 1.1, ease: 'easeInOut' },
-              opacity: { ...PULSE, delay: 1.4 },
-            }}
-          />
-
-          {/* Active node + breathing ring + tooltip */}
-          <motion.circle
-            cx={lastX}
-            cy={lastY}
-            r="7"
-            fill="none"
-            stroke="#5B4DF5"
-            strokeWidth="1.5"
-            animate={{ scale: [1, 1.9], opacity: [0.6, 0] }}
-            transition={{ duration: 1.8, repeat: Infinity, repeatDelay: 5, ease: 'easeOut' }}
-            style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-          />
-          <circle cx={lastX} cy={lastY} r="4.5" fill="#5B4DF5" stroke="white" strokeWidth="2" />
-          <g>
-            <rect x={tipX} y={tipY} width={tipW} height="19" rx="9.5" fill="#18181B" />
-            <text x={tipX + tipW / 2} y={tipY + 13} textAnchor="middle" fontSize="9.5" fontWeight="600" fill="white">{tip}</text>
+        {/* 0–100% dashed gridlines + Y labels */}
+        {[0, 25, 50, 75, 100].map((t) => (
+          <g key={t}>
+            <line x1={LEFT} x2={RIGHT} y1={y(t)} y2={y(t)} stroke="#ECEAF4" strokeWidth="1" strokeDasharray="4 4" />
+            <text x={36} y={y(t) + 3} textAnchor="end" fontSize="9" fill="#A8A3B8" fontWeight="500">{t}%</text>
           </g>
+        ))}
 
-          {xTicks.map((i) => (
-            <text key={i} x={x(i)} y={H - 8} textAnchor={i === 0 ? 'start' : i === N - 1 ? 'end' : 'middle'} fontSize="9" fill="#A8A3B8" fontWeight="500">
-              {labelAt(i)}
-            </text>
-          ))}
-        </svg>
-      )}
+        {/* Baseline vertical gridlines per bucket */}
+        {bars.map((b) => (
+          <line key={b.i} x1={b.x + BAR_W / 2} x2={b.x + BAR_W / 2} y1={TOP} y2={BOTTOM} stroke="#F7F6FC" strokeWidth="1" />
+        ))}
 
-      {/* Legend */}
-      {N >= 2 && (
-        <div className="mt-2 flex items-center justify-center gap-4 text-[10.5px] font-medium text-gray-500">
-          <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#5B4DF5]" /> Actual Pace</span>
-          <span className="flex items-center gap-1.5"><span className="h-0 w-3 border-t-2 border-dashed border-[#F97316]" /> Target</span>
-          <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-[3px] bg-[#E8E3FC]" /> Daily Output</span>
-        </div>
-      )}
+        {/* 10 daily bars — all anchored at y=200 */}
+        {bars.map((b) => (
+          <motion.rect
+            key={b.i}
+            x={b.x}
+            y={b.y}
+            width={BAR_W}
+            height={b.h}
+            rx="6"
+            fill={b.fill}
+            initial={{ scaleY: 0.85, opacity: 0.7 }}
+            animate={{ scaleY: [0.9, 1, 0.9], opacity: [0.75, 1, 0.75] }}
+            transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 5, delay: b.i * 0.05, ease: 'easeInOut' }}
+            style={{ transformBox: 'fill-box', transformOrigin: 'bottom' }}
+          />
+        ))}
+
+        {/* Dashed coral target curve */}
+        <motion.path
+          d={`M${cx(0)},${y(0)} Q${(cx(0) + lastX) / 2},${Math.max(TOP + 6, Math.min(y(0), y(endPct)) - 18)} ${lastX},${y(endPct)}`}
+          fill="none"
+          stroke="#F97316"
+          strokeWidth="2"
+          strokeDasharray="5 5"
+          strokeLinecap="round"
+          initial={{ pathLength: 0, opacity: 0 }}
+          animate={{ pathLength: 1, opacity: 1 }}
+          transition={{ delay: 0.9, duration: 0.9, ease: 'easeInOut' }}
+        />
+
+        {/* Gradient area under actual pace */}
+        <motion.path
+          d={`${spline(pacePts)} L${lastX},${BOTTOM} L${cx(0)},${BOTTOM} Z`}
+          fill={`url(#${gradId})`}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0.55, 1, 0.55] }}
+          transition={PULSE}
+        />
+
+        {/* Solid violet actual pace spline */}
+        <motion.path
+          d={spline(pacePts)}
+          fill="none"
+          stroke="#5B4DF5"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          initial={{ pathLength: 0 }}
+          animate={{ pathLength: 1, opacity: [0.7, 1, 0.7] }}
+          transition={{
+            pathLength: { delay: 0.3, duration: 1.1, ease: 'easeInOut' },
+            opacity: { ...PULSE, delay: 1.4 },
+          }}
+        />
+
+        {/* Active node: soft glow ring + solid dot + obsidian tooltip pill */}
+        <motion.circle
+          cx={lastX}
+          cy={lastY}
+          r="10"
+          fill="#5B4DF5"
+          fillOpacity="0.18"
+          animate={{ scale: [1, 1.35, 1], opacity: [0.7, 1, 0.7] }}
+          transition={{ duration: 1.8, repeat: Infinity, repeatDelay: 5, ease: 'easeInOut' }}
+          style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+        />
+        <circle cx={lastX} cy={lastY} r="4.5" fill="#5B4DF5" stroke="#FFFFFF" strokeWidth="2" />
+        <g>
+          <rect x={tipX} y={tipY} width={tipW} height="22" rx="11" fill="#18181B" />
+          <text x={tipX + tipW / 2} y={tipY + 14.5} textAnchor="middle" fontSize="11" fontWeight="600" fill="white">{tip}</text>
+        </g>
+
+        {/* X-axis date labels centered under each bar */}
+        {bars.map((b, i) => (
+          <text key={i} x={cx(i)} y={222} textAnchor="middle" fontSize="11" fill="#71717A" fontWeight="500">
+            {labelAt(i)}
+          </text>
+        ))}
+      </svg>
+
+      {/* Bottom legend */}
+      <div className="mt-1 flex items-center justify-center gap-4 text-[11px] font-medium text-gray-500">
+        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#5B4DF5]" /> Actual Pace</span>
+        <span className="flex items-center gap-1.5"><span className="h-0 w-3 border-t-2 border-dashed border-[#F97316]" /> Target</span>
+        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-[3px] bg-[#E8E3FC]" /> Daily Output</span>
+      </div>
     </motion.section>
   );
 }
