@@ -7,9 +7,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useAuth } from '@/lib/auth-context';
 import { homeFor } from '@/lib/roles';
-import { fullName, avatarSrc } from '@/lib/format';
+import { fullName } from '@/lib/format';
 import { LooplyLogo } from '@/components/LooplyLogo';
-import { CharacterAvatar } from '@/components/ui/character-avatar';
+import { UserAvatar } from '@/components/ui/user-avatar';
 import { useDashboardNavStats } from '@/lib/hooks/dashboard';
 import { isOpen, useCycleCompletion, useWorkspaceProjects, useWorkspaceTasks } from '@/lib/hooks/workspace';
 import {
@@ -429,7 +429,7 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
                               className={cn(
                                 'flex min-h-9 items-center gap-2.5 rounded-xl border px-3 py-2 text-[13px] transition-colors',
                                 active
-                                  ? 'border-[#E6E2F3] bg-white font-semibold text-[#18181B] shadow-xs'
+                                  ? 'border-[#E5E1F2] bg-white font-semibold text-[#18181B] shadow-2xs'
                                   : 'border-transparent font-medium text-gray-500 hover:bg-white/70 hover:text-gray-800',
                               )}
                             >
@@ -440,12 +440,12 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
                                   <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-emerald-400" title="Meeting in progress" />
                                 )}
                               </span>
-                              {active && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#6D5DF6]" aria-hidden />}
                               {!!badge && badge > 0 && (
                                 <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#6D5DF6] px-1.5 text-[10px] font-bold tabular-nums text-white">
                                   {badge}
                                 </span>
                               )}
+                              {active && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#6D5DF6]" aria-hidden />}
                             </Link>
                           </li>
                         );
@@ -518,13 +518,8 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
       {/* Pinned bottom: user */}
       <div className="shrink-0 border-t border-[#EAE6F5] p-3">
         <div className="flex items-center gap-3 rounded-2xl bg-white p-2.5 shadow-xs ring-1 ring-[#ECEAF4]">
-          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F3F1FA] text-xs font-bold text-[#6D5DF6]">
-            {avatarSrc(user?.avatar) ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={avatarSrc(user?.avatar)!} alt="" className="h-full w-full rounded-full object-cover" />
-            ) : (
-              <CharacterAvatar name={fullName(user)} />
-            )}
+          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
+            <UserAvatar name={fullName(user)} src={user?.avatar} className="h-full w-full text-xs" />
             <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-400 ring-2 ring-white" />
           </span>
           <div className="min-w-0 flex-1">

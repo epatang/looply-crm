@@ -1,52 +1,92 @@
 'use client';
 
-import { useId, useMemo, useState } from 'react';
+/**
+ * Loopy – Admin Dashboard (single file).
+ * Drop this in as app/dashboard/page.tsx (or import <DashboardPage /> from it).
+ * Sections: helpers · overview widgets · command palette · notifications ·
+ *           activity · deadlines · insights · sidebar/header/page shell.
+ */
+
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { motion } from 'motion/react';
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
+import {
+  AlertCircle, AlertTriangle, AlignLeft, ArrowDown, ArrowRight, ArrowUp, Bell, CalendarCheck2, CalendarClock,
+  CheckCheck, CheckCircle2, CheckSquare, ChevronDown, ChevronLeft, Circle, CircleCheck, ClipboardList, Clock,
+  Compass, CornerDownLeft, Eye, FileText, Folder, Hash, Inbox, KanbanSquare, LayoutDashboard, LayoutGrid,
+  LogOut, MessageCircle, MessageSquare, PartyPopper, Plus, Scale, Search, ShieldCheck, Sparkles, Timer,
+  TrendingDown, User, UserCheck, Users, Video, Zap,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import api from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
 import type { TrendPoint } from '@/lib/hooks/dashboard';
 import {
-  REVIEW_STATUSES,
-  isDone,
-  isOpen,
-  statusOf,
-  taskAssignees,
-  taskBelongsTo,
-  useCycleCompletion,
-  useRoleStats,
-  useTaskTrend,
-  useTeamMembers,
-  useWorkspaceTasks,
-  type TeamMember,
+  REVIEW_STATUSES, isDone, isOpen, statusOf, taskAssignees, taskBelongsTo, useCycleCompletion, useRoleStats,
+  useTaskTrend, useTeamMembers, useWorkspaceTasks, type TeamMember,
 } from '@/lib/hooks/workspace';
 import { cn } from '@/lib/utils';
-import { CharacterAvatar } from '@/components/ui/character-avatar';
+import { UserAvatar } from '@/components/ui/user-avatar';
 import { AnimatedNumber } from '@/components/ui/animated-number';
-import { ShieldCheck, Users, AlertTriangle, CircleCheck } from 'lucide-react';
 import { PendingApprovals } from '@/components/pending-approvals';
 import { HrAccessRequests } from '@/components/hr-access-requests';
 import type { WeekRange } from '@/components/layout/workspace-header';
 
-/* ------------------------------------------------------------------ */
-/* Shared bits                                                          */
-/* ------------------------------------------------------------------ */
-
-const PANEL = 'rounded-2xl border border-[#ECEAF4] bg-white';
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-/** Open tasks a member can carry before they're "at capacity". */
-const CAPACITY = 6;
-/** Rough hours per task – 6 tasks × 6h = 36h/wk capacity. */
-const HOURS_PER_TASK = 6;
+/* ================================================================== */
+/* 1. Helpers                                                       */
+/* ================================================================== */
+
+/** Small date / label helpers shared by the dashboard widgets. */
+
+const DAY_MS = 86_400_000;
+
+const startOfDay = (d: Date | string | number) => {
+  const x = new Date(d);
+  x.setHours(0, 0, 0, 0);
+  return x;
+};
+
+/** Whole days between today and `d` (negative = in the past). */
+const daysFromToday = (d: Date | string | number) =>
+  Math.round((startOfDay(d).getTime() - startOfDay(new Date()).getTime()) / DAY_MS);
+
+/** Best-effort "last touched" timestamp for a task, whatever the API calls it. */
+const updatedAt = (t: any): string | null =>
+  t?.updatedAt ?? t?.updated_at ?? t?.createdAt ?? t?.created_at ?? null;
+
+function ago(input?: string | number | Date | null) {
+  if (!input) return '';
+  const diff = Date.now() - new Date(input).getTime();
+  if (Number.isNaN(diff)) return '';
+  const mins = Math.floor(diff / 60_000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(input).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function dueLabel(deadline?: string | null) {
+  if (!deadline) return 'No deadline';
+  const n = daysFromToday(deadline);
+  if (n < 0) return `${-n}d overdue`;
+  if (n === 0) return 'Due today';
+  if (n === 1) return 'Tomorrow';
+  return `In ${n} days`;
+}
 
 const STATUS_LABEL: Record<string, string> = {
   todo: 'To do',
   pending: 'To do',
   in_progress: 'In progress',
   in_review: 'In review',
-  changes_requested: 'Changes',
+  changes_requested: 'Changes requested',
   pending_approval: 'Pending approval',
   approved: 'Approved',
   completed: 'Done',
@@ -55,20 +95,49 @@ const STATUS_LABEL: Record<string, string> = {
 };
 const statusLabel = (s?: string) => STATUS_LABEL[(s ?? '').toLowerCase()] ?? (s ?? '—');
 
+const initials = (name?: string) =>
+  (name ?? '?')
+    .split(' ')
+    .filter(Boolean)
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
+const TONES = [
+  'bg-[#EDE9FE] text-[#6D28D9]',
+  'bg-[#DBEAFE] text-[#1D4ED8]',
+  'bg-[#DCFCE7] text-[#15803D]',
+  'bg-[#FFEDD5] text-[#C2410C]',
+  'bg-[#FCE7F3] text-[#BE185D]',
+];
+/** Stable colour per name so the same person always gets the same chip. */
+function toneFor(name?: string) {
+  let h = 0;
+  for (const ch of name ?? '') h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return TONES[h % TONES.length];
+}
+
+/* ================================================================== */
+/* 2. Overview widgets (KPIs, workload, orbit, velocity)            */
+/* ================================================================== */
+
+/* ------------------------------------------------------------------ */
+/* Shared bits                                                          */
+/* ------------------------------------------------------------------ */
+
+const PANEL = 'rounded-2xl border border-[#ECEAF4] bg-white';
+
+/** Open tasks a member can carry before they're "at capacity". */
+const CAPACITY = 6;
+
+
 function assigneeName(t: any) {
   return taskAssignees(t).find((a) => a.name)?.name ?? 'Unassigned';
 }
 
 function Avatar({ m, className }: { m: Pick<TeamMember, 'name' | 'avatar' | 'gender'>; className?: string }) {
-  return (
-    <span
-      title={m.name}
-      className={cn('flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F3F1FA] ring-2 ring-white', className)}
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {m.avatar ? <img src={m.avatar} alt="" className="h-full w-full object-cover" /> : <CharacterAvatar name={m.name} gender={m.gender} />}
-    </span>
-  );
+  return <UserAvatar name={m.name} src={m.avatar} className={cn('ring-2 ring-white', className)} />;
 }
 
 function MicroBars({ colors, heights, className }: { colors: string[]; heights: number[]; className?: string }) {
@@ -92,14 +161,14 @@ function MicroBars({ colors, heights, className }: { colors: string[]; heights: 
 /* Per-member workload model (shared by Workload + Orbit)              */
 /* ------------------------------------------------------------------ */
 
-type BucketKey = 'projects' | 'review' | 'meetings' | 'design' | 'other';
+type BucketKey = 'projects' | 'review' | 'meetings' | 'design' | 'done';
 
 const BUCKETS: { key: BucketKey; label: string; color: string }[] = [
-  { key: 'projects', label: 'Projects', color: '#FB7F5C' },
-  { key: 'review', label: 'In Review', color: '#60A5FA' },
-  { key: 'meetings', label: 'Meetings', color: '#FBBF24' },
+  { key: 'projects', label: 'Projects', color: '#F97316' },
+  { key: 'review', label: 'In Review', color: '#3B82F6' },
+  { key: 'meetings', label: 'Meetings', color: '#EAB308' },
   { key: 'design', label: 'Design', color: '#8B5CF6' },
-  { key: 'other', label: 'Other', color: '#F472B6' },
+  { key: 'done', label: 'Done', color: '#10B981' },
 ];
 
 function bucketOf(t: any): BucketKey {
@@ -107,8 +176,7 @@ function bucketOf(t: any): BucketKey {
   const text = `${t.category ?? ''} ${t.department?.name ?? ''} ${t.title ?? ''}`.toLowerCase();
   if (/design|creative|video|graphic|reel|banner/.test(text)) return 'design';
   if (/meet|call|sync|standup|review session/.test(text)) return 'meetings';
-  if (t.project) return 'projects';
-  return 'other';
+  return 'projects';
 }
 
 interface MemberLoad {
@@ -118,7 +186,6 @@ interface MemberLoad {
   open: number;
   pct: number;
   load: number;
-  hours: number;
   buckets: Record<BucketKey, number>;
   days: number[];
 }
@@ -139,8 +206,9 @@ function useMemberLoads(tasks: any[], members: TeamMember[], range: WeekRange): 
         const mine = tasks.filter((t) => taskBelongsTo(t, member));
         const open = mine.filter(isOpen);
         const done = mine.filter(isDone).length;
-        const buckets: Record<BucketKey, number> = { projects: 0, review: 0, meetings: 0, design: 0, other: 0 };
+        const buckets: Record<BucketKey, number> = { projects: 0, review: 0, meetings: 0, design: 0, done: 0 };
         for (const t of open) buckets[bucketOf(t)] += 1;
+        buckets.done = done;
         const days = [0, 0, 0, 0, 0];
         for (const t of open) {
           if (!t.deadline) continue;
@@ -154,7 +222,6 @@ function useMemberLoads(tasks: any[], members: TeamMember[], range: WeekRange): 
           open: open.length,
           pct: mine.length ? Math.round((done / mine.length) * 100) : 0,
           load: Math.min(100, Math.round((open.length / CAPACITY) * 100)),
-          hours: open.length * HOURS_PER_TASK,
           buckets,
           days,
         };
@@ -188,8 +255,8 @@ function KpiStrip({
       label: 'Pending Approvals',
       value: pendingApprovals,
       icon: CircleCheck,
-      badge: 'bg-[#FFEDE0] text-[#F97316]',
-      border: 'border-[#F6D9C3]',
+      badge: 'bg-[#FFF3EB] text-[#F97316]',
+      border: 'border-[#F5C6A5]',
       href: '/tasks?approval=toApprove',
       top: ['#FBBF77', '#F59E3F', '#F97316', '#EA580C'],
       bottom: ['#FDBA74', '#FB923C', '#F97316'],
@@ -199,8 +266,8 @@ function KpiStrip({
       label: 'Overdue Tasks',
       value: overdue,
       icon: AlertTriangle,
-      badge: 'bg-[#FFE4E8] text-[#F43F5E]',
-      border: 'border-[#F6CCD5]',
+      badge: 'bg-[#FEF2F2] text-[#EF4444]',
+      border: 'border-[#F4B8C4]',
       href: '/tasks?overdue=true',
       top: ['#FDA4AF', '#FB7185', '#F43F5E', '#E11D48'],
       bottom: ['#FDA4AF', '#FB7185', '#F43F5E'],
@@ -210,16 +277,14 @@ function KpiStrip({
       label: 'Team Members',
       value: team,
       icon: Users,
-      badge: 'bg-[#DCFCEE] text-[#10B981]',
-      border: 'border-[#BDE8D6]',
+      badge: 'bg-[#ECFDF5] text-[#10B981]',
+      border: 'border-[#AEE3CE]',
       href: '/employees',
       top: ['#6EE7B7', '#34D399', '#10B981', '#059669'],
       bottom: [],
       avatars: true,
     },
   ];
-
-  const hours = cycle.total * HOURS_PER_TASK;
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
@@ -231,10 +296,15 @@ function KpiStrip({
       >
         <p className="text-[12px] font-medium uppercase tracking-[0.06em] text-white/80">Cycle completion</p>
         <p className="mt-1.5 text-[34px] font-bold leading-none tabular-nums">
-          <AnimatedNumber value={hours} duration={0.6} />h
+          <AnimatedNumber value={cycle.pct} duration={0.6} />%
         </p>
-        <span className="relative z-10 mt-4 inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-medium tabular-nums">
-          {cycle.pct}% of capacity
+        <span className="relative z-10 mt-4 flex flex-wrap items-center gap-1.5">
+          <span className="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-medium tabular-nums">
+            {cycle.pct}% of capacity
+          </span>
+          <span className="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-medium tabular-nums">
+            {cycle.done}/{cycle.total} tasks done
+          </span>
         </span>
         <div aria-hidden className="absolute bottom-5 right-5 top-12 flex items-end gap-1.5">
           {HERO_BARS.map((h, i) => (
@@ -265,7 +335,7 @@ function KpiStrip({
             )}
           >
             <div className="flex items-start justify-between">
-              <span className={cn('flex h-10 w-10 items-center justify-center rounded-full', c.badge)}>
+              <span className={cn('flex h-10 w-10 items-center justify-center rounded-xl', c.badge)}>
                 <c.icon className="h-[18px] w-[18px]" />
               </span>
               <MicroBars colors={c.top} heights={[40, 75, 55, 100, 70, 90]} className="h-8" />
@@ -280,13 +350,7 @@ function KpiStrip({
               {c.avatars ? (
                 <div className="flex -space-x-1">
                   {members.slice(0, 4).map((m) => (
-                    <span
-                      key={m.key}
-                      title={m.name}
-                      className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-[#D1FAE5] text-[9px] font-bold uppercase text-[#047857] ring-2 ring-white"
-                    >
-                      {m.name?.[0] ?? '?'}
-                    </span>
+                    <UserAvatar key={m.key} name={m.name} src={m.avatar} className="h-[22px] w-[22px] text-[8px] ring-2 ring-white" />
                   ))}
                 </div>
               ) : (
@@ -334,23 +398,39 @@ function DayDots({ days, todayIdx }: { days: number[]; todayIdx: number }) {
 }
 
 function Ratio({ row }: { row: MemberLoad }) {
-  const over = row.load >= 100;
   return (
-    <div className="flex flex-col items-end gap-0.5">
-      <p className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-[#18181B]">{row.hours}h/wk</p>
-      <span
-        className={cn(
-          'rounded-md px-1.5 py-px text-[10.5px] font-semibold tabular-nums',
-          over ? 'bg-[#FFE4E6] text-[#BE123C]' : 'bg-[#F3F2F8] text-gray-500',
-        )}
-      >
-        {row.load}%
-      </span>
+    <div className="text-right">
+      <p className="whitespace-nowrap text-[12.5px] font-semibold tabular-nums text-[#18181B]">{row.done}/{row.total} tasks</p>
+      <p className="text-[11px] font-medium tabular-nums text-gray-400">{row.pct}%</p>
     </div>
   );
 }
 
+/** Soft capacity preview for members with no assigned tasks. */
+const EMPTY_SEGMENTS = [
+  { color: '#F97316' },
+  { color: '#3B82F6' },
+  { color: '#EAB308' },
+  { color: '#8B5CF6' },
+];
+
 function LoadBar({ row, scale }: { row: MemberLoad; scale: number }) {
+  if (row.total === 0) {
+    return (
+      <div className="flex h-3.5 gap-1 overflow-hidden rounded-full bg-[#F3F2F8]">
+        {EMPTY_SEGMENTS.map((s, i) => (
+          <motion.span
+            key={i}
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ duration: 0.7, ease: EASE, delay: i * 0.05 }}
+            className="h-full flex-1 origin-left rounded-full opacity-30"
+            style={{ background: s.color }}
+          />
+        ))}
+      </div>
+    );
+  }
   const active = BUCKETS.filter((b) => row.buckets[b.key] > 0).map((b) => ({
     key: b.key,
     color: b.color,
@@ -358,7 +438,7 @@ function LoadBar({ row, scale }: { row: MemberLoad; scale: number }) {
     title: `${b.label}: ${row.buckets[b.key]}`,
   }));
   return (
-    <div className="relative h-4">
+    <div className="relative h-3.5">
       <div className="flex h-full gap-1 overflow-hidden rounded-full bg-[#F3F2F8]">
         {active.map((s, i) => (
           <motion.span
@@ -372,15 +452,11 @@ function LoadBar({ row, scale }: { row: MemberLoad; scale: number }) {
           />
         ))}
       </div>
-      {row.total > 0 && (
-        <span
-          title={`${row.pct}% delivered`}
-          className="absolute top-1/2 h-5 w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#18181B]"
-          style={{ left: `clamp(4px, ${row.pct}%, calc(100% - 4px))` }}
-        >
-          <span className="absolute left-1/2 top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#18181B] ring-2 ring-white" />
-        </span>
-      )}
+      <span
+        title={`${row.pct}% delivered`}
+        className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#18181B] ring-2 ring-white"
+        style={{ left: `clamp(8px, ${row.pct}%, calc(100% - 8px))` }}
+      />
     </div>
   );
 }
@@ -411,14 +487,8 @@ function WorkloadMatrix({ rows, range }: { rows: MemberLoad[]; range: WeekRange 
 
       <div className="hidden border-b border-[#F1EFF8] pb-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-gray-400 sm:grid sm:grid-cols-12 sm:items-center sm:gap-3">
         <span className="col-span-3">Member</span>
-        <span className="col-span-2">Date</span>
-        <span className="col-span-5 flex justify-between normal-case tracking-normal">
-          <span>0%</span>
-          <span>25%</span>
-          <span>50%</span>
-          <span>75%</span>
-          <span>Over</span>
-        </span>
+        <span className="col-span-2">Deadlines</span>
+        <span className="col-span-5">Load · delivery</span>
         <span className="col-span-2 text-right">Ratio</span>
       </div>
 
@@ -554,12 +624,14 @@ function orbitTag(load: number) {
  */
 const ORBITS = [
   {
-    diameter: 94,
+    diameter: 88,
+    max: 4,
     spin: 'animate-[spin_32s_linear_infinite]',
     counter: 'animate-[spin_32s_linear_infinite_reverse]',
   },
   {
-    diameter: 62,
+    diameter: 58,
+    max: 3,
     spin: 'animate-[spin_22s_linear_infinite_reverse]',
     counter: 'animate-[spin_22s_linear_infinite]',
   },
@@ -567,8 +639,9 @@ const ORBITS = [
 const PAUSE = 'group-hover/orbit:[animation-play-state:paused] motion-reduce:animate-none';
 
 function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
-  const orbit = rows.slice(0, 6);
-  const booked = rows.length ? Math.round(rows.reduce((a, r) => a + r.load, 0) / rows.length) : 0;
+  const orbit = rows.slice(0, 7);
+  const booked = orbit.length ? Math.round(orbit.reduce((a, r) => a + r.load, 0) / orbit.length) : 0;
+  let cursor = 0;
   return (
     <motion.section
       initial={{ opacity: 0, y: 10 }}
@@ -585,8 +658,10 @@ function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
           aria-hidden
           className="absolute left-1/2 top-1/2 h-[34%] w-[34%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#E7DDF9]"
         />
-        {ORBITS.map((o, oi) => {
-          const members = orbit.filter((_, i) => i % 2 === oi);
+        {ORBITS.map((o) => {
+          // Evenly space up to `o.max` members (90° apart outer, 120°/180° inner).
+          const members = orbit.slice(cursor, cursor + o.max);
+          cursor += members.length;
           return (
             <div key={o.diameter} className={cn('absolute inset-0', o.spin, PAUSE)}>
               <span
@@ -595,7 +670,7 @@ function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
                 style={{ width: `${o.diameter}%`, height: `${o.diameter}%` }}
               />
               {members.map((row, i) => {
-                const angle = (i / members.length) * Math.PI * 2 - Math.PI / 2 + oi * (Math.PI / Math.max(members.length, 1));
+                const angle = (i / Math.max(members.length, 1)) * Math.PI * 2 - Math.PI / 2;
                 const r = o.diameter / 2;
                 const tag = orbitTag(row.load);
                 return (
@@ -608,7 +683,7 @@ function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
                       className={cn('flex flex-col items-center gap-0.5', o.counter, PAUSE)}
                       title={`${row.member.name} — ${row.open} open · ${row.load}% booked`}
                     >
-                      <Avatar m={row.member} className="h-9 w-9 shadow-sm transition-transform duration-200 hover:scale-110" />
+                      <Avatar m={row.member} className="h-9 w-9 text-[10px] shadow-xs transition-transform duration-200 hover:scale-110" />
                       <span className={cn('rounded-full px-1.5 py-px text-[8.5px] font-bold ring-1', tag.cls)}>{tag.label}</span>
                     </div>
                   </div>
@@ -798,6 +873,7 @@ export function WorkspaceOverview({ range = 'this' }: { range?: WeekRange }) {
       <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
         <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-8">
           <WorkloadMatrix rows={rows} range={range} />
+          <UpcomingDeadlines tasks={tasks} />
           <ApprovalsPanel tasks={tasks} canAct={canAct} />
           {(role === 'admin' || role === 'manager' || role === 'hr') && <PendingApprovals />}
           {(role === 'admin' || role === 'hr') && <HrAccessRequests />}
@@ -805,8 +881,1083 @@ export function WorkspaceOverview({ range = 'this' }: { range?: WeekRange }) {
         <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-4">
           <TeamOrbit rows={rows} />
           <VelocityChart trend={trend} open={cycle.open} />
+          <SmartInsights rows={rows} overdue={cycle.overdue} pendingApprovals={pendingApprovals} cyclePct={cycle.pct} />
+          <ActivityFeed tasks={tasks} />
         </div>
       </div>
+    </div>
+  );
+}
+
+/* ================================================================== */
+/* 3. Command palette (Cmd/Ctrl + K)                                */
+/* ================================================================== */
+
+type Group = 'Pages' | 'Tasks' | 'People';
+const GROUP_ORDER: Group[] = ['Pages', 'Tasks', 'People'];
+
+interface Item {
+  id: string;
+  group: Group;
+  label: string;
+  hint?: string;
+  href: string;
+  icon: LucideIcon;
+}
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  nav: { label: string; href: string }[];
+}
+
+/** Substring match scores highest (earlier = better); falls back to in-order letter match. */
+function score(text: string, q: string) {
+  if (!q) return 1;
+  const t = text.toLowerCase();
+  const s = q.toLowerCase();
+  const at = t.indexOf(s);
+  if (at >= 0) return 100 - at;
+  let from = 0;
+  for (const ch of s) {
+    const f = t.indexOf(ch, from);
+    if (f < 0) return 0;
+    from = f + 1;
+  }
+  return 10;
+}
+
+function Highlight({ text, q }: { text: string; q: string }) {
+  const i = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
+  if (i < 0) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, i)}
+      <mark className="rounded bg-[#EDE9FE] px-0.5 text-[#4C3FD1]">{text.slice(i, i + q.length)}</mark>
+      {text.slice(i + q.length)}
+    </>
+  );
+}
+
+function Kbd({ children }: { children: React.ReactNode }) {
+  return (
+    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-[#E6E2F3] bg-white px-1 text-[10.5px] font-medium text-gray-500">
+      {children}
+    </kbd>
+  );
+}
+
+function CommandPalette({ open, onClose, nav }: Props) {
+  const router = useRouter();
+  const { role } = useAuth();
+  const { tasks } = useWorkspaceTasks();
+  const members = useTeamMembers(role);
+  const [q, setQ] = useState('');
+  const [idx, setIdx] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setQ('');
+    setIdx(0);
+    const id = requestAnimationFrame(() => inputRef.current?.focus());
+    return () => cancelAnimationFrame(id);
+  }, [open]);
+
+  useEffect(() => setIdx(0), [q]);
+
+  const all = useMemo<Item[]>(
+    () => [
+      ...nav.map((n) => ({ id: `p:${n.href}`, group: 'Pages' as const, label: n.label, hint: n.href, href: n.href, icon: Compass })),
+      ...tasks.slice(0, 200).map((t: any) => ({
+        id: `t:${t.id}`,
+        group: 'Tasks' as const,
+        label: t.title ?? 'Untitled task',
+        hint: statusLabel(t.status),
+        href: `/tasks?task=${t.id}`,
+        icon: Hash,
+      })),
+      ...members.map((m) => ({ id: `m:${m.key}`, group: 'People' as const, label: m.name, hint: 'Team member', href: `/employees?user=${m.key}`, icon: User })),
+    ],
+    [nav, tasks, members],
+  );
+
+  const results = useMemo(() => {
+    const scored = all.map((it) => ({ it, s: score(it.label, q) })).filter((x) => x.s > 0);
+    if (q) scored.sort((a, b) => b.s - a.s);
+    const seen: Record<string, number> = {};
+    const cap = q ? 6 : 5;
+    const kept = scored.filter(({ it }) => (seen[it.group] = (seen[it.group] ?? 0) + 1) <= cap).map((x) => x.it);
+    return GROUP_ORDER.flatMap((g) => kept.filter((i) => i.group === g));
+  }, [all, q]);
+
+  useEffect(() => {
+    listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' });
+  }, [idx, results]);
+
+  const go = (it?: Item) => {
+    if (!it) return;
+    onClose();
+    router.push(it.href);
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setIdx((i) => (results.length ? (i + 1) % results.length : 0));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setIdx((i) => (results.length ? (i - 1 + results.length) % results.length : 0));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      go(results[idx]);
+    } else if (e.key === 'Escape') {
+      onClose();
+    }
+  };
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          onMouseDown={onClose}
+          className="fixed inset-0 z-50 flex items-start justify-center bg-[#18181B]/30 px-4 pt-[12vh] backdrop-blur-sm"
+        >
+          <motion.div
+            role="dialog"
+            aria-label="Command palette"
+            initial={{ opacity: 0, y: -14, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.97 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+            onMouseDown={(e) => e.stopPropagation()}
+            className="w-full max-w-[560px] overflow-hidden rounded-2xl border border-[#ECEAF4] bg-white shadow-[0_30px_80px_-20px_rgba(60,40,160,0.45)]"
+          >
+            <div className="flex items-center gap-3 border-b border-[#F1EFF8] px-4 py-3.5">
+              <Search className="h-[18px] w-[18px] text-[#6D5DF6]" />
+              <input
+                ref={inputRef}
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                onKeyDown={onKeyDown}
+                placeholder="Search pages, tasks and people…"
+                className="w-full bg-transparent text-[15px] text-[#18181B] outline-none placeholder:text-gray-400"
+              />
+              <Kbd>esc</Kbd>
+            </div>
+
+            <div ref={listRef} className="max-h-[360px] overflow-y-auto p-2">
+              {results.length === 0 && (
+                <div className="py-10 text-center">
+                  <p className="text-[13.5px] font-medium text-gray-600">No matches for “{q}”</p>
+                  <p className="mt-1 text-[12px] text-gray-400">Try a task title, a page name or a teammate.</p>
+                </div>
+              )}
+              {results.map((it, i) => {
+                const active = i === idx;
+                const showHeading = i === 0 || results[i - 1].group !== it.group;
+                return (
+                  <div key={it.id}>
+                    {showHeading && <p className="px-3 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-400">{it.group}</p>}
+                    <button
+                      data-active={active}
+                      onMouseMove={() => setIdx(i)}
+                      onClick={() => go(it)}
+                      className="relative flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left"
+                    >
+                      {active && <motion.span layoutId="cmd-active" className="absolute inset-0 rounded-xl bg-[#F1EEFC]" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+                      <span className={cn('relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', active ? 'bg-white text-[#6D5DF6] shadow-sm' : 'bg-[#F6F5FB] text-gray-500')}>
+                        <it.icon className="h-4 w-4" />
+                      </span>
+                      <span className="relative z-10 min-w-0 flex-1">
+                        <span className="block truncate text-[13.5px] font-medium text-[#18181B]"><Highlight text={it.label} q={q} /></span>
+                        {it.hint && <span className="block truncate text-[11.5px] text-gray-400">{it.hint}</span>}
+                      </span>
+                      {active && <CornerDownLeft className="relative z-10 h-3.5 w-3.5 text-[#6D5DF6]" />}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center justify-between border-t border-[#F1EFF8] bg-[#FBFAFE] px-4 py-2.5 text-[11.5px] text-gray-500">
+              <span className="flex items-center gap-1.5"><Kbd><ArrowUp className="h-3 w-3" /></Kbd><Kbd><ArrowDown className="h-3 w-3" /></Kbd> navigate</span>
+              <span className="flex items-center gap-1.5"><Kbd><CornerDownLeft className="h-3 w-3" /></Kbd> open</span>
+              <span>{results.length} result{results.length === 1 ? '' : 's'}</span>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/* ================================================================== */
+/* 4. Notifications                                                 */
+/* ================================================================== */
+
+type Kind = 'overdue' | 'today' | 'review';
+
+interface Note {
+  id: string;
+  kind: Kind;
+  title: string;
+  body: string;
+  time: string;
+  href: string;
+}
+
+const KIND: Record<Kind, { icon: LucideIcon; tone: string }> = {
+  overdue: { icon: AlertTriangle, tone: 'bg-[#FFE4E8] text-[#F43F5E]' },
+  today: { icon: CalendarClock, tone: 'bg-[#FEF3C7] text-[#B45309]' },
+  review: { icon: ShieldCheck, tone: 'bg-[#FFEDE0] text-[#F97316]' },
+};
+
+const STORAGE_KEY = 'loopy:read-notifications';
+
+/** Notifications are derived from live task data, so there is nothing extra to fetch. */
+function useNotes(tasks: any[]): Note[] {
+  return useMemo(() => {
+    const out: Note[] = [];
+    for (const t of tasks) {
+      const href = `/tasks?task=${t.id}`;
+      if (REVIEW_STATUSES.includes(statusOf(t))) {
+        out.push({ id: `review:${t.id}`, kind: 'review', title: 'Waiting for your review', body: t.title, time: ago(updatedAt(t)), href });
+      }
+      if (!isOpen(t) || !t.deadline) continue;
+      const n = daysFromToday(t.deadline);
+      if (n < 0) out.push({ id: `overdue:${t.id}`, kind: 'overdue', title: `Overdue · ${dueLabel(t.deadline)}`, body: t.title, time: ago(t.deadline), href });
+      else if (n === 0) out.push({ id: `today:${t.id}`, kind: 'today', title: 'Due today', body: t.title, time: 'Today', href });
+    }
+    const rank: Record<Kind, number> = { overdue: 0, today: 1, review: 2 };
+    return out.sort((a, b) => rank[a.kind] - rank[b.kind]).slice(0, 30);
+  }, [tasks]);
+}
+
+function NotificationsPopover() {
+  const { tasks } = useWorkspaceTasks();
+  const notes = useNotes(tasks);
+  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<'all' | 'unread'>('all');
+  const [read, setRead] = useState<Set<string>>(new Set());
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) setRead(new Set(JSON.parse(raw)));
+    } catch {
+      /* storage unavailable – start with everything unread */
+    }
+  }, []);
+
+  const persist = useCallback((next: Set<string>) => {
+    setRead(next);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...next]));
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const unread = notes.filter((n) => !read.has(n.id)).length;
+  const shown = tab === 'unread' ? notes.filter((n) => !read.has(n.id)) : notes;
+  const markRead = (id: string) => persist(new Set(read).add(id));
+  const markAll = () => persist(new Set([...read, ...notes.map((n) => n.id)]));
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className={cn('relative rounded-full p-2 transition hover:bg-[#F3F1FA]', open ? 'bg-[#F3F1FA] text-[#6D5DF6]' : 'text-gray-500')}
+      >
+        <motion.span key={unread} className="block" animate={{ rotate: [0, -14, 12, -8, 6, 0] }} transition={{ duration: 0.8 }}>
+          <Bell className="h-[18px] w-[18px]" />
+        </motion.span>
+        <AnimatePresence>
+          {unread > 0 && (
+            <motion.span
+              key="badge"
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              exit={{ scale: 0 }}
+              transition={{ type: 'spring', stiffness: 500, damping: 22 }}
+              className="absolute -right-0.5 -top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#F43F5E] px-1 text-[10px] font-bold tabular-nums text-white ring-2 ring-white"
+            >
+              {unread > 9 ? '9+' : unread}
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: -8, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.98 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+            style={{ transformOrigin: 'top right' }}
+            className="absolute right-0 top-12 z-40 w-[360px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[#ECEAF4] bg-white shadow-[0_24px_60px_-20px_rgba(60,40,160,0.4)]"
+          >
+            <div className="flex items-center justify-between px-4 pb-2 pt-3.5">
+              <div className="flex items-center gap-2">
+                <h3 className="text-[15px] font-semibold text-[#18181B]">Notifications</h3>
+                {unread > 0 && <span className="rounded-full bg-[#FFE4E8] px-2 py-0.5 text-[11px] font-semibold text-[#E11D48]">{unread} new</span>}
+              </div>
+              <button onClick={markAll} disabled={unread === 0} className="flex items-center gap-1 text-[12px] font-semibold text-[#6D5DF6] transition hover:underline disabled:opacity-40 disabled:hover:no-underline">
+                <CheckCheck className="h-3.5 w-3.5" /> Mark all read
+              </button>
+            </div>
+
+            <LayoutGroup id="notif-tabs">
+              <div className="mx-4 mb-2 flex gap-1 rounded-xl bg-[#F3F1FA] p-1">
+                {(['all', 'unread'] as const).map((k) => (
+                  <button key={k} onClick={() => setTab(k)} className={cn('relative flex-1 rounded-lg py-1.5 text-[12.5px] font-semibold capitalize transition-colors', tab === k ? 'text-[#18181B]' : 'text-gray-500')}>
+                    {tab === k && <motion.span layoutId="notif-tab" className="absolute inset-0 rounded-lg bg-white shadow-sm" transition={{ type: 'spring', stiffness: 450, damping: 34 }} />}
+                    <span className="relative z-10">{k}</span>
+                  </button>
+                ))}
+              </div>
+            </LayoutGroup>
+
+            <div className="max-h-[380px] overflow-y-auto px-2 pb-2">
+              {shown.length === 0 && (
+                <div className="flex flex-col items-center py-10 text-center">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#F1EEFC] text-[#6D5DF6]"><Inbox className="h-5 w-5" /></span>
+                  <p className="mt-3 text-[13.5px] font-medium text-gray-700">You’re all caught up</p>
+                  <p className="text-[12px] text-gray-400">New reminders show up here.</p>
+                </div>
+              )}
+              <AnimatePresence initial={false}>
+                {shown.map((n, i) => {
+                  const k = KIND[n.kind];
+                  const isNew = !read.has(n.id);
+                  return (
+                    <motion.div key={n.id} layout initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, height: 0 }} transition={{ delay: Math.min(i, 8) * 0.025 }}>
+                      <Link
+                        href={n.href}
+                        onClick={() => {
+                          markRead(n.id);
+                          setOpen(false);
+                        }}
+                        className={cn('flex items-start gap-3 rounded-xl px-2.5 py-2.5 transition hover:bg-[#F8F7FC]', isNew && 'bg-[#FBFAFE]')}
+                      >
+                        <span className={cn('mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full', k.tone)}><k.icon className="h-4 w-4" /></span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[12.5px] font-semibold text-[#18181B]">{n.title}</span>
+                          <span className="block truncate text-[12px] text-gray-500">{n.body}</span>
+                          <span className="text-[11px] text-gray-400">{n.time}</span>
+                        </span>
+                        {isNew && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#6D5DF6]" />}
+                      </Link>
+                    </motion.div>
+                  );
+                })}
+              </AnimatePresence>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/* ================================================================== */
+/* 5. Recent activity                                               */
+/* ================================================================== */
+
+type ActKind = 'done' | 'review' | 'progress' | 'todo';
+
+const ACT_KIND: Record<ActKind, { icon: LucideIcon; verb: string; ring: string }> = {
+  done: { icon: CheckCircle2, verb: 'completed', ring: 'bg-[#DCFCE7] text-[#15803D]' },
+  review: { icon: Eye, verb: 'sent for review', ring: 'bg-[#FEF3C7] text-[#B45309]' },
+  progress: { icon: Zap, verb: 'started working on', ring: 'bg-[#EDE9FE] text-[#6D28D9]' },
+  todo: { icon: Circle, verb: 'created', ring: 'bg-[#F3F2F8] text-gray-500' },
+};
+
+function kindOf(t: any): ActKind {
+  if (isDone(t)) return 'done';
+  const s = statusOf(t);
+  if (REVIEW_STATUSES.includes(s)) return 'review';
+  if (String(s).includes('progress')) return 'progress';
+  return 'todo';
+}
+
+const who = (t: any) => taskAssignees(t).find((a) => a.name)?.name ?? 'Someone';
+
+function ActivityFeed({ tasks, limit = 7 }: { tasks: any[]; limit?: number }) {
+  const items = useMemo(
+    () =>
+      tasks
+        .filter((t) => updatedAt(t))
+        .sort((a, b) => new Date(updatedAt(b)!).getTime() - new Date(updatedAt(a)!).getTime())
+        .slice(0, limit),
+    [tasks, limit],
+  );
+
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.5, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      className="rounded-2xl border border-[#ECEAF4] bg-white p-5"
+    >
+      <div className="mb-4 flex items-start justify-between">
+        <div>
+          <h3 className="text-[16px] font-semibold text-[#18181B]">Recent activity</h3>
+          <p className="text-[12px] text-gray-500">Latest task updates across the team</p>
+        </div>
+        <span className="flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-semibold text-[#059669]">
+          <span className="relative flex h-1.5 w-1.5">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#10B981] opacity-70" />
+            <span className="relative h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+          </span>
+          Live
+        </span>
+      </div>
+
+      {items.length === 0 && <p className="py-6 text-center text-[13px] text-gray-400">No activity yet this cycle.</p>}
+
+      <ol className="relative">
+        {items.length > 1 && <span aria-hidden className="absolute bottom-3 left-[15px] top-3 w-px bg-gradient-to-b from-[#DDD6FE] to-transparent" />}
+        {items.map((t, i) => {
+          const k = ACT_KIND[kindOf(t)];
+          const name = who(t);
+          return (
+            <motion.li key={t.id} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.55 + i * 0.06, duration: 0.4 }}>
+              <Link href={`/tasks?task=${t.id}`} className="group relative flex gap-3 rounded-xl py-2 pr-2 transition hover:bg-[#FBFAFE]">
+                <span className={cn('relative z-10 flex h-[31px] w-[31px] shrink-0 items-center justify-center rounded-full ring-4 ring-white transition-transform duration-200 group-hover:scale-110', k.ring)}>
+                  <k.icon className="h-4 w-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[12.5px] leading-snug text-gray-600">
+                    <span className={cn('mr-1 inline-flex h-4 w-4 items-center justify-center rounded-full align-middle text-[8px] font-bold', toneFor(name))}>{initials(name)}</span>
+                    <span className="font-semibold text-[#18181B]">{name}</span> {k.verb}{' '}
+                    <span className="font-medium text-[#18181B]">{t.title}</span>
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-gray-400">{ago(updatedAt(t))}</p>
+                </div>
+              </Link>
+            </motion.li>
+          );
+        })}
+      </ol>
+      <div className="mt-1 flex justify-end">
+        <Link href="/tasks" className="text-[12px] font-semibold text-[#6D5DF6] hover:underline">View all →</Link>
+      </div>
+    </motion.section>
+  );
+}
+
+/* ================================================================== */
+/* 6. Upcoming deadlines                                            */
+/* ================================================================== */
+
+const DAYS = 7;
+type Sel = 'overdue' | number;
+
+const heat = (n: number) =>
+  n === 0 ? 'bg-[#F6F5FB] text-gray-400' : n <= 2 ? 'bg-[#DCFCE7] text-[#15803D]' : n <= 4 ? 'bg-[#FEF3C7] text-[#B45309]' : 'bg-[#FFE4E6] text-[#BE123C]';
+
+const priorityBar = (p?: string) => {
+  const v = String(p ?? '').toLowerCase();
+  if (v === 'urgent' || v === 'high') return 'bg-[#F43F5E]';
+  if (v === 'medium') return 'bg-[#EAB308]';
+  return 'bg-[#8B5CF6]';
+};
+
+function UpcomingDeadlines({ tasks }: { tasks: any[] }) {
+  const { overdue, days, total } = useMemo(() => {
+    const open = tasks.filter((t) => isOpen(t) && t.deadline);
+    const byDay: any[][] = Array.from({ length: DAYS }, () => []);
+    const late: any[] = [];
+    for (const t of open) {
+      const n = daysFromToday(t.deadline);
+      if (n < 0) late.push(t);
+      else if (n < DAYS) byDay[n].push(t);
+    }
+    const sortByDate = (a: any, b: any) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
+    byDay.forEach((l) => l.sort(sortByDate));
+    late.sort(sortByDate);
+    return { overdue: late, days: byDay, total: byDay.reduce((a, l) => a + l.length, 0) };
+  }, [tasks]);
+
+  const firstBusy = days.findIndex((l) => l.length > 0);
+  const [sel, setSel] = useState<Sel>(0);
+  useEffect(() => {
+    setSel(overdue.length ? 'overdue' : firstBusy >= 0 ? firstBusy : 0);
+    // only re-pick the default when the shape of the data changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [overdue.length, firstBusy]);
+
+  const list = sel === 'overdue' ? overdue : days[sel] ?? [];
+  const peak = Math.max(1, ...days.map((l) => l.length));
+  const today = startOfDay(new Date()).getTime();
+
+  const chips: { id: Sel; top: string; bottom: string; count: number }[] = [
+    ...(overdue.length ? [{ id: 'overdue' as Sel, top: 'Late', bottom: '!', count: overdue.length }] : []),
+    ...days.map((l, i) => {
+      const d = new Date(today + i * DAY_MS);
+      return { id: i as Sel, top: i === 0 ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'short' }), bottom: String(d.getDate()), count: l.length };
+    }),
+  ];
+
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.3, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      className="rounded-2xl border border-[#ECEAF4] bg-white p-4 sm:p-5"
+    >
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EDE9FE] text-[#6D5DF6]"><CalendarCheck2 className="h-4 w-4" /></span>
+          <div>
+            <h3 className="text-[15px] font-semibold text-[#18181B]">Upcoming deadlines</h3>
+            <p className="text-[12px] text-gray-500">{total} due in the next {DAYS} days{overdue.length ? ` · ${overdue.length} overdue` : ''}</p>
+          </div>
+        </div>
+        <Link href="/tasks?sort=deadline" className="shrink-0 text-[12px] font-semibold text-[#6D5DF6] hover:underline">Calendar →</Link>
+      </div>
+
+      <LayoutGroup id="deadline-chips">
+        <div className="flex gap-1.5 overflow-x-auto pb-1">
+          {chips.map((c) => {
+            const active = sel === c.id;
+            const late = c.id === 'overdue';
+            const ratio = typeof c.id === 'number' ? days[c.id].length / peak : 1;
+            return (
+              <button
+                key={String(c.id)}
+                onClick={() => setSel(c.id)}
+                className={cn('relative flex min-w-[58px] flex-1 flex-col items-center gap-0.5 rounded-xl px-2 pb-2 pt-2 transition-colors', active ? 'text-white' : 'text-gray-600 hover:bg-[#F8F7FC]')}
+              >
+                {active && (
+                  <motion.span layoutId="deadline-pill" className={cn('absolute inset-0 rounded-xl', late ? 'bg-[#F43F5E]' : 'bg-[#6D5DF6]')} transition={{ type: 'spring', stiffness: 420, damping: 32 }} />
+                )}
+                <span className="relative z-10 text-[10.5px] font-medium opacity-80">{c.top}</span>
+                <span className="relative z-10 text-[16px] font-bold leading-none tabular-nums">{c.bottom}</span>
+                <span className={cn('relative z-10 mt-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums', active ? 'bg-white/25 text-white' : late ? 'bg-[#FFE4E6] text-[#BE123C]' : heat(c.count))}>
+                  {c.count}
+                </span>
+                <span className="relative z-10 mt-1 h-1 w-full overflow-hidden rounded-full bg-black/5">
+                  <motion.span initial={{ scaleX: 0 }} animate={{ scaleX: ratio }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className={cn('block h-full origin-left rounded-full', active ? 'bg-white/80' : late ? 'bg-[#F43F5E]' : 'bg-[#8B5CF6]')} />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </LayoutGroup>
+
+      <AnimatePresence mode="wait">
+        <motion.ul
+          key={String(sel)}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.22 }}
+          className="mt-3 space-y-2"
+        >
+          {list.length === 0 && <li className="rounded-xl bg-[#FBFAFE] py-6 text-center text-[13px] text-gray-400">Nothing due — enjoy the quiet day.</li>}
+          {list.slice(0, 5).map((t, i) => {
+            const person = taskAssignees(t).find((a) => a.name)?.name;
+            const n = daysFromToday(t.deadline);
+            return (
+              <motion.li key={t.id} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }}>
+                <Link href={`/tasks?task=${t.id}`} className="group flex items-center gap-3 rounded-xl border border-[#F1EFF8] bg-[#FBFAFE] p-2.5 transition hover:border-[#DDD6FE] hover:bg-white hover:shadow-sm">
+                  <span className={cn('h-8 w-1 shrink-0 rounded-full', priorityBar(t.priority))} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-semibold text-[#18181B]">{t.title}</span>
+                    <span className="block truncate text-[11.5px] text-gray-400">{t.project?.name ?? t.category ?? 'General'}</span>
+                  </span>
+                  {person && <span title={person} className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[9px] font-bold', toneFor(person))}>{initials(person)}</span>}
+                  <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold', n < 0 ? 'bg-[#FFE4E6] text-[#BE123C]' : n === 0 ? 'bg-[#FEF3C7] text-[#B45309]' : 'bg-[#F3F2F8] text-gray-500')}>
+                    {dueLabel(t.deadline)}
+                  </span>
+                </Link>
+              </motion.li>
+            );
+          })}
+          {list.length > 5 && <li className="pt-0.5 text-center text-[12px] text-gray-400">+{list.length - 5} more</li>}
+        </motion.ul>
+      </AnimatePresence>
+    </motion.section>
+  );
+}
+
+/* ================================================================== */
+/* 7. Smart insights                                                */
+/* ================================================================== */
+
+/** Structural subset of the workload rows – keeps this widget independent of the overview file. */
+interface Row {
+  member: { key: string; name: string };
+  open: number;
+  load: number;
+  total: number;
+  pct: number;
+}
+
+type Tone = 'bad' | 'warn' | 'info' | 'good';
+
+interface Insight {
+  id: string;
+  tone: Tone;
+  icon: LucideIcon;
+  title: string;
+  body: string;
+  href?: string;
+  action?: string;
+}
+
+const TONE: Record<Tone, string> = {
+  bad: 'bg-[#FFE4E8] text-[#F43F5E]',
+  warn: 'bg-[#FEF3C7] text-[#B45309]',
+  info: 'bg-[#EDE9FE] text-[#6D28D9]',
+  good: 'bg-[#DCFCE7] text-[#15803D]',
+};
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const first = (name: string) => name.split(' ')[0];
+
+/** Pure, explainable rules – every insight is derived from numbers already on the dashboard. */
+function buildInsights({ rows, overdue, pendingApprovals, cyclePct }: { rows: Row[]; overdue: number; pendingApprovals: number; cyclePct: number }): Insight[] {
+  const out: Insight[] = [];
+  const atCapacity = [...rows].filter((r) => r.load >= 100).sort((a, b) => b.open - a.open);
+  const roomy = [...rows].filter((r) => r.load < 50).sort((a, b) => a.load - b.load)[0];
+
+  if (atCapacity.length) {
+    const top = atCapacity[0];
+    const more = atCapacity.length > 1 ? ` +${atCapacity.length - 1} more at capacity.` : '';
+    out.push({
+      id: 'capacity',
+      tone: 'warn',
+      icon: Scale,
+      title: `${first(top.member.name)} is at capacity`,
+      body: `${plural(top.open, 'open task')}.${more}${roomy ? ` ${first(roomy.member.name)} has room — consider moving one.` : ''}`,
+      href: `/tasks?assignee=${top.member.key}`,
+      action: 'Rebalance',
+    });
+  }
+  if (overdue > 0) {
+    out.push({ id: 'overdue', tone: 'bad', icon: AlertTriangle, title: `${plural(overdue, 'task')} past deadline`, body: 'Clear these first — late work slows down the rest of the cycle.', href: '/tasks?overdue=true', action: 'Review' });
+  }
+  if (pendingApprovals >= 3) {
+    out.push({ id: 'approvals', tone: 'info', icon: ShieldCheck, title: `${pendingApprovals} approvals are waiting`, body: 'Reviewers are the bottleneck right now. A quick pass keeps work moving.', href: '/tasks?approval=toApprove', action: 'Open queue' });
+  }
+  if (cyclePct < 50 && rows.some((r) => r.total > 0)) {
+    out.push({ id: 'pace', tone: 'info', icon: TrendingDown, title: `Cycle is ${cyclePct}% complete`, body: 'Below the halfway mark. Consider trimming scope or pulling in help.', href: '/tasks', action: 'View board' });
+  }
+  const star = [...rows].filter((r) => r.total >= 3).sort((a, b) => b.pct - a.pct)[0];
+  if (star && star.pct >= 60) {
+    out.push({ id: 'star', tone: 'good', icon: PartyPopper, title: `${first(star.member.name)} is on a roll`, body: `${star.pct}% of assigned tasks delivered. Worth a shout-out.` });
+  }
+  if (out.length === 0) {
+    out.push({ id: 'calm', tone: 'good', icon: Sparkles, title: 'Everything looks balanced', body: 'No overloaded teammates, no overdue work and a short approval queue.' });
+  }
+  return out.slice(0, 4);
+}
+
+function SmartInsights(props: { rows: Row[]; overdue: number; pendingApprovals: number; cyclePct: number }) {
+  const insights = useMemo(() => buildInsights(props), [props.rows, props.overdue, props.pendingApprovals, props.cyclePct]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.42, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      className="relative overflow-hidden rounded-2xl border border-[#E4DDFB] bg-gradient-to-br from-[#F7F4FF] via-white to-[#FFF6F0] p-5"
+    >
+      <motion.span
+        aria-hidden
+        className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[#C4B5FD]/40 blur-2xl"
+        animate={{ scale: [1, 1.25, 1], opacity: [0.5, 0.9, 0.5] }}
+        transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+      />
+      <div className="relative mb-3 flex items-center gap-2.5">
+        <motion.span
+          className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#6D5DF6] to-[#A78BFA] text-white shadow-[0_6px_16px_-6px_rgba(109,93,246,0.8)]"
+          animate={{ rotate: [0, 12, -8, 0] }}
+          transition={{ duration: 4, repeat: Infinity, repeatDelay: 2 }}
+        >
+          <Sparkles className="h-4 w-4" />
+        </motion.span>
+        <div>
+          <h3 className="text-[16px] font-semibold text-[#18181B]">Smart insights</h3>
+          <p className="text-[12px] text-gray-500">What needs attention right now</p>
+        </div>
+      </div>
+
+      <ul className="relative space-y-2">
+        {insights.map((it, i) => (
+          <motion.li
+            key={it.id}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5 + i * 0.08, duration: 0.45 }}
+            className="flex items-start gap-3 rounded-xl border border-white bg-white/80 p-3 shadow-[0_1px_0_rgba(24,24,27,0.03)] backdrop-blur"
+          >
+            <span className={cn('mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full', TONE[it.tone])}><it.icon className="h-4 w-4" /></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-semibold text-[#18181B]">{it.title}</p>
+              <p className="text-[12px] leading-snug text-gray-500">{it.body}</p>
+              {it.href && (
+                <Link href={it.href} className="group mt-1.5 inline-flex items-center gap-1 text-[12px] font-semibold text-[#6D5DF6]">
+                  {it.action}
+                  <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-1" />
+                </Link>
+              )}
+            </div>
+          </motion.li>
+        ))}
+      </ul>
+    </motion.section>
+  );
+}
+
+/* ================================================================== */
+/* 8. Shell: sidebar, header, page                                  */
+/* ================================================================== */
+
+
+/* ------------------------------------------------------------------ */
+/* Sidebar                                                              */
+/* ------------------------------------------------------------------ */
+
+const MAIN = [
+  { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+  { label: 'Chat', href: '/chat', icon: MessageCircle },
+  { label: 'Tasks', href: '/tasks', icon: CheckSquare },
+  { label: 'Individual Tasks', href: '/individual-tasks', icon: ClipboardList },
+  { label: 'Projects', href: '/projects', icon: Folder },
+  { label: 'Meetings', href: '/meetings', icon: Video },
+  { label: 'Client access', href: '/client-access', icon: UserCheck },
+  { label: 'Client messages', href: '/client-messages', icon: MessageSquare },
+  { label: 'Issues', href: '/issues', icon: AlertCircle },
+  { label: 'Templates', href: '/templates', icon: FileText },
+];
+const APPROVALS = [
+  { label: 'Task Approvals', href: '/approvals/tasks', icon: CheckCircle2 },
+  { label: 'Creative Approval', href: '/approvals/creative', icon: CheckCircle2 },
+];
+
+function Logo() {
+  return (
+    <div className="flex items-center gap-2 px-1">
+      <motion.svg
+        width="34" height="34" viewBox="0 0 34 34" fill="none"
+        initial={{ rotate: -90, scale: 0.6, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 160, damping: 14 }}
+      >
+        <motion.path d="M6 12c0-4 3-6 8-6h9c3 0 5 2 5 5s-2 5-5 5H12" stroke="#10B981" strokeWidth="4" strokeLinecap="round"
+          initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1, ease: 'easeInOut' }} />
+        <motion.path d="M28 22c0 4-3 6-8 6h-9c-3 0-5-2-5-5s2-5 5-5h11" stroke="#18181B" strokeWidth="4" strokeLinecap="round"
+          initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1, delay: 0.2, ease: 'easeInOut' }} />
+      </motion.svg>
+      <span className="text-[24px] font-extrabold tracking-tight text-[#18181B]">Loopl<span className="text-[#6D5DF6]">y</span></span>
+    </div>
+  );
+}
+
+function NavItem({ item, active, i }: { item: (typeof MAIN)[number]; active: boolean; i: number }) {
+  return (
+    <motion.li initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 + i * 0.035, duration: 0.45, ease: EASE }}>
+      <Link
+        href={item.href}
+        className={cn('group relative flex items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] font-medium transition-colors', active ? 'text-[#18181B]' : 'text-gray-500 hover:text-[#18181B]')}
+      >
+        {active && (
+          <motion.span layoutId="nav-active" className="absolute inset-0 rounded-xl bg-white shadow-[0_4px_14px_-6px_rgba(91,77,245,0.45)]" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />
+        )}
+        <item.icon className={cn('relative z-10 h-[17px] w-[17px] transition-transform duration-200 group-hover:scale-110', active && 'text-[#6D5DF6]')} />
+        <span className="relative z-10 transition-transform duration-200 group-hover:translate-x-0.5">{item.label}</span>
+      </Link>
+    </motion.li>
+  );
+}
+
+function Section({ title, open, onToggle }: { title: string; open: boolean; onToggle: () => void }) {
+  return (
+    <button onClick={onToggle} className="flex w-full items-center justify-between px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-400">
+      {title}
+      <motion.span animate={{ rotate: open ? 0 : 180 }}><ChevronDown className="h-3.5 w-3.5 rotate-180" /></motion.span>
+    </button>
+  );
+}
+
+function Collapsible({ open, children }: { open: boolean; children: React.ReactNode }) {
+  return (
+    <AnimatePresence initial={false}>
+      {open && (
+        <motion.ul initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }} className="space-y-0.5 overflow-hidden">
+          {children}
+        </motion.ul>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function Sidebar({ user, role, onLogout, onSearch }: { user: any; role?: string; onLogout?: () => void; onSearch?: () => void }) {
+  const path = usePathname();
+  const [main, setMain] = useState(true);
+  const [appr, setAppr] = useState(true);
+  const isActive = (h: string) => path === h || (h !== '/dashboard' && path?.startsWith(h));
+  const name = user?.name ?? 'Admin User';
+  const initials = name.split(' ').map((p: string) => p[0]).join('').slice(0, 2).toUpperCase();
+
+  return (
+    <aside className="sticky top-3 hidden h-[calc(100vh-1.5rem)] w-[250px] shrink-0 flex-col rounded-3xl bg-[#F1EEFC] p-4 lg:flex">
+      <div className="flex items-center justify-between">
+        <Logo />
+        <button className="flex h-6 w-6 items-center justify-center rounded-full bg-white/70 text-gray-500 transition hover:bg-white"><ChevronLeft className="h-4 w-4" /></button>
+      </div>
+      <label className="group mt-4 flex items-center gap-2 rounded-xl border border-[#E6E2F3] bg-white px-3 py-2 text-[13px] text-gray-400 transition focus-within:border-[#6D5DF6] focus-within:shadow-[0_0_0_4px_rgba(109,93,246,0.12)]">
+        <Search className="h-4 w-4" />
+        <input
+          readOnly
+          onFocus={(e) => {
+            e.currentTarget.blur();
+            onSearch?.();
+          }}
+          placeholder="Search tasks..."
+          className="w-full cursor-pointer bg-transparent text-gray-700 outline-none placeholder:text-gray-400"
+        />
+        <kbd className="shrink-0 text-[11px] text-gray-400">⌘K</kbd>
+      </label>
+
+      <nav className="mt-2 min-h-0 flex-1 overflow-y-auto pr-0.5">
+        <LayoutGroup>
+          <Section title="Main" open={main} onToggle={() => setMain((v) => !v)} />
+          <Collapsible open={main}>{MAIN.map((it, i) => <NavItem key={it.href} item={it} i={i} active={isActive(it.href)} />)}</Collapsible>
+          <Section title="Approvals" open={appr} onToggle={() => setAppr((v) => !v)} />
+          <Collapsible open={appr}>{APPROVALS.map((it, i) => <NavItem key={it.href} item={it} i={i + MAIN.length} active={isActive(it.href)} />)}</Collapsible>
+        </LayoutGroup>
+      </nav>
+
+      <motion.div
+        initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, ease: EASE }}
+        className="relative mt-3 overflow-hidden rounded-2xl bg-gradient-to-br from-[#FFE3D2] to-[#FFD2BC] p-3"
+      >
+        <p className="text-[13px] font-semibold text-[#18181B]">Project/sprint</p>
+        <p className="text-[12px] text-gray-600">Indicators</p>
+        <div className="absolute bottom-3 right-3 flex h-9 items-end gap-1">
+          {[35, 55, 45, 75, 60, 100].map((h, i) => (
+            <motion.span key={i} className="w-1.5 origin-bottom rounded-full bg-[#F97316]" style={{ height: `${h}%`, opacity: 0.45 + i * 0.1 }}
+              animate={{ scaleY: [1, 0.6, 1] }} transition={{ duration: 2.4, repeat: Infinity, delay: i * 0.18, ease: 'easeInOut' }} />
+          ))}
+        </div>
+      </motion.div>
+
+      <div className="mt-3 flex items-center gap-2.5 rounded-2xl bg-white p-2.5 shadow-sm">
+        <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#6D5DF6] to-[#8B7BFF] text-[12px] font-bold text-white">
+          {initials}
+          <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#10B981] ring-2 ring-white" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-semibold text-[#18181B]">{name}</p>
+          <p className="truncate text-[11px] capitalize text-gray-400">{role === 'admin' ? 'Super Admin' : role ?? 'Member'}</p>
+        </div>
+        <button onClick={onLogout} title="Log out" className="rounded-lg p-1.5 text-gray-400 transition hover:bg-[#F3F1FA] hover:text-[#18181B]"><LogOut className="h-4 w-4" /></button>
+      </div>
+    </aside>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Header                                                               */
+/* ------------------------------------------------------------------ */
+
+function ProgressRing({ pct }: { pct: number }) {
+  const r = 17, c = 2 * Math.PI * r;
+  return (
+    <div className="relative h-11 w-11" title={`${pct}% complete`}>
+      <svg viewBox="0 0 44 44" className="-rotate-90">
+        <circle cx="22" cy="22" r={r} fill="none" stroke="#E7E3FA" strokeWidth="4" />
+        <motion.circle cx="22" cy="22" r={r} fill="none" stroke="#6D5DF6" strokeWidth="4" strokeLinecap="round" strokeDasharray={c}
+          initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - pct / 100) }} transition={{ duration: 1.4, delay: 0.3, ease: 'easeOut' }} />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center text-[11px] font-bold tabular-nums text-[#18181B]">{pct}%</span>
+    </div>
+  );
+}
+
+function AvatarStack({ members }: { members: any[] }) {
+  const shown = members.slice(0, 3);
+  const extra = Math.max(0, members.length - shown.length);
+  return (
+    <div className="flex -space-x-2.5">
+      {shown.map((m, i) => (
+        <motion.span key={m.key} initial={{ opacity: 0, scale: 0.5, x: -8 }} animate={{ opacity: 1, scale: 1, x: 0 }} transition={{ delay: 0.4 + i * 0.08, type: 'spring', stiffness: 260, damping: 18 }}
+          whileHover={{ y: -3, zIndex: 10 }} title={m.name}
+          className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#F3F1FA] ring-2 ring-white">
+          <UserAvatar name={m.name} src={m.avatar} className="h-full w-full" textClassName="text-[11px]" />
+        </motion.span>
+      ))}
+      {extra > 0 && (
+        <motion.span initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.7, type: 'spring' }}
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#6D5DF6] text-[11px] font-bold text-white ring-2 ring-white">+{extra}</motion.span>
+      )}
+    </div>
+  );
+}
+
+const TABS = [
+  { id: 'overview', label: 'Overview', icon: LayoutGrid, href: null },
+  { id: 'board', label: 'Board', icon: KanbanSquare, href: '/tasks' },
+  { id: 'timeline', label: 'Timeline', icon: AlignLeft, href: '/tasks?view=timeline' },
+  { id: 'approvals', label: 'Approvals', icon: Clock, href: '/tasks?approval=toApprove' },
+  { id: 'inbox', label: 'Inbox', icon: Inbox, href: '/chat' },
+];
+
+function Tabs({ range, onRange }: { range: WeekRange; onRange: (r: WeekRange) => void }) {
+  return (
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, ease: EASE }}
+      className="mt-4 flex items-center justify-between gap-3 overflow-x-auto rounded-2xl border border-[#ECEAF4] bg-white p-1.5">
+      <LayoutGroup id="tabs">
+        <div className="flex items-center gap-1">
+          {TABS.map((t) => {
+            const active = t.id === 'overview';
+            const inner = (
+              <>
+                {active && <motion.span layoutId="tab-active" className="absolute inset-0 rounded-xl bg-[#F1EEFC]" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
+                <t.icon className={cn('relative z-10 h-4 w-4', active && 'text-[#6D5DF6]')} />
+                <span className="relative z-10">{t.label}</span>
+              </>
+            );
+            const cls = cn('relative flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-[13px] font-medium transition-colors', active ? 'text-[#6D5DF6]' : 'text-gray-500 hover:bg-[#F8F7FC] hover:text-[#18181B]');
+            return t.href ? <Link key={t.id} href={t.href} className={cls}>{inner}</Link> : <button key={t.id} className={cls}>{inner}</button>;
+          })}
+        </div>
+      </LayoutGroup>
+      <LayoutGroup id="range">
+        <div className="flex shrink-0 items-center rounded-xl bg-[#F3F1FA] p-1">
+          {([['this', 'This week'], ['next', 'Next week']] as const).map(([k, label]) => (
+            <button key={k} onClick={() => onRange(k)} className={cn('relative rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition-colors', range === k ? 'text-[#18181B]' : 'text-gray-500')}>
+              {range === k && <motion.span layoutId="range-pill" className="absolute inset-0 rounded-lg bg-white shadow-sm" transition={{ type: 'spring', stiffness: 450, damping: 34 }} />}
+              <span className="relative z-10">{label}</span>
+            </button>
+          ))}
+        </div>
+      </LayoutGroup>
+    </motion.div>
+  );
+}
+
+function Header({ range, onRange, user, onSearch }: { range: WeekRange; onRange: (r: WeekRange) => void; user: any; onSearch?: () => void }) {
+  const { role } = useAuth();
+  const cycle = useCycleCompletion(role);
+  const members = useTeamMembers(role);
+  const initials = (user?.name ?? 'Admin User').split(' ').map((p: string) => p[0]).join('').slice(0, 2).toUpperCase();
+  const title = role === 'admin' ? 'Admin Dashboard' : role === 'manager' ? 'Manager Dashboard' : 'Dashboard';
+
+  return (
+    <header>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <motion.div initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ ease: EASE, duration: 0.5 }} className="flex items-center gap-3">
+          <motion.span whileHover={{ rotate: 8, scale: 1.05 }} className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F1EEFC] text-[#6D5DF6]"><LayoutDashboard className="h-5 w-5" /></motion.span>
+          <div>
+            <p className="flex items-center gap-2 text-[11.5px] font-medium uppercase tracking-wide text-gray-400">
+              Workspace <span>/</span> {title}
+              <span className="rounded-full bg-[#DCFCEE] px-2 py-0.5 text-[10.5px] font-semibold normal-case tracking-normal text-[#059669]">Active cycle</span>
+            </p>
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-[26px] font-bold leading-tight tracking-tight text-[#18181B]">{title}</h1>
+              <span className="flex items-center gap-1.5 rounded-full bg-[#DCFCEE] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#059669]">
+                <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#10B981] opacity-70" /><span className="relative h-1.5 w-1.5 rounded-full bg-[#10B981]" /></span>
+                On track
+              </span>
+            </div>
+          </div>
+        </motion.div>
+
+        <motion.div initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ ease: EASE, duration: 0.5, delay: 0.1 }} className="flex items-center gap-3">
+          <ProgressRing pct={cycle.pct} />
+          <AvatarStack members={members} />
+          <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }}>
+            <Link href="/tasks?new=1" className="group relative flex items-center gap-2 overflow-hidden rounded-2xl bg-[#18181B] px-5 py-3 text-[14px] font-semibold text-white shadow-[0_10px_24px_-10px_rgba(24,24,27,0.7)]">
+              <span className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-white/20 opacity-0 transition-all duration-700 group-hover:left-[130%] group-hover:opacity-100" />
+              <Plus className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90" /> New Task
+            </Link>
+          </motion.div>
+          <span className="hidden h-7 w-px bg-[#ECEAF4] sm:block" />
+          <button aria-label="Search" onClick={onSearch} className="rounded-full p-2 text-gray-500 transition hover:bg-[#F3F1FA]"><Search className="h-[18px] w-[18px]" /></button>
+          <button aria-label="Timer" className="rounded-full p-2 text-gray-500 transition hover:bg-[#F3F1FA]"><Timer className="h-[18px] w-[18px]" /></button>
+          <NotificationsPopover />
+          <button className="flex items-center gap-1 rounded-full">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#6D5DF6] to-[#8B7BFF] text-[12px] font-bold text-white ring-2 ring-[#DDD6FE]">{initials}</span>
+            <ChevronDown className="h-3.5 w-3.5 text-gray-400" />
+          </button>
+        </motion.div>
+      </div>
+      <Tabs range={range} onRange={onRange} />
+    </header>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Page                                                                 */
+/* ------------------------------------------------------------------ */
+
+export default function DashboardPage() {
+  const auth = useAuth() as any;
+  const [range, setRange] = useState<WeekRange>('this');
+  const [palette, setPalette] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPalette((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  return (
+    <div className="relative min-h-screen overflow-hidden bg-[#E6E2FA] p-3">
+      {/* slow drifting colour blobs */}
+      <motion.div aria-hidden className="pointer-events-none absolute -left-24 top-10 h-96 w-96 rounded-full bg-[#C9BFFF]/60 blur-3xl"
+        animate={{ x: [0, 60, 0], y: [0, 40, 0] }} transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }} />
+      <motion.div aria-hidden className="pointer-events-none absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-[#FFD9C4]/60 blur-3xl"
+        animate={{ x: [0, -60, 0], y: [0, -40, 0] }} transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }} />
+
+      <div className="relative z-10 flex gap-3">
+        <Sidebar user={auth.user} role={auth.role} onLogout={auth.logout} onSearch={() => setPalette(true)} />
+        <main className="min-w-0 flex-1 rounded-3xl bg-[#FBFAFF] p-4 shadow-[0_20px_60px_-30px_rgba(91,77,245,0.35)] sm:p-6">
+          <Header range={range} onRange={setRange} user={auth.user} onSearch={() => setPalette(true)} />
+          <div className="mt-5">
+            <AnimatePresence mode="wait">
+              <motion.div key={range} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35, ease: EASE }}>
+                <WorkspaceOverview range={range} />
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </main>
+      </div>
+      <CommandPalette open={palette} onClose={() => setPalette(false)} nav={[...MAIN, ...APPROVALS]} />
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, ChevronDown, Search, User as UserIcon, X } from 'lucide-react';
-import { CharacterAvatar } from '@/components/ui/character-avatar';
+import { UserAvatar } from '@/components/ui/user-avatar';
 import { avatarSrc, fullName } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -29,21 +29,12 @@ function toMember(u: any): Member {
     name: fullName(u) || u.email || 'Member',
     role: roleNamesOf(u)[0] ?? u.employeeProfile?.designation ?? u.primaryRole ?? 'Member',
     dept: u.department?.name ?? u.departmentName ?? '',
-    avatar: avatarSrc(u.avatar),
+    avatar: avatarSrc(u.avatar ?? u.avatarUrl ?? u.profilePicture ?? u.image),
   };
 }
 
 function MemberAvatar({ m, size = 'h-7 w-7' }: { m: Member; size?: string }) {
-  return (
-    <span className={cn('flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F3F1FA]', size)}>
-      {m.avatar ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={m.avatar} alt="" className="h-full w-full object-cover" />
-      ) : (
-        <CharacterAvatar name={m.name} />
-      )}
-    </span>
-  );
+  return <UserAvatar name={m.name} src={m.avatar} className={size} textClassName="text-[10px]" />;
 }
 
 export interface AssigneePopoverSelectProps {

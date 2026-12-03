@@ -5,7 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { motion } from 'motion/react';
 import { useAuth } from '@/lib/auth-context';
 import { homeFor } from '@/lib/roles';
-import { CharacterAvatar } from '@/components/ui/character-avatar';
+import { UserAvatar } from '@/components/ui/user-avatar';
 import { LooplyLogo } from '@/components/LooplyLogo';
 import { cn } from '@/lib/utils';
 import { useCycleCompletion, useTeamMembers } from '@/lib/hooks/workspace';
@@ -154,13 +154,8 @@ function FullHeader({
   const memberStack = stack.length > 0 && (
     <div className="flex -space-x-2" aria-label={`${members.length} team members`}>
       {stack.map((m) => (
-        <span
-          key={m.key}
-          title={m.name}
-          className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-[#F3F1FA] ring-2 ring-white"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {m.avatar ? <img src={m.avatar} alt="" className="h-full w-full object-cover" /> : <CharacterAvatar name={m.name} gender={m.gender} />}
+        <span key={m.key} title={m.name} className="block h-8 w-8 rounded-full ring-2 ring-white">
+          <UserAvatar name={m.name} src={m.avatar} className="h-full w-full" textClassName="text-[10px]" />
         </span>
       ))}
       {members.length > stack.length && (
