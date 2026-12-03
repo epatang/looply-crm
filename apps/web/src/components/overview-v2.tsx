@@ -143,9 +143,14 @@ function KpiStrip({ tasks, stats, teamMembers }: { tasks: any[]; stats: any; tea
         <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
         <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Cycle completion</p>
         <p className="mt-1.5 text-[36px] font-bold leading-none tabular-nums">{pct}%</p>
-        <span className="mt-4 inline-flex items-center rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold text-white">
-          {done}/{total} tasks done
-        </span>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+            {pct}% of capacity
+          </span>
+          <span className="inline-flex items-center rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/80">
+            {done}/{total} tasks done
+          </span>
+        </div>
         <div className="absolute bottom-5 right-5 top-5 flex items-end gap-1.5">
           {heroBars.map((h, i) => (
             <motion.span
@@ -167,6 +172,7 @@ function KpiStrip({ tasks, stats, teamMembers }: { tasks: any[]; stats: any; tea
           value: pendingApprovals,
           icon: ShieldCheck,
           iconTint: 'bg-[#FFF3EB] text-[#F97316]',
+          border: 'border-[#F5C6A5]',
           href: '/tasks?approval=toApprove',
           spark: ['#FDBA74', '#FB923C', '#F97316', '#EA580C', '#FDBA74', '#F97316'],
           avatars: false,
@@ -176,6 +182,7 @@ function KpiStrip({ tasks, stats, teamMembers }: { tasks: any[]; stats: any; tea
           value: overdue,
           icon: AlertTriangle,
           iconTint: 'bg-[#FEF2F2] text-[#EF4444]',
+          border: 'border-[#F4B8C4]',
           href: '/tasks?overdue=true',
           spark: ['#FDA4AF', '#FB7185', '#F43F5E', '#E11D48', '#FDA4AF', '#F43F5E'],
           avatars: false,
@@ -184,7 +191,8 @@ function KpiStrip({ tasks, stats, teamMembers }: { tasks: any[]; stats: any; tea
           label: 'Team Members',
           value: `${team} · ${projects}`,
           icon: Users,
-          iconTint: 'bg-[#ECFDF5] text-[#10B981]',
+          iconTint: 'bg-[#ECFDF5] text-[#10B981] ring-1 ring-[#AEE3CE]',
+          border: 'border-[#AEE3CE]',
           href: '/projects',
           spark: ['#6EE7B7', '#34D399', '#10B981', '#059669', '#6EE7B7', '#10B981'],
           avatars: true,
@@ -196,7 +204,7 @@ function KpiStrip({ tasks, stats, teamMembers }: { tasks: any[]; stats: any; tea
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.08 * (i + 1) }}
         >
-          <Link href={c.href} className={cn(CARD, 'group relative block h-full overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-16px_rgba(109,93,246,0.25)]')}>
+          <Link href={c.href} className={cn(CARD, c.border, 'group relative block h-full overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-16px_rgba(109,93,246,0.25)]')}>
             <SparkBars colors={c.spark} seed={i + 1} />
             <span className={cn('flex h-10 w-10 items-center justify-center rounded-2xl', c.iconTint)}>
               <c.icon className="h-5 w-5" />
@@ -565,7 +573,7 @@ function VelocityChart({ trend }: { trend: TrendPoint[] }) {
           })}
           <polyline points={`${PL},${H - PB} ${line('completed')} ${W - PR},${H - PB}`} fill="url(#velFill2)" stroke="none" />
           <polyline points={idealPts} fill="none" stroke="#9CA3AF" strokeWidth="1.5" strokeDasharray="5 4" />
-          <polyline points={line('created')} fill="none" stroke="#94A3B8" strokeWidth="1.5" />
+          <polyline points={line('created')} fill="none" stroke="#F97316" strokeWidth="1.5" strokeDasharray="1 5" strokeLinecap="round" />
           <polyline points={line('completed')} fill="none" stroke="#6D5DF6" strokeWidth="2.5" strokeLinecap="round" />
           {last && (
             <circle cx={x(data.length - 1)} cy={y(last.completed)} r="4.5" fill="#6D5DF6" stroke="white" strokeWidth="2" />
@@ -588,7 +596,7 @@ function VelocityChart({ trend }: { trend: TrendPoint[] }) {
       <div className="mt-2 flex items-center gap-4 text-[11px] font-semibold text-gray-500">
         <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-[#6D5DF6]" /> Actual</span>
         <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-[#9CA3AF]" style={{ backgroundImage: 'linear-gradient(90deg,#9CA3AF 55%,transparent 45%)', backgroundSize: '6px 2px' }} /> Ideal</span>
-        <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-[#94A3B8]" /> Projected</span>
+        <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-[#F97316]" style={{ backgroundImage: 'radial-gradient(circle,#F97316 1.5px,transparent 1.5px)', backgroundSize: '5px 2px' }} /> Projected</span>
       </div>
     </section>
   );

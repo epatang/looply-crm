@@ -249,7 +249,7 @@ interface SidebarProps {
   onToggleCollapsed?: () => void;
 }
 
-const EXPANDED = 252;
+const EXPANDED = 250;
 const COLLAPSED = 84;
 
 export function Sidebar({ isMobileSidebarOpen = false, setIsMobileSidebarOpen, collapsed = false, onToggleCollapsed }: SidebarProps) {
