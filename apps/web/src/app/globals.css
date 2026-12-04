@@ -585,12 +585,35 @@
 
 @media (max-width: 639px) {
   html {
-    font-size: 13px !important;
+    font-size: 16.5px !important;
   }
 
   input:not([type='checkbox']):not([type='radio']):not([type='range']),
   select,
   textarea {
     font-size: 16px;
+  }
+}
+
+/* Mobile readability: gently scale rem-based type and lift microscopic px sizes */
+@media (max-width: 768px) {
+  html {
+    font-size: 16.5px;
+  }
+
+  .text-\[9px\],
+  .text-\[10px\] {
+    font-size: 11.5px !important;
+    line-height: 1.35 !important;
+  }
+
+  .text-\[11px\] {
+    font-size: 12.5px !important;
+    line-height: 1.4 !important;
+  }
+
+  .text-xs {
+    font-size: 13px !important;
+    line-height: 1.4 !important;
   }
 }

@@ -347,41 +347,41 @@ function TasksPageInner() {
 
       {/* Unified filter toolbar */}
       <Card className="card-premium card-hover-premium animate-scale-in">
-        <CardContent className="flex flex-wrap items-center gap-2.5 p-3.5">
-          <div className="relative flex-1 min-w-[200px] max-w-sm">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-zinc-500" />
+        <CardContent className="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar p-1.5 sm:flex-wrap sm:gap-2.5 sm:p-3.5">
+          <div className="relative w-[155px] shrink-0 sm:w-[220px] sm:max-w-sm">
+            <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400 dark:text-zinc-500 sm:left-3 sm:h-4 sm:w-4" />
             <input
               type="search"
-              placeholder="Search tasks or IDs..."
+              placeholder="Search tasks..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-gray-50/60 dark:bg-[#1B1B1D]/60 py-2 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:bg-white dark:bg-[#111113] focus:shadow-md focus:shadow-brand-500/10 transition-all duration-200 smooth-transition"
+              className="h-8 w-full rounded-lg border border-slate-200 dark:border-zinc-800 bg-gray-50/60 dark:bg-[#1B1B1D]/60 pl-7 pr-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:bg-white dark:bg-[#111113] transition-all duration-200 sm:pl-9 sm:pr-3 sm:text-sm"
             />
           </div>
-          <select value={approvalView} onChange={(e) => setApprovalView(e.target.value as any)} className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm font-semibold text-slate-600 smooth-transition hover:border-brand-300 dark:border-brand-500/30 focus:ring-2 focus:ring-brand-500/40">
+          <select value={approvalView} onChange={(e) => setApprovalView(e.target.value as any)} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
             <option value="all">All Tasks</option>
             <option value="toApprove">⏳ To Approve</option>
             <option value="raised">✋ Raised by Me</option>
           </select>
-          <select value={viewFilter} onChange={(e) => { setViewFilter(e.target.value as any); setQuick(null); }} className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm font-semibold text-slate-600 smooth-transition hover:border-brand-300 dark:border-brand-500/30 focus:ring-2 focus:ring-brand-500/40">
+          <select value={viewFilter} onChange={(e) => { setViewFilter(e.target.value as any); setQuick(null); }} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
             <option value="all">All Tasks</option>
             <option value="open">All Open</option>
             <option value="overdue">Overdue</option>
             <option value="completed">Completed</option>
           </select>
-          <select value={groupTab} onChange={(e) => setGroupTab(e.target.value as any)} className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm font-semibold text-slate-600 smooth-transition hover:border-brand-300 dark:border-brand-500/30 focus:ring-2 focus:ring-brand-500/40">
+          <select value={groupTab} onChange={(e) => setGroupTab(e.target.value as any)} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
             <option value="tasklist">Group By: Task List</option>
             <option value="project">Group By: Project-Wise</option>
             <option value="employee">Group By: Owner / Employee-Wise</option>
             <option value="strategist">Group By: Strategist-Wise</option>
             <option value="manager">Group By: Manager-Wise</option>
           </select>
-          <select value={ownerId} onChange={(e) => setOwnerId(e.target.value)} className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm font-semibold text-slate-600 smooth-transition hover:border-brand-300 dark:border-brand-500/30 focus:ring-2 focus:ring-brand-500/40">
+          <select value={ownerId} onChange={(e) => setOwnerId(e.target.value)} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
             <option value="all">All Owners</option>
             {ownerOptions.list.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
             {ownerOptions.hasUnassigned && <option value="__none">Unassigned</option>}
           </select>
-          <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm smooth-transition hover:border-brand-300 dark:border-brand-500/30 focus:ring-2 focus:ring-brand-500/40">
+          <select value={status} onChange={(e) => setStatus(e.target.value)} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
             <option value="all">All statuses</option>
             <option value="pending_approval">Pending Approval</option>
             {Object.entries(COLUMN_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -389,11 +389,11 @@ function TasksPageInner() {
             <option value="on_hold">On Hold</option>
             <option value="cancelled">Cancelled</option>
           </select>
-          <select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm smooth-transition hover:border-brand-300 dark:border-brand-500/30 focus:ring-2 focus:ring-brand-500/40">
+          <select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
             <option value="all">All departments</option>
             {(departments ?? []).map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select>
-          <select value={projectId} onChange={(e) => setProjectId(e.target.value)} className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm smooth-transition hover:border-brand-300 dark:border-brand-500/30 focus:ring-2 focus:ring-brand-500/40">
+          <select value={projectId} onChange={(e) => setProjectId(e.target.value)} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
             <option value="all">All projects</option>
             {(projects?.projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
