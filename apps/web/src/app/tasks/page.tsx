@@ -432,6 +432,8 @@ function TasksPageInner() {
           quickActive={effectiveQuick}
           scopeLabel={groupTab !== 'tasklist' ? GROUP_LABELS[groupTab] : undefined}
           velocityForAllRoles
+          onSelectProject={(pid) => setProjectId(pid ?? 'all')}
+          activeProjectId={projectId === 'all' ? null : projectId}
         />
       )}
 

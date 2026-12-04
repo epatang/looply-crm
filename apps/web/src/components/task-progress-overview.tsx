@@ -56,7 +56,7 @@ function useCountUp(target: number, dur = 800) {
   return v;
 }
 
-const WHITE_CARD = 'flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white dark:border-[#27272A] dark:bg-[#111113] p-3 shadow-[0_8px_30px_rgba(15,23,42,0.04)] transition-all duration-300 hover:border-emerald-300/70 dark:hover:border-emerald-500/40 hover:shadow-[0_12px_36px_rgba(16,185,129,0.10)]';
+const WHITE_CARD = 'flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-zinc-800 dark:bg-[#111113] p-4 shadow-[0_8px_30px_rgba(15,23,42,0.04)] transition-all duration-300 hover:border-emerald-300/70 dark:hover:border-emerald-500/40 hover:shadow-[0_12px_36px_rgba(16,185,129,0.10)]';
 
 /** Executive Bento command deck: dark velocity hero, interactive pipeline rows, dual-curve pace chart. */
 export function TaskProgressOverview({
@@ -67,6 +67,8 @@ export function TaskProgressOverview({
   quickActive,
   scopeLabel,
   velocityForAllRoles = false,
+  onSelectProject,
+  activeProjectId,
 }: {
   tasks: any[];
   compact?: boolean;
@@ -76,21 +78,15 @@ export function TaskProgressOverview({
   scopeLabel?: string;
   /** Show Task Velocity & Pace to every role (e.g. the My Tasks page). */
   velocityForAllRoles?: boolean;
+  /** Project filter callback for the All Projects card (null = All). */
+  onSelectProject?: (projectId: string | null) => void;
+  activeProjectId?: string | null;
 }) {
   const [selected, setSelected] = useState<StageKey | null>(null);
   const { role } = useAuth();
   const normalizedRole = String(role ?? '').toUpperCase();
   const isAdmin = role === 'admin' || ['SUPER_ADMIN', 'ADMIN', 'OWNER'].includes(normalizedRole);
   const showVelocity = isAdmin || velocityForAllRoles;
-  const [isDesktop, setIsDesktop] = useState(false);
-
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 1024px)');
-    const apply = () => setIsDesktop(mq.matches);
-    apply();
-    mq.addEventListener('change', apply);
-    return () => mq.removeEventListener('change', apply);
-  }, []);
 
   const stats = useMemo(() => {
     const counts: Record<StageKey, number> = { todo: 0, progress: 0, review: 0, done: 0 };
@@ -169,6 +165,21 @@ export function TaskProgressOverview({
     };
   }, [tasks]);
 
+  // Distinct projects derived from the loaded tasks (All Projects card).
+  const projectStats = useMemo(() => {
+    const m = new Map<string, { id: string; name: string; count: number; open: number }>();
+    for (const t of tasks) {
+      const pid = t.projectId ?? t.project?.id;
+      if (!pid) continue;
+      const e = m.get(pid) ?? { id: pid, name: t.project?.name ?? 'Project', count: 0, open: 0 };
+      e.count += 1;
+      if (!DONE.includes(t.status)) e.open += 1;
+      m.set(pid, e);
+    }
+    return [...m.values()].sort((a, b) => b.count - a.count);
+  }, [tasks]);
+  const projectsOnTrack = projectStats.filter((p) => p.open === 0).length;
+
   const pickStage = (key: StageKey) => {
     if (!onSelectStage) return;
     const next = selected === key ? null : key;
@@ -234,18 +245,57 @@ export function TaskProgressOverview({
   const doneCount = useCountUp(stats.counts.done, 900);
 
   return (
-    <div
-      className={cn('block w-full min-w-0', compact ? 'gap-4' : 'gap-5')}
-      style={{
-        display: 'grid',
-        gridTemplateColumns: isDesktop && showVelocity ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)',
-        gap: compact ? '16px' : '20px',
-        width: '100%',
-      }}
-    >
+    <div className={cn('grid w-full min-w-0 grid-cols-2 gap-3.5 lg:grid-cols-12', compact ? 'gap-3' : 'gap-3.5')}>
+      {/* All Projects — far left */}
+      <div className="col-span-1 flex min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#111113]">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">All Projects</p>
+          <p className="mt-1 text-3xl font-bold tabular-nums text-[#09090B] dark:text-[#FAFAFA]">{projectStats.length}</p>
+          <p className="text-xs text-slate-500 dark:text-zinc-400">Active projects</p>
+        </div>
+        <div className="mt-3 space-y-1">
+          <button
+            type="button"
+            onClick={() => onSelectProject?.(null)}
+            className={cn(
+              'flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-[11px] font-semibold transition',
+              !activeProjectId ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : 'text-slate-600 hover:bg-slate-50 dark:text-zinc-300 dark:hover:bg-zinc-800/60',
+            )}
+          >
+            <span className="truncate">All projects</span>
+            <span className="tabular-nums text-slate-400 dark:text-zinc-500">{stats.total}</span>
+          </button>
+          {projectStats.slice(0, 4).map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => onSelectProject?.(p.id)}
+              className={cn(
+                'flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-[11px] font-medium transition',
+                activeProjectId === p.id ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : 'text-slate-600 hover:bg-slate-50 dark:text-zinc-300 dark:hover:bg-zinc-800/60',
+              )}
+              title={`${p.name} — ${p.count} task${p.count === 1 ? '' : 's'}`}
+            >
+              <span className="truncate">{p.name}</span>
+              <span className="shrink-0 tabular-nums text-slate-400 dark:text-zinc-500">{p.count}</span>
+            </button>
+          ))}
+        </div>
+        <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2 dark:border-zinc-800">
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/80 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+            ● {projectsOnTrack} on track
+          </span>
+          <span className="flex h-4 items-end gap-0.5">
+            {[55, 80, 40, 95, 65].map((h, i) => (
+              <span key={i} className="w-1 origin-bottom rounded-sm bg-emerald-500/70" style={{ height: `${h}%` }} />
+            ))}
+          </span>
+        </div>
+      </div>
+
       {/* Task Velocity & Pace (white + obsidian + emerald) — right column */}
       {showVelocity && (
-      <div className="relative order-2 flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white p-3 text-[#09090B] dark:border-[#27272A] dark:bg-[#111113] dark:text-[#FAFAFA]" style={{ width: '100%', minWidth: 0 }}>
+      <div className="relative order-2 col-span-2 flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-4 text-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:text-[#FAFAFA] lg:col-span-5" style={{ width: '100%', minWidth: 0 }}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-baseline gap-2">
             <h3 className="shrink-0 text-[13px] font-bold text-[#09090B] dark:text-[#FAFAFA]">Task Velocity &amp; Pace</h3>
@@ -374,8 +424,8 @@ export function TaskProgressOverview({
       </div>
       )}
 
-      {/* Stage Distribution — left column (order-1) */}
-      <div className={cn(WHITE_CARD, 'order-1')} style={{ width: '100%', minWidth: 0 }}>
+      {/* Stage Distribution — border-only, no colored strips */}
+      <div className={cn(WHITE_CARD, 'order-1 col-span-1', showVelocity ? 'lg:col-span-4' : 'lg:col-span-9')} style={{ width: '100%', minWidth: 0 }}>
         <div className="flex items-center justify-between">
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Stage Distribution</p>
           {selected && onSelectStage ? (
@@ -386,28 +436,7 @@ export function TaskProgressOverview({
             <span className="text-[9px] font-semibold uppercase tracking-wide text-slate-300 dark:text-zinc-600">Click to filter</span>
           ) : null}
         </div>
-        {/* Top segmented pipeline bar — fills on mount */}
-        <motion.div
-          initial={{ scaleX: 0 }}
-          animate={{ scaleX: 1 }}
-          transition={{ duration: 0.8, ease: 'easeOut' }}
-          className="mt-1 flex h-1 w-full origin-left gap-1"
-        >
-          {STAGES.map((s) => {
-            const n = stats.counts[s.key];
-            const pct = stats.total ? (n / stats.total) * 100 : 0;
-            return (
-              <div
-                key={s.key}
-                className="h-full rounded-full transition-all duration-700"
-                style={n ? { width: `${Math.max(4, pct)}%`, background: s.color } : { minWidth: 12, flex: '0 0 12px', background: '#e2e8f0' }}
-                title={`${s.label}: ${n}`}
-              />
-            );
-          })}
-        </motion.div>
-
-        {/* 4 sleek interactive stage cards */}
+        {/* 4 sleek interactive stage cards — clean 1px borders only */}
         <div className="mt-1.5 grid flex-1 grid-cols-2 gap-1.5">
           {STAGES.map((s, si) => {
             const n = stats.counts[s.key];
@@ -421,14 +450,12 @@ export function TaskProgressOverview({
                 disabled={!onSelectStage}
                 onClick={() => pickStage(s.key)}
                 className={cn(
-                  'group relative flex flex-col overflow-hidden rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] p-2 text-left transition-all duration-200 dark:border-[#27272A] dark:bg-[#18181B]',
+                  'group relative flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-slate-50/50 p-2.5 text-left transition-all duration-200 dark:border-zinc-800 dark:bg-zinc-900/50',
                   onSelectStage && 'cursor-pointer hover:-translate-y-0.5 hover:shadow-md',
-                  active ? 'border-transparent' : 'border-[#E4E4E7] hover:border-slate-300 dark:border-[#27272A] dark:hover:border-[#3F3F46]',
+                  active ? 'border-transparent' : 'border-slate-200 hover:border-slate-300 dark:border-zinc-800 dark:hover:border-zinc-700',
                 )}
                 style={active ? { boxShadow: `inset 0 0 0 1.5px ${s.color}, 0 6px 16px ${s.color}22` } : undefined}
               >
-                {/* top accent bar */}
-                <span className="absolute inset-x-0 top-0 h-1" style={{ background: `linear-gradient(90deg, ${s.color}cc, ${s.color})` }} />
                 <span className="flex items-center justify-between gap-1">
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: s.color, boxShadow: `0 0 5px ${s.color}88` }} />
