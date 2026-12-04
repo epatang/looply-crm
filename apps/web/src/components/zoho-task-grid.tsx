@@ -317,10 +317,18 @@ function ZohoTaskGridImpl({
                             ) : <span className="text-zinc-400 dark:text-zinc-500">—</span>}
                           </td>
                           <td className={cn(tdCls, 'min-w-[125px]')}><PriorityBadge priority={t.priority} /></td>
-                          <td className={cn(tdCls, 'min-w-[125px] max-w-[140px]')}>
-                            <div className="flex items-center gap-2">
-                              <div className="h-[6px] w-[72px] overflow-hidden rounded-full bg-[#E4E4E7] dark:bg-[#27272A]">
+                          <td className={cn(tdCls, 'min-w-[125px] max-w-[160px]')}>
+                            <div className="flex items-center gap-3">
+                              <div className="relative h-[6px] w-[76px] rounded-full bg-[#E4E4E7] dark:bg-[#27272A]">
                                 <div className="h-full rounded-full bg-[#059669] transition-all duration-500 dark:bg-[#10B981]" style={{ width: `${Math.max(pct > 0 ? 4 : 0, pct)}%` }} />
+                                {owner && (
+                                  <span
+                                    className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white shadow-xs dark:ring-[#111113]"
+                                    style={{ left: `${Math.min(Math.max(pct, 12), 100)}%` }}
+                                  >
+                                    <UserAvatar name={fullName(owner)} src={owner.avatar ?? owner.avatarUrl ?? owner.image ?? owner.profilePicture} className="h-[18px] w-[18px] text-[7px]" />
+                                  </span>
+                                )}
                               </div>
                               <span className="shrink-0 text-[12px] font-semibold tabular-nums text-[#09090B] dark:text-[#FAFAFA]">{pct}%</span>
                             </div>
