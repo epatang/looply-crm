@@ -394,7 +394,7 @@ function KpiStrip({
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.55, ease: EASE }}
-        className="relative min-h-[124px] overflow-hidden rounded-2xl bg-gradient-to-br from-[#064E3B] via-[#047857] to-[#10B981] p-3.5 text-white shadow-[0_18px_30px_-16px_rgba(5,150,105,0.65)] transition duration-200 hover:-translate-y-0.5 sm:min-h-[140px] sm:p-5"
+        className="relative min-h-[124px] overflow-hidden rounded-2xl border border-emerald-400/50 bg-gradient-to-br from-[#064E3B] via-[#047857] to-[#10B981] p-3.5 text-white shadow-[0_18px_30px_-16px_rgba(5,150,105,0.65)] transition duration-200 hover:-translate-y-0.5 dark:border-emerald-500/40 sm:min-h-[140px] sm:p-5"
       >
         <div className="relative z-10 flex h-full w-[64%] flex-col justify-between sm:w-[66%]">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-white/80">Cycle completion</p>
@@ -780,7 +780,7 @@ function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.3, duration: 0.55, ease: EASE }}
-      className="group/orbit overflow-hidden rounded-2xl border border-[#e4e4e7] dark:border-[#27272a] bg-[radial-gradient(circle_at_50%_48%,#ECFDF5_0%,#F4F4F5_55%,#FFFFFF_100%)] dark:border-[#27272A] dark:bg-[radial-gradient(circle_at_50%_48%,#0B1F1A_0%,#111113_55%,#09090B_100%)] p-5"
+      className="group/orbit overflow-hidden rounded-2xl border border-emerald-200/80 bg-[radial-gradient(circle_at_50%_48%,#ECFDF5_0%,#F4F4F5_55%,#FFFFFF_100%)] p-5 dark:border-emerald-500/30 dark:bg-[radial-gradient(circle_at_50%_48%,#0B1F1A_0%,#111113_55%,#09090B_100%)]"
     >
       <div className="mb-3">
         <h3 className="text-[16px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">Team Orbit</h3>
@@ -1826,7 +1826,7 @@ function SmartInsights(props: { rows: Row[]; overdue: number; pendingApprovals: 
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.42, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-      className="relative overflow-hidden rounded-2xl border border-[#E4DDFB] bg-gradient-to-br from-[#F7F4FF] via-white to-[#FFF6F0] p-5"
+      className="relative overflow-hidden rounded-2xl border border-[#E4DDFB] bg-gradient-to-br from-[#F7F4FF] via-white to-[#FFF6F0] p-5 dark:border-[#27272A]"
     >
       <motion.span
         aria-hidden
@@ -1996,7 +1996,7 @@ function Sidebar({ user, role, onLogout, onSearch }: { user: any; role?: string;
 
       <motion.div
         initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, ease: EASE }}
-        className="relative mt-3 overflow-hidden rounded-2xl bg-gradient-to-br from-[#FFE3D2] to-[#FFD2BC] p-3"
+        className="relative mt-3 overflow-hidden rounded-2xl border border-[#E4DDFB] bg-gradient-to-br from-[#FFE3D2] to-[#FFD2BC] p-3 dark:border-[#27272A]"
       >
         <p className="text-[13px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">Project/sprint</p>
         <p className="text-[12px] text-gray-600 dark:text-zinc-400">Indicators</p>
