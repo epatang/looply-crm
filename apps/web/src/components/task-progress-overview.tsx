@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
-import { CheckCircle2, CircleDot, Loader, Send, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/auth-context';
 
@@ -20,13 +21,6 @@ function isOverdueTask(t: any): boolean {
 }
 
 type StageKey = 'todo' | 'progress' | 'review' | 'done';
-
-const STAGES: { key: StageKey; label: string; mobileLabel: string; color: string; tint: string; icon: any }[] = [
-  { key: 'todo', label: 'Not Started', mobileLabel: 'Not Started', color: '#38bdf8', tint: 'bg-emerald-50/60 dark:bg-emerald-500/10/60', icon: CircleDot },
-  { key: 'progress', label: 'In Progress', mobileLabel: 'Progress', color: '#0ea5e9', tint: 'bg-sky-50/60 dark:bg-sky-500/10/60', icon: Loader },
-  { key: 'review', label: 'Awaiting Client Approval', mobileLabel: 'Client Approval', color: '#71717a', tint: 'bg-emerald-50/60 dark:bg-emerald-500/10/60', icon: Send },
-  { key: 'done', label: 'Completed', mobileLabel: 'Done', color: '#10b981', tint: 'bg-emerald-50/60 dark:bg-emerald-500/10/60', icon: CheckCircle2 },
-];
 
 const STAGE_STATUS: Record<StageKey, string> = {
   todo: 'todo', progress: 'in_progress', review: 'client_review', done: 'completed',
@@ -82,6 +76,7 @@ export function TaskProgressOverview({
   const normalizedRole = String(role ?? '').toUpperCase();
   const isAdmin = role === 'admin' || ['SUPER_ADMIN', 'ADMIN', 'OWNER'].includes(normalizedRole);
   const showVelocity = isAdmin || velocityForAllRoles;
+  const router = useRouter();
 
   const stats = useMemo(() => {
     const counts: Record<StageKey, number> = { todo: 0, progress: 0, review: 0, done: 0 };
@@ -223,6 +218,35 @@ export function TaskProgressOverview({
   const PULSE = { duration: 1.6, repeat: Infinity, repeatDelay: 5 };
   const paceCount = useCountUp(avgPace, 900);
   const doneCount = useCountUp(stats.counts.done, 900);
+
+  // 2x2 metric mini-cards: Total Tasks / Active Projects / In Progress / Completed
+  const activeProjectsCount = useMemo(
+    () => new Set(tasks.filter((t) => !DONE.includes(t.status) && (t.projectId ?? t.project?.id)).map((t) => t.projectId ?? t.project?.id)).size,
+    [tasks],
+  );
+  const sharePct = (n: number) => (stats.total ? Math.round((n / stats.total) * 100) : 0);
+  const metricCells = [
+    {
+      key: 'all', label: 'Total Tasks', mobile: 'Total', color: '#6366F1',
+      value: stats.total, pct: null as number | null, caption: 'All tasks',
+      onClick: () => { setSelected(null); onSelectStage?.(null); },
+    },
+    {
+      key: 'projects', label: 'Active Projects', mobile: 'Projects', color: '#0EA5E9',
+      value: activeProjectsCount, pct: null as number | null, caption: 'With open work',
+      onClick: () => router.push('/projects'),
+    },
+    {
+      key: 'progress', label: 'In Progress', mobile: 'In Prog.', color: '#F59E0B',
+      value: stats.counts.progress, pct: sharePct(stats.counts.progress), caption: 'Active now',
+      onClick: () => pickStage('progress'),
+    },
+    {
+      key: 'done', label: 'Completed', mobile: 'Done', color: '#10B981',
+      value: stats.counts.done, pct: pctDone, caption: 'Delivered',
+      onClick: () => pickStage('done'),
+    },
+  ];
 
   return (
     <div className={cn('grid w-full min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-2', compact ? 'gap-3' : 'gap-4')}>
@@ -369,53 +393,41 @@ export function TaskProgressOverview({
             <span className="hidden text-[9px] font-semibold uppercase tracking-wide text-slate-300 dark:text-zinc-600 sm:inline">Click to filter</span>
           ) : null}
         </div>
-        {/* 4 sleek interactive stage cards — clean 1px borders only */}
-        <div className="mt-1.5 grid flex-1 grid-cols-2 gap-1.5 sm:gap-2.5">
-          {STAGES.map((s, si) => {
-            const n = stats.counts[s.key];
-            const pct = stats.total ? Math.round((n / stats.total) * 100) : 0;
-            const active = selected === s.key;
-            const spark = [38, 62, 45, 80, 55]; // deterministic bar heights
+        {/* 4 metric mini-cards — clean 1px borders only */}
+        <div className="mt-1.5 grid flex-1 grid-cols-2 gap-2 sm:gap-2.5">
+          {metricCells.map((m) => {
+            const active = (m.key === 'progress' && selected === 'progress') || (m.key === 'done' && selected === 'done');
             return (
               <button
-                key={s.key}
+                key={m.key}
                 type="button"
-                disabled={!onSelectStage}
-                onClick={() => pickStage(s.key)}
+                onClick={m.onClick}
                 className={cn(
                   'group relative flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-slate-50/50 p-2 text-left transition-all duration-200 dark:border-zinc-800 dark:bg-zinc-900/50 sm:p-2.5',
-                  onSelectStage && 'cursor-pointer hover:-translate-y-0.5 hover:shadow-md',
-                  active ? 'border-transparent' : 'border-slate-200 hover:border-slate-300 dark:border-zinc-800 dark:hover:border-zinc-700',
+                  'cursor-pointer hover:-translate-y-0.5 hover:shadow-md hover:border-slate-300 dark:hover:border-zinc-700',
+                  active ? 'border-transparent' : 'border-slate-200',
                 )}
-                style={active ? { boxShadow: `inset 0 0 0 1.5px ${s.color}, 0 6px 16px ${s.color}22` } : undefined}
+                style={active ? { boxShadow: `inset 0 0 0 1.5px ${m.color}, 0 6px 16px ${m.color}22` } : undefined}
               >
                 <span className="flex items-center justify-between gap-1">
                   <span className="flex min-w-0 items-center gap-1">
-                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: s.color, boxShadow: `0 0 5px ${s.color}88` }} />
+                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: m.color, boxShadow: `0 0 5px ${m.color}88` }} />
                     <span className="whitespace-nowrap font-semibold leading-tight text-slate-500 dark:text-zinc-400 text-[10px] sm:text-[11px]">
-                      <span className="sm:hidden">{s.mobileLabel}</span>
-                      <span className="hidden sm:inline">{s.label}</span>
+                      <span className="sm:hidden">{m.mobile}</span>
+                      <span className="hidden sm:inline">{m.label}</span>
                     </span>
                   </span>
-                  <span className="hidden shrink-0 rounded-full px-1.5 py-px text-[9px] font-extrabold tabular-nums sm:inline-flex" style={{ color: s.color, background: `${s.color}14` }}>{pct}%</span>
+                  {m.pct != null && (
+                    <span className="hidden shrink-0 rounded-full px-1.5 py-px text-[9px] font-extrabold tabular-nums sm:inline-flex" style={{ color: m.color, background: `${m.color}14` }}>{m.pct}%</span>
+                  )}
                 </span>
                 <span className="mt-1.5 flex items-center justify-between gap-1">
-                  <span className="text-lg font-bold leading-none tabular-nums text-slate-800 dark:text-zinc-100 sm:text-xl">{n}</span>
-                  <span className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums sm:hidden" style={{ color: s.color, background: `${s.color}14` }}>{pct}%</span>
-                  <span className="hidden h-5 items-end gap-0.5 sm:flex">
-                    {spark.map((h, i) => (
-                      <motion.span
-                        key={i}
-                        className="w-1 origin-bottom rounded-sm"
-                        style={{ background: s.color, opacity: n ? 0.35 + (h / 100) * 0.5 : 0.18 }}
-                        initial={{ height: `${h}%` }}
-                        animate={{ height: [`${h}%`, `${Math.min(100, h + 12)}%`, `${h}%`] }}
-                        transition={{ duration: 1, repeat: Infinity, repeatDelay: 5, delay: i * 0.1, ease: 'easeInOut' }}
-                      />
-                    ))}
-                  </span>
+                  <span className="text-lg font-bold leading-none tabular-nums text-slate-800 dark:text-zinc-100 sm:text-xl">{String(m.value).padStart(2, '0')}</span>
+                  {m.pct != null && (
+                    <span className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums sm:hidden" style={{ color: m.color, background: `${m.color}14` }}>{m.pct}%</span>
+                  )}
                 </span>
-                <span className="mt-1 hidden text-[9px] font-bold text-slate-400 dark:text-zinc-500 sm:block">{['Ready to start', 'Active work', 'Awaiting client sign-off', 'Delivered'][si]}</span>
+                <span className="mt-1 hidden text-[9px] font-bold text-slate-400 dark:text-zinc-500 sm:block">{m.caption}</span>
               </button>
             );
           })}
