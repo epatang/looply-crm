@@ -289,17 +289,6 @@ function TasksPageInner() {
     for (const p of projects?.projects ?? []) map.set(p.id, p.name);
     return map;
   }, [projects]);
-  // Projects catalog for the ALL PROJECTS card: managers/admins see all,
-  // employees see member projects ∪ projects that contain their tasks.
-  const projectCatalog = useMemo(() => {
-    const all = (projects?.projects ?? []) as any[];
-    const taskPids = new Set((data?.tasks ?? []).map((t: any) => t.projectId ?? t.project?.id).filter(Boolean));
-    const rows = manager || isAdmin
-      ? all
-      : all.filter((p) => (p.members ?? []).some((m: any) => m?.user?.id === user?.id) || taskPids.has(p.id));
-    return rows.map((p) => ({ id: p.id as string, name: p.name as string }));
-  }, [projects, data, manager, isAdmin, user?.id]);
-
   const unassignedByProject = useMemo(() => {
     const map = new Map<string, number>();
     for (const t of tasks) {
@@ -443,9 +432,6 @@ function TasksPageInner() {
           quickActive={effectiveQuick}
           scopeLabel={groupTab !== 'tasklist' ? GROUP_LABELS[groupTab] : undefined}
           velocityForAllRoles
-          onSelectProject={(pid) => setProjectId(pid ?? 'all')}
-          activeProjectId={projectId === 'all' ? null : projectId}
-          projectCatalog={projectCatalog}
         />
       )}
 
