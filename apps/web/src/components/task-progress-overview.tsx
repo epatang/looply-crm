@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { CheckCircle2, CircleDot, Loader, Send, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/lib/auth-context';
 
 const DONE = ['completed', 'approved'];
 
@@ -57,6 +58,8 @@ export function TaskProgressOverview({
   scopeLabel?: string;
 }) {
   const [selected, setSelected] = useState<StageKey | null>(null);
+  const { role } = useAuth();
+  const isAdmin = role === 'admin'; // SUPER_ADMIN / ADMIN normalize to 'admin'
   const [isDesktop, setIsDesktop] = useState(false);
 
   useEffect(() => {
@@ -211,13 +214,14 @@ export function TaskProgressOverview({
       className={cn('block w-full min-w-0', compact ? 'gap-4' : 'gap-5')}
       style={{
         display: 'grid',
-        gridTemplateColumns: isDesktop ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)',
+        gridTemplateColumns: isDesktop && isAdmin ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)',
         gap: compact ? '16px' : '20px',
         width: '100%',
       }}
     >
-      {/* Card 1 — Task Velocity & Pace (white + obsidian + emerald) */}
-      <div className="relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white p-5 text-[#09090B] dark:border-[#27272A] dark:bg-[#111113] dark:text-[#FAFAFA] sm:p-6" style={{ width: '100%', minWidth: 0 }}>
+      {/* Task Velocity & Pace (white + obsidian + emerald) — admin only, right column */}
+      {isAdmin && (
+      <div className="relative order-2 flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white p-5 text-[#09090B] dark:border-[#27272A] dark:bg-[#111113] dark:text-[#FAFAFA] sm:p-6" style={{ width: '100%', minWidth: 0 }}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="text-[16px] font-bold text-[#09090B] dark:text-[#FAFAFA]">Task Velocity &amp; Pace</h3>
@@ -340,9 +344,10 @@ export function TaskProgressOverview({
           <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-[3px]" style={{ background: 'var(--chart-bar)' }} /> Daily Output</span>
         </div>
       </div>
+      )}
 
-      {/* Card 2 — Horizontal pipeline breakdown */}
-      <div className={WHITE_CARD} style={{ width: '100%', minWidth: 0 }}>
+      {/* Stage Distribution — left column (order-1) */}
+      <div className={cn(WHITE_CARD, 'order-1')} style={{ width: '100%', minWidth: 0 }}>
         <div className="flex items-center justify-between">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Stage Distribution</p>
           {selected && onSelectStage ? (
