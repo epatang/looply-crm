@@ -126,7 +126,7 @@ function toneFor(name?: string) {
 /* Shared bits                                                          */
 /* ------------------------------------------------------------------ */
 
-const PANEL = 'rounded-2xl border border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#111113]';
+const PANEL = 'rounded-2xl border border-slate-300/90 dark:border-zinc-700 bg-white dark:bg-[#111113]';
 
 /** Open tasks a member can carry before they're "at capacity". */
 const CAPACITY = 6;
@@ -349,7 +349,7 @@ function KpiStrip({
       value: pendingApprovals,
       icon: CircleCheck,
       badge: 'bg-[#FEF3C7] text-[#B45309]',
-      border: 'border-[#E4E4E7] dark:border-[#27272A]',
+      border: 'border-slate-300/90 dark:border-zinc-700',
       href: '/tasks?approval=toApprove',
       top: ['#FBBF77', '#F59E3F', '#F97316', '#EA580C'],
       bottom: ['#FDBA74', '#FB923C', '#F97316'],
@@ -363,7 +363,7 @@ function KpiStrip({
       value: overdue,
       icon: AlertTriangle,
       badge: 'bg-[#FFE4E6] text-[#BE123C]',
-      border: 'border-[#E4E4E7] dark:border-[#27272A]',
+      border: 'border-slate-300/90 dark:border-zinc-700',
       href: '/tasks?overdue=true',
       top: ['#FDA4AF', '#FB7185', '#F43F5E', '#E11D48'],
       bottom: ['#FDA4AF', '#FB7185', '#F43F5E'],
@@ -377,7 +377,7 @@ function KpiStrip({
       value: team,
       icon: Users,
       badge: 'bg-[#ECFDF5] text-[#059669]',
-      border: 'border-[#E4E4E7] dark:border-[#27272A]',
+      border: 'border-slate-300/90 dark:border-zinc-700',
       href: '/employees',
       top: ['#6EE7B7', '#34D399', '#10B981', '#059669'],
       bottom: [],
@@ -394,7 +394,7 @@ function KpiStrip({
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.55, ease: EASE }}
-        className="relative min-h-[124px] overflow-hidden rounded-2xl border border-indigo-400/70 bg-gradient-to-br from-[#5B5CE6] via-[#6366F1] to-[#7C3AED] p-3.5 text-white shadow-[0_18px_30px_-16px_rgba(99,102,241,0.55)] transition duration-200 hover:-translate-y-0.5 dark:border-indigo-500/50 sm:min-h-[140px] sm:p-5"
+        className="relative min-h-[124px] overflow-hidden rounded-2xl border border-indigo-400 bg-gradient-to-br from-[#5B5CE6] via-[#6366F1] to-[#7C3AED] p-3.5 text-white shadow-[0_18px_30px_-16px_rgba(99,102,241,0.55)] transition duration-200 hover:-translate-y-0.5 dark:border-indigo-500/60 sm:min-h-[140px] sm:p-5"
       >
         <div className="relative z-10 flex h-full w-[64%] flex-col justify-between sm:w-[66%]">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-white/80">Cycle completion</p>
@@ -780,7 +780,7 @@ function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.3, duration: 0.55, ease: EASE }}
-      className="group/orbit overflow-hidden rounded-2xl border border-indigo-200/90 bg-gradient-to-b from-[#EEF2FF] via-[#F5F3FF]/85 to-white p-5 dark:border-indigo-800/50 dark:from-indigo-950/40 dark:via-[#111113] dark:to-[#111113]"
+      className="group/orbit overflow-hidden rounded-2xl border border-indigo-300/90 bg-[radial-gradient(circle_at_50%_54%,rgba(99,102,241,0.15)_0%,rgba(165,180,252,0.06)_45%,transparent_72%),linear-gradient(to_bottom_right,#EEF2FF,#E0E7FFB3,#F5F3FF)] p-5 dark:border-indigo-700/60 dark:bg-[radial-gradient(circle_at_50%_54%,rgba(99,102,241,0.12)_0%,rgba(129,140,248,0.05)_45%,transparent_72%),linear-gradient(to_bottom_right,#1E1B4B99,#151426,#111113)]"
     >
       <div className="mb-3">
         <h3 className="text-[16px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">Team Orbit</h3>
@@ -789,7 +789,7 @@ function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
       <div className="relative mx-auto aspect-square w-full max-w-[260px]">
         <span
           aria-hidden
-          className="absolute left-1/2 top-1/2 h-[34%] w-[34%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-indigo-200/60 dark:border-indigo-800/60"
+          className="absolute left-1/2 top-1/2 h-[34%] w-[34%] -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-dashed border-indigo-300/85 dark:border-indigo-400/35"
         />
         {ORBITS.map((o) => {
           // Evenly space up to `o.max` members (90° apart outer, 120°/180° inner).
@@ -799,7 +799,7 @@ function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
             <div key={o.diameter} className={cn('absolute inset-0', o.spin, PAUSE)}>
               <span
                 aria-hidden
-                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-indigo-200/60 dark:border-indigo-800/50"
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-dashed border-indigo-300/85 dark:border-indigo-400/35"
                 style={{ width: `${o.diameter}%`, height: `${o.diameter}%` }}
               />
               {members.map((row, i) => {
