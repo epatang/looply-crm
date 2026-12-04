@@ -31,6 +31,7 @@ const ProjectAllotment = dynamic(() => import('@/components/project-allotment').
 const ProjectDetailDrawer = dynamic(() => import('@/components/project-detail-drawer').then((m) => m.ProjectDetailDrawer), { ssr: false });
 const MetricFullscreen = dynamic(() => import('@/components/project-metric-deck').then((m) => m.MetricFullscreen), { ssr: false });
 import { AnimatedEmptyState } from '@/components/animated-empty-state';
+import { EmployeeProjectsView } from '@/components/employee-projects';
 
 const LEAD_ROLE_NAMES = ['Super Admin', 'Admin', 'Project Manager', 'HR Manager'];
 const NON_EMPLOYEE_ROLES = [...LEAD_ROLE_NAMES, 'Client'];
@@ -427,6 +428,11 @@ export default function ProjectsPage() {
       deleteProjectMutation.mutate(id);
     }
   };
+
+  // Employees get a dedicated assigned-projects view instead of the manager console.
+  if (role === 'employee') {
+    return <EmployeeProjectsView />;
+  }
 
   return (
     <div className="space-y-6">

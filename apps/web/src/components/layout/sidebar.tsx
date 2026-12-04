@@ -197,6 +197,7 @@ export function navFor(role: string, opts?: { hrProjects?: boolean }): NavSectio
             { name: 'Dashboard', href: '/employee', icon: LayoutDashboard },
             { name: 'Chat', href: '/chat', icon: MessageCircle },
             { name: 'My Tasks', href: '/tasks', icon: CheckSquare },
+            ...(role === 'employee' ? [{ name: 'Projects', href: '/projects', icon: FolderKanban }] : []),
             { name: 'Meetings', href: '/meetings', icon: Video },
             { name: 'Issues', href: '/issues', icon: AlertCircle },
           ],

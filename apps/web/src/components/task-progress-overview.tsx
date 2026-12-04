@@ -69,6 +69,7 @@ export function TaskProgressOverview({
   velocityForAllRoles = false,
   onSelectProject,
   activeProjectId,
+  projectCatalog,
 }: {
   tasks: any[];
   compact?: boolean;
@@ -81,6 +82,8 @@ export function TaskProgressOverview({
   /** Project filter callback for the All Projects card (null = All). */
   onSelectProject?: (projectId: string | null) => void;
   activeProjectId?: string | null;
+  /** Known projects (e.g. member/assigned) merged into the All Projects card. */
+  projectCatalog?: { id: string; name: string }[];
 }) {
   const [selected, setSelected] = useState<StageKey | null>(null);
   const { role } = useAuth();
@@ -165,9 +168,12 @@ export function TaskProgressOverview({
     };
   }, [tasks]);
 
-  // Distinct projects derived from the loaded tasks (All Projects card).
+  // Distinct projects: catalog (member/assigned) ∪ unique task.project entries.
   const projectStats = useMemo(() => {
     const m = new Map<string, { id: string; name: string; count: number; open: number }>();
+    for (const p of projectCatalog ?? []) {
+      if (p?.id) m.set(p.id, { id: p.id, name: p.name ?? 'Project', count: 0, open: 0 });
+    }
     for (const t of tasks) {
       const pid = t.projectId ?? t.project?.id;
       if (!pid) continue;
@@ -176,8 +182,8 @@ export function TaskProgressOverview({
       if (!DONE.includes(t.status)) e.open += 1;
       m.set(pid, e);
     }
-    return [...m.values()].sort((a, b) => b.count - a.count);
-  }, [tasks]);
+    return [...m.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  }, [tasks, projectCatalog]);
   const projectsOnTrack = projectStats.filter((p) => p.open === 0).length;
 
   const pickStage = (key: StageKey) => {
@@ -247,7 +253,7 @@ export function TaskProgressOverview({
   return (
     <div className={cn('grid w-full min-w-0 grid-cols-2 items-stretch gap-2.5 sm:gap-3.5 lg:grid-cols-12', compact ? 'gap-3' : 'gap-3.5')}>
       {/* All Projects — far left */}
-      <div className="col-span-1 flex min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-3 dark:border-zinc-800 dark:bg-[#111113] sm:p-4">
+      <div className="col-span-1 flex min-w-0 max-w-full flex-col justify-between rounded-xl border border-slate-200 bg-white p-3 dark:border-zinc-800 dark:bg-[#111113] sm:p-4">
         <div>
           <p className="whitespace-nowrap text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 sm:text-[11px]">All Projects</p>
           <p className="mt-1 text-2xl font-bold tabular-nums text-[#09090B] dark:text-[#FAFAFA] sm:text-3xl">{projectStats.length}</p>
@@ -425,7 +431,7 @@ export function TaskProgressOverview({
       )}
 
       {/* Stage Distribution — border-only, no colored strips */}
-      <div className={cn(WHITE_CARD, 'order-1 col-span-1', showVelocity ? 'lg:col-span-4' : 'lg:col-span-9')} style={{ width: '100%', minWidth: 0 }}>
+      <div className={cn(WHITE_CARD, 'order-1 col-span-1 min-w-0 max-w-full', showVelocity ? 'lg:col-span-4' : 'lg:col-span-9')} style={{ width: '100%', minWidth: 0 }}>
         <div className="mb-2 flex items-center justify-between gap-1">
           <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 sm:text-[11px]">Stage Distribution</p>
           {selected && onSelectStage ? (
