@@ -56,7 +56,7 @@ function useCountUp(target: number, dur = 800) {
   return v;
 }
 
-const WHITE_CARD = 'flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-zinc-800 dark:bg-[#111113] p-4 shadow-[0_8px_30px_rgba(15,23,42,0.04)] transition-all duration-300 hover:border-emerald-300/70 dark:hover:border-emerald-500/40 hover:shadow-[0_12px_36px_rgba(16,185,129,0.10)]';
+const WHITE_CARD = 'flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-zinc-800 dark:bg-[#111113] p-3 sm:p-4 shadow-[0_8px_30px_rgba(15,23,42,0.04)] transition-all duration-300 hover:border-emerald-300/70 dark:hover:border-emerald-500/40 hover:shadow-[0_12px_36px_rgba(16,185,129,0.10)]';
 
 /** Executive Bento command deck: dark velocity hero, interactive pipeline rows, dual-curve pace chart. */
 export function TaskProgressOverview({
@@ -245,25 +245,25 @@ export function TaskProgressOverview({
   const doneCount = useCountUp(stats.counts.done, 900);
 
   return (
-    <div className={cn('grid w-full min-w-0 grid-cols-2 gap-3.5 lg:grid-cols-12', compact ? 'gap-3' : 'gap-3.5')}>
+    <div className={cn('grid w-full min-w-0 grid-cols-2 items-stretch gap-2.5 sm:gap-3.5 lg:grid-cols-12', compact ? 'gap-3' : 'gap-3.5')}>
       {/* All Projects — far left */}
-      <div className="col-span-1 flex min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#111113]">
+      <div className="col-span-1 flex min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-3 dark:border-zinc-800 dark:bg-[#111113] sm:p-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">All Projects</p>
-          <p className="mt-1 text-3xl font-bold tabular-nums text-[#09090B] dark:text-[#FAFAFA]">{projectStats.length}</p>
-          <p className="text-xs text-slate-500 dark:text-zinc-400">Active projects</p>
+          <p className="whitespace-nowrap text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 sm:text-[11px]">All Projects</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums text-[#09090B] dark:text-[#FAFAFA] sm:text-3xl">{projectStats.length}</p>
+          <p className="text-[11px] text-slate-500 dark:text-zinc-400 sm:text-xs">Active projects</p>
         </div>
-        <div className="mt-3 space-y-1">
+        <div className="mt-3 space-y-1.5">
           <button
             type="button"
             onClick={() => onSelectProject?.(null)}
             className={cn(
-              'flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-[11px] font-semibold transition',
+              'flex w-full items-center justify-between gap-1 rounded-md px-2 py-1 text-left text-[11px] font-semibold transition sm:text-xs',
               !activeProjectId ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : 'text-slate-600 hover:bg-slate-50 dark:text-zinc-300 dark:hover:bg-zinc-800/60',
             )}
           >
             <span className="truncate">All projects</span>
-            <span className="tabular-nums text-slate-400 dark:text-zinc-500">{stats.total}</span>
+            <span className="shrink-0 tabular-nums text-slate-400 dark:text-zinc-500">{stats.total}</span>
           </button>
           {projectStats.slice(0, 4).map((p) => (
             <button
@@ -271,7 +271,7 @@ export function TaskProgressOverview({
               type="button"
               onClick={() => onSelectProject?.(p.id)}
               className={cn(
-                'flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-[11px] font-medium transition',
+                'flex w-full items-center justify-between gap-1 rounded-md px-2 py-1 text-left text-[11px] font-medium transition sm:text-xs',
                 activeProjectId === p.id ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : 'text-slate-600 hover:bg-slate-50 dark:text-zinc-300 dark:hover:bg-zinc-800/60',
               )}
               title={`${p.name} — ${p.count} task${p.count === 1 ? '' : 's'}`}
@@ -281,8 +281,8 @@ export function TaskProgressOverview({
             </button>
           ))}
         </div>
-        <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2 dark:border-zinc-800">
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/80 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+        <div className="mt-3 flex items-center justify-between gap-1 border-t border-slate-100 pt-2 whitespace-nowrap dark:border-zinc-800">
+          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-emerald-200/80 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 sm:text-[11px]">
             ● {projectsOnTrack} on track
           </span>
           <span className="flex h-4 items-end gap-0.5">
@@ -295,11 +295,11 @@ export function TaskProgressOverview({
 
       {/* Task Velocity & Pace (white + obsidian + emerald) — right column */}
       {showVelocity && (
-      <div className="relative order-2 col-span-2 flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-4 text-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:text-[#FAFAFA] lg:col-span-5" style={{ width: '100%', minWidth: 0 }}>
+      <div className="relative order-2 col-span-2 flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-3 text-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:text-[#FAFAFA] sm:p-4 lg:col-span-5" style={{ width: '100%', minWidth: 0 }}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-baseline gap-2">
             <h3 className="shrink-0 text-[13px] font-bold text-[#09090B] dark:text-[#FAFAFA]">Task Velocity &amp; Pace</h3>
-            <p className="truncate text-[10px] text-zinc-500 dark:text-zinc-400">Real-time sprint momentum &amp; output</p>
+            <p className="hidden truncate text-[10px] text-zinc-500 dark:text-zinc-400 sm:inline">Real-time sprint momentum &amp; output</p>
           </div>
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#059669] dark:bg-emerald-500/15 dark:text-emerald-400">
             <span className="relative flex h-1.5 w-1.5">
@@ -312,17 +312,17 @@ export function TaskProgressOverview({
 
         {/* 3-column mini-metric strip */}
         <div className="my-2 grid grid-cols-3 gap-1.5">
-          <div className="min-w-0 rounded-lg bg-[#F4F4F5] px-3 py-1.5 dark:bg-[#18181B]">
+          <div className="min-w-0 rounded-lg bg-[#F4F4F5] px-2 py-1.5 dark:bg-[#18181B] sm:px-3">
             <p className="truncate text-[9px] font-semibold tracking-wider text-zinc-500 dark:text-zinc-400">AVG PACE</p>
-            <p className="mt-px truncate text-xs font-bold tabular-nums text-[#09090B] dark:text-white">{paceCount.toFixed(1)} tasks/day</p>
+            <p className="mt-px truncate text-xs font-bold tabular-nums whitespace-nowrap text-[#09090B] dark:text-white sm:text-sm">{paceCount.toFixed(1)} tasks/day</p>
           </div>
-          <div className="min-w-0 rounded-lg bg-[#ECFDF5] px-3 py-1.5 dark:bg-emerald-500/10">
+          <div className="min-w-0 rounded-lg bg-[#ECFDF5] px-2 py-1.5 dark:bg-emerald-500/10 sm:px-3">
             <p className="truncate text-[9px] font-semibold tracking-wider text-[#059669] dark:text-emerald-400">COMPLETED</p>
-            <p className="mt-px truncate text-xs font-bold tabular-nums text-[#064E3B] dark:text-emerald-300">{Math.round(doneCount)}/{stats.total} tasks</p>
+            <p className="mt-px truncate text-xs font-bold tabular-nums whitespace-nowrap text-[#064E3B] dark:text-emerald-300 sm:text-sm">{Math.round(doneCount)}/{stats.total} tasks</p>
           </div>
-          <div className="min-w-0 rounded-lg bg-[#F4F4F5] px-3 py-1.5 dark:bg-[#18181B]">
+          <div className="min-w-0 rounded-lg bg-[#F4F4F5] px-2 py-1.5 dark:bg-[#18181B] sm:px-3">
             <p className="truncate text-[9px] font-semibold tracking-wider text-zinc-500 dark:text-zinc-400">EST. FINISH</p>
-            <p className="mt-px truncate text-xs font-bold tabular-nums text-[#09090B] dark:text-white">{open} left</p>
+            <p className="mt-px truncate text-xs font-bold tabular-nums whitespace-nowrap text-[#09090B] dark:text-white sm:text-sm">{open} left</p>
           </div>
         </div>
 
@@ -426,18 +426,18 @@ export function TaskProgressOverview({
 
       {/* Stage Distribution — border-only, no colored strips */}
       <div className={cn(WHITE_CARD, 'order-1 col-span-1', showVelocity ? 'lg:col-span-4' : 'lg:col-span-9')} style={{ width: '100%', minWidth: 0 }}>
-        <div className="flex items-center justify-between">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Stage Distribution</p>
+        <div className="mb-2 flex items-center justify-between gap-1">
+          <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 sm:text-[11px]">Stage Distribution</p>
           {selected && onSelectStage ? (
-            <button type="button" onClick={() => pickStage(selected)} className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm transition hover:bg-emerald-700">
+            <button type="button" onClick={() => pickStage(selected)} className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm transition hover:bg-emerald-700">
               <X className="h-3 w-3" /> Reset
             </button>
           ) : onSelectStage ? (
-            <span className="text-[9px] font-semibold uppercase tracking-wide text-slate-300 dark:text-zinc-600">Click to filter</span>
+            <span className="hidden text-[9px] font-semibold uppercase tracking-wide text-slate-300 dark:text-zinc-600 sm:inline">Click to filter</span>
           ) : null}
         </div>
         {/* 4 sleek interactive stage cards — clean 1px borders only */}
-        <div className="mt-1.5 grid flex-1 grid-cols-2 gap-1.5">
+        <div className="mt-1.5 grid flex-1 grid-cols-2 gap-1.5 sm:gap-2.5">
           {STAGES.map((s, si) => {
             const n = stats.counts[s.key];
             const pct = stats.total ? Math.round((n / stats.total) * 100) : 0;
@@ -450,16 +450,19 @@ export function TaskProgressOverview({
                 disabled={!onSelectStage}
                 onClick={() => pickStage(s.key)}
                 className={cn(
-                  'group relative flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-slate-50/50 p-2.5 text-left transition-all duration-200 dark:border-zinc-800 dark:bg-zinc-900/50',
+                  'group relative flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-slate-50/50 p-2 text-left transition-all duration-200 dark:border-zinc-800 dark:bg-zinc-900/50 sm:p-2.5',
                   onSelectStage && 'cursor-pointer hover:-translate-y-0.5 hover:shadow-md',
                   active ? 'border-transparent' : 'border-slate-200 hover:border-slate-300 dark:border-zinc-800 dark:hover:border-zinc-700',
                 )}
                 style={active ? { boxShadow: `inset 0 0 0 1.5px ${s.color}, 0 6px 16px ${s.color}22` } : undefined}
               >
                 <span className="flex items-center justify-between gap-1">
-                  <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="flex min-w-0 items-center gap-1">
                     <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: s.color, boxShadow: `0 0 5px ${s.color}88` }} />
-                    <span className="truncate text-[9px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-zinc-400">{s.label}</span>
+                    <span className="whitespace-nowrap text-[10px] font-semibold text-slate-500 dark:text-zinc-400 sm:text-[11px]">
+                      <span className="sm:hidden">{['To Do', 'Progress', 'Review', 'Done'][si]}</span>
+                      <span className="hidden sm:inline">{s.label}</span>
+                    </span>
                   </span>
                   <span className="shrink-0 rounded-full px-1.5 py-px text-[9px] font-extrabold tabular-nums" style={{ color: s.color, background: `${s.color}14` }}>{pct}%</span>
                 </span>
@@ -478,41 +481,43 @@ export function TaskProgressOverview({
                     ))}
                   </span>
                 </span>
-                <span className="mt-1 text-[9px] font-bold text-slate-400 dark:text-zinc-500">{['Ready to start', 'Active work', 'Awaiting client', 'Delivered'][si]}</span>
+                <span className="mt-1 hidden text-[9px] font-bold text-slate-400 dark:text-zinc-500 sm:block">{['Ready to start', 'Active work', 'Awaiting client', 'Delivered'][si]}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Bottom insight footer */}
-        <div className="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 pt-1.5 text-[10px] dark:border-zinc-800">
+        {/* Bottom insight footer — single-line pills on mobile */}
+        <div className="mt-auto flex items-center justify-between gap-1 whitespace-nowrap border-t border-slate-100 pt-2 text-[10px] dark:border-zinc-800 sm:pt-1.5">
           {stats.counts.todo > 0 ? (
             <motion.span
-              className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 font-bold text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-200"
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 font-bold text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-200"
               animate={{ scale: [1, 1.08, 1] }}
               transition={{ duration: 0.7, repeat: Infinity, repeatDelay: 5, ease: 'easeInOut' }}
             >
-              ⚡ {stats.counts.todo} task{stats.counts.todo === 1 ? '' : 's'} ready to start
+              <span className="sm:hidden">⚡ {stats.counts.todo} ready</span>
+              <span className="hidden sm:inline">⚡ {stats.counts.todo} task{stats.counts.todo === 1 ? '' : 's'} ready to start</span>
             </motion.span>
           ) : stats.counts.review > 0 ? (
             <motion.span
-              className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 font-bold text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-200"
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 font-bold text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-200"
               animate={{ scale: [1, 1.08, 1] }}
               transition={{ duration: 0.7, repeat: Infinity, repeatDelay: 5, ease: 'easeInOut' }}
             >
-              👁 {stats.counts.review} awaiting client review
+              <span className="sm:hidden">👁 {stats.counts.review} review</span>
+              <span className="hidden sm:inline">👁 {stats.counts.review} awaiting client review</span>
             </motion.span>
           ) : (
             <motion.span
-              className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 font-bold text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-200"
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 font-bold text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-200"
               animate={{ scale: [1, 1.08, 1] }}
               transition={{ duration: 0.7, repeat: Infinity, repeatDelay: 5, ease: 'easeInOut' }}
             >
               ✅ All clear
             </motion.span>
           )}
-          <span className="shrink-0 font-bold tabular-nums text-slate-500 dark:text-zinc-400">
-            Completion Rate: {stats.total ? Math.round((stats.counts.done / stats.total) * 100) : 0}%
+          <span className="shrink-0 font-bold tabular-nums whitespace-nowrap text-slate-500 dark:text-zinc-400">
+            {stats.total ? Math.round((stats.counts.done / stats.total) * 100) : 0}% Done
           </span>
         </div>
       </div>
