@@ -283,12 +283,30 @@ function TasksPageInner() {
       if (effectiveQuick === 'done' && !DONE_STATUSES.includes(t.status)) return false;
       if (effectiveQuick === 'active' && (DONE_STATUSES.includes(t.status) || t.status === 'cancelled')) return false;
       if (effectiveQuick === 'overdue' && (DONE_STATUSES.includes(t.status) || !t.deadline || new Date(t.deadline).getTime() >= Date.now())) return false;
-      if (ownerId === '__none' && (t.assignees?.length ?? 0) > 0) return false;
-      if (ownerId !== 'all' && ownerId !== '__none' && !(t.assignees ?? []).some((a: any) => (a.userId ?? a.user?.id) === ownerId)) return false;
+      // Dynamic group-aware filter (value lives in ownerId, reset on group change)
+      if (ownerId !== 'all') {
+        if (groupTab === 'project') {
+          const pid = t.projectId ?? t.project?.id;
+          if (ownerId === '__none' ? !!pid : pid !== ownerId) return false;
+        } else if (groupTab === 'manager') {
+          const mid = t.project?.managerId ?? t.project?.leadId ?? t.project?.manager?.id;
+          if (ownerId === '__none' ? !!mid : mid !== ownerId) return false;
+        } else if (groupTab === 'strategist') {
+          const hit = (t.assignees ?? []).some((a: any) => {
+            const u = a.user ?? a;
+            const id = a.userId ?? u?.id;
+            return id === ownerId && /strateg/i.test([...(u?.roleNames ?? []), u?.designation, u?.role, u?.roleName].filter(Boolean).join(' '));
+          });
+          if (!hit) return false;
+        } else {
+          if (ownerId === '__none' && (t.assignees?.length ?? 0) > 0) return false;
+          if (ownerId !== '__none' && !(t.assignees ?? []).some((a: any) => (a.userId ?? a.user?.id) === ownerId)) return false;
+        }
+      }
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks, effectiveQuick, ownerId]);
+  }, [tasks, effectiveQuick, ownerId, groupTab]);
 
   // Owner filter options — every assignee across the loaded task set
   const ownerOptions = useMemo(() => {
@@ -304,6 +322,59 @@ function TasksPageInner() {
     }
     return { list: [...map.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)), hasUnassigned };
   }, [tasks]);
+
+  // Dynamic dropdown config — adapts label/options to the active Group By mode
+  const dynFilter = useMemo(() => {
+    const allUsers: any[] = users?.users ?? users ?? [];
+    const roleText = (u: any) => [u?.role, u?.roleName, ...(u?.roleNames ?? []), u?.designation].filter(Boolean).join(' ');
+    const userById = new Map<string, any>();
+    for (const u of allUsers) if (u?.id) userById.set(u.id, u);
+    const ensureUser = (u: any, fallbackId?: string) => {
+      const id = u?.id ?? fallbackId;
+      if (!id) return null;
+      const name = fullName(u) || u?.name || u?.email || 'Unknown';
+      return { id, name };
+    };
+
+    if (groupTab === 'project') {
+      const list = (projects?.projects ?? []).map((p: any) => ({ id: p.id, name: p.name })).sort((a: any, b: any) => a.name.localeCompare(b.name));
+      return { label: 'All Clients / Projects', options: list, hasNone: true };
+    }
+    if (groupTab === 'manager') {
+      const map = new Map<string, string>();
+      for (const u of allUsers) {
+        if (/manager|admin|hr/i.test(roleText(u))) { const e = ensureUser(u); if (e) map.set(e.id, e.name); }
+      }
+      for (const t of tasks) {
+        const mid = t.project?.managerId ?? t.project?.leadId;
+        const mu = t.project?.manager ?? (mid ? userById.get(mid) : null);
+        if (mid && !map.has(mid)) { const e = ensureUser(mu, mid); if (e) map.set(e.id, e.name); }
+      }
+      return { label: 'All Managers', options: [...map.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)), hasNone: true };
+    }
+    if (groupTab === 'strategist') {
+      const map = new Map<string, string>();
+      for (const u of allUsers) {
+        if (/strateg/i.test(roleText(u))) { const e = ensureUser(u); if (e) map.set(e.id, e.name); }
+      }
+      for (const t of tasks) {
+        for (const a of t.assignees ?? []) {
+          const u = a.user ?? userById.get(a.userId);
+          const id = a.userId ?? u?.id;
+          if (id && /strateg/i.test(roleText(u))) map.set(id, fullName(u) || 'Strategist');
+        }
+      }
+      const list = [...map.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+      return { label: 'All Account Strategists', options: list.length ? list : ownerOptions.list, hasNone: false };
+    }
+    // employee / tasklist / default
+    return {
+      label: groupTab === 'employee' ? 'All Employees' : 'All Assignees',
+      options: ownerOptions.list,
+      hasUnassigned: ownerOptions.hasUnassigned,
+      hasNone: false,
+    };
+  }, [groupTab, users, projects, tasks, ownerOptions]);
 
   // Analytics scope: quick-filtered list
   const analyticsTasks = displayTasks;
@@ -400,7 +471,7 @@ function TasksPageInner() {
               className="h-8 w-full rounded-lg border border-slate-200 dark:border-zinc-800 bg-gray-50/60 dark:bg-[#1B1B1D]/60 pl-7 pr-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:bg-white dark:bg-[#111113] transition-all duration-200 sm:pl-9 sm:pr-3 sm:text-sm"
             />
           </div>
-          <select value={groupTab} onChange={(e) => setGroupTab(e.target.value as any)} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
+          <select value={groupTab} onChange={(e) => { setGroupTab(e.target.value as any); setOwnerId('all'); }} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
             <option value="tasklist">Group By: Task List</option>
             <option value="project">Group By: Project-Wise</option>
             <option value="employee">Group By: Owner / Employee-Wise</option>
@@ -408,9 +479,10 @@ function TasksPageInner() {
             <option value="manager">Group By: Manager-Wise</option>
           </select>
           <select value={ownerId} onChange={(e) => setOwnerId(e.target.value)} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
-            <option value="all">All Assignees</option>
-            {ownerOptions.list.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-            {ownerOptions.hasUnassigned && <option value="__none">Unassigned</option>}
+            <option value="all">{dynFilter.label}</option>
+            {dynFilter.options.map((o: any) => <option key={o.id} value={o.id}>{o.name}</option>)}
+            {dynFilter.hasNone && <option value="__none">{groupTab === 'project' ? 'No project' : 'No manager'}</option>}
+            {!dynFilter.hasNone && dynFilter.hasUnassigned && <option value="__none">Unassigned</option>}
           </select>
           <select value={status} onChange={(e) => setStatus(e.target.value)} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
             <option value="all">All Task Statuses</option>
@@ -426,10 +498,12 @@ function TasksPageInner() {
               <option key={o.key} value={o.value} disabled={o.disabled}>{o.label}</option>
             ))}
           </select>
-          <select value={projectId} onChange={(e) => setProjectId(e.target.value)} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
-            <option value="all">All Clients / Projects</option>
-            {(projects?.projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
+          {groupTab !== 'project' && (
+            <select value={projectId} onChange={(e) => setProjectId(e.target.value)} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
+              <option value="all">All Clients / Projects</option>
+              {(projects?.projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          )}
           <span className="ml-auto hidden items-center gap-3 text-[10.5px] font-bold text-slate-400 lg:flex">
             <button type="button" className="transition hover:text-emerald-600 dark:text-emerald-400">Automation</button>
             <span className="text-slate-200">|</span>
