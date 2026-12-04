@@ -1094,6 +1094,7 @@ export function WorkspaceOverview({ range = 'this' }: { range?: WeekRange }) {
 
   const pendingApprovals = stats?.approvals?.inReview ?? tasks.filter((t) => REVIEW_STATUSES.includes(statusOf(t))).length;
   const team = stats?.org?.activeUsers ?? members.length;
+  const isAdmin = role === 'admin'; // SUPER_ADMIN / ADMIN normalize to 'admin' via panelRoleOf
 
   return (
     <div className="mb-5 space-y-4 sm:mb-6 sm:space-y-5">
@@ -1108,15 +1109,15 @@ export function WorkspaceOverview({ range = 'this' }: { range?: WeekRange }) {
 
       <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
         <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-8">
-          <WorkloadMatrix rows={rows} range={range} />
+          {isAdmin && <WorkloadMatrix rows={rows} range={range} />}
           <UpcomingDeadlines tasks={tasks} />
           <ApprovalsPanel tasks={tasks} canAct={canAct} />
           {(role === 'admin' || role === 'manager' || role === 'hr') && <PendingApprovals />}
           {(role === 'admin' || role === 'hr') && <HrAccessRequests />}
         </div>
         <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-4">
-          <TeamOrbit rows={rows} />
-          {role === 'admin' && <VelocityChart trend={trend} open={cycle.open} done={cycle.done} total={cycle.total} />}
+          {isAdmin && <TeamOrbit rows={rows} />}
+          {isAdmin && <VelocityChart trend={trend} open={cycle.open} done={cycle.done} total={cycle.total} />}
           <SmartInsights rows={rows} overdue={cycle.overdue} pendingApprovals={pendingApprovals} cyclePct={cycle.pct} />
           <ActivityFeed tasks={tasks} />
         </div>
