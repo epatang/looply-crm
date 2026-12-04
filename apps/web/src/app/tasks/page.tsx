@@ -428,31 +428,31 @@ function TasksPageInner() {
   });
 
   return (
-    <div className="space-y-5 animate-fade-in-blur">
+    <div className="w-full max-w-full space-y-5 overflow-x-hidden animate-fade-in-blur">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="animate-fade-in-up">
           <h1 className="text-[26px] font-semibold text-gray-900 dark:text-zinc-100 tracking-tight">{manager ? 'All Tasks' : 'My Tasks'}</h1>
           <p className="text-sm text-gray-500 dark:text-zinc-400 mt-1">{data?.pagination?.total ?? 0} tasks</p>
         </div>
-        <div className="flex items-center gap-2 animate-slide-in-right">
+        <div className="flex w-full flex-wrap items-center gap-1.5 animate-slide-in-right sm:w-auto sm:gap-2">
           <Button
             onClick={() => router.push('/creative?new=1')}
-            className="gradient-brand-btn text-white border-0 rounded-xl shadow-md shadow-brand-500/25 btn-micro"
+            className="gradient-brand-btn h-8 whitespace-nowrap rounded-xl border-0 px-2.5 text-xs text-white shadow-md shadow-brand-500/25 btn-micro sm:px-4"
             title="Submit a deliverable for Admin approval (paste screenshots, upload video/PDF/Excel)"
           >
-            <Plus className="h-4 w-4 mr-1" /> Task Approval
+            <Plus className="mr-1 h-4 w-4" /> Task Approval
           </Button>
           <div className="flex rounded-xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-0.5 shadow-sm smooth-transition hover:shadow-md">
-            <button onClick={() => setView('list')} className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-200 active:scale-95 btn-micro ${view === 'list' ? 'bg-gray-900 text-white shadow-md' : 'text-gray-500 dark:text-zinc-400 hover:text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:bg-[#1B1B1D]'}`}>
+            <button onClick={() => setView('list')} className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 active:scale-95 btn-micro sm:px-3 ${view === 'list' ? 'bg-gray-900 text-white shadow-md' : 'text-gray-500 dark:text-zinc-400 hover:text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:bg-[#1B1B1D]'}`}>
               <List className="h-3.5 w-3.5" /> List
             </button>
-            <button onClick={() => setView('kanban')} className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-200 active:scale-95 btn-micro ${view === 'kanban' ? 'bg-gray-900 text-white shadow-md' : 'text-gray-500 dark:text-zinc-400 hover:text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:bg-[#1B1B1D]'}`}>
+            <button onClick={() => setView('kanban')} className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 active:scale-95 btn-micro sm:px-3 ${view === 'kanban' ? 'bg-gray-900 text-white shadow-md' : 'text-gray-500 dark:text-zinc-400 hover:text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:bg-[#1B1B1D]'}`}>
               <LayoutGrid className="h-3.5 w-3.5" /> Kanban
             </button>
           </div>
           {manager && (
-            <Button onClick={() => { setEditing(null); setForm({ ...emptyForm, assigneeIds: [], approverId: '' }); setCatChoice(''); setCustomCategory(''); setFormError(''); saveTask.reset(); setShowCreate(true); }} className="gradient-brand-btn text-white border-0 rounded-xl shadow-md shadow-brand-500/25 btn-micro">
-              <Plus className="h-4 w-4 mr-1" /> New Task
+            <Button onClick={() => { setEditing(null); setForm({ ...emptyForm, assigneeIds: [], approverId: '' }); setCatChoice(''); setCustomCategory(''); setFormError(''); saveTask.reset(); setShowCreate(true); }} className="gradient-brand-btn h-8 whitespace-nowrap rounded-xl border-0 px-2.5 text-xs text-white shadow-md shadow-brand-500/25 btn-micro sm:px-4">
+              <Plus className="mr-1 h-4 w-4" /> New Task
             </Button>
           )}
         </div>

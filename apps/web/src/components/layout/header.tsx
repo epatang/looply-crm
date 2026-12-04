@@ -3,6 +3,7 @@
 import { Bell, Search, Plus, Menu, Command, CheckCheck, Clock, LogOut, Settings, User as UserIcon, ChevronDown, Download, Volume2, VolumeX, BellRing, Smartphone } from 'lucide-react';
 import { enablePushNotifications, sendTestPush, pushSupported } from '@/lib/push';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useAnimationControls } from 'motion/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api-client';
@@ -312,9 +313,14 @@ export function UserMenu() {
           <ChevronDown className="h-4 w-4 text-gray-400 dark:text-zinc-500" />
         </motion.span>
       </button>
-      <AnimatePresence>
-        {open && (
-          <motion.div {...popover} style={{ transformOrigin: 'top right' }} className="absolute right-0 mt-2 w-56 overflow-hidden rounded-2xl border border-white/70 bg-white/95 dark:bg-[#111113]/95 p-1.5 shadow-[0_30px_70px_-25px_rgba(17,24,39,0.45)] ring-1 ring-gray-900/5 backdrop-blur-xl">
+      {open && typeof document !== 'undefined' && createPortal(
+        <>
+          <div className="fixed inset-0" style={{ zIndex: 2147483646 }} onClick={() => setOpen(false)} />
+          <motion.div
+            {...popover}
+            style={{ transformOrigin: 'top right', position: 'fixed', top: 62, right: 12, zIndex: 2147483647 }}
+            className="w-[235px] overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 py-2 shadow-2xl dark:border-zinc-800 dark:bg-[#111113]"
+          >
             <div className="px-3 py-2">
               <p className="truncate text-sm font-bold text-gray-900 dark:text-zinc-100">{fullName(user)}</p>
               <p className="truncate text-xs text-gray-500 dark:text-zinc-400">{user?.email}</p>
@@ -341,8 +347,9 @@ export function UserMenu() {
               <LogOut className="h-4 w-4" /> Log out
             </button>
           </motion.div>
-        )}
-      </AnimatePresence>
+        </>,
+        document.body,
+      )}
     </div>
   );
 }
@@ -366,7 +373,7 @@ export function Header({ setIsMobileSidebarOpen, isMobileSidebarOpen = false }: 
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-2 border-b border-gray-200/70 dark:border-zinc-800/70 bg-white/90 dark:bg-[#111113]/90 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-xl sm:gap-3 sm:px-4 md:px-6">
+    <header className="sticky top-0 relative z-50 flex h-[calc(4rem+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-2 border-b border-gray-200/70 dark:border-zinc-800/70 bg-white/90 dark:bg-[#111113]/90 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-xl sm:gap-3 sm:px-4 md:px-6">
       <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
         <motion.button
           type="button"
