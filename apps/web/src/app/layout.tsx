@@ -10,6 +10,7 @@ import { AuthProvider } from "@/lib/auth-context";
 import { AuthenticatedLayout } from "@/components/layout/authenticated-layout";
 import { CelebrationProvider } from "@/lib/celebration-context";
 import { AbortErrorGuard } from "@/components/abort-error-guard";
+import { SunsetAmbientBg } from "@/components/sunset-ambient-bg";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -61,6 +62,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             __html: `(function(){try{var t=localStorage.getItem('looply-theme')||'light';if(t==='dark')document.documentElement.classList.add('dark');}catch(e){}})();`,
           }}
         />
+        <SunsetAmbientBg />
         <PwaInstallProvider>
           <AuthProvider>
             <ReactQueryProvider>

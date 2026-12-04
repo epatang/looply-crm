@@ -11,7 +11,6 @@ import { ClientPortalLayout } from './client-portal-layout';
 import { WorkspaceHeader, type WeekRange } from './workspace-header';
 import { WorkspaceOverview } from '@/components/overview-v2';
 import { homeFor } from '@/lib/roles';
-import { SunsetAmbientBg } from '@/components/sunset-ambient-bg';
 
 /** Feeds the cursor position to the hovered .card-premium for its spotlight effect. */
 function useCardSpotlight() {
@@ -166,7 +165,6 @@ export function AuthenticatedLayout({ children }: { children: React.ReactNode })
     <TimeTrackerProvider>
       <NotificationAlarms />
       <ScrollProgress />
-      <SunsetAmbientBg />
       <div className="relative z-10 flex min-h-screen gap-3 overflow-x-clip bg-[#f4f4f5]/80 dark:bg-[#09090B] p-2 sm:gap-4 sm:p-4">
         <DesktopSidebar />
         <MobileSidebar open={isMobileSidebarOpen} onClose={() => setIsMobileSidebarOpen(false)} />
