@@ -459,16 +459,17 @@ export function TaskProgressOverview({
                 <span className="flex items-center justify-between gap-1">
                   <span className="flex min-w-0 items-center gap-1">
                     <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: s.color, boxShadow: `0 0 5px ${s.color}88` }} />
-                    <span className="whitespace-nowrap text-[10px] font-semibold text-slate-500 dark:text-zinc-400 sm:text-[11px]">
+                    <span className="whitespace-nowrap font-semibold leading-tight text-slate-500 dark:text-zinc-400 text-[10px] sm:text-[11px]">
                       <span className="sm:hidden">{['To Do', 'Progress', 'Review', 'Done'][si]}</span>
                       <span className="hidden sm:inline">{s.label}</span>
                     </span>
                   </span>
-                  <span className="shrink-0 rounded-full px-1.5 py-px text-[9px] font-extrabold tabular-nums" style={{ color: s.color, background: `${s.color}14` }}>{pct}%</span>
+                  <span className="hidden shrink-0 rounded-full px-1.5 py-px text-[9px] font-extrabold tabular-nums sm:inline-flex" style={{ color: s.color, background: `${s.color}14` }}>{pct}%</span>
                 </span>
-                <span className="mt-1 flex items-end justify-between gap-2">
-                  <span className="text-lg font-extrabold leading-none tabular-nums text-slate-800 dark:text-zinc-100">{n}</span>
-                  <span className="flex h-5 items-end gap-0.5">
+                <span className="mt-1.5 flex items-center justify-between gap-1">
+                  <span className="text-lg font-bold leading-none tabular-nums text-slate-800 dark:text-zinc-100 sm:text-xl">{n}</span>
+                  <span className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums sm:hidden" style={{ color: s.color, background: `${s.color}14` }}>{pct}%</span>
+                  <span className="hidden h-5 items-end gap-0.5 sm:flex">
                     {spark.map((h, i) => (
                       <motion.span
                         key={i}
