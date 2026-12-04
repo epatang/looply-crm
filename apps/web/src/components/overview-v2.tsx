@@ -1116,7 +1116,7 @@ export function WorkspaceOverview({ range = 'this' }: { range?: WeekRange }) {
         </div>
         <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-4">
           <TeamOrbit rows={rows} />
-          <VelocityChart trend={trend} open={cycle.open} done={cycle.done} total={cycle.total} />
+          {role === 'admin' && <VelocityChart trend={trend} open={cycle.open} done={cycle.done} total={cycle.total} />}
           <SmartInsights rows={rows} overdue={cycle.overdue} pendingApprovals={pendingApprovals} cyclePct={cycle.pct} />
           <ActivityFeed tasks={tasks} />
         </div>
