@@ -431,6 +431,7 @@ function TasksPageInner() {
           onQuickFilter={(k) => setQuick((q) => (q === k ? null : k))}
           quickActive={effectiveQuick}
           scopeLabel={groupTab !== 'tasklist' ? GROUP_LABELS[groupTab] : undefined}
+          velocityForAllRoles
         />
       )}
 

@@ -49,6 +49,7 @@ export function TaskProgressOverview({
   onQuickFilter,
   quickActive,
   scopeLabel,
+  velocityForAllRoles = false,
 }: {
   tasks: any[];
   compact?: boolean;
@@ -56,11 +57,14 @@ export function TaskProgressOverview({
   onQuickFilter?: (kind: 'active' | 'done' | 'overdue' | null) => void;
   quickActive?: string | null;
   scopeLabel?: string;
+  /** Show Task Velocity & Pace to every role (e.g. the My Tasks page). */
+  velocityForAllRoles?: boolean;
 }) {
   const [selected, setSelected] = useState<StageKey | null>(null);
   const { role } = useAuth();
   const normalizedRole = String(role ?? '').toUpperCase();
   const isAdmin = role === 'admin' || ['SUPER_ADMIN', 'ADMIN', 'OWNER'].includes(normalizedRole);
+  const showVelocity = isAdmin || velocityForAllRoles;
   const [isDesktop, setIsDesktop] = useState(false);
 
   useEffect(() => {
@@ -215,13 +219,13 @@ export function TaskProgressOverview({
       className={cn('block w-full min-w-0', compact ? 'gap-4' : 'gap-5')}
       style={{
         display: 'grid',
-        gridTemplateColumns: isDesktop && isAdmin ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)',
+        gridTemplateColumns: isDesktop && showVelocity ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)',
         gap: compact ? '16px' : '20px',
         width: '100%',
       }}
     >
-      {/* Task Velocity & Pace (white + obsidian + emerald) — admin only, right column */}
-      {isAdmin && (
+      {/* Task Velocity & Pace (white + obsidian + emerald) — right column */}
+      {showVelocity && (
       <div className="relative order-2 flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white p-5 text-[#09090B] dark:border-[#27272A] dark:bg-[#111113] dark:text-[#FAFAFA] sm:p-6" style={{ width: '100%', minWidth: 0 }}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
