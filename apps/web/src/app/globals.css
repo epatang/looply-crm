@@ -35,7 +35,7 @@
   --chart-bar: #e4e7ec;
   --chart-bar-active: #059669;
   --chart-spline: #059669;
-  --chart-target: #52525b;
+  --chart-target: #71717a;
   --chart-label: #71717a;
 
   /* neutrals */
@@ -98,10 +98,10 @@
 
   /* velocity chart tokens — dark */
   --chart-grid: #27272a;
-  --chart-bar: #1e2925;
+  --chart-bar: #222725;
   --chart-bar-active: #10b981;
   --chart-spline: #10b981;
-  --chart-target: #a1a1aa;
+  --chart-target: #52525b;
   --chart-label: #a1a1aa;
 
   --ink: #fafafa;

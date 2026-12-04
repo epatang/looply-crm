@@ -56,7 +56,7 @@ function useCountUp(target: number, dur = 800) {
   return v;
 }
 
-const WHITE_CARD = 'flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white dark:bg-[#111113] p-3 shadow-[0_8px_30px_rgba(15,23,42,0.04)] transition-all duration-300 hover:border-emerald-300/70 dark:border-emerald-500/30/70 hover:shadow-[0_12px_36px_rgba(16,185,129,0.10)]';
+const WHITE_CARD = 'flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white dark:border-[#27272A] dark:bg-[#111113] p-3 shadow-[0_8px_30px_rgba(15,23,42,0.04)] transition-all duration-300 hover:border-emerald-300/70 dark:hover:border-emerald-500/40 hover:shadow-[0_12px_36px_rgba(16,185,129,0.10)]';
 
 /** Executive Bento command deck: dark velocity hero, interactive pipeline rows, dual-curve pace chart. */
 export function TaskProgressOverview({
@@ -355,8 +355,8 @@ export function TaskProgressOverview({
             animate={{ y: 0, opacity: 1 }}
             transition={{ delay: 0.8, duration: 0.5, ease: 'easeOut' }}
           >
-            <rect x={tipX} y={tipY} width={tipW} height="15" rx="7.5" className="fill-[#09090B] dark:fill-emerald-500" />
-            <text x={tipX + tipW / 2} y={tipY + 10.5} textAnchor="middle" fontSize="9" fontWeight="600" className="fill-white dark:fill-[#09090B]">{tip}</text>
+            <rect x={tipX} y={tipY} width={tipW} height="15" rx="7.5" stroke="transparent" strokeWidth="1" className="fill-[#09090B] dark:fill-[#18181B] dark:stroke-emerald-500/40" />
+            <text x={tipX + tipW / 2} y={tipY + 10.5} textAnchor="middle" fontSize="9" fontWeight="600" className="fill-white dark:fill-emerald-300">{tip}</text>
           </motion.g>
 
           {pacePts.map((p, i) => (
@@ -377,13 +377,13 @@ export function TaskProgressOverview({
       {/* Stage Distribution — left column (order-1) */}
       <div className={cn(WHITE_CARD, 'order-1')} style={{ width: '100%', minWidth: 0 }}>
         <div className="flex items-center justify-between">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Stage Distribution</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Stage Distribution</p>
           {selected && onSelectStage ? (
             <button type="button" onClick={() => pickStage(selected)} className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm transition hover:bg-emerald-700">
               <X className="h-3 w-3" /> Reset
             </button>
           ) : onSelectStage ? (
-            <span className="text-[9px] font-semibold uppercase tracking-wide text-slate-300">Click to filter</span>
+            <span className="text-[9px] font-semibold uppercase tracking-wide text-slate-300 dark:text-zinc-600">Click to filter</span>
           ) : null}
         </div>
         {/* Top segmented pipeline bar — fills on mount */}
@@ -421,9 +421,9 @@ export function TaskProgressOverview({
                 disabled={!onSelectStage}
                 onClick={() => pickStage(s.key)}
                 className={cn(
-                  'group relative flex flex-col overflow-hidden rounded-lg border bg-white dark:bg-[#111113] p-2 text-left transition-all duration-200',
+                  'group relative flex flex-col overflow-hidden rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] p-2 text-left transition-all duration-200 dark:border-[#27272A] dark:bg-[#18181B]',
                   onSelectStage && 'cursor-pointer hover:-translate-y-0.5 hover:shadow-md',
-                  active ? 'border-transparent' : 'border-slate-200/80 hover:border-slate-300',
+                  active ? 'border-transparent' : 'border-[#E4E4E7] hover:border-slate-300 dark:border-[#27272A] dark:hover:border-[#3F3F46]',
                 )}
                 style={active ? { boxShadow: `inset 0 0 0 1.5px ${s.color}, 0 6px 16px ${s.color}22` } : undefined}
               >
@@ -432,7 +432,7 @@ export function TaskProgressOverview({
                 <span className="flex items-center justify-between gap-1">
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: s.color, boxShadow: `0 0 5px ${s.color}88` }} />
-                    <span className="truncate text-[9px] font-extrabold uppercase tracking-wide text-slate-500">{s.label}</span>
+                    <span className="truncate text-[9px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-zinc-400">{s.label}</span>
                   </span>
                   <span className="shrink-0 rounded-full px-1.5 py-px text-[9px] font-extrabold tabular-nums" style={{ color: s.color, background: `${s.color}14` }}>{pct}%</span>
                 </span>
@@ -451,7 +451,7 @@ export function TaskProgressOverview({
                     ))}
                   </span>
                 </span>
-                <span className="mt-1 text-[9px] font-bold text-slate-400">{['Ready to start', 'Active work', 'Awaiting client', 'Delivered'][si]}</span>
+                <span className="mt-1 text-[9px] font-bold text-slate-400 dark:text-zinc-500">{['Ready to start', 'Active work', 'Awaiting client', 'Delivered'][si]}</span>
               </button>
             );
           })}
@@ -484,7 +484,7 @@ export function TaskProgressOverview({
               ✅ All clear
             </motion.span>
           )}
-          <span className="shrink-0 font-bold tabular-nums text-slate-500">
+          <span className="shrink-0 font-bold tabular-nums text-slate-500 dark:text-zinc-400">
             Completion Rate: {stats.total ? Math.round((stats.counts.done / stats.total) * 100) : 0}%
           </span>
         </div>
