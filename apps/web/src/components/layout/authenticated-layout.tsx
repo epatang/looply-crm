@@ -11,6 +11,7 @@ import { ClientPortalLayout } from './client-portal-layout';
 import { WorkspaceHeader, type WeekRange } from './workspace-header';
 import { WorkspaceOverview } from '@/components/overview-v2';
 import { homeFor } from '@/lib/roles';
+import { SunsetAmbientBg } from '@/components/sunset-ambient-bg';
 
 /** Feeds the cursor position to the hovered .card-premium for its spotlight effect. */
 function useCardSpotlight() {
@@ -165,12 +166,13 @@ export function AuthenticatedLayout({ children }: { children: React.ReactNode })
     <TimeTrackerProvider>
       <NotificationAlarms />
       <ScrollProgress />
-      <div className="flex min-h-screen gap-3 overflow-x-clip bg-[#f4f4f5] dark:bg-[#18181b] p-2 dark:bg-[#09090B] sm:gap-4 sm:p-4">
+      <SunsetAmbientBg />
+      <div className="relative z-10 flex min-h-screen gap-3 overflow-x-clip bg-[#f4f4f5]/80 dark:bg-[#09090B] p-2 sm:gap-4 sm:p-4">
         <DesktopSidebar />
         <MobileSidebar open={isMobileSidebarOpen} onClose={() => setIsMobileSidebarOpen(false)} />
 
         {/* Main floating workspace — the only header lives inside this card */}
-        <div className="min-w-0 flex-1 overflow-x-clip rounded-[20px] lg:ml-[266px] border border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#111113] shadow-[0_8px_30px_rgba(24,24,27,0.04)] sm:rounded-[24px]">
+        <div className="min-w-0 flex-1 overflow-x-clip rounded-[20px] lg:ml-[266px] border border-[#e4e4e7] dark:border-[#27272a] bg-white/95 dark:bg-[#111113] shadow-[0_8px_30px_rgba(24,24,27,0.04)] sm:rounded-[24px]">
           {isHome ? (
             <WorkspaceHeader onOpenMenu={openMenu} range={range} onRangeChange={setRange} />
           ) : (
