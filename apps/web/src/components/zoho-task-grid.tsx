@@ -317,12 +317,12 @@ function ZohoTaskGridImpl({
                             ) : <span className="text-zinc-400 dark:text-zinc-500">—</span>}
                           </td>
                           <td className={cn(tdCls, 'min-w-[125px]')}><PriorityBadge priority={t.priority} /></td>
-                          <td className={cn(tdCls, 'min-w-[175px]')}>
+                          <td className={cn(tdCls, 'min-w-[125px] max-w-[140px]')}>
                             <div className="flex items-center gap-2">
-                              <div className="min-w-0 flex-1">
-                                <EmployeeTaskProgressWidget task={t} compact />
+                              <div className="h-[6px] w-[72px] overflow-hidden rounded-full bg-[#E4E4E7] dark:bg-[#27272A]">
+                                <div className="h-full rounded-full bg-[#059669] transition-all duration-500 dark:bg-[#10B981]" style={{ width: `${Math.max(pct > 0 ? 4 : 0, pct)}%` }} />
                               </div>
-                              <span className="shrink-0 text-[11px] font-bold tabular-nums text-[#059669] dark:text-emerald-400">{pct}%</span>
+                              <span className="shrink-0 text-[12px] font-semibold tabular-nums text-[#09090B] dark:text-[#FAFAFA]">{pct}%</span>
                             </div>
                           </td>
                           <td className={cn(tdCls, 'whitespace-nowrap font-mono text-[12px] font-medium text-zinc-500 dark:text-zinc-400')}>{t.taskNumber ?? '—'}</td>
