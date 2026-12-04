@@ -394,7 +394,7 @@ function KpiStrip({
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.55, ease: EASE }}
-        className="relative min-h-[124px] overflow-hidden rounded-2xl border border-emerald-400/50 bg-gradient-to-br from-[#064E3B] via-[#047857] to-[#10B981] p-3.5 text-white shadow-[0_18px_30px_-16px_rgba(5,150,105,0.65)] transition duration-200 hover:-translate-y-0.5 dark:border-emerald-500/40 sm:min-h-[140px] sm:p-5"
+        className="relative min-h-[124px] overflow-hidden rounded-2xl border border-indigo-400/70 bg-gradient-to-br from-[#5B5CE6] via-[#6366F1] to-[#7C3AED] p-3.5 text-white shadow-[0_18px_30px_-16px_rgba(99,102,241,0.55)] transition duration-200 hover:-translate-y-0.5 dark:border-indigo-500/50 sm:min-h-[140px] sm:p-5"
       >
         <div className="relative z-10 flex h-full w-[64%] flex-col justify-between sm:w-[66%]">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-white/80">Cycle completion</p>
@@ -780,7 +780,7 @@ function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.3, duration: 0.55, ease: EASE }}
-      className="group/orbit overflow-hidden rounded-2xl border border-emerald-200/80 bg-[radial-gradient(circle_at_50%_48%,#ECFDF5_0%,#F4F4F5_55%,#FFFFFF_100%)] p-5 dark:border-emerald-500/30 dark:bg-[radial-gradient(circle_at_50%_48%,#0B1F1A_0%,#111113_55%,#09090B_100%)]"
+      className="group/orbit overflow-hidden rounded-2xl border border-indigo-200/90 bg-gradient-to-b from-[#EEF2FF] via-[#F5F3FF]/85 to-white p-5 dark:border-indigo-800/50 dark:from-indigo-950/40 dark:via-[#111113] dark:to-[#111113]"
     >
       <div className="mb-3">
         <h3 className="text-[16px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">Team Orbit</h3>
@@ -789,7 +789,7 @@ function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
       <div className="relative mx-auto aspect-square w-full max-w-[260px]">
         <span
           aria-hidden
-          className="absolute left-1/2 top-1/2 h-[34%] w-[34%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#E4E4E7] dark:border-[#27272A]"
+          className="absolute left-1/2 top-1/2 h-[34%] w-[34%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-indigo-200/60 dark:border-indigo-800/60"
         />
         {ORBITS.map((o) => {
           // Evenly space up to `o.max` members (90° apart outer, 120°/180° inner).
@@ -799,7 +799,7 @@ function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
             <div key={o.diameter} className={cn('absolute inset-0', o.spin, PAUSE)}>
               <span
                 aria-hidden
-                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#D4D4D8] dark:border-[#3F3F46]"
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-indigo-200/60 dark:border-indigo-800/50"
                 style={{ width: `${o.diameter}%`, height: `${o.diameter}%` }}
               />
               {members.map((row, i) => {
@@ -825,9 +825,9 @@ function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
             </div>
           );
         })}
-        <div className="absolute left-1/2 top-1/2 z-10 flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-[#A7F3D0] bg-gradient-to-br from-[#064E3B] to-[#047857] text-white shadow-[0_8px_24px_-8px_rgba(4,120,87,0.6)] dark:border-[#065F46]">
+        <div className="absolute left-1/2 top-1/2 z-10 flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 border-[#C7D2FE] bg-gradient-to-br from-[#6366F1] to-[#4F46E5] text-white shadow-[0_8px_24px_-8px_rgba(99,102,241,0.55)] dark:border-indigo-400/50 dark:from-indigo-600 dark:to-indigo-800">
           <span className="text-[22px] font-bold leading-none tabular-nums">{booked}%</span>
-          <span className="mt-0.5 text-[10px] font-semibold text-emerald-100/80">Booked</span>
+          <span className="mt-0.5 text-[10px] font-semibold text-indigo-100/80">Booked</span>
         </div>
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] font-medium text-gray-600 dark:text-zinc-400">
