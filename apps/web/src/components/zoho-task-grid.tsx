@@ -18,11 +18,11 @@ const DONE = ['completed', 'approved'];
 
 /* ---------- solid full-cell status colors (Zoho style) ---------- */
 const STATUS_STYLE: Record<string, { bg: string; label: string }> = {
-  todo: { bg: 'bg-slate-500', label: 'Open' },
+  todo: { bg: 'bg-slate-500', label: 'Not Started' },
   in_progress: { bg: 'bg-blue-500', label: 'In Progress' },
-  in_review: { bg: 'bg-amber-500', label: 'In Review' },
-  changes_requested: { bg: 'bg-orange-500', label: 'Changes' },
-  client_review: { bg: 'bg-emerald-500', label: 'Client Review' },
+  in_review: { bg: 'bg-amber-500', label: 'Internal Review' },
+  changes_requested: { bg: 'bg-orange-500', label: 'Revisions Required' },
+  client_review: { bg: 'bg-emerald-500', label: 'Awaiting Client Approval' },
   on_hold: { bg: 'bg-slate-400', label: 'On Hold' },
   completed: { bg: 'bg-[#5ec269]', label: 'Completed' },
   approved: { bg: 'bg-[#5ec269]', label: 'Completed' },

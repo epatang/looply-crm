@@ -16,9 +16,9 @@ import { TaskProgressOverview } from './task-progress-overview';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
 
 const STATUS_OPTIONS = [
-  { value: 'todo', label: 'To Do' },
+  { value: 'todo', label: 'Not Started' },
   { value: 'in_progress', label: 'In Progress' },
-  { value: 'in_review', label: 'In Review' },
+  { value: 'in_review', label: 'Internal Review' },
   { value: 'completed', label: 'Completed' },
 ];
 

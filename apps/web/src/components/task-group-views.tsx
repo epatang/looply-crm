@@ -13,11 +13,11 @@ const DONE = ['completed', 'approved'];
 const REVIEW = ['in_review', 'client_review'];
 
 const STATUS_OPTIONS = [
-  { value: 'todo', label: 'To Do' },
+  { value: 'todo', label: 'Not Started' },
   { value: 'in_progress', label: 'In Progress' },
-  { value: 'in_review', label: 'In Review' },
-  { value: 'changes_requested', label: 'Changes' },
-  { value: 'client_review', label: 'Client Review' },
+  { value: 'in_review', label: 'Internal Review' },
+  { value: 'changes_requested', label: 'Revisions Required' },
+  { value: 'client_review', label: 'Awaiting Client Approval' },
   { value: 'on_hold', label: 'On Hold' },
   { value: 'completed', label: 'Completed' },
   { value: 'cancelled', label: 'Cancelled' },

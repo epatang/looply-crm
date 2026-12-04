@@ -21,11 +21,11 @@ function isOverdueTask(t: any): boolean {
 
 type StageKey = 'todo' | 'progress' | 'review' | 'done';
 
-const STAGES: { key: StageKey; label: string; color: string; tint: string; icon: any }[] = [
-  { key: 'todo', label: 'To Do', color: '#38bdf8', tint: 'bg-emerald-50/60 dark:bg-emerald-500/10/60', icon: CircleDot },
-  { key: 'progress', label: 'In Progress', color: '#0ea5e9', tint: 'bg-sky-50/60 dark:bg-sky-500/10/60', icon: Loader },
-  { key: 'review', label: 'Client Review', color: '#71717a', tint: 'bg-emerald-50/60 dark:bg-emerald-500/10/60', icon: Send },
-  { key: 'done', label: 'Completed', color: '#10b981', tint: 'bg-emerald-50/60 dark:bg-emerald-500/10/60', icon: CheckCircle2 },
+const STAGES: { key: StageKey; label: string; mobileLabel: string; color: string; tint: string; icon: any }[] = [
+  { key: 'todo', label: 'Not Started', mobileLabel: 'Not Started', color: '#38bdf8', tint: 'bg-emerald-50/60 dark:bg-emerald-500/10/60', icon: CircleDot },
+  { key: 'progress', label: 'In Progress', mobileLabel: 'Progress', color: '#0ea5e9', tint: 'bg-sky-50/60 dark:bg-sky-500/10/60', icon: Loader },
+  { key: 'review', label: 'Awaiting Client Approval', mobileLabel: 'Client Approval', color: '#71717a', tint: 'bg-emerald-50/60 dark:bg-emerald-500/10/60', icon: Send },
+  { key: 'done', label: 'Completed', mobileLabel: 'Done', color: '#10b981', tint: 'bg-emerald-50/60 dark:bg-emerald-500/10/60', icon: CheckCircle2 },
 ];
 
 const STAGE_STATUS: Record<StageKey, string> = {
@@ -393,7 +393,7 @@ export function TaskProgressOverview({
                   <span className="flex min-w-0 items-center gap-1">
                     <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: s.color, boxShadow: `0 0 5px ${s.color}88` }} />
                     <span className="whitespace-nowrap font-semibold leading-tight text-slate-500 dark:text-zinc-400 text-[10px] sm:text-[11px]">
-                      <span className="sm:hidden">{['To Do', 'Progress', 'Review', 'Done'][si]}</span>
+                      <span className="sm:hidden">{s.mobileLabel}</span>
                       <span className="hidden sm:inline">{s.label}</span>
                     </span>
                   </span>
@@ -415,7 +415,7 @@ export function TaskProgressOverview({
                     ))}
                   </span>
                 </span>
-                <span className="mt-1 hidden text-[9px] font-bold text-slate-400 dark:text-zinc-500 sm:block">{['Ready to start', 'Active work', 'Awaiting client', 'Delivered'][si]}</span>
+                <span className="mt-1 hidden text-[9px] font-bold text-slate-400 dark:text-zinc-500 sm:block">{['Ready to start', 'Active work', 'Awaiting client sign-off', 'Delivered'][si]}</span>
               </button>
             );
           })}
@@ -451,7 +451,7 @@ export function TaskProgressOverview({
             </motion.span>
           )}
           <span className="shrink-0 font-bold tabular-nums whitespace-nowrap text-slate-500 dark:text-zinc-400">
-            {stats.total ? Math.round((stats.counts.done / stats.total) * 100) : 0}% Done
+            Completion Rate: {stats.total ? Math.round((stats.counts.done / stats.total) * 100) : 0}%
           </span>
         </div>
       </div>

@@ -24,12 +24,26 @@ import Link from 'next/link';
 const STATUS_COLUMNS = ['todo', 'in_progress', 'in_review', 'changes_requested', 'completed'];
 const TASK_CATEGORIES = ['Design', 'Video / Reel', 'Social Media', 'Content / Copywriting', 'Paid Ads', 'Web / Tech', 'SEO', 'Strategy', 'Client Revision', 'Other'];
 const COLUMN_LABELS: Record<string, string> = {
-  todo: 'To Do',
+  todo: 'Not Started',
   in_progress: 'In Progress',
-  in_review: 'In Review',
-  changes_requested: 'Changes',
+  in_review: 'Internal Review',
+  changes_requested: 'Revisions Required',
   completed: 'Completed',
 };
+
+// Canonical agency team names — mapped to real department records when they exist.
+const AGENCY_TEAMS = [
+  'Account Management',
+  'Social Media',
+  'Graphic Design',
+  'Video Editing',
+  'Performance Marketing',
+  'SEO',
+  'Website Development',
+  'Business Development',
+  'Operations',
+];
+const normTeam = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
 
 function TaskMenu({ task, manager, onEdit, onDelete }: { task: any; manager: boolean; onEdit: (t: any) => void; onDelete: (t: any) => void }) {
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
@@ -145,6 +159,25 @@ function TasksPageInner() {
     queryKey: ['projects'],
     queryFn: () => api.get('/projects', { params: { limit: 100 } }).then((r) => r.data),
   });
+
+  // Canonical 9 agency teams mapped onto real department records (unmatched shown disabled).
+  const teamDepartmentOptions = useMemo(() => {
+    const deps = (departments ?? []) as any[];
+    const used = new Set<string>();
+    const canonical = AGENCY_TEAMS.map((name) => {
+      const t = normTeam(name);
+      const hit = deps.find((d) => {
+        const n = normTeam(d.name ?? '');
+        return n && (n === t || n.includes(t) || t.includes(n));
+      });
+      if (hit) used.add(hit.id);
+      return { key: `team-${name}`, value: hit?.id ?? '', label: name, disabled: !hit };
+    });
+    const extras = deps
+      .filter((d) => !used.has(d.id))
+      .map((d) => ({ key: d.id, value: d.id, label: d.name, disabled: false }));
+    return [...canonical, ...extras];
+  }, [departments]);
 
   const emptyForm = {
     title: '', description: '', priority: 'medium', category: '', status: 'todo',
@@ -373,28 +406,30 @@ function TasksPageInner() {
             <option value="tasklist">Group By: Task List</option>
             <option value="project">Group By: Project-Wise</option>
             <option value="employee">Group By: Owner / Employee-Wise</option>
-            <option value="strategist">Group By: Strategist-Wise</option>
+            <option value="strategist">Group By: Account Strategist</option>
             <option value="manager">Group By: Manager-Wise</option>
           </select>
           <select value={ownerId} onChange={(e) => setOwnerId(e.target.value)} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
-            <option value="all">All Owners</option>
+            <option value="all">All Assignees</option>
             {ownerOptions.list.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
             {ownerOptions.hasUnassigned && <option value="__none">Unassigned</option>}
           </select>
           <select value={status} onChange={(e) => setStatus(e.target.value)} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
-            <option value="all">All statuses</option>
-            <option value="pending_approval">Pending Approval</option>
+            <option value="all">All Task Statuses</option>
+            <option value="pending_approval">Pending Internal Approval</option>
             {Object.entries(COLUMN_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            <option value="client_review">Client Review</option>
+            <option value="client_review">Awaiting Client Approval</option>
             <option value="on_hold">On Hold</option>
             <option value="cancelled">Cancelled</option>
           </select>
           <select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
-            <option value="all">All departments</option>
-            {(departments ?? []).map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            <option value="all">All Teams</option>
+            {teamDepartmentOptions.map((o) => (
+              <option key={o.key} value={o.value} disabled={o.disabled}>{o.label}</option>
+            ))}
           </select>
           <select value={projectId} onChange={(e) => setProjectId(e.target.value)} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
-            <option value="all">All projects</option>
+            <option value="all">All Clients / Projects</option>
             {(projects?.projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
           <span className="ml-auto hidden items-center gap-3 text-[10.5px] font-bold text-slate-400 lg:flex">
@@ -572,7 +607,9 @@ function TasksPageInner() {
                     <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Department</label>
                     <select value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm">
                       <option value="">None</option>
-                      {(departments ?? []).map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                      {teamDepartmentOptions.map((o) => (
+                        <option key={o.key} value={o.value} disabled={o.disabled}>{o.label}</option>
+                      ))}
                     </select>
                   </div>
                   <div>

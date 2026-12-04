@@ -88,10 +88,10 @@ const TASK_PILL: Record<string, { label: string; cls: string }> = {
   completed: { label: 'Completed', cls: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' },
   approved: { label: 'Completed', cls: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' },
   in_progress: { label: 'In Progress', cls: 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400' },
-  in_review: { label: 'In Review', cls: 'bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-400' },
-  changes_requested: { label: 'Changes', cls: 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400' },
+  in_review: { label: 'Internal Review', cls: 'bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-400' },
+  changes_requested: { label: 'Revisions Required', cls: 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400' },
 };
-const taskPillOf = (s: string) => TASK_PILL[s] ?? { label: 'To Do', cls: 'bg-slate-100 text-slate-600' };
+const taskPillOf = (s: string) => TASK_PILL[s] ?? { label: 'Not Started', cls: 'bg-slate-100 text-slate-600' };
 
 const SECTIONS = [
   { value: 'all', label: 'All Sections' },
@@ -689,7 +689,7 @@ export default function ProjectsPage() {
                       { label: 'Total', value: total, cls: 'text-slate-800' },
                       { label: 'Done', value: doneCount, cls: 'text-emerald-600 dark:text-emerald-400' },
                       { label: 'Active', value: activeCount, cls: 'text-blue-600 dark:text-blue-400' },
-                      { label: 'To Do', value: todoCount, cls: 'text-slate-500' },
+                      { label: 'Not Started', value: todoCount, cls: 'text-slate-500' },
                     ];
                     const segTotal = Math.max(1, doneCount + activeCount + todoCount);
                     return (
@@ -726,7 +726,7 @@ export default function ProjectsPage() {
                           ))}
                         </div>
                         <div className="mt-1.5 flex items-center justify-between">
-                          <span className="text-[9.5px] font-semibold text-slate-400 tabular-nums">{doneCount} Done • {activeCount} Active • {todoCount} To Do</span>
+                          <span className="text-[9.5px] font-semibold text-slate-400 tabular-nums">{doneCount} Done • {activeCount} Active • {todoCount} Not Started</span>
                           <span className={cn('rounded-full px-2 py-px text-[9px] font-extrabold ring-1', badge.cls)}>{badge.label}</span>
                         </div>
                       </div>
