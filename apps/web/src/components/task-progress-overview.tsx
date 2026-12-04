@@ -59,7 +59,8 @@ export function TaskProgressOverview({
 }) {
   const [selected, setSelected] = useState<StageKey | null>(null);
   const { role } = useAuth();
-  const isAdmin = role === 'admin'; // SUPER_ADMIN / ADMIN normalize to 'admin'
+  const normalizedRole = String(role ?? '').toUpperCase();
+  const isAdmin = role === 'admin' || ['SUPER_ADMIN', 'ADMIN', 'OWNER'].includes(normalizedRole);
   const [isDesktop, setIsDesktop] = useState(false);
 
   useEffect(() => {

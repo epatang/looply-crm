@@ -1094,7 +1094,8 @@ export function WorkspaceOverview({ range = 'this' }: { range?: WeekRange }) {
 
   const pendingApprovals = stats?.approvals?.inReview ?? tasks.filter((t) => REVIEW_STATUSES.includes(statusOf(t))).length;
   const team = stats?.org?.activeUsers ?? members.length;
-  const isAdmin = role === 'admin'; // SUPER_ADMIN / ADMIN normalize to 'admin' via panelRoleOf
+  const normalizedRole = String(role ?? '').toUpperCase();
+  const isAdmin = role === 'admin' || ['SUPER_ADMIN', 'ADMIN', 'OWNER'].includes(normalizedRole);
 
   return (
     <div className="mb-5 space-y-4 sm:mb-6 sm:space-y-5">

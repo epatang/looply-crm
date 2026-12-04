@@ -3,6 +3,7 @@ export type PanelRole = 'admin' | 'manager' | 'employee' | 'hr' | 'client' | 'st
 /** Normalize any role spelling (DB names, UI codes, aliases) to a panel code. */
 const ROLE_CODE: Record<string, PanelRole> = {
   ADMIN: 'admin',
+  OWNER: 'admin',
   'SUPER ADMIN': 'admin',
   'SUPER_ADMIN': 'admin',
   MANAGER: 'manager',
