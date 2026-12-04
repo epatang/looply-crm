@@ -123,11 +123,11 @@ function TasksPageInner() {
   const [showCreate, setShowCreate] = useState(searchParams.get('create') === '1');
   const [editing, setEditing] = useState<any>(null);
   const isAdmin = role === 'admin';
-  const [groupTab, setGroupTab] = useState<'tasklist' | 'project' | 'employee' | 'strategist' | 'manager'>('tasklist');
-  const [viewFilter, setViewFilter] = useState<'all' | 'open' | 'overdue' | 'completed'>('all');
+  const [groupTab, setGroupTab] = useState<'tasklist' | 'project' | 'employee' | 'strategist' | 'manager'>(manager ? 'strategist' : 'tasklist');
+  const [viewFilter] = useState<'all' | 'open' | 'overdue' | 'completed'>('all');
   const [ownerId, setOwnerId] = useState('all');
   const [quick, setQuick] = useState<'active' | 'done' | 'overdue' | null>(null);
-  const [approvalView, setApprovalView] = useState<'all' | 'toApprove' | 'raised'>('all');
+  const [approvalView] = useState<'all' | 'toApprove' | 'raised'>('all');
   const [formError, setFormError] = useState('');
   const [catChoice, setCatChoice] = useState('');
   const [customCategory, setCustomCategory] = useState('');
@@ -399,23 +399,6 @@ function TasksPageInner() {
               className="h-8 w-full rounded-lg border border-slate-200 dark:border-zinc-800 bg-gray-50/60 dark:bg-[#1B1B1D]/60 pl-7 pr-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:bg-white dark:bg-[#111113] transition-all duration-200 sm:pl-9 sm:pr-3 sm:text-sm"
             />
           </div>
-          <select
-            value={approvalView !== 'all' ? approvalView : viewFilter}
-            onChange={(e) => {
-              const v = e.target.value;
-              if (v === 'toApprove' || v === 'raised') { setApprovalView(v); setViewFilter('all'); }
-              else { setViewFilter(v as any); setApprovalView('all'); }
-              setQuick(null);
-            }}
-            className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm"
-          >
-            <option value="all">All Tasks</option>
-            <option value="open">All Open</option>
-            <option value="overdue">Overdue</option>
-            <option value="completed">Completed</option>
-            <option value="toApprove">⏳ To Approve</option>
-            <option value="raised">✋ Raised by Me</option>
-          </select>
           <select value={groupTab} onChange={(e) => setGroupTab(e.target.value as any)} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
             <option value="tasklist">Group By: Task List</option>
             <option value="project">Group By: Project-Wise</option>
