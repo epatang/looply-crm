@@ -46,7 +46,7 @@ const AGENCY_TEAMS = [
 ];
 const normTeam = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
 
-function TaskMenu({ task, manager, onEdit, onDelete }: { task: any; manager: boolean; onEdit: (t: any) => void; onDelete: (t: any) => void }) {
+function TaskMenu({ task, manager, canDelete, onEdit, onDelete }: { task: any; manager: boolean; canDelete: boolean; onEdit: (t: any) => void; onDelete: (t: any) => void }) {
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
 
@@ -94,9 +94,11 @@ function TaskMenu({ task, manager, onEdit, onDelete }: { task: any; manager: boo
                 <button type="button" onClick={() => { close(); onEdit(task); }} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[13px] text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:bg-[#1B1B1D]">
                   <Pencil className="h-3.5 w-3.5 text-gray-400 dark:text-zinc-500" /> Edit Task
                 </button>
-                <button type="button" onClick={() => { close(); onDelete(task); }} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[13px] text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:bg-rose-500/10">
-                  <Trash2 className="h-3.5 w-3.5" /> Delete Task
-                </button>
+                {canDelete && (
+                  <button type="button" onClick={() => { close(); onDelete(task); }} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[13px] text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:bg-rose-500/10">
+                    <Trash2 className="h-3.5 w-3.5" /> Delete Task
+                  </button>
+                )}
               </>
             )}
           </div>
@@ -491,8 +493,8 @@ function TasksPageInner() {
           users={users?.users ?? users ?? []}
           canEdit={manager}
           onEdit={openEdit}
-          onDelete={(t) => setDelTarget({ ids: [t.id], label: `"${t.title}" (${t.taskNumber ?? t.id})` })}
-          onBulkDelete={(ids) => setDelTarget({ ids, label: `${ids.length} task${ids.length === 1 ? '' : 's'}` })}
+          onDelete={isAdmin ? (t) => setDelTarget({ ids: [t.id], label: `"${t.title}" (${t.taskNumber ?? t.id})` }) : undefined}
+          onBulkDelete={isAdmin ? (ids) => setDelTarget({ ids, label: `${ids.length} task${ids.length === 1 ? '' : 's'}` }) : undefined}
           onStatus={(id, s) => updateStatus.mutate({ id, status: s })}
           onCreate={(title, pid) => quickAddTask.mutate({ title, projectId: pid })}
         />
@@ -556,7 +558,7 @@ function TasksPageInner() {
                         </div>
                       )}
                       <div className="absolute right-2 top-2 rounded-lg bg-white/90 dark:bg-[#111113]/90 opacity-70 backdrop-blur-sm transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                        <TaskMenu task={task} manager={manager} onEdit={openEdit} onDelete={confirmDelete} />
+                        <TaskMenu task={task} manager={manager} canDelete={isAdmin} onEdit={openEdit} onDelete={confirmDelete} />
                       </div>
                     </div>
                   ))}
