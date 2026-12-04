@@ -32,6 +32,7 @@ const ProjectDetailDrawer = dynamic(() => import('@/components/project-detail-dr
 const MetricFullscreen = dynamic(() => import('@/components/project-metric-deck').then((m) => m.MetricFullscreen), { ssr: false });
 import { AnimatedEmptyState } from '@/components/animated-empty-state';
 import { EmployeeProjectsView } from '@/components/employee-projects';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
 
 const LEAD_ROLE_NAMES = ['Super Admin', 'Admin', 'Project Manager', 'HR Manager'];
 const NON_EMPLOYEE_ROLES = [...LEAD_ROLE_NAMES, 'Client'];
@@ -889,12 +890,10 @@ export default function ProjectsPage() {
                 </div>
                 <div>
                   <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Start Date</label>
-                  <input
-                    type="date"
+                  <DateTimePicker
+                    mode="date"
                     value={smart.startDate}
-                    onChange={(e) => setSmart({ ...smart, startDate: e.target.value })}
-                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                    required
+                    onChange={(v) => setSmart({ ...smart, startDate: v })}
                   />
                   <p className="text-[11px] text-gray-400 dark:text-zinc-500 mt-1">Day 1 of every cycle is anchored to this date.</p>
                 </div>
@@ -1344,20 +1343,18 @@ export default function ProjectsPage() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Start Date</label>
-                    <input
-                      type="date"
+                    <DateTimePicker
+                      mode="date"
                       value={newProject.startDate}
-                      onChange={(e) => setNewProject({ ...newProject, startDate: e.target.value })}
-                      className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      onChange={(v) => setNewProject({ ...newProject, startDate: v })}
                     />
                   </div>
                   <div>
                     <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Deadline</label>
-                    <input
-                      type="date"
+                    <DateTimePicker
+                      mode="date"
                       value={newProject.deadline}
-                      onChange={(e) => setNewProject({ ...newProject, deadline: e.target.value })}
-                      className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      onChange={(v) => setNewProject({ ...newProject, deadline: v })}
                     />
                   </div>
                 </div>

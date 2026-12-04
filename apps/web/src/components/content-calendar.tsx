@@ -10,6 +10,7 @@ import {
 import { getTaskDeliverableCategory } from '@/components/deliverable-zone';
 import { fullName, fmtDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
 
 const STORE_KEY = 'looply_content_posts_v5';
 const NUELINK_KEY = 'looply_nuelink_v1';
@@ -810,8 +811,8 @@ function PostModal({ date, entry, readOnly, clientOptions, projectOptions, assig
             <div><label className={labelCls}>Post type</label><select value={form.type} onChange={set('type')} className={inputCls}>{POST_TYPES.map((t) => <option key={t}>{t}</option>)}</select></div>
             <div><label className={labelCls}>Project</label><select value={form.project} onChange={set('project')} className={inputCls}><option value="">No project</option>{projectOptions.map((p: string) => <option key={p}>{p}</option>)}</select></div>
             <div><label className={labelCls}>Client</label><input list="cc-clients" value={form.client} onChange={set('client')} placeholder="Client name" className={inputCls} /><datalist id="cc-clients">{clientOptions.map((c: string) => <option key={c} value={c} />)}</datalist></div>
-            <div><label className={labelCls}>Date</label><input type="date" value={form.date} onChange={set('date')} className={inputCls} /></div>
-            <div><label className={labelCls}>Time</label><input type="time" value={form.time} onChange={set('time')} className={inputCls} /></div>
+            <div><label className={labelCls}>Date</label><DateTimePicker mode="date" value={form.date} onChange={set('date')} className={inputCls} /></div>
+            <div><label className={labelCls}>Time</label><DateTimePicker mode="time" value={form.time} onChange={set('time')} className={inputCls} /></div>
             <div className="col-span-2"><label className={labelCls}>Caption &amp; hashtags</label><input value={form.hashtags} onChange={set('hashtags')} placeholder="#solar #offer #diwali" className={inputCls} /></div>
             <div className="col-span-2"><label className={labelCls}>Media / creative link</label><input value={form.mediaUrl} onChange={set('mediaUrl')} placeholder="https://… (drive, frame.io, asset)" className={inputCls} /></div>
             <div className="col-span-2"><label className={labelCls}>Video URL <span className="normal-case text-slate-300">(Reel/Short/Video → auto-plays)</span></label><input value={form.videoUrl} onChange={set('videoUrl')} placeholder="https://… .mp4" className={inputCls} /></div>
@@ -904,7 +905,7 @@ function AutoCalendarModal({ projectOptions, clientOptions, channels, onClose, o
               <option value={1}>Daily</option><option value={2}>Every 2 days</option><option value={3}>Every 3 days</option>
             </select></div>
           <div className="col-span-2"><label className={labelCls}>Start date</label>
-            <input type="date" value={form.startDate} onChange={set('startDate')} className={inputCls} /></div>
+            <DateTimePicker mode="date" value={form.startDate} onChange={set('startDate')} className={inputCls} /></div>
           <div className="col-span-2"><label className={labelCls}>Platforms</label>
             <div className="flex flex-wrap gap-1.5">
               {channels.map((c: string) => (

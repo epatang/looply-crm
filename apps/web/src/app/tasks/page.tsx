@@ -20,6 +20,7 @@ import { TaskProgressOverview } from '@/components/task-progress-overview';
 import { ZohoTaskGrid } from '@/components/zoho-task-grid';
 import { AssigneePopoverSelect } from '@/components/ui/assignee-popover-select';
 import { useToast, errorMessage } from '@/components/ui/toast';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
 import Link from 'next/link';
 
 const STATUS_COLUMNS = ['todo', 'in_progress', 'in_review', 'changes_requested', 'completed'];
@@ -620,7 +621,7 @@ function TasksPageInner() {
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Deadline <span className="text-rose-500">*</span></label>
-                    <input required type="datetime-local" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm" />
+                    <DateTimePicker mode="datetime" value={form.deadline} onChange={(v) => setForm({ ...form, deadline: v })} />
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Est. hours</label>

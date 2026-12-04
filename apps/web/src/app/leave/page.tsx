@@ -9,6 +9,7 @@ import { StatusBadge } from '@/components/ui/badge';
 import { fmtDate, fullName } from '@/lib/format';
 import { useAuth } from '@/lib/auth-context';
 import { Plus, X, CalendarOff, Palmtree } from 'lucide-react';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
 
 export default function LeavePage() {
   const { role, user } = useAuth();
@@ -101,7 +102,7 @@ export default function LeavePage() {
             {canDecide && (
               <div className="grid min-w-0 grid-cols-1 gap-2 pt-1 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
                 <input value={holidayForm.name} onChange={(e) => setHolidayForm({ ...holidayForm, name: e.target.value })} placeholder="Holiday" className="min-w-0 rounded-lg border border-gray-200 dark:border-zinc-800 px-2.5 py-1.5 text-xs" />
-                <input type="date" value={holidayForm.date} onChange={(e) => setHolidayForm({ ...holidayForm, date: e.target.value })} className="min-w-0 rounded-lg border border-gray-200 dark:border-zinc-800 px-2.5 py-1.5 text-xs" />
+                <DateTimePicker mode="date" value={holidayForm.date} onChange={(v) => setHolidayForm({ ...holidayForm, date: v })} className="min-w-0" />
                 <Button size="sm" variant="outline" onClick={() => addHoliday.mutate()} disabled={!holidayForm.name || !holidayForm.date} className="w-full rounded-lg sm:w-auto">Add</Button>
               </div>
             )}
@@ -125,8 +126,8 @@ export default function LeavePage() {
                   <option value="unpaid">Unpaid leave</option>
                 </select>
                 <div className="grid grid-cols-2 gap-3">
-                  <div><label className="mb-1 block text-xs text-gray-500 dark:text-zinc-400">From</label><input required type="date" value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm" /></div>
-                  <div><label className="mb-1 block text-xs text-gray-500 dark:text-zinc-400">To</label><input required type="date" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm" /></div>
+                  <div><label className="mb-1 block text-xs text-gray-500 dark:text-zinc-400">From</label><DateTimePicker mode="date" value={form.startDate} onChange={(v) => setForm({ ...form, startDate: v })} /></div>
+                  <div><label className="mb-1 block text-xs text-gray-500 dark:text-zinc-400">To</label><DateTimePicker mode="date" value={form.endDate} onChange={(v) => setForm({ ...form, endDate: v })} /></div>
                 </div>
                 <textarea value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} placeholder="Reason" rows={3} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm" />
                 {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}

@@ -8,6 +8,7 @@ import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
 import { AnimatedNumber } from '@/components/ui/animated-number';
 import { fmtDate, fullName } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
 
 const DONE = ['completed', 'approved'];
 const OPEN = (t: any) => !DONE.includes(t.status) && t.status !== 'cancelled';
@@ -341,8 +342,8 @@ export function MetricFullscreen({ kind, clients, projects, activeTasks, dueTask
             <option value="">All Priority</option>
             {priorities.map((p) => <option key={p} value={p}>{p}</option>)}
           </select>
-          <input type="date" value={fFrom} onChange={(e) => setFFrom(e.target.value)} className={inputCls} title="From date" />
-          <input type="date" value={fTo} onChange={(e) => setFTo(e.target.value)} className={inputCls} title="To date" />
+          <DateTimePicker mode="date" value={fFrom} onChange={setFFrom} className={inputCls} title="From date" />
+          <DateTimePicker mode="date" value={fTo} onChange={setFTo} className={inputCls} title="To date" />
           {dirty ? (
             <button
               onClick={() => { setQ(''); setFClient(''); setFProject(''); setFStatus(''); setFAssignee(''); setFPriority(''); setFFrom(''); setFTo(''); }}

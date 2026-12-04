@@ -11,6 +11,7 @@ import api from '@/lib/api-client';
 import { useToast, errorMessage } from '@/components/ui/toast';
 import { fullName, fmtDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
 
 const TPL_KEY = 'looply_project_templates_v1';
 
@@ -380,7 +381,7 @@ function AllotModal({ tpl, clients, employees, onClose, onDone, toast }: any) {
                 {clients.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </div>
-            <div><label className={labelCls}>Start date</label><input type="date" value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} className={inputCls} /></div>
+            <div><label className={labelCls}>Start date</label><DateTimePicker mode="date" value={form.startDate} onChange={(v) => setForm({ ...form, startDate: v })} className={inputCls} /></div>
             <div><label className={labelCls}>Priority</label>
               <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className={inputCls}>
                 {['low', 'medium', 'high', 'urgent'].map((p) => <option key={p}>{p}</option>)}

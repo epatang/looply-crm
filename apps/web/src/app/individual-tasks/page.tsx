@@ -10,6 +10,7 @@ import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
 import { TaskActions } from '@/components/task-actions';
 import { AssigneePopoverSelect } from '@/components/ui/assignee-popover-select';
 import { EmployeeTaskProgressWidget } from '@/components/employee-task-progress';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { fmtDate, fullName, initials, isOverdue } from '@/lib/format';
 import { useAuth } from '@/lib/auth-context';
 import { isManager } from '@/lib/roles';
@@ -185,11 +186,10 @@ export default function IndividualTasksPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Start Date</label>
-                  <input
-                    type="date"
+                  <DateTimePicker
+                    mode="date"
                     value={form.startDate}
-                    onChange={(e) => setForm({ ...form, startDate: e.target.value })}
-                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    onChange={(v) => setForm({ ...form, startDate: v })}
                   />
                 </div>
                 <div>

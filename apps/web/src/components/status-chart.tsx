@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { AlertTriangle, Check, Eye, List, Play } from 'lucide-react';
 import { useTaskStatus, type ChartPeriod } from '@/lib/hooks/dashboard';
 import { cn } from '@/lib/utils';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
 
 const PERIODS: { value: ChartPeriod; label: string }[] = [
   { value: 'week', label: 'Week' },
@@ -91,23 +92,9 @@ export function StatusChart() {
       <div className="flex w-full items-center justify-between gap-2">
         {period === 'custom' && (
           <div className="flex shrink-0 items-center gap-1.5">
-            <input
-              type="date"
-              value={customFrom}
-              max={customTo || undefined}
-              onChange={(e) => setCustomFrom(e.target.value)}
-              className="rounded-lg border border-gray-200 dark:border-zinc-800 px-2 py-1.5 text-[11px] text-gray-600 dark:text-zinc-400 focus:border-brand-400 focus:outline-none"
-              aria-label="From date"
-            />
+            <DateTimePicker mode="date" value={customFrom} onChange={setCustomFrom} className="h-7 w-[130px] px-2 text-[11px]" />
             <span className="text-[11px] text-gray-400 dark:text-zinc-500">→</span>
-            <input
-              type="date"
-              value={customTo}
-              min={customFrom || undefined}
-              onChange={(e) => setCustomTo(e.target.value)}
-              className="rounded-lg border border-gray-200 dark:border-zinc-800 px-2 py-1.5 text-[11px] text-gray-600 dark:text-zinc-400 focus:border-brand-400 focus:outline-none"
-              aria-label="To date"
-            />
+            <DateTimePicker mode="date" value={customTo} onChange={setCustomTo} className="h-7 w-[130px] px-2 text-[11px]" />
           </div>
         )}
         <div className="flex w-full justify-between rounded-lg border border-gray-200 dark:border-zinc-800 bg-gray-50 dark:bg-[#1B1B1D] p-0.5">

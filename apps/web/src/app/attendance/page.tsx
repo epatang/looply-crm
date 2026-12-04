@@ -29,6 +29,7 @@ import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { errorMessage, useToast } from '@/components/ui/toast';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
 
 const AttendanceCamera = dynamic(() => import('../attendance-camera'), { ssr: false });
 
@@ -826,10 +827,10 @@ export default function AttendancePage() {
               <CardHeader><CardTitle>Request an attendance correction</CardTitle><p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">Explain the missed or incorrect punch. HR will review it.</p></CardHeader>
               <CardContent>
                 <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); submitCorrection.mutate(); }}>
-                  <label className="block space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Attendance date<input required type="date" value={correctionDateValue} onChange={(event) => setCorrectionDate(event.target.value)} className="h-10 w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 text-sm" /></label>
+                  <label className="block space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Attendance date<DateTimePicker mode="date" value={correctionDateValue} onChange={setCorrectionDate} className="h-10" /></label>
                   <div className="grid grid-cols-2 gap-3">
-                    <label className="block space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Requested punch in<input type="time" value={correctionCheckIn} onChange={(event) => setCorrectionCheckIn(event.target.value)} className="h-10 w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 text-sm" /></label>
-                    <label className="block space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Requested punch out<input type="time" value={correctionCheckOut} onChange={(event) => setCorrectionCheckOut(event.target.value)} className="h-10 w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 text-sm" /></label>
+                    <label className="block space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Requested punch in<DateTimePicker mode="time" value={correctionCheckIn} onChange={setCorrectionCheckIn} className="h-10" /></label>
+                    <label className="block space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Requested punch out<DateTimePicker mode="time" value={correctionCheckOut} onChange={setCorrectionCheckOut} className="h-10" /></label>
                   </div>
                   <label className="block space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Reason<textarea required maxLength={1000} value={correctionReason} onChange={(event) => setCorrectionReason(event.target.value)} rows={3} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm" placeholder="Add context for the correction" /></label>
                   <Button type="submit" disabled={submitCorrection.isPending} className="gradient-brand-btn text-white">Submit for review</Button>
@@ -879,8 +880,8 @@ export default function AttendancePage() {
               {!activeSettings && settingsQuery.isPending ? <p className="text-sm text-gray-400 dark:text-zinc-500">Loading settings…</p> : activeSettings && (
                 <form className="space-y-5" onSubmit={(event) => { event.preventDefault(); updateSettings.mutate(activeSettings); }}>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Office start<input type="time" value={activeSettings.officeStartTime} onChange={(event) => setSettingsForm({ ...activeSettings, officeStartTime: event.target.value })} className="h-10 w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 text-sm" /></label>
-                    <label className="space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Office end<input type="time" value={activeSettings.officeEndTime} onChange={(event) => setSettingsForm({ ...activeSettings, officeEndTime: event.target.value })} className="h-10 w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 text-sm" /></label>
+                    <label className="space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Office start<DateTimePicker mode="time" value={activeSettings.officeStartTime} onChange={(v) => setSettingsForm({ ...activeSettings, officeStartTime: v })} className="h-10" /></label>
+                    <label className="space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Office end<DateTimePicker mode="time" value={activeSettings.officeEndTime} onChange={(v) => setSettingsForm({ ...activeSettings, officeEndTime: v })} className="h-10" /></label>
                     <NumberInput label="Grace period (minutes)" value={activeSettings.gracePeriodMinutes} onChange={(value) => setSettingsForm({ ...activeSettings, gracePeriodMinutes: value })} />
                     <NumberInput label="Break deduction (minutes)" value={activeSettings.breakDeductionMinutes} onChange={(value) => setSettingsForm({ ...activeSettings, breakDeductionMinutes: value })} />
                     <NumberInput label="Minimum full-day hours (minutes)" value={activeSettings.fullDayMinimumMinutes} onChange={(value) => setSettingsForm({ ...activeSettings, fullDayMinimumMinutes: value })} />
@@ -912,7 +913,7 @@ export default function AttendancePage() {
             <CardContent className="space-y-4">
               <form className="grid gap-2 sm:grid-cols-[1fr_150px_auto]" onSubmit={(event) => { event.preventDefault(); addHoliday.mutate(); }}>
                 <input required value={holidayName} onChange={(event) => setHolidayName(event.target.value)} placeholder="Holiday name" className="h-10 rounded-lg border border-gray-200 dark:border-zinc-800 px-3 text-sm" />
-                <input required type="date" value={holidayDate} onChange={(event) => setHolidayDate(event.target.value)} className="h-10 rounded-lg border border-gray-200 dark:border-zinc-800 px-3 text-sm" />
+                <DateTimePicker mode="date" value={holidayDate} onChange={setHolidayDate} className="h-10" />
                 <Button type="submit" disabled={addHoliday.isPending}>Add holiday</Button>
               </form>
               {holidaysQuery.isError && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">Could not load company holidays. {errorMessage(holidaysQuery.error)}</p>}
@@ -944,8 +945,8 @@ export default function AttendancePage() {
               editAttendance.mutate({ id: editingRecord.id, values });
             }}>
               <div className="grid grid-cols-2 gap-3">
-                <label className="space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Punch in<input type="time" value={editCheckIn} onChange={(event) => setEditCheckIn(event.target.value)} className="h-10 w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 text-sm" /></label>
-                <label className="space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Punch out<input type="time" value={editCheckOut} onChange={(event) => setEditCheckOut(event.target.value)} className="h-10 w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 text-sm" /></label>
+                <label className="space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Punch in<DateTimePicker mode="time" value={editCheckIn} onChange={setEditCheckIn} className="h-10" /></label>
+                <label className="space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Punch out<DateTimePicker mode="time" value={editCheckOut} onChange={setEditCheckOut} className="h-10" /></label>
               </div>
               <label className="block space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Attendance note<textarea value={editNotes} onChange={(event) => setEditNotes(event.target.value)} rows={3} maxLength={1000} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm" /></label>
               <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setEditingRecord(null)}>Cancel</Button><Button type="submit" disabled={editAttendance.isPending}>Save correction</Button></div>

@@ -10,6 +10,7 @@ import { fmtDate, isOverdue } from '@/lib/format';
 import { useAuth } from '@/lib/auth-context';
 import { isManager } from '@/lib/roles';
 import { Plus, X, Upload, Link2, Check, RotateCcw, Ban, PackageCheck, ExternalLink } from 'lucide-react';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
@@ -170,7 +171,7 @@ export function ApprovalBoard({ kind, title, subtitle }: { kind: 'creative' | 'v
                   <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm">
                     <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option>
                   </select>
-                  <input type="date" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} className="rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm" />
+                  <DateTimePicker mode="date" value={form.deadline} onChange={(v) => setForm({ ...form, deadline: v })} />
                   <select value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })} className="rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm">
                     <option value="">No department</option>
                     {(departments ?? []).map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}

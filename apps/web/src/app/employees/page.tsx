@@ -10,6 +10,7 @@ import { useAuth } from '@/lib/auth-context';
 import { Search, Plus, X, Pencil, UserX, UserCheck, Trash2, CheckCircle2, XCircle, FolderKanban } from 'lucide-react';
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value';
 import { TeamProgressOverview, buildEmployeeStats } from '@/components/team-progress-overview';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
 
 const ROLE_OPTIONS = [
   { code: 'ADMIN', label: 'Admin' },
@@ -382,7 +383,7 @@ export default function EmployeesPage() {
                       <option key={t.id} value={t.id}>{t.name}</option>
                     ))}
                   </select>
-                  <input type="date" value={form.dateOfJoining} onChange={(e) => setForm({ ...form, dateOfJoining: e.target.value })} className="rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm" />
+                  <DateTimePicker mode="date" value={form.dateOfJoining} onChange={(v) => setForm({ ...form, dateOfJoining: v })} />
                   <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="Phone" className="rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm" />
                   <input value={form.emergencyContact} onChange={(e) => setForm({ ...form, emergencyContact: e.target.value })} placeholder="Emergency contact" className="rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm" />
                 </div>
