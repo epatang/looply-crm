@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ChevronDown, ChevronRight, ArrowUpDown, Clock, Briefcase, Tag, Play, Pause,
-  Plus, Sparkles, ListPlus, CheckSquare,
+  Plus, Sparkles, ListPlus, CheckSquare, Trash2, X,
 } from 'lucide-react';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
 import { EmployeeTaskProgressWidget } from '@/components/employee-task-progress';
@@ -144,7 +144,7 @@ function TimelogCell({ taskId }: { taskId: string }) {
 }
 
 function ZohoTaskGridImpl({
-  tasks, groupBy, users, onEdit, onStatus, onCreate, canEdit,
+  tasks, groupBy, users, onEdit, onStatus, onCreate, canEdit, onDelete, onBulkDelete,
 }: {
   tasks: any[];
   groupBy: string;
@@ -153,6 +153,8 @@ function ZohoTaskGridImpl({
   onStatus?: (id: string, status: string) => void;
   onCreate?: (title: string, projectId?: string) => void;
   canEdit: boolean;
+  onDelete?: (t: any) => void;
+  onBulkDelete?: (ids: string[]) => void;
 }) {
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [checked, setChecked] = useState<Set<string>>(new Set());
@@ -176,6 +178,23 @@ function ZohoTaskGridImpl({
 
   return (
     <div className="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white dark:border-[#27272A] dark:bg-[#111113] shadow-sm">
+      {checked.size > 0 && onBulkDelete && (
+        <div className="flex items-center justify-between gap-2 border-b border-rose-100 bg-rose-50 px-3 py-1.5 dark:border-rose-500/20 dark:bg-rose-500/10">
+          <span className="text-[11px] font-bold tabular-nums text-rose-700 dark:text-rose-300">{checked.size} selected</span>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setChecked(new Set())} className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold text-slate-500 hover:bg-white/60 dark:text-zinc-400 dark:hover:bg-zinc-800">
+              <X className="h-3 w-3" /> Clear
+            </button>
+            <button
+              type="button"
+              onClick={() => { const ids = [...checked]; setChecked(new Set()); onBulkDelete(ids); }}
+              className="rounded-md bg-rose-600 px-2.5 py-0.5 text-[10px] font-bold text-white transition hover:bg-rose-700"
+            >
+              Delete Selected
+            </button>
+          </div>
+        </div>
+      )}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[1180px] border-collapse text-[11.5px]">
           <thead className="sticky top-0 z-10">
@@ -198,7 +217,7 @@ function ZohoTaskGridImpl({
               <th className={thCls}>Due Date</th>
               <th className={thCls}>Duration</th>
               <th className={thCls}>Timelog Total</th>
-              {canEdit && <th className={thCls}></th>}
+              {(canEdit || onDelete) && <th className={thCls}></th>}
             </tr>
           </thead>
           <tbody>
@@ -341,9 +360,22 @@ function ZohoTaskGridImpl({
                           </td>
                           <td className={cn(tdCls, 'whitespace-nowrap text-[12.5px] text-zinc-600 dark:text-zinc-400')}>{durationLabel(t)}</td>
                           <td className={cn(tdCls, 'whitespace-nowrap')}><TimelogCell taskId={t.id} /></td>
-                          {canEdit && (
-                            <td className={cn(tdCls, 'w-8')}>
-                              {onEdit && <button onClick={() => onEdit(t)} className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline">Edit</button>}
+                          {(canEdit || onDelete) && (
+                            <td className={cn(tdCls, 'w-8 whitespace-nowrap')}>
+                              <span className="flex items-center gap-0.5">
+                                {canEdit && onEdit && <button onClick={() => onEdit(t)} className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline">Edit</button>}
+                                {onDelete && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onDelete(t)}
+                                    title="Delete task"
+                                    aria-label={`Delete ${t.title}`}
+                                    className="rounded-lg p-1 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:text-zinc-500 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                  </button>
+                                )}
+                              </span>
                             </td>
                           )}
                         </motion.tr>

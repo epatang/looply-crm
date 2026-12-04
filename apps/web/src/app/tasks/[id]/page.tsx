@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api-client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
 import { CelebrationBurst } from '@/components/ui/celebration';
 import { useCompletionCelebration } from '@/lib/use-sound-prefs';
@@ -49,6 +50,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
   const [pasteFlash, setPasteFlash] = useState(false);
   const [revisionOpen, setRevisionOpen] = useState(false);
   const [revisionNote, setRevisionNote] = useState('');
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [localPreview, setLocalPreview] = useState<{ url: string; name: string; size: number } | null>(null);
 
@@ -588,7 +590,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
                   <button onClick={() => setStatus.mutate('todo')} className="flex-1 rounded-xl border border-gray-200 dark:border-zinc-800 px-3 py-2 text-xs font-semibold text-gray-600 dark:text-zinc-400 transition hover:bg-gray-50 dark:bg-[#1B1B1D]">Reopen</button>
                 )}
                 <button
-                  onClick={() => { if (confirm(`Delete task "${task.title}"?`)) deleteTask.mutate(); }}
+                  onClick={() => setShowDeleteConfirm(true)}
                   disabled={deleteTask.isPending}
                   className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 transition hover:bg-rose-100 dark:bg-rose-500/15 disabled:opacity-50"
                 >
@@ -623,6 +625,32 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
           </Card>
         </div>
       </div>
+
+      {/* Delete confirmation modal */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px] animate-fade-in" onClick={() => setShowDeleteConfirm(false)}>
+          <Card className="w-full max-w-sm animate-scale-in shadow-2xl" onClick={(e: any) => e.stopPropagation()}>
+            <CardContent className="p-5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-500/10">
+                <Trash2 className="h-5 w-5 text-rose-600 dark:text-rose-400" />
+              </div>
+              <h3 className="mt-3 text-base font-bold text-gray-900 dark:text-zinc-100">Delete Task?</h3>
+              <p className="mt-1 text-sm text-gray-500 dark:text-zinc-400">Delete "{task.title}"? This action cannot be undone.</p>
+              <div className="mt-5 flex gap-2">
+                <Button type="button" variant="outline" className="flex-1 rounded-xl" onClick={() => setShowDeleteConfirm(false)}>Cancel</Button>
+                <Button
+                  type="button"
+                  disabled={deleteTask.isPending}
+                  onClick={() => { setShowDeleteConfirm(false); deleteTask.mutate(); }}
+                  className="flex-1 rounded-xl bg-rose-600 text-white hover:bg-rose-700"
+                >
+                  {deleteTask.isPending ? 'Deleting...' : 'Delete Task'}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

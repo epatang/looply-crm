@@ -19,6 +19,7 @@ import { TaskProgressBar } from '@/components/task-progress-bar';
 import { TaskProgressOverview } from '@/components/task-progress-overview';
 import { ZohoTaskGrid } from '@/components/zoho-task-grid';
 import { AssigneePopoverSelect } from '@/components/ui/assignee-popover-select';
+import { useToast, errorMessage } from '@/components/ui/toast';
 import Link from 'next/link';
 
 const STATUS_COLUMNS = ['todo', 'in_progress', 'in_review', 'changes_requested', 'completed'];
@@ -208,10 +209,17 @@ function TasksPageInner() {
     },
   });
 
-  const deleteTask = useMutation({
-    mutationFn: (id: string) => api.delete(`/tasks/${id}`),
-    onSuccess: invalidateTasks,
+  const toast = useToast();
+  const deleteTasks = useMutation({
+    mutationFn: (ids: string[]) => Promise.all(ids.map((id) => api.delete(`/tasks/${id}`))),
+    onSuccess: () => {
+      invalidateTasks();
+      setDelTarget(null);
+      toast.success('Task deleted');
+    },
+    onError: (e: any) => toast.error('Delete failed', errorMessage(e)),
   });
+  const [delTarget, setDelTarget] = useState<{ ids: string[]; label: string } | null>(null);
 
   const closeModal = () => {
     setShowCreate(false);
@@ -242,9 +250,7 @@ function TasksPageInner() {
   };
 
   const confirmDelete = (task: any) => {
-    if (window.confirm(`Delete task "${task.title}" (${task.taskNumber})? This permanently removes it and cannot be undone.`)) {
-      deleteTask.mutate(task.id);
-    }
+    setDelTarget({ ids: [task.id], label: `"${task.title}" (${task.taskNumber ?? task.id})` });
   };
 
   const buildPayload = () => ({
@@ -391,16 +397,22 @@ function TasksPageInner() {
               className="h-8 w-full rounded-lg border border-slate-200 dark:border-zinc-800 bg-gray-50/60 dark:bg-[#1B1B1D]/60 pl-7 pr-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:bg-white dark:bg-[#111113] transition-all duration-200 sm:pl-9 sm:pr-3 sm:text-sm"
             />
           </div>
-          <select value={approvalView} onChange={(e) => setApprovalView(e.target.value as any)} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
-            <option value="all">All Tasks</option>
-            <option value="toApprove">⏳ To Approve</option>
-            <option value="raised">✋ Raised by Me</option>
-          </select>
-          <select value={viewFilter} onChange={(e) => { setViewFilter(e.target.value as any); setQuick(null); }} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
+          <select
+            value={approvalView !== 'all' ? approvalView : viewFilter}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === 'toApprove' || v === 'raised') { setApprovalView(v); setViewFilter('all'); }
+              else { setViewFilter(v as any); setApprovalView('all'); }
+              setQuick(null);
+            }}
+            className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm"
+          >
             <option value="all">All Tasks</option>
             <option value="open">All Open</option>
             <option value="overdue">Overdue</option>
             <option value="completed">Completed</option>
+            <option value="toApprove">⏳ To Approve</option>
+            <option value="raised">✋ Raised by Me</option>
           </select>
           <select value={groupTab} onChange={(e) => setGroupTab(e.target.value as any)} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
             <option value="tasklist">Group By: Task List</option>
@@ -479,6 +491,8 @@ function TasksPageInner() {
           users={users?.users ?? users ?? []}
           canEdit={manager}
           onEdit={openEdit}
+          onDelete={(t) => setDelTarget({ ids: [t.id], label: `"${t.title}" (${t.taskNumber ?? t.id})` })}
+          onBulkDelete={(ids) => setDelTarget({ ids, label: `${ids.length} task${ids.length === 1 ? '' : 's'}` })}
           onStatus={(id, s) => updateStatus.mutate({ id, status: s })}
           onCreate={(title, pid) => quickAddTask.mutate({ title, projectId: pid })}
         />
@@ -673,6 +687,35 @@ function TasksPageInner() {
                   {saveTask.isError && <p className="text-xs text-rose-600 dark:text-rose-400">{(saveTask.error as any)?.response?.data?.message || `Failed to ${editing ? 'update' : 'create'} task`}</p>}
                 </div>
               </form>
+            </CardContent>
+          </Card>
+        </div>,
+        document.body,
+      )}
+
+      {/* Delete confirmation modal */}
+      {delTarget && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px] animate-fade-in" onClick={() => setDelTarget(null)}>
+          <Card className="w-full max-w-sm animate-scale-in shadow-2xl" onClick={(e: any) => e.stopPropagation()}>
+            <CardContent className="p-5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-500/10">
+                <Trash2 className="h-5 w-5 text-rose-600 dark:text-rose-400" />
+              </div>
+              <h3 className="mt-3 text-base font-bold text-gray-900 dark:text-zinc-100">Delete Task?</h3>
+              <p className="mt-1 text-sm text-gray-500 dark:text-zinc-400">
+                {delTarget.ids.length === 1 ? `Delete ${delTarget.label}?` : `Delete ${delTarget.label}?`} This action cannot be undone.
+              </p>
+              <div className="mt-5 flex gap-2">
+                <Button type="button" variant="outline" className="flex-1 rounded-xl" onClick={() => setDelTarget(null)}>Cancel</Button>
+                <Button
+                  type="button"
+                  disabled={deleteTasks.isPending}
+                  onClick={() => deleteTasks.mutate(delTarget.ids)}
+                  className="flex-1 rounded-xl bg-rose-600 text-white hover:bg-rose-700"
+                >
+                  {deleteTasks.isPending ? 'Deleting...' : 'Delete Task'}
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </div>,
