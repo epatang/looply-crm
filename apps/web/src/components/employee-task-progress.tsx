@@ -48,8 +48,8 @@ function EmployeeTaskProgressWidgetImpl({
   const ownerName = owner ? fullName(owner) : 'Unassigned';
   const sched = useMemo(() => scheduleInfo(task, pct), [task, pct]);
   const delayed = sched.cls === 'text-rose-600 dark:text-rose-400';
-  const trackCls = delayed ? 'bg-[#fbd5c8]' : pct >= 100 || sched.cls === 'text-emerald-600 dark:text-emerald-400' ? 'bg-[#d1fae5]' : 'bg-[#dbeafe]';
-  const fillCls = delayed ? 'from-[#fb923c] to-[#f43f5e]' : pct >= 100 ? 'from-emerald-400 to-emerald-500' : 'from-sky-400 to-blue-500';
+  const trackCls = delayed ? 'bg-[#fbd5c8] dark:bg-rose-500/15' : pct >= 100 || sched.cls === 'text-emerald-600 dark:text-emerald-400' ? 'bg-[#ECFDF5] dark:bg-emerald-500/15' : 'bg-[#ECFDF5] dark:bg-emerald-500/15';
+  const fillCls = delayed ? 'from-[#fb923c] to-[#f43f5e]' : 'from-emerald-400 to-emerald-500';
 
   const startD = task?.startDate ?? task?.createdAt;
   const endD = task?.deadline ?? task?.completedAt;

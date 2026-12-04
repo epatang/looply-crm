@@ -10,7 +10,8 @@ import {
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
 import { EmployeeTaskProgressWidget } from '@/components/employee-task-progress';
 import { ManagerProjectProgressWidget } from '@/components/manager-project-progress';
-import { fmtDate, fullName, initials } from '@/lib/format';
+import { fmtDate, fullName } from '@/lib/format';
+import { UserAvatar } from '@/components/ui/user-avatar';
 import { cn } from '@/lib/utils';
 
 const DONE = ['completed', 'approved'];
@@ -118,8 +119,9 @@ function buildGroups(mode: string, tasks: any[], users: any[]): ZGroup[] {
   return [...map.values()].sort((a, b) => a.label.localeCompare(b.label));
 }
 
-const thCls = 'border-b border-r border-slate-200 bg-slate-50 px-2 py-2 text-left text-[10px] font-extrabold uppercase tracking-wider text-slate-500 whitespace-nowrap';
-const tdCls = 'border-b border-r border-slate-200 px-2 py-1.5 align-middle';
+const thCls = 'border-b border-r border-[#E4E4E7] bg-[#FAFAFA] px-2 py-2 text-left text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 whitespace-nowrap dark:border-[#27272A] dark:bg-[#18181B] dark:text-zinc-400';
+const thPrimaryCls = 'border-b-2 border-r border-[#E4E4E7] bg-[#FAFAFA] px-2 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-[#09090B] whitespace-nowrap dark:border-[#27272A] dark:border-b-emerald-500/30 dark:bg-[#18181B] dark:text-[#FAFAFA]';
+const tdCls = 'border-b border-r border-[#E4E4E7] px-2 py-1.5 align-middle dark:border-[#27272A]';
 
 function TimelogCell({ taskId }: { taskId: string }) {
   const [sec, setSec] = useState(0);
@@ -173,28 +175,28 @@ function ZohoTaskGridImpl({
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:bg-[#111113] shadow-sm">
+    <div className="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white dark:border-[#27272A] dark:bg-[#111113] shadow-sm">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[1180px] border-collapse text-[11.5px]">
           <thead className="sticky top-0 z-10">
             <tr>
-              <th className={cn(thCls, 'w-8')}><CheckSquare className="h-3 w-3" /></th>
+              <th className={cn(thCls, 'w-10')}><CheckSquare className="h-3 w-3" /></th>
               <th className={cn(thCls, 'w-8')}></th>
-              <th className={thCls}>ID</th>
-              <th className={thCls}>
-                <button type="button" onClick={() => setSortAsc((v) => !v)} className="flex items-center gap-1 hover:text-slate-700">
+              <th className={thPrimaryCls}>
+                <button type="button" onClick={() => setSortAsc((v) => !v)} className="flex items-center gap-1 hover:text-emerald-700 dark:hover:text-emerald-400">
                   Task Name <ArrowUpDown className="h-3 w-3" /> <Clock className="h-3 w-3 text-slate-300" />
                 </button>
               </th>
-              <th className={thCls}><span className="flex items-center gap-1"><Briefcase className="h-3 w-3" /> Project</span></th>
-              <th className={thCls}>Owner</th>
-              <th className={thCls}>Status</th>
-              <th className={thCls}><span className="flex items-center gap-1"><Tag className="h-3 w-3" /> Tags</span></th>
+              <th className={thPrimaryCls}><span className="flex items-center gap-1"><Briefcase className="h-3 w-3" /> Project</span></th>
+              <th className={thPrimaryCls}>Owner</th>
+              <th className={thPrimaryCls}>Status</th>
+              <th className={thPrimaryCls}><span className="flex items-center gap-1"><Tag className="h-3 w-3" /> Tags</span></th>
+              <th className={thPrimaryCls}>Priority</th>
+              <th className={thPrimaryCls}>% Completion</th>
+              <th className={thCls}>ID</th>
               <th className={thCls}>Start Date</th>
               <th className={thCls}>Due Date</th>
               <th className={thCls}>Duration</th>
-              <th className={thCls}>Priority</th>
-              <th className={thCls}>% Completion</th>
               <th className={thCls}>Timelog Total</th>
               {canEdit && <th className={thCls}></th>}
             </tr>
@@ -209,7 +211,7 @@ function ZohoTaskGridImpl({
               return (
                 <Fragment key={g.key}>
                   {/* group header row */}
-                  <tr key={`g-${g.key}`} className="bg-slate-100/80">
+                  <tr key={`g-${g.key}`} className="bg-[#F4F4F5]/80 dark:bg-zinc-900/60">
                     <td className={tdCls} colSpan={2}>
                       <button type="button" onClick={() => toggleGroup(g.key)} className="flex items-center gap-1 text-slate-500 hover:text-slate-700">
                         {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
@@ -232,7 +234,7 @@ function ZohoTaskGridImpl({
 
                   {/* Manager/Strategist-Wise: crowned team-status widget under group header */}
                   {(groupBy === 'manager' || groupBy === 'strategist') && open && g.user && (
-                    <tr className="bg-emerald-50/50 dark:bg-emerald-500/10/50">
+                    <tr className="bg-[#ECFDF5]/50 dark:bg-emerald-500/10/50">
                       <td className={tdCls} colSpan={2}></td>
                       <td className={tdCls} colSpan={12}>
                         <div className="max-w-md py-1">
@@ -244,7 +246,7 @@ function ZohoTaskGridImpl({
 
                   {/* Employee-Wise: workload timeline widget under group header */}
                   {groupBy === 'employee' && open && g.user && (
-                    <tr className="bg-slate-50/60">
+                    <tr className="bg-[#F4F4F5]/60 dark:bg-zinc-900/40">
                       <td className={tdCls} colSpan={2}></td>
                       <td className={tdCls} colSpan={12}>
                         <div className="max-w-md py-1">
@@ -276,26 +278,29 @@ function ZohoTaskGridImpl({
                           initial={{ opacity: 0 }}
                           animate={{ opacity: 1 }}
                           exit={{ opacity: 0 }}
-                          className="group/row h-[42px] transition-colors hover:bg-slate-50/80"
+                          className="group/row h-[42px] transition-colors hover:bg-[#ECFDF5]/40 dark:hover:bg-emerald-500/5"
                         >
                           <td className={tdCls}>
                             <input type="checkbox" checked={checked.has(t.id)} onChange={() => toggleCheck(t.id)} className="h-3 w-3 accent-emerald-600" />
                           </td>
                           <td className={tdCls}></td>
-                          <td className={cn(tdCls, 'whitespace-nowrap font-mono text-[10px] font-bold text-slate-500')}>{t.taskNumber ?? '—'}</td>
-                          <td className={tdCls}>
-                            <Link href={`/tasks/${t.id}`} className="block max-w-[220px] truncate font-semibold text-slate-800 hover:text-emerald-700 dark:text-emerald-400">{t.title}</Link>
+                          <td className={cn(tdCls, 'min-w-[210px] shadow-[inset_0_0_0_0_transparent] transition-shadow group-hover/row:shadow-[inset_3px_0_0_#059669]')}>
+                            <Link href={`/tasks/${t.id}`} className="block max-w-[240px] truncate text-[13.5px] font-semibold text-[#09090B] hover:text-emerald-700 dark:text-[#FAFAFA] dark:hover:text-emerald-400">{t.title}</Link>
                           </td>
-                          <td className={cn(tdCls, 'max-w-[140px] truncate text-slate-500')}>{t.project?.name ?? '—'}</td>
-                          <td className={tdCls}>
+                          <td className={cn(tdCls, 'min-w-[140px]')}>
+                            {t.project?.name ? (
+                              <span className="inline-block max-w-[150px] truncate rounded-md border border-[#E4E4E7] bg-[#F4F4F5] px-2.5 py-0.5 text-[12px] font-medium text-[#18181B] dark:border-[#27272A] dark:bg-[#18181B] dark:text-zinc-200">{t.project.name}</span>
+                            ) : <span className="text-zinc-400 dark:text-zinc-500">—</span>}
+                          </td>
+                          <td className={cn(tdCls, 'min-w-[155px]')}>
                             {owner ? (
                               <span className="flex items-center gap-1.5">
-                                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-500 text-[7px] font-extrabold text-white">{initials(owner.firstName, owner.lastName)}</span>
-                                <span className="max-w-[90px] truncate text-[10.5px] font-medium text-slate-600">{fullName(owner)}</span>
+                                <UserAvatar name={fullName(owner)} src={owner.avatar ?? owner.avatarUrl ?? owner.image ?? owner.profilePicture} className="h-5 w-5 text-[7px]" />
+                                <span className="max-w-[100px] truncate text-[12px] font-medium text-[#09090B] dark:text-white">{fullName(owner)}</span>
                               </span>
-                            ) : <span className="text-[10px] text-slate-300">—</span>}
+                            ) : <span className="text-zinc-400 dark:text-zinc-500">—</span>}
                           </td>
-                          <td className={tdCls}>
+                          <td className={cn(tdCls, 'min-w-[140px]')}>
                             <button
                               type="button"
                               disabled={!onStatus || !canEdit}
@@ -306,21 +311,27 @@ function ZohoTaskGridImpl({
                               {st.label}
                             </button>
                           </td>
-                          <td className={tdCls}>
+                          <td className={cn(tdCls, 'min-w-[130px]')}>
                             {t.tags?.[0] || t.category ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-1.5 py-px text-[9px] font-bold text-slate-500"><Tag className="h-2.5 w-2.5" />{t.tags?.[0] ?? t.category}</span>
-                            ) : <span className="text-slate-300">—</span>}
+                              <span className="inline-flex items-center gap-1 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[11.5px] font-medium text-[#065F46] dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"><Tag className="h-2.5 w-2.5" />{t.tags?.[0] ?? t.category}</span>
+                            ) : <span className="text-zinc-400 dark:text-zinc-500">—</span>}
                           </td>
-                          <td className={cn(tdCls, 'whitespace-nowrap font-mono text-[10px] text-slate-500')}>{t.startDate ? dueLabel(t.startDate) : '—'}</td>
-                          <td className={cn(tdCls, 'whitespace-nowrap')}>
-                            <span className="font-mono text-[10px] text-slate-600">{dueLabel(t)}</span>
-                            {cd && <span className={cn('ml-1 text-[9px]', cd.cls)}>{cd.text}</span>}
+                          <td className={cn(tdCls, 'min-w-[125px]')}><PriorityBadge priority={t.priority} /></td>
+                          <td className={cn(tdCls, 'min-w-[175px]')}>
+                            <div className="flex items-center gap-2">
+                              <div className="min-w-0 flex-1">
+                                <EmployeeTaskProgressWidget task={t} compact />
+                              </div>
+                              <span className="shrink-0 text-[11px] font-bold tabular-nums text-[#059669] dark:text-emerald-400">{pct}%</span>
+                            </div>
                           </td>
-                          <td className={cn(tdCls, 'whitespace-nowrap text-[10.5px] text-slate-500')}>{durationLabel(t)}</td>
-                          <td className={tdCls}><PriorityBadge priority={t.priority} /></td>
-                          <td className={cn(tdCls, 'min-w-[150px]')}>
-                            <EmployeeTaskProgressWidget task={t} compact />
+                          <td className={cn(tdCls, 'whitespace-nowrap font-mono text-[12px] font-medium text-zinc-500 dark:text-zinc-400')}>{t.taskNumber ?? '—'}</td>
+                          <td className={cn(tdCls, 'whitespace-nowrap text-[12.5px] text-zinc-600 dark:text-zinc-400')}>{t.startDate ? dueLabel(t.startDate) : '—'}</td>
+                          <td className={cn(tdCls, 'whitespace-nowrap text-[12.5px] text-zinc-600 dark:text-zinc-400')}>
+                            <span className="font-mono text-[12px]">{dueLabel(t)}</span>
+                            {cd && <span className={cn('ml-1 text-[10px]', cd.cls)}>{cd.text}</span>}
                           </td>
+                          <td className={cn(tdCls, 'whitespace-nowrap text-[12.5px] text-zinc-600 dark:text-zinc-400')}>{durationLabel(t)}</td>
                           <td className={cn(tdCls, 'whitespace-nowrap')}><TimelogCell taskId={t.id} /></td>
                           {canEdit && (
                             <td className={cn(tdCls, 'w-8')}>
@@ -334,7 +345,7 @@ function ZohoTaskGridImpl({
 
                   {/* inline quick-add footer */}
                   {open && canEdit && onCreate && (
-                    <tr className="bg-slate-50/50">
+                    <tr className="bg-[#F4F4F5]/50 dark:bg-zinc-900/40">
                       <td className={tdCls} colSpan={14}>
                         <div className="flex items-center gap-3 py-1">
                           <input
@@ -342,7 +353,7 @@ function ZohoTaskGridImpl({
                             onChange={(e) => setQuickAdd((m) => ({ ...m, [g.key]: e.target.value }))}
                             onKeyDown={(e) => { if (e.key === 'Enter') addQuick(g); }}
                             placeholder={`Add task to ${g.label}…`}
-                            className="h-7 w-64 rounded-md border border-slate-200 bg-white dark:bg-[#111113] px-2 text-[11px] outline-none focus:border-emerald-400"
+                            className="h-7 w-64 rounded-md border border-[#E4E4E7] bg-white dark:border-[#27272A] dark:bg-[#111113] px-2 text-[11px] outline-none focus:border-emerald-400"
                           />
                           <button type="button" onClick={() => addQuick(g)} className="flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:text-emerald-400"><Plus className="h-3 w-3" /> Add Task</button>
                           <button type="button" className="flex items-center gap-1 text-[10.5px] font-semibold text-slate-400 hover:text-slate-600"><ListPlus className="h-3 w-3" /> Add Task List</button>
