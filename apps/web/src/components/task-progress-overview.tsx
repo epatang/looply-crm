@@ -39,7 +39,24 @@ function bucket(t: any): StageKey {
   return 'todo';
 }
 
-const WHITE_CARD = 'flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white dark:bg-[#111113] p-4 shadow-[0_8px_30px_rgba(15,23,42,0.04)] transition-all duration-300 hover:border-emerald-300/70 dark:border-emerald-500/30/70 hover:shadow-[0_12px_36px_rgba(16,185,129,0.10)] sm:p-6';
+/** Smooth count-up on mount / data change. */
+function useCountUp(target: number, dur = 800) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const t0 = performance.now();
+    const step = (t: number) => {
+      const p = Math.min(1, (t - t0) / dur);
+      setV(target * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, dur]);
+  return v;
+}
+
+const WHITE_CARD = 'flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white dark:bg-[#111113] p-3 shadow-[0_8px_30px_rgba(15,23,42,0.04)] transition-all duration-300 hover:border-emerald-300/70 dark:border-emerald-500/30/70 hover:shadow-[0_12px_36px_rgba(16,185,129,0.10)]';
 
 /** Executive Bento command deck: dark velocity hero, interactive pipeline rows, dual-curve pace chart. */
 export function TaskProgressOverview({
@@ -159,8 +176,8 @@ export function TaskProgressOverview({
     onSelectStage(next ? STAGE_STATUS[next] : null);
   };
 
-  // ---- Task Velocity & Pace chart geometry (600x240, plot bottom y=200) ----
-  const VW = 600, VH = 240, VLEFT = 44, VRIGHT = 584, VTOP = 18, VBOTTOM = 200, PLOT_H = 182;
+  // ---- Task Velocity & Pace chart geometry (600x76 ultra-compact ribbon) ----
+  const VW = 600, VH = 76, VLEFT = 44, VRIGHT = 584, VTOP = 6, VBOTTOM = 64, PLOT_H = 58;
   const vcx = (i: number, n: number) => VLEFT + (i / (n - 1)) * (VRIGHT - VLEFT);
   const vy = (pct: number) => VBOTTOM - (Math.max(0, Math.min(100, pct)) / 100) * PLOT_H;
 
@@ -174,8 +191,8 @@ export function TaskProgressOverview({
     const barPercent = d > 0
       ? Math.min(88, Math.max(34, 72 + 16 * (d / maxDelta)))
       : Math.min(68, Math.max(34, WORKLOAD_SHAPE[i % WORKLOAD_SHAPE.length]));
-    const barHeight = (barPercent / 100) * PLOT_H;
-    return { i, x: vcx(i, nBars) - 13, y: VBOTTOM - barHeight, h: barHeight, active: d > 0 };
+    const barHeight = Math.min(30, (barPercent / 100) * PLOT_H);
+    return { i, x: vcx(i, nBars) - 11, y: VBOTTOM - barHeight, h: barHeight, active: d > 0 };
   });
 
   // Cumulative pace curve: share of total delivered per day
@@ -209,10 +226,12 @@ export function TaskProgressOverview({
   const rawDelta = e1 > 0 ? Math.round(((e2 - e1) / e1) * 100) : 0;
   const velocityDelta = rawDelta > 0 ? Math.min(24, Math.max(8, rawDelta)) : 0;
   const tip = `${pctDone}% done · ${open} left`;
-  const tipW = Math.max(96, tip.length * 6.4 + 24);
+  const tipW = Math.max(72, tip.length * 5.6 + 18);
   const tipX = Math.min(Math.max(lastX - tipW / 2, VLEFT), VRIGHT - tipW);
-  const tipY = Math.max(VTOP + 4, lastY - 34);
+  const tipY = Math.max(VTOP + 2, lastY - 22);
   const PULSE = { duration: 1.6, repeat: Infinity, repeatDelay: 5 };
+  const paceCount = useCountUp(avgPace, 900);
+  const doneCount = useCountUp(stats.counts.done, 900);
 
   return (
     <div
@@ -226,13 +245,13 @@ export function TaskProgressOverview({
     >
       {/* Task Velocity & Pace (white + obsidian + emerald) — right column */}
       {showVelocity && (
-      <div className="relative order-2 flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white p-5 text-[#09090B] dark:border-[#27272A] dark:bg-[#111113] dark:text-[#FAFAFA] sm:p-6" style={{ width: '100%', minWidth: 0 }}>
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="text-[16px] font-bold text-[#09090B] dark:text-[#FAFAFA]">Task Velocity &amp; Pace</h3>
-            <p className="text-[12.5px] text-zinc-500 dark:text-zinc-400">Real-time sprint momentum &amp; output</p>
+      <div className="relative order-2 flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white p-3 text-[#09090B] dark:border-[#27272A] dark:bg-[#111113] dark:text-[#FAFAFA]" style={{ width: '100%', minWidth: 0 }}>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-baseline gap-2">
+            <h3 className="shrink-0 text-[13px] font-bold text-[#09090B] dark:text-[#FAFAFA]">Task Velocity &amp; Pace</h3>
+            <p className="truncate text-[10px] text-zinc-500 dark:text-zinc-400">Real-time sprint momentum &amp; output</p>
           </div>
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-[12px] font-semibold text-[#059669] dark:bg-emerald-500/15 dark:text-emerald-400">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#059669] dark:bg-emerald-500/15 dark:text-emerald-400">
             <span className="relative flex h-1.5 w-1.5">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#059669] opacity-70 dark:bg-emerald-400" />
               <span className="relative h-1.5 w-1.5 rounded-full bg-[#059669] dark:bg-emerald-400" />
@@ -242,18 +261,18 @@ export function TaskProgressOverview({
         </div>
 
         {/* 3-column mini-metric strip */}
-        <div className="my-4 grid grid-cols-3 gap-2.5">
-          <div className="min-w-0 rounded-xl bg-[#F4F4F5] px-3.5 py-2.5 dark:bg-[#18181B]">
-            <p className="truncate text-[10.5px] font-semibold tracking-wider text-zinc-500 dark:text-zinc-400">AVG PACE</p>
-            <p className="mt-0.5 truncate text-[14px] font-bold tabular-nums text-[#09090B] dark:text-white">{avgPace} tasks/day</p>
+        <div className="my-2 grid grid-cols-3 gap-1.5">
+          <div className="min-w-0 rounded-lg bg-[#F4F4F5] px-3 py-1.5 dark:bg-[#18181B]">
+            <p className="truncate text-[9px] font-semibold tracking-wider text-zinc-500 dark:text-zinc-400">AVG PACE</p>
+            <p className="mt-px truncate text-xs font-bold tabular-nums text-[#09090B] dark:text-white">{paceCount.toFixed(1)} tasks/day</p>
           </div>
-          <div className="min-w-0 rounded-xl bg-[#ECFDF5] px-3.5 py-2.5 dark:bg-emerald-500/10">
-            <p className="truncate text-[10.5px] font-semibold tracking-wider text-[#059669] dark:text-emerald-400">COMPLETED</p>
-            <p className="mt-0.5 truncate text-[14px] font-bold tabular-nums text-[#064E3B] dark:text-emerald-300">{stats.counts.done}/{stats.total} tasks</p>
+          <div className="min-w-0 rounded-lg bg-[#ECFDF5] px-3 py-1.5 dark:bg-emerald-500/10">
+            <p className="truncate text-[9px] font-semibold tracking-wider text-[#059669] dark:text-emerald-400">COMPLETED</p>
+            <p className="mt-px truncate text-xs font-bold tabular-nums text-[#064E3B] dark:text-emerald-300">{Math.round(doneCount)}/{stats.total} tasks</p>
           </div>
-          <div className="min-w-0 rounded-xl bg-[#F4F4F5] px-3.5 py-2.5 dark:bg-[#18181B]">
-            <p className="truncate text-[10.5px] font-semibold tracking-wider text-zinc-500 dark:text-zinc-400">EST. FINISH</p>
-            <p className="mt-0.5 truncate text-[14px] font-bold tabular-nums text-[#09090B] dark:text-white">{open} left</p>
+          <div className="min-w-0 rounded-lg bg-[#F4F4F5] px-3 py-1.5 dark:bg-[#18181B]">
+            <p className="truncate text-[9px] font-semibold tracking-wider text-zinc-500 dark:text-zinc-400">EST. FINISH</p>
+            <p className="mt-px truncate text-xs font-bold tabular-nums text-[#09090B] dark:text-white">{open} left</p>
           </div>
         </div>
 
@@ -268,12 +287,12 @@ export function TaskProgressOverview({
 
           {[0, 25, 50, 75, 100].map((t) => (
             <g key={t}>
-              <line x1={VLEFT} x2={VRIGHT} y1={vy(t)} y2={vy(t)} strokeWidth="1" strokeDasharray="4 4" style={{ stroke: 'var(--chart-grid)' }} />
-              <text x={36} y={vy(t) + 3} textAnchor="end" fontSize="9" fontWeight="500" style={{ fill: 'var(--chart-label)' }}>{t}%</text>
+              <line x1={VLEFT} x2={VRIGHT} y1={vy(t)} y2={vy(t)} strokeWidth="0.75" strokeDasharray="3 3" style={{ stroke: 'var(--chart-grid)' }} />
+              <text x={36} y={vy(t) + 2.5} textAnchor="end" fontSize="7.5" fontWeight="500" style={{ fill: 'var(--chart-label)' }}>{t}%</text>
             </g>
           ))}
           {bars.map((b) => (
-            <line key={b.i} x1={b.x + 13} x2={b.x + 13} y1={VTOP} y2={VBOTTOM} strokeWidth="1" style={{ stroke: 'var(--chart-grid)' }} />
+            <line key={b.i} x1={b.x + 11} x2={b.x + 11} y1={VTOP} y2={VBOTTOM} strokeWidth="0.75" style={{ stroke: 'var(--chart-grid)' }} />
           ))}
 
           {bars.map((b) => (
@@ -281,12 +300,12 @@ export function TaskProgressOverview({
               key={b.i}
               x={b.x}
               y={b.y}
-              width={26}
+              width={22}
               height={b.h}
-              rx="6"
-              initial={{ scaleY: 0.85, opacity: 0.7 }}
-              animate={{ scaleY: [0.9, 1, 0.9], opacity: [0.75, 1, 0.75] }}
-              transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 5, delay: b.i * 0.05, ease: 'easeInOut' }}
+              rx="5"
+              initial={{ scaleY: 0, opacity: 0.7 }}
+              animate={{ scaleY: [1, 0.92, 1], opacity: [0.75, 1, 0.75] }}
+              transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 5, delay: 0.2 + b.i * 0.05, ease: 'easeInOut' }}
               style={{ transformBox: 'fill-box', transformOrigin: 'bottom', fill: b.active ? 'var(--chart-bar-active)' : 'var(--chart-bar)' }}
             />
           ))}
@@ -324,29 +343,33 @@ export function TaskProgressOverview({
           <motion.circle
             cx={lastX}
             cy={lastY}
-            r="10"
-            fillOpacity="0.18"
-            animate={{ scale: [1, 1.35, 1], opacity: [0.7, 1, 0.7] }}
-            transition={{ duration: 1.8, repeat: Infinity, repeatDelay: 5, ease: 'easeInOut' }}
+            r="7"
+            fillOpacity="0.25"
+            animate={{ scale: [1, 1.25, 1], opacity: [0.3, 0.7, 0.3] }}
+            transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
             style={{ fill: 'var(--chart-spline)', transformBox: 'fill-box', transformOrigin: 'center' }}
           />
-          <circle cx={lastX} cy={lastY} r="4.5" style={{ fill: 'var(--chart-spline)' }} stroke="#FFFFFF" strokeWidth="2" />
-          <g>
-            <rect x={tipX} y={tipY} width={tipW} height="22" rx="11" className="fill-[#09090B] dark:fill-emerald-500" />
-            <text x={tipX + tipW / 2} y={tipY + 14.5} textAnchor="middle" fontSize="11" fontWeight="600" className="fill-white dark:fill-[#09090B]">{tip}</text>
-          </g>
+          <circle cx={lastX} cy={lastY} r="3" style={{ fill: 'var(--chart-spline)' }} stroke="#FFFFFF" strokeWidth="1.5" />
+          <motion.g
+            initial={{ y: 8, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: 0.8, duration: 0.5, ease: 'easeOut' }}
+          >
+            <rect x={tipX} y={tipY} width={tipW} height="15" rx="7.5" className="fill-[#09090B] dark:fill-emerald-500" />
+            <text x={tipX + tipW / 2} y={tipY + 10.5} textAnchor="middle" fontSize="9" fontWeight="600" className="fill-white dark:fill-[#09090B]">{tip}</text>
+          </motion.g>
 
           {pacePts.map((p, i) => (
-            <text key={i} x={p[0]} y={222} textAnchor="middle" fontSize="11" fontWeight="500" style={{ fill: 'var(--chart-label)' }}>
-              {last10[i]?.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) ?? `D${i + 1}`}
+            <text key={i} x={p[0]} y={73} textAnchor="middle" fontSize="8" fontWeight="500" style={{ fill: 'var(--chart-label)' }}>
+              {(last10[i]?.date ?? stats.series[stats.series.length - 10 + i]?.date)?.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) ?? `D${i + 1}`}
             </text>
           ))}
         </svg>
 
-        <div className="mt-1 flex items-center justify-center gap-4 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-          <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: 'var(--chart-spline)' }} /> Actual Pace</span>
-          <span className="flex items-center gap-1.5"><span className="h-0 w-3 border-t-2 border-dashed" style={{ borderColor: 'var(--chart-target)' }} /> Target</span>
-          <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-[3px]" style={{ background: 'var(--chart-bar)' }} /> Daily Output</span>
+        <div className="mt-0.5 flex items-center justify-center gap-3 text-[8.5px] font-medium text-zinc-500 dark:text-zinc-400">
+          <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--chart-spline)' }} /> Actual Pace</span>
+          <span className="flex items-center gap-1"><span className="h-0 w-2.5 border-t border-dashed" style={{ borderColor: 'var(--chart-target)' }} /> Target</span>
+          <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-[2px]" style={{ background: 'var(--chart-bar)' }} /> Daily Output</span>
         </div>
       </div>
       )}
@@ -354,7 +377,7 @@ export function TaskProgressOverview({
       {/* Stage Distribution — left column (order-1) */}
       <div className={cn(WHITE_CARD, 'order-1')} style={{ width: '100%', minWidth: 0 }}>
         <div className="flex items-center justify-between">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Stage Distribution</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Stage Distribution</p>
           {selected && onSelectStage ? (
             <button type="button" onClick={() => pickStage(selected)} className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm transition hover:bg-emerald-700">
               <X className="h-3 w-3" /> Reset
@@ -363,8 +386,13 @@ export function TaskProgressOverview({
             <span className="text-[9px] font-semibold uppercase tracking-wide text-slate-300">Click to filter</span>
           ) : null}
         </div>
-        {/* Top segmented pipeline bar — 8px, zero-count stages keep a visible track */}
-        <div className="mt-4 flex h-2 w-full gap-1">
+        {/* Top segmented pipeline bar — fills on mount */}
+        <motion.div
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ duration: 0.8, ease: 'easeOut' }}
+          className="mt-1 flex h-1 w-full origin-left gap-1"
+        >
           {STAGES.map((s) => {
             const n = stats.counts[s.key];
             const pct = stats.total ? (n / stats.total) * 100 : 0;
@@ -377,10 +405,10 @@ export function TaskProgressOverview({
               />
             );
           })}
-        </div>
+        </motion.div>
 
         {/* 4 sleek interactive stage cards */}
-        <div className="mt-3 grid flex-1 grid-cols-2 gap-3">
+        <div className="mt-1.5 grid flex-1 grid-cols-2 gap-1.5">
           {STAGES.map((s, si) => {
             const n = stats.counts[s.key];
             const pct = stats.total ? Math.round((n / stats.total) * 100) : 0;
@@ -393,7 +421,7 @@ export function TaskProgressOverview({
                 disabled={!onSelectStage}
                 onClick={() => pickStage(s.key)}
                 className={cn(
-                  'group relative flex flex-col overflow-hidden rounded-xl border bg-white dark:bg-[#111113] p-3 text-left transition-all duration-200',
+                  'group relative flex flex-col overflow-hidden rounded-lg border bg-white dark:bg-[#111113] p-2 text-left transition-all duration-200',
                   onSelectStage && 'cursor-pointer hover:-translate-y-0.5 hover:shadow-md',
                   active ? 'border-transparent' : 'border-slate-200/80 hover:border-slate-300',
                 )}
@@ -404,36 +432,57 @@ export function TaskProgressOverview({
                 <span className="flex items-center justify-between gap-1">
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: s.color, boxShadow: `0 0 5px ${s.color}88` }} />
-                    <span className="truncate text-[10px] font-extrabold uppercase tracking-wide text-slate-500">{s.label}</span>
+                    <span className="truncate text-[9px] font-extrabold uppercase tracking-wide text-slate-500">{s.label}</span>
                   </span>
                   <span className="shrink-0 rounded-full px-1.5 py-px text-[9px] font-extrabold tabular-nums" style={{ color: s.color, background: `${s.color}14` }}>{pct}%</span>
                 </span>
-                <span className="mt-2 flex items-end justify-between gap-2">
-                  <span className="text-[22px] font-extrabold leading-none tabular-nums text-slate-800">{n}</span>
-                  <span className="flex h-7 items-end gap-0.5">
+                <span className="mt-1 flex items-end justify-between gap-2">
+                  <span className="text-lg font-extrabold leading-none tabular-nums text-slate-800 dark:text-zinc-100">{n}</span>
+                  <span className="flex h-5 items-end gap-0.5">
                     {spark.map((h, i) => (
-                      <span key={i} className="w-1 rounded-sm transition-all duration-500" style={{ height: `${h}%`, background: s.color, opacity: n ? 0.35 + (h / 100) * 0.5 : 0.18 }} />
+                      <motion.span
+                        key={i}
+                        className="w-1 origin-bottom rounded-sm"
+                        style={{ background: s.color, opacity: n ? 0.35 + (h / 100) * 0.5 : 0.18 }}
+                        initial={{ height: `${h}%` }}
+                        animate={{ height: [`${h}%`, `${Math.min(100, h + 12)}%`, `${h}%`] }}
+                        transition={{ duration: 1, repeat: Infinity, repeatDelay: 5, delay: i * 0.1, ease: 'easeInOut' }}
+                      />
                     ))}
                   </span>
                 </span>
-                <span className="mt-1.5 text-[9px] font-bold text-slate-400">{['Ready to start', 'Active work', 'Awaiting client', 'Delivered'][si]}</span>
+                <span className="mt-1 text-[9px] font-bold text-slate-400">{['Ready to start', 'Active work', 'Awaiting client', 'Delivered'][si]}</span>
               </button>
             );
           })}
         </div>
 
         {/* Bottom insight footer */}
-        <div className="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[10px]">
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 pt-1.5 text-[10px] dark:border-zinc-800">
           {stats.counts.todo > 0 ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 font-bold text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-200">
+            <motion.span
+              className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 font-bold text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-200"
+              animate={{ scale: [1, 1.08, 1] }}
+              transition={{ duration: 0.7, repeat: Infinity, repeatDelay: 5, ease: 'easeInOut' }}
+            >
               ⚡ {stats.counts.todo} task{stats.counts.todo === 1 ? '' : 's'} ready to start
-            </span>
+            </motion.span>
           ) : stats.counts.review > 0 ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 font-bold text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-200">
+            <motion.span
+              className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 font-bold text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-200"
+              animate={{ scale: [1, 1.08, 1] }}
+              transition={{ duration: 0.7, repeat: Infinity, repeatDelay: 5, ease: 'easeInOut' }}
+            >
               👁 {stats.counts.review} awaiting client review
-            </span>
+            </motion.span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 font-bold text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-200">✅ All clear</span>
+            <motion.span
+              className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 font-bold text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-200"
+              animate={{ scale: [1, 1.08, 1] }}
+              transition={{ duration: 0.7, repeat: Infinity, repeatDelay: 5, ease: 'easeInOut' }}
+            >
+              ✅ All clear
+            </motion.span>
           )}
           <span className="shrink-0 font-bold tabular-nums text-slate-500">
             Completion Rate: {stats.total ? Math.round((stats.counts.done / stats.total) * 100) : 0}%
