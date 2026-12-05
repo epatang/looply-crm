@@ -224,6 +224,11 @@ function TasksPageInner() {
   });
   const [delTarget, setDelTarget] = useState<{ ids: string[]; label: string } | null>(null);
 
+  // Kanban drag-and-drop state
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [dropOver, setDropOver] = useState<{ col: string; index: number } | null>(null);
+  const [cardOrder, setCardOrder] = useState<Record<string, string[]>>({});
+
   const closeModal = () => {
     setShowCreate(false);
     setEditing(null);
@@ -420,6 +425,52 @@ function TasksPageInner() {
     },
   });
 
+  // Kanban DnD helpers
+  const colTaskIds = (col: string) => displayTasks.filter((t) => t.status === col).map((t) => t.id);
+  const orderedColTasks = (col: string) => {
+    const list = displayTasks.filter((t) => t.status === col);
+    const ord = cardOrder[col];
+    if (!ord?.length) return list;
+    const pos = new Map(ord.map((id, i) => [id, i]));
+    return [...list].sort((a, b) => (pos.get(a.id) ?? 1e9) - (pos.get(b.id) ?? 1e9));
+  };
+  const dragIndexAt = (e: any, colEl: HTMLElement) => {
+    const cards = Array.from(colEl.querySelectorAll<HTMLElement>('[data-task-card]'));
+    for (let i = 0; i < cards.length; i++) {
+      const r = cards[i].getBoundingClientRect();
+      if (e.clientY < r.top + r.height / 2) return i;
+    }
+    return cards.length;
+  };
+  const applyDrop = (targetCol: string, targetIndex: number) => {
+    const id = dragId;
+    setDragId(null);
+    setDropOver(null);
+    if (!id) return;
+    const task = tasks.find((t: any) => t.id === id);
+    if (!task) return;
+    setCardOrder((prev) => {
+      const next = { ...prev };
+      for (const k of Object.keys(next)) next[k] = next[k].filter((x) => x !== id);
+      const current = next[targetCol] ?? colTaskIds(targetCol).filter((x) => x !== id);
+      const idx = Math.max(0, Math.min(targetIndex, current.length));
+      next[targetCol] = [...current.slice(0, idx), id, ...current.slice(idx)];
+      return next;
+    });
+    if (task.status !== targetCol) {
+      updateStatus.mutate(
+        { id, status: targetCol },
+        {
+          onSuccess: () => toast.success(`Moved to ${COLUMN_LABELS[targetCol] ?? targetCol}`),
+          onError: () => {
+            queryClient.invalidateQueries({ queryKey: ['tasks'] });
+            toast.error('Could not move task', 'Status update failed — list refreshed.');
+          },
+        },
+      );
+    }
+  };
+
   // Inline quick-add from grouped spreadsheet rows
   const quickAddTask = useMutation({
     mutationFn: ({ title, projectId }: { title: string; projectId?: string }) =>
@@ -559,16 +610,49 @@ function TasksPageInner() {
       ) : (
         <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 stagger-fade-in">
           {STATUS_COLUMNS.map((col) => {
-            const colTasks = displayTasks.filter((t) => t.status === col);
+            const colTasks = orderedColTasks(col);
             return (
-              <div key={col} className="rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-3 shadow-card card-hover-premium smooth-transition">
+              <div
+                key={col}
+                onDragOver={(e) => {
+                  if (!dragId) return;
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'move';
+                  const idx = dragIndexAt(e, e.currentTarget);
+                  setDropOver((d) => (d?.col === col && d.index === idx ? d : { col, index: idx }));
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropOver((d) => (d?.col === col ? null : d));
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  applyDrop(col, dropOver?.col === col ? dropOver.index : colTasks.length);
+                }}
+                className={`rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-3 shadow-card card-hover-premium smooth-transition transition-colors ${dropOver?.col === col ? 'border-dashed border-[#059669] bg-emerald-50/40 dark:bg-emerald-950/20' : ''}`}
+              >
                 <div className="flex items-center justify-between px-1.5 pb-3">
                   <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400">{COLUMN_LABELS[col]}</p>
                   <span className="rounded-full bg-white dark:bg-[#111113] px-2 py-0.5 text-[11px] font-semibold text-gray-600 dark:text-zinc-400 smooth-transition hover:bg-brand-50 dark:bg-brand-500/10 hover:text-brand-600 dark:text-brand-400">{colTasks.length}</span>
                 </div>
-                <div className="space-y-2.5 min-h-[80px]">
-                  {colTasks.map((task) => (
-                    <div key={task.id} className="group relative rounded-xl bg-white dark:bg-[#111113] p-3.5 shadow-sm ring-1 ring-gray-200/70 hover:ring-brand-300 hover:shadow-lg hover:shadow-brand-100/60 hover:-translate-y-1 transition-all duration-200 animate-fade-in-up smooth-transition">
+                <div className="min-h-[80px] space-y-2.5">
+                  {dropOver?.col === col && dropOver.index === 0 && (
+                    <div className="h-1 rounded-full bg-[#059669]" />
+                  )}
+                  {colTasks.map((task, cardIdx) => (
+                    <div key={task.id} data-task-card>
+                      {dropOver?.col === col && dropOver.index === cardIdx + 1 && (
+                        <div className="mb-2.5 h-1 rounded-full bg-[#059669]" />
+                      )}
+                    <div
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData('text/plain', task.id);
+                        e.dataTransfer.effectAllowed = 'move';
+                        setDragId(task.id);
+                      }}
+                      onDragEnd={() => { setDragId(null); setDropOver(null); }}
+                      className={`group relative cursor-grab rounded-xl bg-white dark:bg-[#111113] p-3.5 shadow-sm ring-1 ring-gray-200/70 transition-all duration-200 animate-fade-in-up smooth-transition hover:ring-brand-300 hover:shadow-lg hover:shadow-brand-100/60 hover:-translate-y-1 active:cursor-grabbing ${dragId === task.id ? 'rotate-[1deg] scale-[1.02] opacity-90 shadow-xl ring-2 ring-[#059669]/60' : ''}`}
+                    >
                       <Link href={`/tasks/${task.id}`} className="block">
                         <p className="text-[13px] font-semibold text-gray-900 dark:text-zinc-100 leading-snug pr-6">{task.title}</p>
                         <p className="text-[11px] text-gray-400 dark:text-zinc-500 mt-1">{task.taskNumber}</p>
@@ -619,7 +703,11 @@ function TasksPageInner() {
                         <TaskMenu task={task} manager={manager} canDelete={isAdmin} onEdit={openEdit} onDelete={confirmDelete} />
                       </div>
                     </div>
+                    </div>
                   ))}
+                  {dropOver?.col === col && dropOver.index >= colTasks.length && colTasks.length > 0 && (
+                    <div className="h-1 rounded-full bg-[#059669]" />
+                  )}
                 </div>
               </div>
             );
