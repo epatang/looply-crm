@@ -36,12 +36,17 @@ export function TaskCompletionDonut({
   memberId,
   onMemberChange,
   className,
+  variant = 'default',
+  title,
 }: {
   tasks: any[];
   members?: any[];
   memberId?: string;
   onMemberChange?: (id: string) => void;
   className?: string;
+  /** 'kpi' = dashboard KPI-cell variant: 112px ring, larger center %, legend below. */
+  variant?: 'default' | 'kpi';
+  title?: string;
 }) {
   const { user, role } = useAuth();
   const normalizedRole = String(role ?? '').toUpperCase();
@@ -87,8 +92,9 @@ export function TaskCompletionDonut({
   const total = scoped.length;
   const pct = total ? Math.round((seg.done / total) * 100) : 0;
 
-  // Donut geometry — 116px ring, 13px stroke, rounded caps, small gaps
-  const SIZE = 116, R = 51, C = 2 * Math.PI * R;
+  // Donut geometry — default 116px ring / kpi 112px ring, 13px stroke, rounded caps, small gaps
+  const kpi = variant === 'kpi';
+  const SIZE = kpi ? 112 : 116, R = kpi ? 49 : 51, C = 2 * Math.PI * R;
   const GAP = total > 1 ? 2.5 : 0; // degrees of breathing room between arcs
   let acc = 0;
   const arcs = SEGMENTS.map((s) => {
@@ -101,9 +107,9 @@ export function TaskCompletionDonut({
   });
 
   return (
-    <div className={cn('flex w-full flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white/95 p-3.5 dark:border-zinc-800 dark:bg-[#111113] lg:w-[210px] lg:shrink-0', className)}>
+    <div className={cn('flex w-full flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white/95 p-3.5 dark:border-zinc-800 dark:bg-[#111113]', className)}>
       <div className="flex items-center justify-between gap-2">
-        <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Task Completion</p>
+        <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">{title ?? 'Task Completion'}</p>
         {isAdmin && memberList.length > 0 && (
           <select
             value={sel}
@@ -119,8 +125,8 @@ export function TaskCompletionDonut({
         )}
       </div>
 
-      <div className="flex flex-1 items-center justify-between gap-3 py-2">
-        <div className="relative h-[116px] w-[116px] shrink-0">
+      <div className={cn('flex flex-1 items-center gap-3 py-2', kpi ? 'flex-col' : 'justify-between')}>
+        <div className={cn('relative shrink-0', kpi ? 'h-[112px] w-[112px]' : 'h-[116px] w-[116px]')}>
           <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} className="-rotate-90">
             <circle cx={SIZE / 2} cy={SIZE / 2} r={R} fill="none" strokeWidth={13} className="stroke-slate-100 dark:stroke-zinc-800" />
             {arcs.map((a) =>
@@ -142,11 +148,11 @@ export function TaskCompletionDonut({
             )}
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-sm font-extrabold tabular-nums leading-none text-slate-900 dark:text-white">{pct}%</span>
-            <span className="mt-0.5 text-[8px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400">{total} tasks</span>
+            <span className={cn('font-extrabold tabular-nums leading-none text-slate-900 dark:text-white', kpi ? 'text-xl' : 'text-sm')}>{pct}%</span>
+            <span className={cn('mt-0.5 font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400', kpi ? 'text-[9px]' : 'text-[8px]')}>{total} {total === 1 ? 'task' : 'tasks'}</span>
           </div>
         </div>
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className={cn('min-w-0 flex-1 space-y-1', kpi && 'grid w-full grid-cols-2 gap-x-2 gap-y-1 space-y-0')}>
           {SEGMENTS.map((s) => (
             <div key={s.key} className="flex items-center gap-1.5 text-[9px] font-semibold text-slate-500 dark:text-zinc-400">
               <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', s.key === 'todo' ? 'bg-[#64748B] dark:bg-[#52525B]' : undefined)} style={s.key === 'todo' ? undefined : { background: s.color }} />

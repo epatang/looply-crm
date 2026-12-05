@@ -31,6 +31,7 @@ import { cn } from '@/lib/utils';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { AnimatedNumber } from '@/components/ui/animated-number';
 import { PendingApprovals } from '@/components/pending-approvals';
+import { TaskCompletionDonut } from '@/components/task-completion-donut';
 import { HrAccessRequests } from '@/components/hr-access-requests';
 import type { WeekRange } from '@/components/layout/workspace-header';
 
@@ -323,6 +324,8 @@ function KpiStrip({
   team,
   members,
   trend,
+  tasks,
+  isAdmin,
 }: {
   cycle: ReturnType<typeof useCycleCompletion>;
   pendingApprovals: number;
@@ -330,6 +333,8 @@ function KpiStrip({
   team: number;
   members: TeamMember[];
   trend: TrendPoint[];
+  tasks: any[];
+  isAdmin: boolean;
 }) {
   const waveId = useId().replace(/:/g, '');
   // Live pace delta: avg daily completions, last 3 days vs first 3 days of the window.
@@ -389,7 +394,7 @@ function KpiStrip({
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -493,6 +498,20 @@ function KpiStrip({
           </Link>
         </motion.div>
       ))}
+
+      {/* Task Completion donut — personal for non-admin, team selector for admin */}
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.06 * (cards.length + 1), duration: 0.55, ease: EASE }}
+        className="min-h-[132px] sm:min-h-[150px]"
+      >
+        <TaskCompletionDonut
+          tasks={tasks}
+          variant="kpi"
+          title={isAdmin ? 'Task Completion' : 'My Task Completion'}
+        />
+      </motion.div>
     </div>
   );
 }
@@ -1106,6 +1125,8 @@ export function WorkspaceOverview({ range = 'this' }: { range?: WeekRange }) {
         team={team}
         members={members}
         trend={trend}
+        tasks={tasks}
+        isAdmin={isAdmin}
       />
 
       <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
