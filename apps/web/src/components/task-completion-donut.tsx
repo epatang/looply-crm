@@ -2,9 +2,11 @@
 
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
 import api from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
-import { fullName } from '@/lib/format';
+import { fullName, initials } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 const DONE = ['completed', 'approved'];
@@ -17,6 +19,18 @@ function isOverdueT(t: any) {
 function assigneeIds(t: any): string[] {
   return (t.assignees ?? []).map((a: any) => a.userId ?? a.user?.id).filter(Boolean);
 }
+function bucketOf(t: any): 'done' | 'active' | 'pending' | 'todo' {
+  if (isDone(t)) return 'done';
+  if (isOverdueT(t)) return 'pending';
+  if (['in_progress', 'in_review', 'client_review', 'changes_requested'].includes(t.status)) return 'active';
+  return 'todo';
+}
+function emptySeg() { return { done: 0, active: 0, pending: 0, todo: 0 }; }
+function segOf(list: any[]) {
+  const c = emptySeg();
+  for (const t of list) c[bucketOf(t)]++;
+  return c;
+}
 
 const SEGMENTS = [
   { key: 'done', label: 'Done', color: '#10B981' },
@@ -25,13 +39,22 @@ const SEGMENTS = [
   { key: 'todo', label: 'Todo', color: '#64748B', darkColor: '#52525B' },
 ] as const;
 
+const BREAKDOWN_SECTIONS = [
+  { key: 'done', title: 'Completed', hint: 'Done', color: '#10B981' },
+  { key: 'active', title: 'In Progress', hint: 'Active', color: '#F59E0B' },
+  { key: 'pending', title: 'Pending / Overdue', hint: 'Pending', color: '#F43F5E' },
+  { key: 'todo', title: 'Not Started', hint: 'Todo', color: '#64748B' },
+] as const;
+
 /**
- * Compact low-height TASK COMPLETION donut.
- * Admin: optional member selector filters the ring (and notifies parent to filter the list).
- * Non-admin: strictly personal — only the logged-in user's assigned tasks.
+ * Compact TASK COMPLETION donut.
+ * Admin: ring always shows overall team completion; clicking the ring opens a
+ * member-wise status breakdown (click a member to filter the task list below).
+ * Non-admin: strictly personal progress, no dropdown, no breakdown.
  */
 export function TaskCompletionDonut({
   tasks,
+  allTasks,
   members,
   memberId,
   onMemberChange,
@@ -40,6 +63,8 @@ export function TaskCompletionDonut({
   title,
 }: {
   tasks: any[];
+  /** Unfiltered task set for the admin ring + breakdown (falls back to `tasks`). */
+  allTasks?: any[];
   members?: any[];
   memberId?: string;
   onMemberChange?: (id: string) => void;
@@ -52,11 +77,9 @@ export function TaskCompletionDonut({
   const normalizedRole = String(role ?? '').toUpperCase();
   const isAdmin = role === 'admin' || ['SUPER_ADMIN', 'ADMIN', 'OWNER'].includes(normalizedRole);
 
-  const [innerMember, setInnerMember] = useState('all');
-  const sel = memberId ?? innerMember;
-  const setSel = (id: string) => { setInnerMember(id); onMemberChange?.(id); };
+  const [breakdownOpen, setBreakdownOpen] = useState(false);
 
-  // Lazily fetch team directory for the admin selector when parent didn't supply it.
+  // Lazily fetch team directory for the admin breakdown when parent didn't supply it.
   const { data: usersData } = useQuery({
     queryKey: ['users'],
     queryFn: () => api.get('/users').then((r) => r.data),
@@ -68,33 +91,36 @@ export function TaskCompletionDonut({
     return (Array.isArray(raw) ? raw : []).filter((u: any) => u.isActive !== false);
   }, [members, usersData]);
 
+  // Ring scope: admin → overall team (allTasks ?? tasks); others → strictly personal.
   const scoped = useMemo(() => {
-    if (isAdmin) {
-      if (sel === 'all') return tasks;
-      return tasks.filter((t) => assigneeIds(t).includes(sel));
-    }
+    if (isAdmin) return allTasks ?? tasks;
     const uid = user?.id;
     if (!uid) return tasks;
     return tasks.filter((t) => assigneeIds(t).includes(uid) || t.createdById === uid || t.ownerId === uid);
-  }, [tasks, isAdmin, sel, user?.id]);
+  }, [tasks, allTasks, isAdmin, user?.id]);
 
-  const seg = useMemo(() => {
-    const c = { done: 0, active: 0, pending: 0, todo: 0 };
-    for (const t of scoped) {
-      if (isDone(t)) c.done++;
-      else if (isOverdueT(t)) c.pending++;
-      else if (['in_progress', 'in_review', 'client_review', 'changes_requested'].includes(t.status)) c.active++;
-      else c.todo++;
-    }
-    return c;
-  }, [scoped]);
-
+  const seg = useMemo(() => segOf(scoped), [scoped]);
   const total = scoped.length;
   const pct = total ? Math.round((seg.done / total) * 100) : 0;
 
+  // Member-wise breakdown (admin only) — computed from the unfiltered set.
+  const breakdown = useMemo(() => {
+    if (!isAdmin) return null;
+    const source = allTasks ?? tasks;
+    const rows = memberList.map((u: any) => {
+      const mine = source.filter((t: any) => assigneeIds(t).includes(u.id));
+      const counts = segOf(mine);
+      const activeTitles = mine.filter((t: any) => bucketOf(t) === 'active').slice(0, 2).map((t: any) => t.title);
+      return { user: u, counts, total: mine.length, activeTitles };
+    }).filter((r) => r.total > 0);
+    const unassigned = source.filter((t: any) => assigneeIds(t).length === 0);
+    const unCounts = segOf(unassigned);
+    return { rows, unassigned: unassigned.length ? { counts: unCounts, total: unassigned.length } : null };
+  }, [isAdmin, allTasks, tasks, memberList]);
+
   // Donut geometry — default 116px ring / kpi 112px ring, 13px stroke, rounded caps, small gaps
   const kpi = variant === 'kpi';
-  const SIZE = kpi ? 112 : 116, R = kpi ? 49 : 51, C = 2 * Math.PI * R;
+  const SIZE = kpi ? 112 : 116, STROKE = 13, R = (SIZE - STROKE) / 2, C = 2 * Math.PI * R;
   const GAP = total > 1 ? 2.5 : 0; // degrees of breathing room between arcs
   let acc = 0;
   const arcs = SEGMENTS.map((s) => {
@@ -106,62 +132,141 @@ export function TaskCompletionDonut({
     return arc;
   });
 
+  const ring = (
+    <div className={cn('relative shrink-0', kpi ? 'h-[112px] w-[112px]' : 'h-[116px] w-[116px]')}>
+      <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} className="-rotate-90">
+        <circle cx={SIZE / 2} cy={SIZE / 2} r={R} fill="none" strokeWidth={STROKE} className="stroke-slate-100 dark:stroke-zinc-800" />
+        {arcs.map((a) =>
+          a.n > 0 ? (
+            <circle
+              key={a.key}
+              cx={SIZE / 2}
+              cy={SIZE / 2}
+              r={R}
+              fill="none"
+              strokeWidth={STROKE}
+              strokeLinecap="round"
+              strokeDasharray={`${a.dash} ${C - a.dash}`}
+              strokeDashoffset={a.offset}
+              className={a.key === 'todo' ? 'stroke-[#64748B] dark:stroke-[#52525B]' : undefined}
+              style={a.key === 'todo' ? undefined : { stroke: a.color }}
+            />
+          ) : null,
+        )}
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className={cn('font-extrabold tabular-nums leading-none text-slate-900 dark:text-white', kpi ? 'text-xl' : 'text-sm')}>{pct}%</span>
+        <span className={cn('mt-0.5 font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400', kpi ? 'text-[9px]' : 'text-[8px]')}>{total} {total === 1 ? 'task' : 'tasks'}</span>
+      </div>
+    </div>
+  );
+
   return (
     <div className={cn('flex w-full flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white/95 p-3.5 dark:border-zinc-800 dark:bg-[#111113]', className)}>
       <div className="flex items-center justify-between gap-2">
         <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">{title ?? 'Task Completion'}</p>
-        {isAdmin && memberList.length > 0 && (
-          <select
-            value={sel}
-            onChange={(e) => setSel(e.target.value)}
-            className="h-6 max-w-[130px] cursor-pointer truncate rounded-md border border-slate-200 bg-white px-1.5 text-[10px] font-semibold text-slate-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
-            title="Filter by member"
-          >
-            <option value="all">All Team</option>
-            {memberList.map((u: any) => (
-              <option key={u.id} value={u.id}>{fullName(u)}</option>
-            ))}
-          </select>
+        {isAdmin && (
+          <span className="hidden text-[9px] font-semibold uppercase tracking-wide text-slate-300 dark:text-zinc-600 sm:inline">Click ring for details</span>
         )}
       </div>
 
       <div className={cn('flex flex-1 items-center gap-3 py-2', kpi ? 'flex-col' : 'justify-between')}>
-        <div className={cn('relative shrink-0', kpi ? 'h-[112px] w-[112px]' : 'h-[116px] w-[116px]')}>
-          <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} className="-rotate-90">
-            <circle cx={SIZE / 2} cy={SIZE / 2} r={R} fill="none" strokeWidth={13} className="stroke-slate-100 dark:stroke-zinc-800" />
-            {arcs.map((a) =>
-              a.n > 0 ? (
-                <circle
-                  key={a.key}
-                  cx={SIZE / 2}
-                  cy={SIZE / 2}
-                  r={R}
-                  fill="none"
-                  strokeWidth={13}
-                  strokeLinecap="round"
-                  strokeDasharray={`${a.dash} ${C - a.dash}`}
-                  strokeDashoffset={a.offset}
-                  className={a.key === 'todo' ? 'stroke-[#64748B] dark:stroke-[#52525B]' : undefined}
-                  style={a.key === 'todo' ? undefined : { stroke: a.color }}
-                />
-              ) : null,
-            )}
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className={cn('font-extrabold tabular-nums leading-none text-slate-900 dark:text-white', kpi ? 'text-xl' : 'text-sm')}>{pct}%</span>
-            <span className={cn('mt-0.5 font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400', kpi ? 'text-[9px]' : 'text-[8px]')}>{total} {total === 1 ? 'task' : 'tasks'}</span>
-          </div>
-        </div>
+        {isAdmin ? (
+          <button
+            type="button"
+            onClick={() => setBreakdownOpen(true)}
+            className="cursor-pointer rounded-full transition hover:ring-2 hover:ring-emerald-400/60 focus:outline-none"
+            title="Team task status breakdown"
+          >
+            {ring}
+          </button>
+        ) : (
+          ring
+        )}
         <div className={cn('min-w-0 flex-1 space-y-1', kpi && 'grid w-full grid-cols-2 gap-x-2 gap-y-1 space-y-0')}>
           {SEGMENTS.map((s) => (
-            <div key={s.key} className="flex items-center gap-1.5 text-[9px] font-semibold text-slate-500 dark:text-zinc-400">
+            <div key={s.key} className="flex items-center gap-1.5 whitespace-nowrap text-[9px] font-semibold text-slate-500 dark:text-zinc-400">
               <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', s.key === 'todo' ? 'bg-[#64748B] dark:bg-[#52525B]' : undefined)} style={s.key === 'todo' ? undefined : { background: s.color }} />
-              <span className="truncate">{s.label}</span>
+              <span>{s.label}</span>
               <span className="ml-auto tabular-nums text-slate-400 dark:text-zinc-500">{seg[s.key as keyof typeof seg]}</span>
             </div>
           ))}
         </div>
       </div>
+
+      {/* Admin member-wise status breakdown */}
+      {breakdownOpen && isAdmin && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/25 p-3 backdrop-blur-[1px] sm:p-4" onClick={() => setBreakdownOpen(false)}>
+          <div
+            className="max-h-[85vh] w-full max-w-md animate-scale-in overflow-y-auto rounded-2xl border border-slate-300 bg-white shadow-2xl dark:border-zinc-600 dark:bg-[#111113]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-zinc-700">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">Team Task Status Breakdown</h3>
+                <p className="text-[11px] text-slate-500 dark:text-zinc-400">Click a member to filter the task list</p>
+              </div>
+              <button type="button" onClick={() => setBreakdownOpen(false)} className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-zinc-800">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-3 p-4">
+              {/* All Team reset */}
+              <button
+                type="button"
+                onClick={() => { onMemberChange?.('all'); setBreakdownOpen(false); }}
+                className={cn('flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left transition', memberId === 'all' || !memberId ? 'border-emerald-300 bg-emerald-50/60 dark:border-emerald-500/40 dark:bg-emerald-500/10' : 'border-slate-200 hover:border-emerald-300 dark:border-zinc-700 dark:hover:border-emerald-500/40')}
+              >
+                <span className="text-[12px] font-bold text-slate-800 dark:text-zinc-100">All Team</span>
+                <span className="text-[10px] font-semibold tabular-nums text-slate-500 dark:text-zinc-400">{total} tasks</span>
+              </button>
+
+              {BREAKDOWN_SECTIONS.map((sec) => {
+                const rows = breakdown?.rows.filter((r) => r.counts[sec.key] > 0) ?? [];
+                const un = breakdown?.unassigned && breakdown.unassigned.counts[sec.key] > 0 ? breakdown.unassigned : null;
+                if (!rows.length && !un) return null;
+                return (
+                  <div key={sec.key}>
+                    <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider" style={{ color: sec.color }}>
+                      <span className="h-1.5 w-1.5 rounded-full" style={{ background: sec.color }} />
+                      {sec.title}
+                    </p>
+                    <div className="space-y-1">
+                      {rows.map((r) => (
+                        <button
+                          key={r.user.id}
+                          type="button"
+                          onClick={() => { onMemberChange?.(r.user.id); setBreakdownOpen(false); }}
+                          className={cn('flex w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left transition', memberId === r.user.id ? 'border-emerald-300 bg-emerald-50/60 dark:border-emerald-500/40 dark:bg-emerald-500/10' : 'border-slate-200/80 hover:border-emerald-300 dark:border-zinc-700/80 dark:hover:border-emerald-500/40')}
+                        >
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#18181B] text-[8px] font-bold text-white dark:bg-zinc-200 dark:text-zinc-900">
+                            {initials(r.user.firstName, r.user.lastName)}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[11.5px] font-semibold text-slate-800 dark:text-zinc-100">{fullName(r.user)}</span>
+                            {sec.key === 'active' && r.activeTitles.length > 0 && (
+                              <span className="block truncate text-[9.5px] text-slate-400 dark:text-zinc-500">{r.activeTitles.join(' · ')}</span>
+                            )}
+                          </span>
+                          <span className="shrink-0 text-[11px] font-bold tabular-nums" style={{ color: sec.color }}>{r.counts[sec.key]}</span>
+                        </button>
+                      ))}
+                      {un && (
+                        <div className="flex items-center gap-2 rounded-lg border border-dashed border-slate-300 px-2.5 py-1.5 dark:border-zinc-600">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-[8px] font-bold text-slate-500 dark:bg-zinc-700 dark:text-zinc-300">?</span>
+                          <span className="min-w-0 flex-1 text-[11.5px] font-semibold text-slate-500 dark:text-zinc-400">Unassigned</span>
+                          <span className="shrink-0 text-[11px] font-bold tabular-nums" style={{ color: sec.color }}>{un.counts[sec.key]}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 }

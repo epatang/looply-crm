@@ -610,6 +610,7 @@ function TasksPageInner() {
           completionMembers={assigneeMembers}
           completionMemberId={completionMember}
           onCompletionMemberChange={setCompletionMember}
+          completionAllTasks={tasks}
         />
       )}
 

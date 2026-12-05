@@ -65,6 +65,7 @@ export function TaskProgressOverview({
   completionMembers,
   completionMemberId,
   onCompletionMemberChange,
+  completionAllTasks,
 }: {
   tasks: any[];
   compact?: boolean;
@@ -78,6 +79,8 @@ export function TaskProgressOverview({
   completionMembers?: any[];
   completionMemberId?: string;
   onCompletionMemberChange?: (id: string) => void;
+  /** Unfiltered task set for the admin donut ring + member breakdown. */
+  completionAllTasks?: any[];
 }) {
   const [selected, setSelected] = useState<StageKey | null>(null);
   const { role } = useAuth();
@@ -257,10 +260,10 @@ export function TaskProgressOverview({
   ];
 
   return (
-    <div className={cn('grid w-full min-w-0 grid-cols-1 items-stretch gap-4', compact ? 'gap-3 lg:grid-cols-2' : (showVelocity ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_210px]' : 'lg:grid-cols-[minmax(0,1fr)_210px]'))}>
+    <div className={cn('grid w-full min-w-0 grid-cols-1 items-stretch gap-4', compact ? 'gap-3 lg:grid-cols-2' : showVelocity ? 'lg:grid-cols-12' : 'lg:grid-cols-[minmax(0,1fr)_210px]')}>
       {/* Task Velocity & Pace (white + obsidian + emerald) — right column */}
       {showVelocity && (
-      <div className="relative order-2 flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-3 text-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:text-[#FAFAFA] sm:p-4" style={{ width: '100%', minWidth: 0 }}>
+      <div className={cn('relative order-3 flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-3 text-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:text-[#FAFAFA] sm:p-4 lg:col-span-5')} style={{ width: '100%', minWidth: 0 }}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-baseline gap-2">
             <h3 className="shrink-0 text-[13px] font-bold text-[#09090B] dark:text-[#FAFAFA]">Task Velocity &amp; Pace</h3>
@@ -291,7 +294,8 @@ export function TaskProgressOverview({
           </div>
         </div>
 
-        {/* Dual-layer hybrid chart */}
+        {/* Dual-layer hybrid chart — flex-1 fill so the card has zero dead space */}
+        <div className="flex min-h-[140px] flex-1 flex-col justify-end">
         <svg viewBox={`0 0 ${VW} ${VH}`} className="h-auto w-full" role="img" aria-label={`Task velocity: ${pctDone}% done, ${open} left`}>
           <defs>
             <linearGradient id="tvGrad" x1="0" y1="0" x2="0" y2="1">
@@ -380,6 +384,7 @@ export function TaskProgressOverview({
             </text>
           ))}
         </svg>
+        </div>
 
         <div className="mt-0.5 flex items-center justify-center gap-3 text-[8.5px] font-medium text-zinc-500 dark:text-zinc-400">
           <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--chart-spline)' }} /> Actual Pace</span>
@@ -390,7 +395,7 @@ export function TaskProgressOverview({
       )}
 
       {/* Stage Distribution — border-only, no colored strips */}
-      <div className={cn(WHITE_CARD, 'order-1')} style={{ width: '100%', minWidth: 0 }}>
+      <div className={cn(WHITE_CARD, 'order-1', !compact && showVelocity && 'lg:col-span-4')} style={{ width: '100%', minWidth: 0 }}>
         <div className="mb-2 flex items-center justify-between gap-1">
           <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 sm:text-[11px]">Stage Distribution</p>
           {selected && onSelectStage ? (
@@ -476,14 +481,15 @@ export function TaskProgressOverview({
         </div>
       </div>
 
-      {/* Task Completion donut — compact third column (hidden in compact/project-drawer mode) */}
+      {/* Task Completion donut — centered column (hidden in compact/project-drawer mode) */}
       {!compact && (
         <TaskCompletionDonut
           tasks={tasks}
+          allTasks={completionAllTasks}
           members={completionMembers}
           memberId={completionMemberId}
           onMemberChange={onCompletionMemberChange}
-          className="order-3 lg:w-[210px]"
+          className={cn('order-2', showVelocity ? 'lg:col-span-3' : 'lg:w-[210px]')}
         />
       )}
 
