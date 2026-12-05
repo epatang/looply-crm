@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import api from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
@@ -79,9 +78,9 @@ export function TaskCompletionDonut({
 
   const [hoverOpen, setHoverOpen] = useState(false);
   const [pinned, setPinned] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const anchorRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
 
   const cancelClose = () => {
@@ -91,23 +90,13 @@ export function TaskCompletionDonut({
     cancelClose();
     closeTimer.current = setTimeout(() => setHoverOpen(false), 150);
   };
-  const showAt = () => {
-    const r = anchorRef.current?.getBoundingClientRect();
-    if (r) {
-      setPos({
-        top: Math.min(r.bottom + 8, Math.max(8, window.innerHeight - 380)),
-        left: Math.max(8, Math.min(r.left, window.innerWidth - 340)),
-      });
-    }
-    setHoverOpen(true);
-  };
 
   // Pinned popover: outside click / Esc dismisses.
   useEffect(() => {
     if (!pinned) return;
     const onDoc = (e: MouseEvent) => {
       const t = e.target as Node;
-      if (anchorRef.current?.contains(t) || popRef.current?.contains(t)) return;
+      if (cardRef.current?.contains(t)) return;
       setPinned(false);
     };
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setPinned(false); };
@@ -162,7 +151,7 @@ export function TaskCompletionDonut({
 
   // Donut geometry — default 164px ring / kpi 112px ring, rounded caps, small gaps
   const kpi = variant === 'kpi';
-  const SIZE = kpi ? 112 : 164, STROKE = kpi ? 13 : 18, R = (SIZE - STROKE) / 2, C = 2 * Math.PI * R;
+  const SIZE = kpi ? 112 : 140, STROKE = kpi ? 13 : 15, R = (SIZE - STROKE) / 2, C = 2 * Math.PI * R;
   const GAP = total > 1 ? 2.5 : 0; // degrees of breathing room between arcs
   let acc = 0;
   const arcs = SEGMENTS.map((s) => {
@@ -175,7 +164,7 @@ export function TaskCompletionDonut({
   });
 
   const ring = (
-    <div className={cn('relative shrink-0', kpi ? 'h-[112px] w-[112px]' : 'h-[164px] w-[164px]')}>
+    <div className={cn('relative shrink-0', kpi ? 'h-[112px] w-[112px]' : 'h-[140px] w-[140px]')}>
       <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} className="-rotate-90">
         <circle cx={SIZE / 2} cy={SIZE / 2} r={R} fill="none" strokeWidth={STROKE} className="stroke-slate-100 dark:stroke-zinc-800" />
         {arcs.map((a) =>
@@ -204,7 +193,7 @@ export function TaskCompletionDonut({
   );
 
   return (
-    <div className={cn('flex w-full flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white/95 p-3.5 dark:border-zinc-800 dark:bg-[#111113]', className)}>
+    <div ref={cardRef} className={cn('relative flex min-w-0 w-full flex-col justify-between overflow-visible rounded-2xl border border-slate-200 bg-white/95 p-3.5 dark:border-zinc-800 dark:bg-[#111113]', className)}>
       <div className="flex items-center justify-between gap-2">
         <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">{title ?? 'Task Completion'}</p>
         {isAdmin && (
@@ -212,17 +201,17 @@ export function TaskCompletionDonut({
         )}
       </div>
 
-      <div className={cn('flex flex-1 items-center py-2', kpi ? 'flex-col gap-3' : 'justify-center gap-7 px-2')}>
+      <div className={cn('flex flex-1 flex-wrap items-center justify-center gap-x-6 gap-y-2 py-2', kpi ? 'flex-col gap-3' : 'px-2')}>
         {isAdmin ? (
           <div
             ref={anchorRef}
             className="cursor-pointer rounded-full transition hover:ring-2 hover:ring-emerald-400/60"
-            onMouseEnter={() => { cancelClose(); showAt(); }}
+            onMouseEnter={() => { cancelClose(); setHoverOpen(true); }}
             onMouseLeave={scheduleClose}
           >
             <button
               type="button"
-              onClick={() => { if (!hoverOpen) showAt(); setPinned((p) => !p); }}
+              onClick={() => { setHoverOpen(true); setPinned((p) => !p); }}
               className="block rounded-full focus:outline-none"
               title="Team task status breakdown"
               aria-expanded={breakdownVisible}
@@ -245,11 +234,10 @@ export function TaskCompletionDonut({
       </div>
 
       {/* Admin member-wise status breakdown — hover + click floating popover */}
-      {breakdownVisible && pos && typeof document !== 'undefined' && createPortal(
+      {breakdownVisible && (
         <div
           ref={popRef}
-          className="fixed z-50 w-72 animate-scale-in overflow-hidden rounded-2xl border border-slate-200 bg-white/95 shadow-xl backdrop-blur-md dark:border-zinc-800 dark:bg-[#111113]/95 sm:w-80"
-          style={{ top: pos.top, left: pos.left }}
+          className="absolute left-1/2 top-full z-50 mt-2 max-h-72 w-72 -translate-x-1/2 animate-scale-in overflow-y-auto rounded-2xl border border-slate-200 bg-white/95 shadow-2xl backdrop-blur-md dark:border-zinc-800 dark:bg-[#111113]/95 sm:w-80"
           onMouseEnter={cancelClose}
           onMouseLeave={scheduleClose}
         >
@@ -315,8 +303,7 @@ export function TaskCompletionDonut({
                 );
               })}
             </div>
-        </div>,
-        document.body,
+        </div>
       )}
     </div>
   );

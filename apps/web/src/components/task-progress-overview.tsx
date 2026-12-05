@@ -260,10 +260,10 @@ export function TaskProgressOverview({
   ];
 
   return (
-    <div className={cn('grid w-full min-w-0 grid-cols-1 items-stretch gap-4', compact ? 'gap-3 lg:grid-cols-2' : showVelocity ? 'lg:grid-cols-12' : 'lg:grid-cols-[minmax(0,1fr)_210px]')}>
+    <div className={cn('grid w-full min-w-0 grid-cols-1 items-stretch gap-4', compact ? 'gap-3 lg:grid-cols-2' : showVelocity ? 'md:grid-cols-12' : 'lg:grid-cols-[minmax(0,1fr)_210px]')}>
       {/* Task Velocity & Pace (white + obsidian + emerald) — right column */}
       {showVelocity && (
-      <div className={cn('relative order-3 flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-3 text-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:text-[#FAFAFA] sm:p-4 lg:col-span-5')} style={{ width: '100%', minWidth: 0 }}>
+      <div className={cn('relative order-3 flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-3 text-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:text-[#FAFAFA] sm:p-4 md:col-span-5')} style={{ width: '100%', minWidth: 0 }}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-baseline gap-2">
             <h3 className="shrink-0 text-[13px] font-bold text-[#09090B] dark:text-[#FAFAFA]">Task Velocity &amp; Pace</h3>
@@ -395,7 +395,7 @@ export function TaskProgressOverview({
       )}
 
       {/* Stage Distribution — border-only, no colored strips */}
-      <div className={cn(WHITE_CARD, 'order-1', !compact && showVelocity && 'lg:col-span-4')} style={{ width: '100%', minWidth: 0 }}>
+      <div className={cn(WHITE_CARD, 'order-1', !compact && showVelocity && 'md:col-span-4')} style={{ width: '100%', minWidth: 0 }}>
         <div className="mb-2 flex items-center justify-between gap-1">
           <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 sm:text-[11px]">Stage Distribution</p>
           {selected && onSelectStage ? (
@@ -489,7 +489,7 @@ export function TaskProgressOverview({
           members={completionMembers}
           memberId={completionMemberId}
           onMemberChange={onCompletionMemberChange}
-          className={cn('order-2', showVelocity ? 'lg:col-span-3' : 'lg:w-[210px]')}
+          className={cn('order-2', showVelocity ? 'md:col-span-3' : 'lg:w-[210px]')}
         />
       )}
 
