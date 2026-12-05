@@ -118,9 +118,9 @@ export function TaskCompletionDonut({
     return { rows, unassigned: unassigned.length ? { counts: unCounts, total: unassigned.length } : null };
   }, [isAdmin, allTasks, tasks, memberList]);
 
-  // Donut geometry — default 116px ring / kpi 112px ring, 13px stroke, rounded caps, small gaps
+  // Donut geometry — default 164px ring / kpi 112px ring, rounded caps, small gaps
   const kpi = variant === 'kpi';
-  const SIZE = kpi ? 112 : 116, STROKE = 13, R = (SIZE - STROKE) / 2, C = 2 * Math.PI * R;
+  const SIZE = kpi ? 112 : 164, STROKE = kpi ? 13 : 18, R = (SIZE - STROKE) / 2, C = 2 * Math.PI * R;
   const GAP = total > 1 ? 2.5 : 0; // degrees of breathing room between arcs
   let acc = 0;
   const arcs = SEGMENTS.map((s) => {
@@ -133,7 +133,7 @@ export function TaskCompletionDonut({
   });
 
   const ring = (
-    <div className={cn('relative shrink-0', kpi ? 'h-[112px] w-[112px]' : 'h-[116px] w-[116px]')}>
+    <div className={cn('relative shrink-0', kpi ? 'h-[112px] w-[112px]' : 'h-[164px] w-[164px]')}>
       <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} className="-rotate-90">
         <circle cx={SIZE / 2} cy={SIZE / 2} r={R} fill="none" strokeWidth={STROKE} className="stroke-slate-100 dark:stroke-zinc-800" />
         {arcs.map((a) =>
@@ -155,8 +155,8 @@ export function TaskCompletionDonut({
         )}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className={cn('font-extrabold tabular-nums leading-none text-slate-900 dark:text-white', kpi ? 'text-xl' : 'text-sm')}>{pct}%</span>
-        <span className={cn('mt-0.5 font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400', kpi ? 'text-[9px]' : 'text-[8px]')}>{total} {total === 1 ? 'task' : 'tasks'}</span>
+        <span className={cn('font-extrabold tabular-nums leading-none text-slate-900 dark:text-white', kpi ? 'text-xl' : 'text-2xl')}>{pct}%</span>
+        <span className={cn('font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400', kpi ? 'mt-0.5 text-[9px]' : 'mt-1 text-[10px]')}>{total} {total === 1 ? 'task' : 'tasks'}</span>
       </div>
     </div>
   );
@@ -170,7 +170,7 @@ export function TaskCompletionDonut({
         )}
       </div>
 
-      <div className={cn('flex flex-1 items-center gap-3 py-2', kpi ? 'flex-col' : 'justify-between')}>
+      <div className={cn('flex flex-1 items-center py-2', kpi ? 'flex-col gap-3' : 'justify-center gap-7 px-2')}>
         {isAdmin ? (
           <button
             type="button"
@@ -183,9 +183,9 @@ export function TaskCompletionDonut({
         ) : (
           ring
         )}
-        <div className={cn('min-w-0 flex-1 space-y-1', kpi && 'grid w-full grid-cols-2 gap-x-2 gap-y-1 space-y-0')}>
+        <div className={cn('min-w-0', kpi ? 'grid w-full grid-cols-2 gap-x-2 gap-y-1 space-y-0' : 'w-[125px] shrink-0 space-y-2.5')}>
           {SEGMENTS.map((s) => (
-            <div key={s.key} className="flex items-center gap-1.5 whitespace-nowrap text-[9px] font-semibold text-slate-500 dark:text-zinc-400">
+            <div key={s.key} className={cn('flex items-center gap-1.5 whitespace-nowrap font-semibold text-slate-500 dark:text-zinc-400', kpi ? 'text-[9px]' : 'text-[11px]')}>
               <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', s.key === 'todo' ? 'bg-[#64748B] dark:bg-[#52525B]' : undefined)} style={s.key === 'todo' ? undefined : { background: s.color }} />
               <span>{s.label}</span>
               <span className="ml-auto tabular-nums text-slate-400 dark:text-zinc-500">{seg[s.key as keyof typeof seg]}</span>
