@@ -176,6 +176,17 @@ export function DateTimePicker({
           className="fixed z-[9999] w-[300px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-[#111113] sm:w-[620px]"
           style={{ top: pos.top, left: pos.left }}
         >
+          {/* Selected timestamp preview bar */}
+          <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/80 px-4 py-2.5 text-xs font-semibold dark:border-zinc-800 dark:bg-zinc-900/80">
+            <span className="text-[#09090B] dark:text-zinc-100">
+              {mode === 'time' ? 'Selected time' : `Selected: ${draft ? `${pad(draft.d)} ${MONTHS[draft.m].slice(0, 3)} ${draft.y}` : '—'}`}
+            </span>
+            {mode !== 'date' && (
+              <span className="rounded-md border border-emerald-200/70 bg-emerald-50 px-2 py-0.5 text-[#059669] dark:border-emerald-800/50 dark:bg-emerald-950/50">
+                {draft ? `${pad(hour12)}:${pad(draft.mm)} ${isPm ? 'PM' : 'AM'}` : '—:—'}
+              </span>
+            )}
+          </div>
           <div className="flex flex-col sm:flex-row">
             {/* Calendar pane */}
             {mode !== 'time' && (
@@ -222,38 +233,40 @@ export function DateTimePicker({
             {/* Time pane */}
             {mode !== 'date' && (
               <div className={cn('border-slate-100 p-3 dark:border-zinc-800/80', mode !== 'time' && 'w-full border-t sm:w-[220px] sm:border-l sm:border-t-0')}>
-                <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Time</p>
-                <div className="grid max-h-[168px] grid-cols-4 gap-1 overflow-y-auto pr-0.5">
+                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Hour</p>
+                <div className="grid grid-cols-4 gap-1.5">
                   {HOURS.map((h) => (
                     <button
                       key={h}
                       type="button"
                       onClick={() => setHour(h)}
                       className={cn(
-                        'rounded-lg py-1.5 text-[12px] font-semibold tabular-nums transition',
-                        hour12 === h ? 'bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]' : 'text-slate-600 hover:bg-emerald-50 dark:text-zinc-300 dark:hover:bg-emerald-950/40',
+                        'flex h-8 items-center justify-center rounded-lg text-xs font-medium tabular-nums transition',
+                        hour12 === h ? 'bg-[#059669] font-semibold text-white shadow-sm' : 'text-slate-600 hover:bg-emerald-50 dark:text-zinc-300 dark:hover:bg-emerald-950/40',
                       )}
                     >
                       {pad(h)}
                     </button>
                   ))}
                 </div>
-                <div className="mt-2 grid grid-cols-6 gap-1">
+                <div className="my-2.5 border-t border-slate-100 dark:border-zinc-800" />
+                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Minute</p>
+                <div className="grid grid-cols-6 gap-1 rounded-xl border border-slate-200/60 bg-slate-50/90 p-1.5 dark:border-zinc-800 dark:bg-zinc-900/70">
                   {MINUTES.map((m) => (
                     <button
                       key={m}
                       type="button"
                       onClick={() => setMinute(m)}
                       className={cn(
-                        'rounded-md py-1 text-[11px] font-semibold tabular-nums transition',
-                        draft?.mm === m ? 'bg-[#059669] text-white' : 'text-slate-600 hover:bg-emerald-50 dark:text-zinc-300 dark:hover:bg-emerald-950/40',
+                        'rounded-md py-1 text-[11px] font-medium tabular-nums transition',
+                        draft?.mm === m ? 'bg-[#09090B] font-semibold text-white dark:bg-white dark:text-[#09090B]' : 'text-slate-600 hover:bg-emerald-50 dark:text-zinc-300 dark:hover:bg-emerald-950/40',
                       )}
                     >
                       {pad(m)}
                     </button>
                   ))}
                 </div>
-                <div className="mt-2 flex rounded-lg bg-slate-100 p-0.5 dark:bg-zinc-800">
+                <div className="mt-2.5 flex rounded-lg bg-slate-100 p-0.5 dark:bg-zinc-800">
                   {(['AM', 'PM'] as const).map((p) => {
                     const pm = p === 'PM';
                     const active = isPm === pm;
