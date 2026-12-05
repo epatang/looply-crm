@@ -162,6 +162,7 @@ function ZohoTaskGridImpl({
   const [quickAdd, setQuickAdd] = useState<Record<string, string>>({});
 
   const groups = useMemo(() => buildGroups(groupBy, tasks, users ?? []), [groupBy, tasks, users]);
+  const showGroupChrome = groups.length > 1;
   const isOpen = (k: string) => openGroups[k] ?? true; // expanded by default
   const toggleGroup = (k: string) => setOpenGroups((m) => ({ ...m, [k]: !isOpen(k) }));
 
@@ -230,6 +231,7 @@ function ZohoTaskGridImpl({
               return (
                 <Fragment key={g.key}>
                   {/* group header row */}
+                  {showGroupChrome && (
                   <tr key={`g-${g.key}`} className="bg-[#F4F4F5]/80 dark:bg-zinc-900/60">
                     <td className={tdCls} colSpan={2}>
                       <button type="button" onClick={() => toggleGroup(g.key)} className="flex items-center gap-1 text-slate-500 hover:text-slate-700">
@@ -250,9 +252,10 @@ function ZohoTaskGridImpl({
                       </div>
                     </td>
                   </tr>
+                  )}
 
                   {/* Manager/Strategist-Wise: crowned team-status widget under group header */}
-                  {(groupBy === 'manager' || groupBy === 'strategist') && open && g.user && (
+                  {showGroupChrome && (groupBy === 'manager' || groupBy === 'strategist') && open && g.user && (
                     <tr className="bg-[#ECFDF5]/50 dark:bg-emerald-500/10/50">
                       <td className={tdCls} colSpan={2}></td>
                       <td className={tdCls} colSpan={12}>
@@ -264,7 +267,7 @@ function ZohoTaskGridImpl({
                   )}
 
                   {/* Employee-Wise: workload timeline widget under group header */}
-                  {groupBy === 'employee' && open && g.user && (
+                  {showGroupChrome && groupBy === 'employee' && open && g.user && (
                     <tr className="bg-[#F4F4F5]/60 dark:bg-zinc-900/40">
                       <td className={tdCls} colSpan={2}></td>
                       <td className={tdCls} colSpan={12}>
@@ -286,7 +289,7 @@ function ZohoTaskGridImpl({
                   )}
 
                   <AnimatePresence initial={false}>
-                    {open && sortedTasks(g.tasks).map((t) => {
+                    {(!showGroupChrome || open) && sortedTasks(g.tasks).map((t) => {
                       const st = statusStyle(t.status);
                       const cd = countdown(t);
                       const owner = t.assignees?.[0]?.user ?? t.assignees?.[0];
