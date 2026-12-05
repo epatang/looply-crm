@@ -176,7 +176,7 @@ export default function IssueDetailPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="text-gray-500 dark:text-zinc-400">Loading issue...</div>
+        <div className="text-gray-500 dark:text-zinc-400">Loading dependency...</div>
       </div>
     );
   }
@@ -184,10 +184,10 @@ export default function IssueDetailPage() {
   if (!issue) {
     return (
       <div className="flex flex-col items-center justify-center py-12">
-        <p className="text-gray-500 dark:text-zinc-400">Issue not found</p>
+        <p className="text-gray-500 dark:text-zinc-400">Dependency not found</p>
         <Link href="/issues">
           <Button variant="outline" className="mt-4">
-            Back to Issues
+            Back to Dependencies
           </Button>
         </Link>
       </div>
@@ -218,7 +218,7 @@ export default function IssueDetailPage() {
         >
           <DropdownMenuItem onClick={() => setShowEditModal(true)}>
             <Pencil className="h-4 w-4 mr-2" />
-            Edit Issue
+            Edit Dependency
           </DropdownMenuItem>
         </DropdownMenu>
       </div>

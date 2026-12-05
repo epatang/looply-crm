@@ -48,7 +48,7 @@ interface Issue {
 }
 
 const STATUS_TABS = [
-  { value: 'all', label: 'All Issues' },
+  { value: 'all', label: 'All Dependencies' },
   { value: 'open', label: 'Open' },
   { value: 'in_progress', label: 'In Progress' },
   { value: 'ignore', label: 'Ignore' },
@@ -170,7 +170,7 @@ export default function IssuesPage() {
 
   const handleBulkDelete = () => {
     if (selectedIssues.size === 0) return;
-    if (confirm(`Are you sure you want to delete ${selectedIssues.size} issue(s)?`)) {
+    if (confirm(`Are you sure you want to delete ${selectedIssues.size} dependenc${selectedIssues.size===1?'y':'ies'}?`)) {
       selectedIssues.forEach(id => deleteIssueMutation.mutate(id));
     }
   };
@@ -179,15 +179,15 @@ export default function IssuesPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900 dark:text-zinc-100">Issues</h1>
-          <p className="text-sm text-gray-500 dark:text-zinc-400 mt-1">Track and manage issues across projects</p>
+          <h1 className="text-2xl font-semibold text-gray-900 dark:text-zinc-100">Dependencies</h1>
+          <p className="text-sm text-gray-500 dark:text-zinc-400 mt-1">Track and manage dependencies across projects</p>
         </div>
         <Button
           className="bg-brand-600 hover:bg-brand-700 text-white shadow-sm"
           onClick={() => setShowCreateModal(true)}
         >
           <Plus className="mr-2 h-4 w-4" />
-          New Issue
+          New Dependency
         </Button>
       </div>
 
@@ -210,7 +210,7 @@ export default function IssuesPage() {
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-zinc-500" />
               <input
                 type="search"
-                placeholder="Search issues..."
+                placeholder="Search dependencies..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-gray-50 dark:bg-[#1B1B1D] py-2 pl-10 pr-4 text-sm text-gray-900 dark:text-zinc-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
@@ -264,7 +264,7 @@ export default function IssuesPage() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <p className="text-sm font-medium text-brand-900">
-                {selectedIssues.size} issue(s) selected
+                {selectedIssues.size} {selectedIssues.size === 1 ? 'dependency' : 'dependencies'} selected
               </p>
               <div className="flex items-center gap-2">
                 <select
@@ -294,7 +294,7 @@ export default function IssuesPage() {
       {/* Issues List */}
       {isLoading ? (
         <div className="flex items-center justify-center py-12">
-          <div className="text-gray-500 dark:text-zinc-400">Loading issues...</div>
+          <div className="text-gray-500 dark:text-zinc-400">Loading dependencies...</div>
         </div>
       ) : filteredIssues.length === 0 ? (
         <Card className="border-gray-200 dark:border-zinc-800 shadow-sm">
@@ -302,7 +302,7 @@ export default function IssuesPage() {
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gray-100 dark:bg-zinc-800 mb-4">
               <AlertCircle className="h-8 w-8 text-gray-400 dark:text-zinc-500" />
             </div>
-            <p className="text-gray-500 dark:text-zinc-400">No issues found</p>
+            <p className="text-gray-500 dark:text-zinc-400">No dependencies found</p>
             <Button variant="outline" className="mt-4" onClick={() => setShowCreateModal(true)}>
               Create your first issue
             </Button>
@@ -323,7 +323,7 @@ export default function IssuesPage() {
                         className="rounded border-gray-300 text-brand-600 dark:text-brand-400 focus:ring-brand-500"
                       />
                     </th>
-                    <th className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-zinc-500">Issue</th>
+                    <th className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-zinc-500">Dependency</th>
                     <th className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-zinc-500">Status</th>
                     <th className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-zinc-500">Priority</th>
                     <th className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-zinc-500">Project</th>
@@ -424,7 +424,7 @@ export default function IssuesPage() {
           <Card className="w-[95vw] sm:w-full max-w-lg max-h-[90vh] overflow-y-auto border-gray-200 dark:border-zinc-800 shadow-2xl">
             <CardHeader className="pb-4">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-lg font-semibold">Create New Issue</CardTitle>
+                <CardTitle className="text-lg font-semibold">Create New Dependency</CardTitle>
                 <Button
                   variant="ghost"
                   size="icon"
@@ -437,7 +437,7 @@ export default function IssuesPage() {
             <CardContent>
               <div className="text-center py-8">
                 <FileText className="h-12 w-12 text-gray-400 dark:text-zinc-500 mx-auto mb-4" />
-                <p className="text-gray-600 dark:text-zinc-400">Issue creation form will be implemented with full CRUD functionality.</p>
+                <p className="text-gray-600 dark:text-zinc-400">Dependency creation form will be implemented with full CRUD functionality.</p>
                 <Button variant="outline" className="mt-4" onClick={() => setShowCreateModal(false)}>
                   Close
                 </Button>

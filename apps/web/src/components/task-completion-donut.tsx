@@ -87,8 +87,8 @@ export function TaskCompletionDonut({
   const total = scoped.length;
   const pct = total ? Math.round((seg.done / total) * 100) : 0;
 
-  // Donut geometry — 82px ring, 10px stroke, rounded caps, small gaps
-  const SIZE = 82, R = 33, C = 2 * Math.PI * R;
+  // Donut geometry — 116px ring, 13px stroke, rounded caps, small gaps
+  const SIZE = 116, R = 51, C = 2 * Math.PI * R;
   const GAP = total > 1 ? 2.5 : 0; // degrees of breathing room between arcs
   let acc = 0;
   const arcs = SEGMENTS.map((s) => {
@@ -101,14 +101,14 @@ export function TaskCompletionDonut({
   });
 
   return (
-    <div className={cn('flex w-full flex-col justify-between rounded-2xl border border-slate-200 bg-white/95 p-2.5 dark:border-zinc-800 dark:bg-[#111113] lg:w-[210px] lg:shrink-0', className)}>
+    <div className={cn('flex w-full flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white/95 p-3.5 dark:border-zinc-800 dark:bg-[#111113] lg:w-[210px] lg:shrink-0', className)}>
       <div className="flex items-center justify-between gap-2">
         <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Task Completion</p>
         {isAdmin && memberList.length > 0 && (
           <select
             value={sel}
             onChange={(e) => setSel(e.target.value)}
-            className="h-6 max-w-[104px] cursor-pointer truncate rounded-md border border-slate-200 bg-white px-1.5 text-[10px] font-semibold text-slate-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+            className="h-6 max-w-[130px] cursor-pointer truncate rounded-md border border-slate-200 bg-white px-1.5 text-[10px] font-semibold text-slate-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
             title="Filter by member"
           >
             <option value="all">All Team</option>
@@ -119,10 +119,10 @@ export function TaskCompletionDonut({
         )}
       </div>
 
-      <div className="flex items-center gap-2.5 py-1">
-        <div className="relative h-[82px] w-[82px] shrink-0">
+      <div className="flex flex-1 items-center justify-between gap-3 py-2">
+        <div className="relative h-[116px] w-[116px] shrink-0">
           <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} className="-rotate-90">
-            <circle cx={SIZE / 2} cy={SIZE / 2} r={R} fill="none" strokeWidth={10} className="stroke-slate-100 dark:stroke-zinc-800" />
+            <circle cx={SIZE / 2} cy={SIZE / 2} r={R} fill="none" strokeWidth={13} className="stroke-slate-100 dark:stroke-zinc-800" />
             {arcs.map((a) =>
               a.n > 0 ? (
                 <circle
@@ -131,7 +131,7 @@ export function TaskCompletionDonut({
                   cy={SIZE / 2}
                   r={R}
                   fill="none"
-                  strokeWidth={10}
+                  strokeWidth={13}
                   strokeLinecap="round"
                   strokeDasharray={`${a.dash} ${C - a.dash}`}
                   strokeDashoffset={a.offset}

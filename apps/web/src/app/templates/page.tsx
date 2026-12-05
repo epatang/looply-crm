@@ -278,7 +278,7 @@ export default function TemplatesPage() {
                     </div>
                   )}
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-500 dark:text-zinc-400">Issues Created</span>
+                    <span className="text-gray-500 dark:text-zinc-400">Dependencies Created</span>
                     <span className="text-gray-900 dark:text-zinc-100 font-medium">{template._count?.issues || 0}</span>
                   </div>
                 </div>

@@ -1893,7 +1893,7 @@ const MAIN = [
   { label: 'Meetings', href: '/meetings', icon: Video },
   { label: 'Client access', href: '/client-access', icon: UserCheck },
   { label: 'Client messages', href: '/client-messages', icon: MessageSquare },
-  { label: 'Issues', href: '/issues', icon: AlertCircle },
+  { label: 'Dependency', href: '/issues', icon: AlertCircle },
   { label: 'Templates', href: '/templates', icon: FileText },
 ];
 const APPROVALS = [
