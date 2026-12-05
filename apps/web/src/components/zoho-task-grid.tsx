@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ChevronDown, ChevronRight, ArrowUpDown, Clock, Briefcase, Tag, Play, Pause,
-  Plus, Sparkles, ListPlus, CheckSquare, Trash2, X,
+  Plus, Sparkles, ListPlus, ListChecks, CheckSquare, Trash2, X,
 } from 'lucide-react';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
 import { EmployeeTaskProgressWidget } from '@/components/employee-task-progress';
@@ -307,7 +307,18 @@ function ZohoTaskGridImpl({
                           </td>
                           <td className={tdCls}></td>
                           <td className={cn(tdCls, 'min-w-[210px] shadow-[inset_0_0_0_0_transparent] transition-shadow group-hover/row:shadow-[inset_3px_0_0_#059669]')}>
-                            <Link href={`/tasks/${t.id}`} className="block max-w-[240px] truncate text-[13.5px] font-semibold text-[#09090B] hover:text-emerald-700 dark:text-[#FAFAFA] dark:hover:text-emerald-400">{t.title}</Link>
+                            <span className="flex items-center gap-1.5">
+                              <Link href={`/tasks/${t.id}`} className="block max-w-[200px] truncate text-[13.5px] font-semibold text-[#09090B] hover:text-emerald-700 dark:text-[#FAFAFA] dark:hover:text-emerald-400">{t.title}</Link>
+                              {(t.checklists?.length ?? 0) > 0 && (() => {
+                                const cl = t.checklists ?? [];
+                                const doneCl = cl.filter((c: any) => c.completed).length;
+                                return (
+                                  <Link href={`/tasks/${t.id}`} className={cn('inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px text-[9.5px] font-bold tabular-nums', doneCl === cl.length ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-zinc-800 dark:text-zinc-400')} title={`${doneCl}/${cl.length} subtasks done`}>
+                                    <ListChecks className="h-2.5 w-2.5" />{doneCl}/{cl.length}
+                                  </Link>
+                                );
+                              })()}
+                            </span>
                           </td>
                           <td className={cn(tdCls, 'min-w-[140px]')}>
                             {t.project?.name ? (

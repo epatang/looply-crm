@@ -11,6 +11,7 @@ import { TaskActions } from '@/components/task-actions';
 import { AssigneePopoverSelect } from '@/components/ui/assignee-popover-select';
 import { EmployeeTaskProgressWidget } from '@/components/employee-task-progress';
 import { TaskCompletionDonut } from '@/components/task-completion-donut';
+import { TaskSubtasksBuilder, subtaskTitles, type SubtaskDraft } from '@/components/task-subtasks-builder';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { fmtDate, fullName, initials, isOverdue } from '@/lib/format';
 import { useAuth } from '@/lib/auth-context';
@@ -37,6 +38,7 @@ export default function IndividualTasksPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [formError, setFormError] = useState('');
+  const [subtasks, setSubtasks] = useState<SubtaskDraft[]>([]);
 
   const { data, isLoading } = useQuery({
     queryKey: ['tasks', 'individual', search],
@@ -52,11 +54,19 @@ export default function IndividualTasksPage() {
 
   const createTask = useMutation({
     mutationFn: (payload: any) => api.post('/tasks', payload).then((r) => r.data),
-    onSuccess: () => {
+    onSuccess: async (res: any) => {
+      const newId = res?.id ?? res?.data?.id;
+      const titles = subtaskTitles(subtasks);
+      if (newId && titles.length) {
+        for (const title of titles) {
+          try { await api.post(`/tasks/${newId}/checklist`, { title }); } catch { /* non-blocking */ }
+        }
+      }
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       setShowCreate(false);
       setForm({ ...emptyForm, assigneeIds: [] });
+      setSubtasks([]);
       setFormError('');
       toast.success('Task created', 'Standalone task assigned.');
     },
@@ -83,7 +93,7 @@ export default function IndividualTasksPage() {
           </h1>
           <p className="text-sm text-gray-500 dark:text-zinc-400 mt-1">Standalone non-project tasks — same urgent alarms & overdue escalation apply.</p>
         </div>
-        <Button onClick={() => { setForm({ ...emptyForm, assigneeIds: [] }); setFormError(''); setShowCreate(true); }} className="gradient-brand-btn text-white border-0 rounded-xl shadow-md shadow-brand-500/25">
+        <Button onClick={() => { setForm({ ...emptyForm, assigneeIds: [] }); setFormError(''); setSubtasks([]); setShowCreate(true); }} className="gradient-brand-btn text-white border-0 rounded-xl shadow-md shadow-brand-500/25">
           <Plus className="h-4 w-4 mr-1" /> New Individual Task
         </Button>
       </div>
@@ -244,6 +254,10 @@ export default function IndividualTasksPage() {
                 />
                 Requires manager approval before completion
               </label>
+              <div>
+                <TaskSubtasksBuilder items={subtasks} onChange={setSubtasks} />
+                {subtasks.length === 0 && <p className="mt-1 text-[10px] text-gray-400 dark:text-zinc-500">Optional — checklist items saved with the task</p>}
+              </div>
               <div className="flex gap-3 pt-2">
                 <Button type="button" variant="outline" onClick={() => setShowCreate(false)} className="flex-1">Cancel</Button>
                 <Button

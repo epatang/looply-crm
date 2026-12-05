@@ -21,6 +21,7 @@ import { ZohoTaskGrid } from '@/components/zoho-task-grid';
 import { AssigneePopoverSelect } from '@/components/ui/assignee-popover-select';
 import { useToast, errorMessage } from '@/components/ui/toast';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
+import { TaskSubtasksBuilder, subtaskTitles, type SubtaskDraft } from '@/components/task-subtasks-builder';
 import Link from 'next/link';
 
 const STATUS_COLUMNS = ['todo', 'in_progress', 'in_review', 'changes_requested', 'completed'];
@@ -128,6 +129,7 @@ function TasksPageInner() {
   const [viewFilter] = useState<'all' | 'open' | 'overdue' | 'completed'>('all');
   const [ownerId, setOwnerId] = useState('all');
   const [completionMember, setCompletionMember] = useState('all');
+  const [subtasks, setSubtasks] = useState<SubtaskDraft[]>([]);
   const [quick, setQuick] = useState<'active' | 'done' | 'overdue' | null>(null);
   const [approvalView] = useState<'all' | 'toApprove' | 'raised'>('all');
   const [formError, setFormError] = useState('');
@@ -207,7 +209,17 @@ function TasksPageInner() {
 
   const saveTask = useMutation({
     mutationFn: (payload: any) => editing ? api.put(`/tasks/${editing.id}`, payload) : api.post('/tasks', payload),
-    onSuccess: () => {
+    onSuccess: async (res: any) => {
+      // Optional subtasks → existing TaskChecklist API (titles only; blanks ignored)
+      if (!editing) {
+        const newId = res?.data?.id ?? res?.id;
+        const titles = subtaskTitles(subtasks);
+        if (newId && titles.length) {
+          for (const title of titles) {
+            try { await api.post(`/tasks/${newId}/checklist`, { title }); } catch { /* non-blocking */ }
+          }
+        }
+      }
       invalidateTasks();
       closeModal();
     },
@@ -236,6 +248,7 @@ function TasksPageInner() {
     setForm({ ...emptyForm, assigneeIds: [], approverId: '' });
     setCatChoice(''); setCustomCategory(''); setFormError('');
     setAutoAssignOn(true);
+    setSubtasks([]);
     saveTask.reset();
   };
 
@@ -255,6 +268,7 @@ function TasksPageInner() {
     setCatChoice(TASK_CATEGORIES.includes(cat) ? cat : cat ? 'Other' : '');
     setCustomCategory(cat && !TASK_CATEGORIES.includes(cat) ? cat : '');
     setFormError('');
+    setSubtasks([]);
     setShowCreate(true);
   };
 
@@ -829,6 +843,12 @@ function TasksPageInner() {
                   <input type="checkbox" checked={form.clientVisible} onChange={(e) => setForm({ ...form, clientVisible: e.target.checked })} className="h-4 w-4 rounded border-gray-300 text-brand-600 dark:text-brand-400" />
                   <span className="text-sm text-gray-700 dark:text-zinc-300">Show task updates in the client portal</span>
                 </label>
+                {!editing && (
+                  <div>
+                    <TaskSubtasksBuilder items={subtasks} onChange={setSubtasks} />
+                    {subtasks.length === 0 && <p className="mt-1 text-[10px] text-slate-400 dark:text-zinc-500">Optional — checklist items saved with the task</p>}
+                  </div>
+                )}
                 </div>
                 <div className="shrink-0 space-y-2 border-t border-gray-100 pt-3">
                   <div className="flex gap-3">
