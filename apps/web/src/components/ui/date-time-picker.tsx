@@ -73,9 +73,7 @@ export function DateTimePicker({
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [view, setView] = useState(() => { const n = new Date(); return { y: n.getFullYear(), m: n.getMonth() }; });
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
-  const popRef = useRef<HTMLDivElement>(null);
 
   const today = useMemo(() => { const n = new Date(); return { y: n.getFullYear(), m: n.getMonth(), d: n.getDate() }; }, []);
 
@@ -84,28 +82,14 @@ export function DateTimePicker({
     const parsed = parseValue(value, mode) ?? { y: today.y, m: today.m, d: today.d, hh: 9, mm: 0 };
     setDraft(parsed);
     setView({ y: parsed.y, m: parsed.m });
-    const rect = btnRef.current?.getBoundingClientRect();
-    if (rect) {
-      const w = 620;
-      const left = Math.min(Math.max(8, rect.left), window.innerWidth - w - 8);
-      let top = rect.bottom + 6;
-      if (top + 420 > window.innerHeight) top = Math.max(8, rect.top - 426);
-      setPos({ top, left });
-    }
     setOpen(true);
   };
 
   useEffect(() => {
     if (!open) return;
-    const onDoc = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (btnRef.current?.contains(t) || popRef.current?.contains(t)) return;
-      setOpen(false);
-    };
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    document.addEventListener('mousedown', onDoc);
     document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey); };
+    return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
   const days = useMemo(() => {
@@ -135,6 +119,8 @@ export function DateTimePicker({
   const ph = placeholder ?? (mode === 'time' ? '--:--' : mode === 'date' ? 'dd-mm-yyyy' : 'dd-mm-yyyy --:--');
   const hour12 = draft ? (draft.hh % 12 === 0 ? 12 : draft.hh % 12) : 12;
   const isPm = (draft?.hh ?? 0) >= 12;
+  const draftDateStr = draft ? `${pad(draft.d)} ${MONTHS[draft.m].slice(0, 3)} ${draft.y}` : '—';
+  const draftTimeStr = draft ? `${pad(hour12)}:${pad(draft.mm)} ${isPm ? 'PM' : 'AM'}` : '—:—';
 
   const setHour = (h12: number) => setDraft((dr) => {
     if (!dr) return dr;
@@ -170,133 +156,138 @@ export function DateTimePicker({
         <CalendarClock className="h-4 w-4 shrink-0 text-slate-400 dark:text-zinc-500" />
       </button>
 
-      {open && pos && typeof document !== 'undefined' && createPortal(
+      {open && typeof document !== 'undefined' && createPortal(
         <div
-          ref={popRef}
-          className="fixed z-[9999] w-[300px] overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-2xl dark:border-zinc-700 dark:bg-[#111113] sm:w-[620px]"
-          style={{ top: pos.top, left: pos.left }}
+          className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/25 p-3 backdrop-blur-[1px] sm:p-4"
+          onClick={() => setOpen(false)}
         >
-          {/* Selected timestamp preview bar */}
-          <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/80 px-4 py-2.5 text-xs font-semibold dark:border-zinc-800 dark:bg-zinc-900/80">
-            <span className="text-[#09090B] dark:text-zinc-100">
-              {mode === 'time' ? 'Selected time' : `Selected: ${draft ? `${pad(draft.d)} ${MONTHS[draft.m].slice(0, 3)} ${draft.y}` : '—'}`}
-            </span>
-            {mode !== 'date' && (
-              <span className="rounded-md border border-emerald-200/70 bg-emerald-50 px-2 py-0.5 text-[#059669] dark:border-emerald-800/50 dark:bg-emerald-950/50">
-                {draft ? `${pad(hour12)}:${pad(draft.mm)} ${isPm ? 'PM' : 'AM'}` : '—:—'}
+          <div
+            className="w-full max-w-[430px] animate-scale-in overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-2xl dark:border-zinc-600 dark:bg-[#111113]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Emerald selected timestamp ribbon */}
+            <div className="flex items-center justify-between gap-2 bg-[#059669] px-3.5 py-2 text-xs font-semibold text-white">
+              <span className="font-semibold tracking-tight text-white">
+                {mode === 'time' ? 'Selected time' : `Selected: ${draftDateStr}`}
               </span>
-            )}
-          </div>
-          <div className="flex flex-col sm:flex-row">
-            {/* Calendar pane */}
-            {mode !== 'time' && (
-              <div className="w-full p-3 sm:w-[300px]">
-                <div className="mb-2 flex items-center justify-between">
-                  <button type="button" onClick={() => setView((v) => { const d = new Date(v.y, v.m - 1, 1); return { y: d.getFullYear(), m: d.getMonth() }; })} className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800">
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <p className="text-[13px] font-bold text-[#09090B] dark:text-[#FAFAFA]">{MONTHS[view.m]} {view.y}</p>
-                  <button type="button" onClick={() => setView((v) => { const d = new Date(v.y, v.m + 1, 1); return { y: d.getFullYear(), m: d.getMonth() }; })} className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800">
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                </div>
-                <div className="grid grid-cols-7 gap-0.5 text-center">
-                  {DOW.map((d) => (
-                    <span key={d} className="py-1 text-[10px] font-bold uppercase tracking-wide text-slate-400 dark:text-zinc-500">{d}</span>
-                  ))}
-                  {days.map((cell, i) => {
-                    if (!cell) return <span key={i} />;
-                    const selected = isSameDay(draft, view.y, view.m, cell.day);
-                    const isTodayCell = today.y === view.y && today.m === view.m && today.d === cell.day;
-                    return (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={() => setDraft((dr) => dr ? { ...dr, y: view.y, m: view.m, d: cell.day } : dr)}
-                        className={cn(
-                          'flex h-[34px] w-[34px] items-center justify-center justify-self-center rounded-lg border border-transparent text-[12px] font-medium transition hover:border-slate-300 dark:hover:border-zinc-600',
-                          selected
-                            ? 'bg-[#059669] font-semibold text-white shadow-sm'
-                            : isTodayCell
-                              ? 'font-semibold text-[#059669] ring-1 ring-[#059669] hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
-                              : 'text-slate-600 hover:bg-emerald-50 dark:text-zinc-300 dark:hover:bg-emerald-950/40',
-                        )}
-                      >
-                        {cell.day}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Time pane */}
-            {mode !== 'date' && (
-              <div className={cn('border-slate-200 p-3 dark:border-zinc-700', mode !== 'time' && 'w-full border-t sm:w-[220px] sm:border-l sm:border-t-0')}>
-                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Hour</p>
-                <div className="grid grid-cols-4 gap-1.5 rounded-xl border border-slate-200 bg-slate-50/70 p-2 dark:border-zinc-700/80 dark:bg-zinc-900/60">
-                  {HOURS.map((h) => (
-                    <button
-                      key={h}
-                      type="button"
-                      onClick={() => setHour(h)}
-                      className={cn(
-                        'flex h-8 items-center justify-center rounded-lg border border-transparent text-xs font-medium tabular-nums transition hover:border-slate-300 dark:hover:border-zinc-600',
-                        hour12 === h ? 'bg-[#059669] font-semibold text-white shadow-sm' : 'text-slate-600 hover:bg-emerald-50 dark:text-zinc-300 dark:hover:bg-emerald-950/40',
-                      )}
-                    >
-                      {pad(h)}
-                    </button>
-                  ))}
-                </div>
-                <div className="my-2.5 border-t border-slate-200 dark:border-zinc-700" />
-                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Minute</p>
-                <div className="grid grid-cols-6 gap-1 rounded-xl border border-slate-200 bg-slate-50/70 p-2 dark:border-zinc-700/80 dark:bg-zinc-900/60">
-                  {MINUTES.map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => setMinute(m)}
-                      className={cn(
-                        'rounded-md border border-transparent py-1 text-[11px] font-medium tabular-nums transition hover:border-slate-300 dark:hover:border-zinc-600',
-                        draft?.mm === m ? 'bg-[#09090B] font-semibold text-white dark:bg-white dark:text-[#09090B]' : 'text-slate-600 hover:bg-emerald-50 dark:text-zinc-300 dark:hover:bg-emerald-950/40',
-                      )}
-                    >
-                      {pad(m)}
-                    </button>
-                  ))}
-                </div>
-                <div className="mt-2.5 flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 dark:border-zinc-700 dark:bg-zinc-800">
-                  {(['AM', 'PM'] as const).map((p) => {
-                    const pm = p === 'PM';
-                    const active = isPm === pm;
-                    return (
-                      <button
-                        key={p}
-                        type="button"
-                        onClick={() => setAmpm(pm)}
-                        className={cn('flex-1 rounded-md py-1 text-[11px] font-bold transition', active ? 'bg-[#059669] text-white shadow-sm' : 'text-slate-500 dark:text-zinc-400')}
-                      >
-                        {p}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Footer */}
-          <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/70 px-3.5 py-2.5 dark:border-zinc-800 dark:bg-zinc-900/60">
-            <div className="flex items-center gap-3">
-              <button type="button" onClick={clear} className="text-xs font-medium text-slate-500 hover:text-rose-600 dark:text-zinc-400">Clear</button>
-              {mode !== 'time' && (
-                <button type="button" onClick={goToday} className="text-xs font-semibold text-[#059669] hover:underline">Today</button>
+              {mode !== 'date' && (
+                <span className="rounded-full border border-white/30 bg-white/20 px-2.5 py-0.5 font-bold tabular-nums text-white">
+                  {draftTimeStr}
+                </span>
               )}
             </div>
-            <button type="button" onClick={commit} className="cursor-pointer rounded-lg bg-[#059669] px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#047857]">
-              Done
-            </button>
+
+            <div className="flex flex-col">
+              {/* Calendar pane */}
+              {mode !== 'time' && (
+                <div className="w-full p-2.5">
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <button type="button" onClick={() => setView((v) => { const d = new Date(v.y, v.m - 1, 1); return { y: d.getFullYear(), m: d.getMonth() }; })} className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800">
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <p className="text-[13px] font-bold text-[#09090B] dark:text-[#FAFAFA]">{MONTHS[view.m]} {view.y}</p>
+                    <button type="button" onClick={() => setView((v) => { const d = new Date(v.y, v.m + 1, 1); return { y: d.getFullYear(), m: d.getMonth() }; })} className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800">
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-7 gap-0.5 text-center">
+                    {DOW.map((d) => (
+                      <span key={d} className="py-1 text-[10px] font-bold uppercase tracking-wide text-slate-400 dark:text-zinc-500">{d}</span>
+                    ))}
+                    {days.map((cell, i) => {
+                      if (!cell) return <span key={i} />;
+                      const selected = isSameDay(draft, view.y, view.m, cell.day);
+                      const isTodayCell = today.y === view.y && today.m === view.m && today.d === cell.day;
+                      return (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => setDraft((dr) => dr ? { ...dr, y: view.y, m: view.m, d: cell.day } : dr)}
+                          className={cn(
+                            'mx-auto flex h-7 w-7 items-center justify-center rounded-lg border border-transparent text-[11px] font-medium transition hover:border-slate-300 dark:hover:border-zinc-600',
+                            selected
+                              ? 'bg-[#059669] font-semibold text-white shadow-sm'
+                              : isTodayCell
+                                ? 'font-semibold text-[#059669] ring-1 ring-[#059669] hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
+                                : 'text-slate-600 hover:bg-emerald-50 dark:text-zinc-300 dark:hover:bg-emerald-950/40',
+                          )}
+                        >
+                          {cell.day}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Time pane */}
+              {mode !== 'date' && (
+                <div className={cn('border-slate-300 p-2.5 dark:border-zinc-600', mode !== 'time' && 'border-t')}>
+                  <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Hour</p>
+                  <div className="grid grid-cols-4 gap-1.5 rounded-xl border border-slate-300 bg-slate-50/70 p-2 dark:border-zinc-600 dark:bg-zinc-900/60">
+                    {HOURS.map((h) => (
+                      <button
+                        key={h}
+                        type="button"
+                        onClick={() => setHour(h)}
+                        className={cn(
+                          'flex h-8 items-center justify-center rounded-lg border border-transparent text-xs font-medium tabular-nums transition hover:border-slate-300 dark:hover:border-zinc-600',
+                          hour12 === h ? 'bg-[#059669] font-semibold text-white shadow-sm' : 'text-slate-600 hover:bg-emerald-50 dark:text-zinc-300 dark:hover:bg-emerald-950/40',
+                        )}
+                      >
+                        {pad(h)}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="my-2 border-t border-slate-300 dark:border-zinc-600" />
+                  <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Minute</p>
+                  <div className="grid grid-cols-6 gap-1 rounded-xl border border-slate-300 bg-slate-50/70 p-2 dark:border-zinc-600 dark:bg-zinc-900/60">
+                    {MINUTES.map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setMinute(m)}
+                        className={cn(
+                          'rounded-md border border-transparent py-1 text-[11px] font-medium tabular-nums transition hover:border-slate-300 dark:hover:border-zinc-600',
+                          draft?.mm === m ? 'bg-[#09090B] font-semibold text-white dark:bg-white dark:text-[#09090B]' : 'text-slate-600 hover:bg-emerald-50 dark:text-zinc-300 dark:hover:bg-emerald-950/40',
+                        )}
+                      >
+                        {pad(m)}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="mt-2.5 flex rounded-xl border border-slate-300 bg-slate-100 p-0.5 dark:border-zinc-600 dark:bg-zinc-800">
+                    {(['AM', 'PM'] as const).map((p) => {
+                      const pm = p === 'PM';
+                      const active = isPm === pm;
+                      return (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() => setAmpm(pm)}
+                          className={cn('flex-1 rounded-md py-1 text-[11px] font-bold transition', active ? 'bg-[#059669] text-white shadow-sm' : 'text-slate-500 dark:text-zinc-400')}
+                        >
+                          {p}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="flex items-center justify-between gap-2 border-t border-slate-300 bg-slate-50/70 px-3.5 py-2.5 dark:border-zinc-600 dark:bg-zinc-900/60">
+              <div className="flex items-center gap-3">
+                <button type="button" onClick={clear} className="text-xs font-medium text-slate-500 hover:text-rose-600 dark:text-zinc-400">Clear</button>
+                {mode !== 'time' && (
+                  <button type="button" onClick={goToday} className="text-xs font-semibold text-[#059669] hover:underline">Today</button>
+                )}
+              </div>
+              <button type="button" onClick={commit} className="cursor-pointer rounded-lg bg-[#059669] px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#047857]">
+                Done
+              </button>
+            </div>
           </div>
         </div>,
         document.body,
