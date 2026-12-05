@@ -356,7 +356,7 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
       <div className="shrink-0 space-y-3 p-4 pb-3">
         <div className="flex items-center justify-between">
           <Link href={home} onClick={onNavigate} className="flex items-center" aria-label="Looply home">
-            <LooplyLogo animate size="md" theme="light" />
+            <LooplyLogo animate size="md" theme="auto" />
           </Link>
           {onClose && (
             <button

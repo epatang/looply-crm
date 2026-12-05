@@ -608,7 +608,7 @@ export default function LoginPage() {
       <div className="relative z-10 flex w-full flex-1 flex-col items-center justify-start px-4 py-6 sm:px-6 lg:justify-center lg:px-8 lg:py-12">
         <div className="w-full max-w-[540px] animate-fade-in-blur rounded-2xl border border-slate-200/80 bg-white/90 dark:bg-[#111113]/90 p-6 shadow-[0_24px_60px_-12px_rgba(15,23,42,0.12)] backdrop-blur sm:p-8">
           <div className="lg:hidden flex items-center justify-center animate-rotate-in mb-6">
-            <LooplyLogo animate={true} size="md" theme="light" />
+            <LooplyLogo animate={true} size="md" theme="auto" />
           </div>
 
           <div className="mb-6 animate-fade-in-up">

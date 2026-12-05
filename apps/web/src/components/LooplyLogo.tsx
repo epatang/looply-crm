@@ -4,7 +4,7 @@ import React from "react";
 interface LooplyLogoProps {
   size?: "sm" | "md" | "lg" | "xl";
   animate?: boolean;
-  theme?: "dark" | "light";
+  theme?: "dark" | "light" | "auto";
   className?: string;
 }
 
@@ -17,8 +17,19 @@ export function LooplyLogo({
   const heights = { sm: 32, md: 42, lg: 84, xl: 52 };
   const h = heights[size];
 
-  const primaryColor = theme === "dark" ? "#FFFFFF" : "#0B0F19";
-  const emeraldColor = theme === "dark" ? "#10B981" : "#059669";
+  const [autoDark, setAutoDark] = React.useState(false);
+  React.useEffect(() => {
+    if (theme !== "auto") return;
+    const check = () => setAutoDark(document.documentElement.classList.contains("dark"));
+    check();
+    const obs = new MutationObserver(check);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => obs.disconnect();
+  }, [theme]);
+
+  const isDark = theme === "auto" ? autoDark : theme === "dark";
+  const primaryColor = isDark ? "#FFFFFF" : "#0B0F19";
+  const emeraldColor = isDark ? "#10B981" : "#059669";
 
   return (
     <div className={`inline-flex items-center select-none ${className}`} aria-label="Looply">

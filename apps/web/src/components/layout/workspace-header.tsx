@@ -186,7 +186,7 @@ function FullHeader({
           <div className="flex min-w-0 items-center gap-2">
             <MenuButton onClick={onOpenMenu} />
             <Link href={home} className="flex items-center" aria-label="Looply home">
-              <LooplyLogo size="sm" theme="light" animate={false} />
+              <LooplyLogo size="sm" theme="auto" animate={false} />
             </Link>
           </div>
           <div className="flex items-center gap-3">

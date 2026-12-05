@@ -387,7 +387,7 @@ export function Header({ setIsMobileSidebarOpen, isMobileSidebarOpen = false }: 
           <Menu className="h-5 w-5" />
         </motion.button>
         <Link href="/" className="flex shrink-0 items-center overflow-hidden lg:hidden" aria-label="Looply home">
-          <LooplyLogo animate={false} size="sm" theme="light" />
+          <LooplyLogo animate={false} size="sm" theme="auto" />
         </Link>
         <div className="group relative hidden min-w-0 w-full max-w-[22rem] transition-[max-width] duration-300 focus-within:max-w-[28rem] sm:block">
           <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-zinc-500 transition-colors group-focus-within:text-brand-500 dark:text-brand-400" />
