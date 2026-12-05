@@ -6,6 +6,7 @@ import { motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/auth-context';
+import { TaskCompletionDonut } from '@/components/task-completion-donut';
 
 const DONE = ['completed', 'approved'];
 
@@ -61,6 +62,9 @@ export function TaskProgressOverview({
   quickActive,
   scopeLabel,
   velocityForAllRoles = false,
+  completionMembers,
+  completionMemberId,
+  onCompletionMemberChange,
 }: {
   tasks: any[];
   compact?: boolean;
@@ -70,6 +74,10 @@ export function TaskProgressOverview({
   scopeLabel?: string;
   /** Show Task Velocity & Pace to every role (e.g. the My Tasks page). */
   velocityForAllRoles?: boolean;
+  /** Team directory for the admin member selector on the Task Completion donut. */
+  completionMembers?: any[];
+  completionMemberId?: string;
+  onCompletionMemberChange?: (id: string) => void;
 }) {
   const [selected, setSelected] = useState<StageKey | null>(null);
   const { role } = useAuth();
@@ -249,7 +257,7 @@ export function TaskProgressOverview({
   ];
 
   return (
-    <div className={cn('grid w-full min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-2', compact ? 'gap-3' : 'gap-4')}>
+    <div className={cn('grid w-full min-w-0 grid-cols-1 items-stretch gap-4', compact ? 'gap-3 lg:grid-cols-2' : (showVelocity ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_210px]' : 'lg:grid-cols-[minmax(0,1fr)_210px]'))}>
       {/* Task Velocity & Pace (white + obsidian + emerald) — right column */}
       {showVelocity && (
       <div className="relative order-2 flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-3 text-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:text-[#FAFAFA] sm:p-4" style={{ width: '100%', minWidth: 0 }}>
@@ -467,6 +475,17 @@ export function TaskProgressOverview({
           </span>
         </div>
       </div>
+
+      {/* Task Completion donut — compact third column (hidden in compact/project-drawer mode) */}
+      {!compact && (
+        <TaskCompletionDonut
+          tasks={tasks}
+          members={completionMembers}
+          memberId={completionMemberId}
+          onMemberChange={onCompletionMemberChange}
+          className="order-3 lg:w-[210px]"
+        />
+      )}
 
     </div>
   );

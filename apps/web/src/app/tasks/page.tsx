@@ -127,6 +127,7 @@ function TasksPageInner() {
   const [groupTab, setGroupTab] = useState<'tasklist' | 'project' | 'employee' | 'strategist' | 'manager'>(manager ? 'strategist' : 'tasklist');
   const [viewFilter] = useState<'all' | 'open' | 'overdue' | 'completed'>('all');
   const [ownerId, setOwnerId] = useState('all');
+  const [completionMember, setCompletionMember] = useState('all');
   const [quick, setQuick] = useState<'active' | 'done' | 'overdue' | null>(null);
   const [approvalView] = useState<'all' | 'toApprove' | 'raised'>('all');
   const [formError, setFormError] = useState('');
@@ -308,10 +309,12 @@ function TasksPageInner() {
           if (ownerId !== '__none' && !(t.assignees ?? []).some((a: any) => (a.userId ?? a.user?.id) === ownerId)) return false;
         }
       }
+      // Task Completion donut member selector (admin): scopes list + ring to one member
+      if (completionMember !== 'all' && !(t.assignees ?? []).some((a: any) => (a.userId ?? a.user?.id) === completionMember)) return false;
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks, effectiveQuick, ownerId, groupTab]);
+  }, [tasks, effectiveQuick, ownerId, groupTab, completionMember]);
 
   // Owner filter options — every assignee across the loaded task set
   const ownerOptions = useMemo(() => {
@@ -590,6 +593,9 @@ function TasksPageInner() {
           quickActive={effectiveQuick}
           scopeLabel={groupTab !== 'tasklist' ? GROUP_LABELS[groupTab] : undefined}
           velocityForAllRoles
+          completionMembers={assigneeMembers}
+          completionMemberId={completionMember}
+          onCompletionMemberChange={setCompletionMember}
         />
       )}
 

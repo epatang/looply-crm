@@ -10,6 +10,7 @@ import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
 import { TaskActions } from '@/components/task-actions';
 import { AssigneePopoverSelect } from '@/components/ui/assignee-popover-select';
 import { EmployeeTaskProgressWidget } from '@/components/employee-task-progress';
+import { TaskCompletionDonut } from '@/components/task-completion-donut';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { fmtDate, fullName, initials, isOverdue } from '@/lib/format';
 import { useAuth } from '@/lib/auth-context';
@@ -101,6 +102,12 @@ export default function IndividualTasksPage() {
           </div>
         </CardContent>
       </Card>
+
+      {!isLoading && tasks.length > 0 && (
+        <div className="flex justify-end">
+          <TaskCompletionDonut tasks={tasks} members={assignees} />
+        </div>
+      )}
 
       {isLoading ? (
         <div className="flex h-48 items-center justify-center"><div className="h-5 w-5 rounded-full border-2 border-gray-300 border-t-brand-500 animate-spin" /></div>
