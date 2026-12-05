@@ -177,7 +177,7 @@ export function DateTimePicker({
           style={{ top: pos.top, left: pos.left }}
         >
           {/* Selected timestamp preview bar */}
-          <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/80 px-4 py-2.5 text-xs font-semibold dark:border-zinc-800 dark:bg-zinc-900/80">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/80 px-4 py-2.5 text-xs font-semibold dark:border-zinc-700 dark:bg-zinc-900/80">
             <span className="text-[#09090B] dark:text-zinc-100">
               {mode === 'time' ? 'Selected time' : `Selected: ${draft ? `${pad(draft.d)} ${MONTHS[draft.m].slice(0, 3)} ${draft.y}` : '—'}`}
             </span>
@@ -232,7 +232,7 @@ export function DateTimePicker({
 
             {/* Time pane */}
             {mode !== 'date' && (
-              <div className={cn('border-slate-100 p-3 dark:border-zinc-800/80', mode !== 'time' && 'w-full border-t sm:w-[220px] sm:border-l sm:border-t-0')}>
+              <div className={cn('border-slate-200 p-3 dark:border-zinc-700', mode !== 'time' && 'w-full border-t sm:w-[220px] sm:border-l sm:border-t-0')}>
                 <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Hour</p>
                 <div className="grid grid-cols-4 gap-1.5">
                   {HOURS.map((h) => (
@@ -249,7 +249,7 @@ export function DateTimePicker({
                     </button>
                   ))}
                 </div>
-                <div className="my-2.5 border-t border-slate-100 dark:border-zinc-800" />
+                <div className="my-2.5 border-t border-slate-200 dark:border-zinc-700" />
                 <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Minute</p>
                 <div className="grid grid-cols-6 gap-1 rounded-xl border border-slate-200/60 bg-slate-50/90 p-1.5 dark:border-zinc-800 dark:bg-zinc-900/70">
                   {MINUTES.map((m) => (
@@ -287,7 +287,7 @@ export function DateTimePicker({
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/70 px-3.5 py-2.5 dark:border-zinc-800 dark:bg-zinc-900/60">
+          <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/70 px-3.5 py-2.5 dark:border-zinc-700 dark:bg-zinc-900/60">
             <div className="flex items-center gap-3">
               <button type="button" onClick={clear} className="text-xs font-medium text-slate-500 hover:text-rose-600 dark:text-zinc-400">Clear</button>
               {mode !== 'time' && (
