@@ -128,21 +128,21 @@ function GroupCard({
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
-            <span className="truncate text-[13px] font-bold text-slate-800">{g.label}</span>
+            <span className="truncate text-[13px] font-bold text-slate-800 dark:text-white">{g.label}</span>
             {focused && <span className="rounded-full bg-emerald-100 dark:bg-emerald-500/15 px-1.5 py-px text-[8px] font-extrabold uppercase text-emerald-700 dark:text-emerald-400">Analyzing</span>}
           </span>
           <span className="block truncate text-[10.5px] text-slate-400">{g.sub ?? meta.label}{review ? ` · ${review} in review` : ''}</span>
         </span>
         <span className="flex shrink-0 items-center gap-3 text-right">
           <span className="hidden sm:block">
-            <span className="block text-[13px] font-extrabold tabular-nums text-slate-800">{pct}%</span>
+            <span className="block text-[13px] font-extrabold tabular-nums text-slate-800 dark:text-zinc-100">{pct}%</span>
             <span className="block text-[8.5px] font-bold uppercase text-slate-400">done</span>
           </span>
           <span className="hidden md:block">
-            <span className={cn('block text-[13px] font-extrabold tabular-nums', overdue ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800')}>{overdue}</span>
+            <span className={cn('block text-[13px] font-extrabold tabular-nums', overdue ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-zinc-100')}>{overdue}</span>
             <span className="block text-[8.5px] font-bold uppercase text-slate-400">overdue</span>
           </span>
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-600">{total}</span>
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-600 dark:text-zinc-300">{total}</span>
           <ChevronDown className={cn('h-4 w-4 text-slate-400 transition-transform', open && 'rotate-180')} />
         </span>
       </button>

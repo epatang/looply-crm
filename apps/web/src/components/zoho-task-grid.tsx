@@ -238,14 +238,14 @@ function ZohoTaskGridImpl({
                     </td>
                     <td className={tdCls} colSpan={13}>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-0.5">
-                        <span className="text-[12px] font-extrabold text-slate-800">{g.label} <span className="font-semibold text-slate-400">({g.tasks.length})</span></span>
-                        {g.sub && <span className="text-[10px] font-semibold text-slate-400">{g.sub}</span>}
-                        <span className="text-[10px] text-slate-400">{range}</span>
+                        <span className="text-[12px] font-extrabold text-slate-900 dark:text-white">{g.label} <span className="font-semibold text-slate-600 dark:text-zinc-300">({g.tasks.length})</span></span>
+                        {g.sub && <span className="text-[10px] font-semibold text-slate-500 dark:text-zinc-400">{g.sub}</span>}
+                        <span className="text-[10px] text-slate-500 dark:text-zinc-400">{range}</span>
                         <span className="ml-auto flex items-center gap-2">
-                          <span className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-200">
+                          <span className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-200 dark:bg-zinc-700">
                             <span className="block h-full rounded-full bg-emerald-500" style={{ width: `${avgPct}%` }} />
                           </span>
-                          <span className="text-[9.5px] font-bold tabular-nums text-slate-500">{avgPct}%</span>
+                          <span className="text-[9.5px] font-bold tabular-nums text-slate-500 dark:text-zinc-400">{avgPct}%</span>
                         </span>
                       </div>
                     </td>
