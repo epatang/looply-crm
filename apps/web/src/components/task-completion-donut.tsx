@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
@@ -77,7 +77,49 @@ export function TaskCompletionDonut({
   const normalizedRole = String(role ?? '').toUpperCase();
   const isAdmin = role === 'admin' || ['SUPER_ADMIN', 'ADMIN', 'OWNER'].includes(normalizedRole);
 
-  const [breakdownOpen, setBreakdownOpen] = useState(false);
+  const [hoverOpen, setHoverOpen] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
+
+  const cancelClose = () => {
+    if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null; }
+  };
+  const scheduleClose = () => {
+    cancelClose();
+    closeTimer.current = setTimeout(() => setHoverOpen(false), 150);
+  };
+  const showAt = () => {
+    const r = anchorRef.current?.getBoundingClientRect();
+    if (r) {
+      setPos({
+        top: Math.min(r.bottom + 8, Math.max(8, window.innerHeight - 380)),
+        left: Math.max(8, Math.min(r.left, window.innerWidth - 340)),
+      });
+    }
+    setHoverOpen(true);
+  };
+
+  // Pinned popover: outside click / Esc dismisses.
+  useEffect(() => {
+    if (!pinned) return;
+    const onDoc = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (anchorRef.current?.contains(t) || popRef.current?.contains(t)) return;
+      setPinned(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setPinned(false); };
+    document.addEventListener('mousedown', onDoc);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey); };
+  }, [pinned]);
+
+  useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current); }, []);
+
+  const breakdownVisible = (hoverOpen || pinned) && isAdmin;
+  const closeBreakdown = () => { setHoverOpen(false); setPinned(false); };
 
   // Lazily fetch team directory for the admin breakdown when parent didn't supply it.
   const { data: usersData } = useQuery({
@@ -166,20 +208,28 @@ export function TaskCompletionDonut({
       <div className="flex items-center justify-between gap-2">
         <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">{title ?? 'Task Completion'}</p>
         {isAdmin && (
-          <span className="hidden text-[9px] font-semibold uppercase tracking-wide text-slate-300 dark:text-zinc-600 sm:inline">Click ring for details</span>
+          <span className="hidden text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 sm:inline">Hover or click for details</span>
         )}
       </div>
 
       <div className={cn('flex flex-1 items-center py-2', kpi ? 'flex-col gap-3' : 'justify-center gap-7 px-2')}>
         {isAdmin ? (
-          <button
-            type="button"
-            onClick={() => setBreakdownOpen(true)}
-            className="cursor-pointer rounded-full transition hover:ring-2 hover:ring-emerald-400/60 focus:outline-none"
-            title="Team task status breakdown"
+          <div
+            ref={anchorRef}
+            className="cursor-pointer rounded-full transition hover:ring-2 hover:ring-emerald-400/60"
+            onMouseEnter={() => { cancelClose(); showAt(); }}
+            onMouseLeave={scheduleClose}
           >
-            {ring}
-          </button>
+            <button
+              type="button"
+              onClick={() => { if (!hoverOpen) showAt(); setPinned((p) => !p); }}
+              className="block rounded-full focus:outline-none"
+              title="Team task status breakdown"
+              aria-expanded={breakdownVisible}
+            >
+              {ring}
+            </button>
+          </div>
         ) : (
           ring
         )}
@@ -194,27 +244,29 @@ export function TaskCompletionDonut({
         </div>
       </div>
 
-      {/* Admin member-wise status breakdown */}
-      {breakdownOpen && isAdmin && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/25 p-3 backdrop-blur-[1px] sm:p-4" onClick={() => setBreakdownOpen(false)}>
-          <div
-            className="max-h-[85vh] w-full max-w-md animate-scale-in overflow-y-auto rounded-2xl border border-slate-300 bg-white shadow-2xl dark:border-zinc-600 dark:bg-[#111113]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-zinc-700">
+      {/* Admin member-wise status breakdown — hover + click floating popover */}
+      {breakdownVisible && pos && typeof document !== 'undefined' && createPortal(
+        <div
+          ref={popRef}
+          className="fixed z-50 w-72 animate-scale-in overflow-hidden rounded-2xl border border-slate-200 bg-white/95 shadow-xl backdrop-blur-md dark:border-zinc-800 dark:bg-[#111113]/95 sm:w-80"
+          style={{ top: pos.top, left: pos.left }}
+          onMouseEnter={cancelClose}
+          onMouseLeave={scheduleClose}
+        >
+            <div className="flex items-center justify-between border-b border-slate-200 px-3.5 py-2.5 dark:border-zinc-700">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">Team Task Status Breakdown</h3>
                 <p className="text-[11px] text-slate-500 dark:text-zinc-400">Click a member to filter the task list</p>
               </div>
-              <button type="button" onClick={() => setBreakdownOpen(false)} className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-zinc-800">
+              <button type="button" onClick={() => closeBreakdown()} className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-zinc-800">
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="space-y-3 p-4">
+            <div className="max-h-[60vh] space-y-3 overflow-y-auto p-3.5">
               {/* All Team reset */}
               <button
                 type="button"
-                onClick={() => { onMemberChange?.('all'); setBreakdownOpen(false); }}
+                onClick={() => { onMemberChange?.('all'); closeBreakdown(); }}
                 className={cn('flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left transition', memberId === 'all' || !memberId ? 'border-emerald-300 bg-emerald-50/60 dark:border-emerald-500/40 dark:bg-emerald-500/10' : 'border-slate-200 hover:border-emerald-300 dark:border-zinc-700 dark:hover:border-emerald-500/40')}
               >
                 <span className="text-[12px] font-bold text-slate-800 dark:text-zinc-100">All Team</span>
@@ -236,7 +288,7 @@ export function TaskCompletionDonut({
                         <button
                           key={r.user.id}
                           type="button"
-                          onClick={() => { onMemberChange?.(r.user.id); setBreakdownOpen(false); }}
+                          onClick={() => { onMemberChange?.(r.user.id); closeBreakdown(); }}
                           className={cn('flex w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left transition', memberId === r.user.id ? 'border-emerald-300 bg-emerald-50/60 dark:border-emerald-500/40 dark:bg-emerald-500/10' : 'border-slate-200/80 hover:border-emerald-300 dark:border-zinc-700/80 dark:hover:border-emerald-500/40')}
                         >
                           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#18181B] text-[8px] font-bold text-white dark:bg-zinc-200 dark:text-zinc-900">
@@ -263,7 +315,6 @@ export function TaskCompletionDonut({
                 );
               })}
             </div>
-          </div>
         </div>,
         document.body,
       )}
