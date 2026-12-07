@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
-import { Plus, Filter, Search, MoreHorizontal, Calendar, Users, TrendingUp, FolderKanban, X, Pencil, Trash2, Loader2, RefreshCw, ChevronDown, Check, Video, Layers } from 'lucide-react';
+import { Plus, Filter, Search, MoreHorizontal, Calendar, Users, TrendingUp, FolderKanban, X, Pencil, Trash2, Loader2, RefreshCw, ChevronDown, Check, Video, Layers, Pin, ClipboardList, SlidersHorizontal, Share2, Globe, Palette, Sparkles, ArrowRight, ArrowLeft, UserCheck } from 'lucide-react';
 import { initials } from '@/lib/format';
 import dynamic from 'next/dynamic';
 import { AnimatePresence } from 'motion/react';
@@ -74,6 +74,15 @@ interface Project {
   currentCycle?: number;
   cycleStartDate?: string;
 }
+
+const SERVICE_ICONS: Record<string, typeof Search> = {
+  smm: Share2, website: Globe, seo: Search, performance_ads: TrendingUp, branding: Palette, other: Sparkles,
+};
+const WIZARD_STEPS = [
+  { n: 1, label: 'Project Basics' },
+  { n: 2, label: 'Team & Role Assignment' },
+  { n: 3, label: '24-Day Plan & Custom Tasks' },
+];
 
 const TASK_DOT: Record<string, string> = {
   completed: 'bg-emerald-500',
@@ -150,6 +159,7 @@ export default function ProjectsPage() {
   const autoPickedRef = useRef(false);
   const [smmTasks, setSmmTasks] = useState<SmmTaskSpec[]>(SMM_CYCLE_1);
   const [customTasks, setCustomTasks] = useState<{ title: string; dayOffset: number }[]>([]);
+  const [createStep, setCreateStep] = useState(1);
 
   const isFixedSmm = smart.planStructure === 'fixed' && smart.service === 'smm';
   // 24-day content plan shows for SMM service or any recurring project
@@ -240,6 +250,9 @@ export default function ProjectsPage() {
       setSmart((s) => ({ ...s, managerId: user.id }));
     }
   }, [showCreateModal, currentUserIsManager, user?.id, smart.managerId]);
+
+  // Reset wizard to step 1 whenever the create modal opens
+  useEffect(() => { if (showCreateModal) setCreateStep(1); }, [showCreateModal]);
 
   const createProjectMutation = useMutation({
     mutationFn: (projectData: any) => api.post('/projects', projectData).then(res => res.data),
@@ -829,25 +842,62 @@ export default function ProjectsPage() {
       {/* Create Project Modal — smart auto-dated wizard */}
       {showCreateModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 p-2 sm:p-4 animate-fade-in">
-          <Card className="mx-auto w-[94vw] max-w-lg max-h-[88dvh] overflow-y-auto overflow-x-hidden border-gray-200 dark:border-zinc-800 shadow-2xl animate-scale-in">
-            <CardHeader className="p-4 pb-4 sm:p-6 sm:pb-4">
-              <div className="flex items-center justify-between gap-2">
-                <CardTitle className="min-w-0 text-lg font-semibold">Create New Project</CardTitle>
+          <Card className="mx-auto w-[94vw] max-w-xl max-h-[88dvh] overflow-y-auto overflow-x-hidden rounded-3xl border-slate-200/90 dark:border-zinc-800 shadow-2xl animate-scale-in">
+            <CardHeader className="p-5 pb-4 sm:p-7 sm:pb-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <CardTitle className="text-xl font-bold text-slate-900 dark:text-white">Create New Project</CardTitle>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">All task due dates are auto-computed from the start date — no manual date entry.</p>
+                </div>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="shrink-0"
+                  className="shrink-0 rounded-full"
                   onClick={() => setShowCreateModal(false)}
                 >
                   <X className="h-4 w-4" />
                 </Button>
               </div>
-              <p className="text-xs text-gray-500 dark:text-zinc-400">All task due dates are auto-computed from the start date — no manual date entry.</p>
+              {/* 3-step progressive stepper */}
+              <div className="mt-5 flex items-center">
+                {WIZARD_STEPS.map((s, i) => {
+                  const done = createStep > s.n;
+                  const active = createStep === s.n;
+                  return (
+                    <div key={s.n} className={cn('flex items-center', i < WIZARD_STEPS.length - 1 && 'flex-1')}>
+                      <button
+                        type="button"
+                        disabled={s.n > createStep}
+                        onClick={() => setCreateStep(s.n)}
+                        className="flex shrink-0 items-center gap-2 disabled:cursor-default"
+                      >
+                        <span className={cn(
+                          'flex h-7 w-7 items-center justify-center rounded-full border-2 text-[11px] font-extrabold transition-all',
+                          done && 'border-emerald-500 bg-emerald-500 text-white',
+                          active && 'border-amber-500 bg-amber-50 text-amber-600 ring-4 ring-amber-100 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/15',
+                          !done && !active && 'border-slate-200 bg-white text-slate-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-500',
+                        )}>
+                          {done ? <Check className="h-3.5 w-3.5" /> : s.n}
+                        </span>
+                        <span className={cn('hidden text-[11px] font-bold sm:block', active ? 'text-slate-900 dark:text-white' : done ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-zinc-500')}>
+                          {s.label}
+                        </span>
+                      </button>
+                      {i < WIZARD_STEPS.length - 1 && (
+                        <span className={cn('mx-2 h-0.5 flex-1 rounded-full transition-colors', createStep > s.n ? 'bg-emerald-400' : 'bg-slate-200 dark:bg-zinc-700')} />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </CardHeader>
-            <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+            <CardContent className="p-5 pt-2 sm:p-7 sm:pt-2">
               <form onSubmit={(e) => {
                 e.preventDefault();
                 setFormError('');
+                // Wizard gate: Enter/submit before step 3 advances instead of creating
+                if (createStep === 1 && !smart.name.trim()) { setFormError('Project title is required.'); return; }
+                if (createStep < 3) { setCreateStep(createStep + 1); return; }
                 const taskTemplate = [
                   ...(showContentPlan && useContentPlan ? smmTasks.filter((t) => t.title.trim()) : []),
                   ...customTasks.filter((t) => t.title.trim() && t.dayOffset > 0),
@@ -876,6 +926,8 @@ export default function ProjectsPage() {
                   <div className="rounded-lg border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-[13px] font-medium text-rose-700 dark:text-rose-400">{formError}</div>
                 )}
 
+                {/* ============ STEP 1 — Project Basics ============ */}
+                {createStep === 1 && (<>
                 {/* Step 1 — title */}
                 <div>
                   <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Project Title *</label>
@@ -884,7 +936,7 @@ export default function ProjectsPage() {
                     value={smart.name}
                     onChange={(e) => setSmart({ ...smart, name: e.target.value })}
                     placeholder="e.g. Monthly SMM Campaign"
-                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="h-11 w-full rounded-xl border border-slate-200/80 bg-slate-100/80 px-3.5 text-sm text-gray-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                     required
                   />
                 </div>
@@ -907,9 +959,9 @@ export default function ProjectsPage() {
                         key={t}
                         type="button"
                         onClick={() => setSmart({ ...smart, projectType: t })}
-                        className={`flex-1 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all ${smart.projectType === t ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10 text-brand-700 dark:text-brand-300 shadow-sm' : 'border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] text-gray-600 dark:text-zinc-400 hover:border-gray-300'}`}
+                        className={`flex flex-1 items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold transition-all ${smart.projectType === t ? 'border-amber-400 bg-amber-50 text-amber-700 shadow-sm dark:border-amber-500/50 dark:bg-amber-500/10 dark:text-amber-300' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-400'}`}
                       >
-                        {t === 'recurring' ? '🔁 Recurring' : '📌 One-Time'}
+                        {t === 'recurring' ? <><RefreshCw className="h-4 w-4" /> Recurring</> : <><Pin className="h-4 w-4" /> One-Time</>}
                       </button>
                     ))}
                   </div>
@@ -948,9 +1000,9 @@ export default function ProjectsPage() {
                         key={p}
                         type="button"
                         onClick={() => setSmart({ ...smart, planStructure: p })}
-                        className={`flex-1 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all ${smart.planStructure === p ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10 text-brand-700 dark:text-brand-300 shadow-sm' : 'border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] text-gray-600 dark:text-zinc-400 hover:border-gray-300'}`}
+                        className={`flex flex-1 items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold transition-all ${smart.planStructure === p ? 'border-emerald-400 bg-emerald-50 text-emerald-700 shadow-sm dark:border-emerald-500/50 dark:bg-emerald-500/10 dark:text-emerald-300' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-400'}`}
                       >
-                        {p === 'fixed' ? '📋 Fixed Template' : '✏️ Customised'}
+                        {p === 'fixed' ? <><ClipboardList className="h-4 w-4" /> Fixed Template</> : <><SlidersHorizontal className="h-4 w-4" /> Customised</>}
                       </button>
                     ))}
                   </div>
@@ -959,23 +1011,31 @@ export default function ProjectsPage() {
                 {/* Step 4 — service */}
                 <div>
                   <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2 block">Service</label>
-                  <div className="grid w-full grid-cols-2 gap-2">
-                    {PROJECT_SERVICES.map((s) => (
-                      <button
-                        key={s.value}
-                        type="button"
-                        onClick={() => setSmart({ ...smart, service: s.value })}
-                        className={`w-full min-w-0 whitespace-normal break-words rounded-xl border px-2 py-2.5 text-center text-xs font-semibold leading-tight transition-all ${smart.service === s.value ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10 text-brand-700 dark:text-brand-300 shadow-sm' : 'border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] text-gray-600 dark:text-zinc-400 hover:border-gray-300'}`}
-                      >
-                        {s.label}
-                      </button>
-                    ))}
+                  <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-3">
+                    {PROJECT_SERVICES.map((s) => {
+                      const SvcIcon = SERVICE_ICONS[s.value] ?? Sparkles;
+                      const active = smart.service === s.value;
+                      return (
+                        <button
+                          key={s.value}
+                          type="button"
+                          onClick={() => setSmart({ ...smart, service: s.value })}
+                          className={cn('flex w-full min-w-0 items-center justify-center gap-1.5 whitespace-normal rounded-xl border px-2 py-3 text-center text-xs font-semibold leading-tight transition-all', active ? 'border-amber-400 bg-amber-50 text-amber-700 shadow-[0_0_0_3px_rgba(245,158,11,0.12)] dark:border-amber-500/50 dark:bg-amber-500/10 dark:text-amber-300' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-400')}
+                        >
+                          <SvcIcon className="h-3.5 w-3.5 shrink-0" /> {s.label}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
+                </>) }
+
+                {/* ============ STEP 2 — Team & Role Assignment ============ */}
+                {createStep === 2 && (<>
                 {/* Step 4b — assign project lead & team */}
                 <div className="rounded-xl border border-gray-200 dark:border-zinc-800 bg-gray-50/60 dark:bg-[#1B1B1D]/60 p-4">
-                  <p className="text-sm font-semibold text-gray-900 dark:text-zinc-100 mb-3">Assign Project</p>
+                  <p className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-gray-900 dark:text-zinc-100"><UserCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> Assign Project</p>
                   <div className="space-y-3">
                     <div>
                       <label className="text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1 block">Assign Manager / Lead</label>
@@ -1056,7 +1116,7 @@ export default function ProjectsPage() {
                                 onClick={() => setSmart({ ...smart, employeeIds: autoPickRoles() })}
                                 className="rounded-lg bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-200 hover:bg-emerald-100 dark:bg-emerald-500/15"
                               >
-                                ✨ Auto-Select by Role
+                                <Sparkles className="mr-1 inline h-3 w-3" /> Auto-Select by Role
                               </button>
                               {smart.employeeIds.length > 0 && (
                                 <button
@@ -1110,6 +1170,10 @@ export default function ProjectsPage() {
                   </div>
                 </div>
 
+                </>)}
+
+                {/* ============ STEP 3 — 24-Day Plan & Custom Tasks ============ */}
+                {createStep === 3 && (<>
                 {/* Step 5 — task templates: 24-day content plan + custom tasks */}
                 {showContentPlan && (
                   <div className="rounded-xl border border-brand-200 dark:border-brand-500/30 bg-brand-50/40 dark:bg-brand-500/10/40 p-3 sm:p-4">
@@ -1235,23 +1299,41 @@ export default function ProjectsPage() {
                     rows={2}
                   />
                 </div>
+                </>)}
 
-                <div className="grid w-full grid-cols-2 gap-2.5 pt-3">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setShowCreateModal(false)}
-                    className="w-full justify-center whitespace-nowrap px-3 py-2.5 text-xs font-semibold"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    className="w-full justify-center whitespace-nowrap bg-brand-600 px-3 py-2.5 text-xs font-semibold text-white hover:bg-brand-700"
-                    disabled={createProjectMutation.isPending || !smart.name.trim()}
-                  >
-                    {createProjectMutation.isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Creating...</> : 'Create Project'}
-                  </Button>
+                {/* Wizard footer — Back / Continue / Create */}
+                <div className="flex items-center justify-between gap-3 pt-4">
+                  {createStep > 1 ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setCreateStep(createStep - 1)}
+                      className="inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-semibold"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" /> Back
+                    </Button>
+                  ) : <span />}
+                  {createStep < 3 ? (
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        setFormError('');
+                        if (createStep === 1 && !smart.name.trim()) { setFormError('Project title is required.'); return; }
+                        setCreateStep(createStep + 1);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-7 py-2.5 text-xs font-semibold text-white shadow-md transition hover:from-amber-600 hover:to-orange-600"
+                    >
+                      Save &amp; Continue <ArrowRight className="h-3.5 w-3.5" />
+                    </Button>
+                  ) : (
+                    <Button
+                      type="submit"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-7 py-2.5 text-xs font-semibold text-white shadow-md transition hover:from-amber-600 hover:to-orange-600"
+                      disabled={createProjectMutation.isPending || !smart.name.trim()}
+                    >
+                      {createProjectMutation.isPending ? <><Loader2 className="h-4 w-4 animate-spin" />Creating...</> : 'Create Project'}
+                    </Button>
+                  )}
                 </div>
               </form>
             </CardContent>
