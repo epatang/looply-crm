@@ -13,7 +13,11 @@ import api from '@/lib/api-client';
 import { useToast, errorMessage } from '@/components/ui/toast';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DropdownMenu, DropdownMenuItem } from '@/components/ui/dropdown-menu';
-import { SMM_CYCLE_1, PROJECT_SERVICES, dueDateFor, fmtShortDate, todayInputValue } from '@/lib/smm-template';
+import { PROJECT_SERVICES, dueDateFor, fmtShortDate, todayInputValue } from '@/lib/smm-template';
+import {
+  WORKFLOW_MILESTONES, buildDefaultDeliverables, approvalRoute,
+  decodeTemplateInstructions, type WorkflowMilestone, type Deliverable, type ProjectTemplateData,
+} from '@/lib/project-templates';
 import { useAuth } from '@/lib/auth-context';
 import { isManager } from '@/lib/roles';
 import { fullName } from '@/lib/format';
@@ -84,42 +88,7 @@ const WIZARD_STEPS = [
   { n: 3, label: 'Workflow & Deliverables' },
 ];
 
-/* ---- Admin workflow template: fixed day-offset milestones ---- */
-interface WorkflowMilestone { day: number; title: string; owner: string }
-const WORKFLOW_MILESTONES: WorkflowMilestone[] = [
-  { day: 1, title: 'Onboarding on Cliq', owner: 'editable' },
-  { day: 2, title: 'Setup & Intro Call', owner: 'Team · Strategist + Ads' },
-  { day: 3, title: 'Strategy + Ads Meeting (Project Strategy & Ads)', owner: 'Strategist · Ads' },
-  { day: 4, title: 'Content Calendar (24 Creatives + Videos)', owner: 'Strategist' },
-  { day: 5, title: 'Design Start & Two-Stage Approval', owner: 'Designer → Internal Team → Client' },
-  { day: 8, title: 'Ads Start', owner: 'Ads Manager' },
-  { day: 15, title: 'Feedback Call & Weekly Meeting', owner: 'Team · Strategist' },
-];
-
-/* ---- 24 Creative & Reel deliverables (publish days 5–24) ---- */
-interface Deliverable { id: number; title: string; day: number; type: 'creative' | 'reel' }
-function buildDefaultDeliverables(): Deliverable[] {
-  return Array.from({ length: 24 }, (_, i) => ({
-    id: i + 1,
-    title: SMM_CYCLE_1[i % SMM_CYCLE_1.length]?.title ?? `Deliverable ${i + 1}`,
-    day: 5 + (i % 20),
-    type: i % 3 === 0 ? 'reel' : 'creative', // 8 reels / 16 creatives
-  }));
-}
-
-/**
- * Silent two-stage design approval routing (background workflow — no UI graph):
- * Stage 1 Internal Team → Stage 2 Client. Internal reject → Designer;
- * Client reject → Strategist + Designer.
- */
-function approvalRoute(deliverableType: 'creative' | 'reel') {
-  return {
-    chain: ['Internal Team', 'Client'] as const,
-    onInternalReject: 'Designer',
-    onClientReject: ['Strategist', 'Designer'] as const,
-    appliesTo: deliverableType,
-  };
-}
+/* Workflow template model lives in @/lib/project-templates (shared with Templates page) */
 
 const TASK_DOT: Record<string, string> = {
   completed: 'bg-emerald-500',
@@ -193,11 +162,14 @@ export default function ProjectsPage() {
   const [autoTeam, setAutoTeam] = useState(true);
   const [teamOpen, setTeamOpen] = useState(false);
   const [deliverables, setDeliverables] = useState<Deliverable[]>(buildDefaultDeliverables);
+  const [milestones, setMilestones] = useState<WorkflowMilestone[]>(WORKFLOW_MILESTONES);
+  const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [schedOpen, setSchedOpen] = useState(false);
   const [schedFilter, setSchedFilter] = useState<'all' | 'creative' | 'reel'>('all');
   const [cadence, setCadence] = useState<'custom' | '3day' | 'alt'>('custom');
   const [day1Owner, setDay1Owner] = useState('Prachi');
   const autoPickedRef = useRef(false);
+  const skipTemplateResetRef = useRef(false);
   const [customTasks, setCustomTasks] = useState<{ title: string; dayOffset: number }[]>([]);
   const [createStep, setCreateStep] = useState(1);
 
@@ -210,6 +182,40 @@ export default function ProjectsPage() {
       }
     }).then(res => res.data),
   });
+
+  // Project workflow templates (shared store with the Templates page)
+  const { data: templatesData } = useQuery({
+    queryKey: ['templates'],
+    queryFn: () => api.get('/templates').then((r) => r.data),
+    staleTime: 30_000,
+  });
+  const projectTemplates = useMemo(() => {
+    const list = templatesData?.templates ?? templatesData ?? [];
+    return list
+      .map((t: any) => ({ id: t.id, name: t.name, service: t.category, data: decodeTemplateInstructions(t.instructions) }))
+      .filter((t: any) => t.data);
+  }, [templatesData]);
+
+  const applyTemplateData = (data: ProjectTemplateData, templateId?: string) => {
+    setMilestones(data.milestones?.length ? data.milestones : WORKFLOW_MILESTONES);
+    setDeliverables(data.deliverables?.length ? data.deliverables : buildDefaultDeliverables());
+    if (data.day1Owner) setDay1Owner(data.day1Owner);
+    if (templateId !== undefined) setSelectedTemplateId(templateId);
+    const tenureNum = Number((data.tenure ?? '').match(/\d+/)?.[0]);
+    if (Number.isFinite(tenureNum) && tenureNum > 0) setSmart((s) => ({ ...s, tenureValue: tenureNum }));
+  };
+
+  const selectTemplate = (id: string) => {
+    setSelectedTemplateId(id);
+    if (!id) {
+      setMilestones(WORKFLOW_MILESTONES);
+      setDeliverables(buildDefaultDeliverables());
+      setDay1Owner('Prachi');
+      return;
+    }
+    const t = projectTemplates.find((x: any) => x.id === id);
+    if (t?.data) applyTemplateData(t.data, id);
+  };
 
   // Team directory for the Assign Project section + drawer pickers
   const { data: usersData } = useQuery({
@@ -289,13 +295,35 @@ export default function ProjectsPage() {
   useEffect(() => {
     if (showCreateModal) {
       setCreateStep(1);
-      setDeliverables(buildDefaultDeliverables());
+      if (!skipTemplateResetRef.current) {
+        setDeliverables(buildDefaultDeliverables());
+        setMilestones(WORKFLOW_MILESTONES);
+        setSelectedTemplateId('');
+        setDay1Owner('Prachi');
+      }
+      skipTemplateResetRef.current = false;
       setSchedOpen(false);
       setSchedFilter('all');
       setCadence('custom');
-      setDay1Owner('Prachi');
     }
   }, [showCreateModal]);
+
+  // "Use in New Project" handoff: /projects?template=<id> pre-loads the template
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const id = new URLSearchParams(window.location.search).get('template');
+    if (!id) return;
+    window.history.replaceState({}, '', window.location.pathname);
+    api.get(`/templates/${id}`).then((r) => {
+      const data = decodeTemplateInstructions(r.data?.instructions);
+      if (!data) return;
+      setSmart((s) => ({ ...s, planStructure: 'fixed' }));
+      applyTemplateData(data, id);
+      skipTemplateResetRef.current = true;
+      setShowCreateModal(true);
+    }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const createProjectMutation = useMutation({
     mutationFn: (projectData: any) => api.post('/projects', projectData).then(res => res.data),
@@ -313,8 +341,11 @@ export default function ProjectsPage() {
       });
       setSmart(emptySmart);
       setDeliverables(buildDefaultDeliverables());
+      setMilestones(WORKFLOW_MILESTONES);
+      setSelectedTemplateId('');
       setSchedOpen(false);
       setSchedFilter('all');
+      setCadence('custom');
       setDay1Owner('Prachi');
       setCustomTasks([]);
       setTeamOpen(false);
@@ -944,7 +975,7 @@ export default function ProjectsPage() {
                 if (createStep === 1 && !smart.name.trim()) { setFormError('Project title is required.'); return; }
                 if (createStep < 3) { setCreateStep(createStep + 1); return; }
                 const taskTemplate = [
-                  ...WORKFLOW_MILESTONES.map((m) => ({
+                  ...milestones.map((m) => ({
                     title: `Day ${m.day} · ${m.title}${m.day === 1 ? ` (${day1Owner})` : ''}`,
                     dayOffset: m.day,
                   })),
@@ -1080,6 +1111,28 @@ export default function ProjectsPage() {
                     })}
                   </div>
                 </div>
+
+                {/* Workflow template picker — synced with the Templates page */}
+                {smart.planStructure === 'fixed' && (
+                  <div>
+                    <label className="mb-2 flex items-center gap-1.5 text-sm font-medium text-gray-700 dark:text-zinc-300">
+                      <ClipboardList className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> Workflow Template
+                    </label>
+                    <select
+                      value={selectedTemplateId}
+                      onChange={(e) => selectTemplate(e.target.value)}
+                      className="h-11 w-full rounded-xl border border-slate-200/80 bg-slate-100/80 px-3.5 text-sm text-slate-800 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+                    >
+                      <option value="">Default — SMM &amp; Ads 15-Day Workflow</option>
+                      {projectTemplates
+                        .filter((t: any) => !smart.service || !t.service || t.service === smart.service)
+                        .map((t: any) => (
+                          <option key={t.id} value={t.id}>{t.name}</option>
+                        ))}
+                    </select>
+                    <p className="mt-1 text-[11px] text-slate-400 dark:text-zinc-500">Templates are managed on the Templates page — edits sync here automatically.</p>
+                  </div>
+                )}
 
                 </>) }
 
@@ -1229,7 +1282,7 @@ export default function ProjectsPage() {
                 {/* SMM & Ads day-offset timeline */}
                 <div className="space-y-2">
                   <p className="text-sm font-semibold text-gray-900 dark:text-zinc-100">SMM &amp; Ads Day-Offset Timeline</p>
-                  {WORKFLOW_MILESTONES.map((m) => (
+                  {milestones.map((m) => (
                     <div key={m.day} className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50 px-4 py-2.5 dark:border-zinc-800 dark:bg-zinc-900/80">
                       <div className="flex min-w-0 items-center gap-3">
                         <span className="shrink-0 rounded-md bg-white px-2 py-0.5 text-[10px] font-extrabold text-slate-500 ring-1 ring-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700">Day {m.day}</span>

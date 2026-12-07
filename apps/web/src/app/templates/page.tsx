@@ -1,556 +1,473 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Button } from '@/components/ui/button';
-import { Plus, Search, Filter, MoreHorizontal, FileText, Copy, X, Pencil, Trash2, Layers } from 'lucide-react';
+import {
+  Plus, Search, X, Pencil, Trash2, Copy, Loader2, GitBranch,
+  CalendarClock, Layers, Workflow,
+} from 'lucide-react';
 import api from '@/lib/api-client';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { DropdownMenu, DropdownMenuItem } from '@/components/ui/dropdown-menu';
-import { Badge } from '@/components/ui/badge';
-import { useAuth } from '@/lib/auth-context';
+import { PROJECT_SERVICES } from '@/lib/smm-template';
+import {
+  WORKFLOW_MILESTONES, buildDefaultDeliverables, deliverableCounts,
+  encodeTemplateInstructions, decodeTemplateInstructions,
+  DEFAULT_SMM_TEMPLATE,
+  type WorkflowMilestone, type Deliverable, type ProjectTemplateData,
+} from '@/lib/project-templates';
+import { cn } from '@/lib/utils';
+import { useDebouncedValue } from '@/lib/hooks/use-debounced-value';
 
 interface Template {
   id: string;
   name: string;
   description?: string;
   category?: string;
-  defaultPriority: string;
-  defaultStatus: string;
   instructions?: string;
   isActive: boolean;
   createdAt: string;
-  updatedAt: string;
-  department?: {
-    id: string;
-    name: string;
-  };
-  _count?: {
-    issues: number;
-  };
 }
 
-const PRIORITIES = ['low', 'medium', 'high', 'critical'];
+interface ParsedTemplate {
+  tpl: Template;
+  data: ProjectTemplateData | null;
+}
+
+const SERVICE_LABEL: Record<string, string> = Object.fromEntries(PROJECT_SERVICES.map((s) => [s.value, s.label]));
+
+function serviceBadge(service?: string) {
+  const v = service ?? '';
+  return SERVICE_LABEL[v] ?? (v ? v.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : 'General');
+}
 
 export default function TemplatesPage() {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('all');
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [showEditModal, setShowEditModal] = useState(false);
-  const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
-  const [newTemplate, setNewTemplate] = useState({
-    name: '',
-    description: '',
-    category: '',
-    defaultPriority: 'medium',
-    defaultStatus: 'open',
-    instructions: '',
-    departmentId: '',
-  });
+  const router = useRouter();
   const queryClient = useQueryClient();
+  const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search);
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<ParsedTemplate | null>(null);
+  const seededRef = useRef(false);
 
   const { data: templatesData, isLoading } = useQuery({
     queryKey: ['templates'],
-    queryFn: () => api.get('/templates').then(res => res.data),
+    queryFn: () => api.get('/templates').then((r) => r.data),
   });
 
-  const { data: departments } = useQuery({
-    queryKey: ['departments'],
-    queryFn: () => api.get('/departments').then(res => res.data),
-  });
-
-  const { data: categories } = useQuery({
-    queryKey: ['templates', 'categories'],
-    queryFn: () => api.get('/templates/categories').then(res => res.data),
-  });
-
-  const createTemplateMutation = useMutation({
-    mutationFn: (templateData: any) => api.post('/templates', templateData).then(res => res.data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['templates'] });
-      setShowCreateModal(false);
-      setNewTemplate({
-        name: '',
-        description: '',
-        category: '',
-        defaultPriority: 'medium',
-        defaultStatus: 'open',
-        instructions: '',
-        departmentId: '',
-      });
-    },
-  });
-
-  const updateTemplateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: any }) => api.put(`/templates/${id}`, data).then(res => res.data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['templates'] });
-      setShowEditModal(false);
-      setSelectedTemplate(null);
-    },
-  });
-
-  const deleteTemplateMutation = useMutation({
-    mutationFn: (id: string) => api.delete(`/templates/${id}`).then(res => res.data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['templates'] });
-    },
-  });
-
-  const createFromTemplateMutation = useMutation({
-    mutationFn: ({ templateId, data }: { templateId: string; data: any }) =>
-      api.post(`/templates/${templateId}/create-issue`, data).then(res => res.data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['issues'] });
-      alert('Issue created from template successfully!');
-    },
-  });
-
-  const templates = templatesData?.templates || [];
-
-  const getPriorityColor = (priority: string) => {
-    const colors: Record<string, string> = {
-      low: 'bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 border-gray-200 dark:border-zinc-800',
-      medium: 'bg-blue-100 dark:bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-500/30',
-      high: 'bg-orange-100 dark:bg-orange-500/15 text-orange-700 dark:text-orange-400 border-orange-200 dark:border-orange-500/30',
-      critical: 'bg-red-100 dark:bg-red-500/15 text-red-700 dark:text-red-400 border-red-200 dark:border-red-500/30',
-    };
-    return colors[priority] || colors.medium;
-  };
-
-  const filteredTemplates = templates.filter((template: Template) =>
-    template.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    template.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    template.category?.toLowerCase().includes(searchQuery.toLowerCase())
+  const rawTemplates: Template[] = useMemo(
+    () => templatesData?.templates ?? templatesData ?? [],
+    [templatesData],
   );
 
-  const handleEditTemplate = (template: Template) => {
-    setSelectedTemplate(template);
-    setNewTemplate({
-      name: template.name,
-      description: template.description || '',
-      category: template.category || '',
-      defaultPriority: template.defaultPriority,
-      defaultStatus: template.defaultStatus,
-      instructions: template.instructions || '',
-      departmentId: template.department?.id || '',
-    });
-    setShowEditModal(true);
-  };
+  const parsed: ParsedTemplate[] = useMemo(
+    () => rawTemplates.map((tpl) => ({ tpl, data: decodeTemplateInstructions(tpl.instructions) })),
+    [rawTemplates],
+  );
 
-  const handleDeleteTemplate = (id: string) => {
-    if (confirm('Are you sure you want to delete this template?')) {
-      deleteTemplateMutation.mutate(id);
-    }
-  };
+  // Seed the default SMM & Ads workflow template once so the page is never empty
+  useEffect(() => {
+    if (seededRef.current || isLoading) return;
+    const hasDefault = rawTemplates.some(
+      (t) => decodeTemplateInstructions(t.instructions)?.service === 'smm' || t.name === DEFAULT_SMM_TEMPLATE.name,
+    );
+    if (hasDefault) { seededRef.current = true; return; }
+    seededRef.current = true;
+    api.post('/templates', {
+      name: DEFAULT_SMM_TEMPLATE.name,
+      description: DEFAULT_SMM_TEMPLATE.description,
+      category: DEFAULT_SMM_TEMPLATE.category,
+      defaultPriority: 'medium',
+      defaultStatus: 'open',
+      isActive: true,
+      instructions: encodeTemplateInstructions(DEFAULT_SMM_TEMPLATE.data),
+    }).then(() => queryClient.invalidateQueries({ queryKey: ['templates'] })).catch(() => {});
+  }, [isLoading, rawTemplates, queryClient]);
 
-  const handleCreateFromTemplate = (template: Template) => {
-    const projectId = prompt('Enter Project ID (optional):');
-    const assignedToId = prompt('Enter Assigned User ID (optional):');
-    createFromTemplateMutation.mutate({
-      templateId: template.id,
-      data: {
-        ...(projectId && { projectId }),
-        ...(assignedToId && { assignedToId }),
-      },
+  const filtered = useMemo(() => {
+    const q = debouncedSearch.trim().toLowerCase();
+    return parsed.filter(({ tpl, data }) => {
+      if (categoryFilter !== 'all' && (data?.service ?? tpl.category ?? '') !== categoryFilter) return false;
+      if (!q) return true;
+      return tpl.name.toLowerCase().includes(q) || (tpl.description ?? '').toLowerCase().includes(q);
     });
+  }, [parsed, debouncedSearch, categoryFilter]);
+
+  const saveMutation = useMutation({
+    mutationFn: ({ id, payload }: { id?: string; payload: any }) =>
+      id ? api.put(`/templates/${id}`, payload).then((r) => r.data) : api.post('/templates', payload).then((r) => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['templates'] });
+      setModalOpen(false);
+      setEditing(null);
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => api.delete(`/templates/${id}`).then((r) => r.data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['templates'] }),
+  });
+
+  const duplicateMutation = useMutation({
+    mutationFn: (tpl: Template) =>
+      api.post('/templates', {
+        name: `${tpl.name} (copy)`,
+        description: tpl.description,
+        category: tpl.category,
+        defaultPriority: 'medium',
+        defaultStatus: 'open',
+        isActive: true,
+        instructions: tpl.instructions,
+      }).then((r) => r.data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['templates'] }),
+  });
+
+  const updateDay1Owner = (tpl: Template, data: ProjectTemplateData, owner: string) => {
+    const next: ProjectTemplateData = { ...data, day1Owner: owner };
+    api.put(`/templates/${tpl.id}`, { instructions: encodeTemplateInstructions(next) })
+      .then(() => queryClient.invalidateQueries({ queryKey: ['templates'] }))
+      .catch(() => {});
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-gray-900 dark:text-zinc-100">Issue Templates</h1>
-          <p className="text-sm text-gray-500 dark:text-zinc-400 mt-1">Create reusable issue templates for consistency</p>
+    <div className="flex h-full min-h-0 flex-col gap-4 p-4 sm:p-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="mr-auto min-w-0">
+          <h1 className="text-lg font-bold text-slate-900 dark:text-white">Project Templates</h1>
+          <p className="text-xs text-slate-500 dark:text-zinc-400">Manage reusable project workflow templates &amp; deliverable schedules</p>
         </div>
-        <Button
-          className="bg-brand-600 hover:bg-brand-700 text-white shadow-sm"
-          onClick={() => setShowCreateModal(true)}
+        <div className="relative w-full sm:w-64">
+          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search templates..."
+            className="h-9 w-full rounded-xl border border-slate-200 bg-white pl-8 pr-3 text-xs outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-zinc-800 dark:bg-[#111113]"
+          />
+        </div>
+        <select
+          value={categoryFilter}
+          onChange={(e) => setCategoryFilter(e.target.value)}
+          className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs dark:border-zinc-800 dark:bg-[#111113]"
         >
-          <Plus className="mr-2 h-4 w-4" />
-          New Template
-        </Button>
+          <option value="all">All Categories</option>
+          {PROJECT_SERVICES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+        </select>
+        <button
+          type="button"
+          onClick={() => { setEditing(null); setModalOpen(true); }}
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#059669] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700"
+        >
+          <Plus className="h-4 w-4" /> New Template
+        </button>
       </div>
 
-      {/* Filters */}
-      <Card className="border-gray-200 dark:border-zinc-800 shadow-sm">
-        <CardContent className="p-4">
-          <div className="flex items-center gap-4 flex-wrap">
-            <div className="relative flex-1 min-w-[200px] max-w-md">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-zinc-500" />
-              <input
-                type="search"
-                placeholder="Search templates..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-gray-50 dark:bg-[#1B1B1D] py-2 pl-10 pr-4 text-sm text-gray-900 dark:text-zinc-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
-              />
+      {/* Cards */}
+      {isLoading ? (
+        <div className="flex flex-1 items-center justify-center text-sm text-slate-400">Loading templates…</div>
+      ) : filtered.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-200 text-center dark:border-zinc-800">
+          <Layers className="h-8 w-8 text-slate-300 dark:text-zinc-600" />
+          <p className="text-sm font-semibold text-slate-500 dark:text-zinc-400">No templates found</p>
+          <p className="text-xs text-slate-400 dark:text-zinc-500">Try a different search or category — or create a new template.</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {filtered.map(({ tpl, data }) => {
+            const counts = data ? deliverableCounts(data.deliverables) : null;
+            return (
+              <div key={tpl.id} className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm dark:border-zinc-800 dark:bg-[#111113]">
+                {/* Card header */}
+                <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-zinc-800/80">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="truncate text-sm font-bold text-slate-900 dark:text-white">{tpl.name}</h3>
+                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30">
+                        {serviceBadge(data?.service ?? tpl.category)}
+                      </span>
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-zinc-800 dark:text-zinc-400">
+                        {tpl.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                    </div>
+                    {tpl.description && <p className="mt-1 line-clamp-2 text-[11px] text-slate-500 dark:text-zinc-400">{tpl.description}</p>}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button type="button" onClick={() => { setEditing({ tpl, data }); setModalOpen(true); }} className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200" title="Edit Template"><Pencil className="h-3.5 w-3.5" /></button>
+                    <button type="button" onClick={() => duplicateMutation.mutate(tpl)} className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200" title="Duplicate"><Copy className="h-3.5 w-3.5" /></button>
+                    <button type="button" onClick={() => deleteMutation.mutate(tpl.id)} className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10" title="Delete"><Trash2 className="h-3.5 w-3.5" /></button>
+                  </div>
+                </div>
+
+                {data ? (
+                  <>
+                    {/* Milestones summary */}
+                    <div className="flex items-center justify-between px-4 py-2">
+                      <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-zinc-400">
+                        <GitBranch className="h-3.5 w-3.5 text-emerald-600" /> {data.milestones.length} Day-Offset Milestones
+                      </span>
+                      <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-700 ring-1 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/30">
+                        {counts!.total} Deliverables ({counts!.creatives} Creatives + {counts!.reels} Reels)
+                      </span>
+                    </div>
+
+                    <div className="max-h-56 space-y-1 overflow-y-auto border-t border-slate-100 px-3 py-2 dark:border-zinc-800/60">
+                        {data.milestones.map((m, i) => (
+                          <div key={i} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-slate-50 dark:hover:bg-zinc-900/60">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[9px] font-extrabold text-slate-500 dark:bg-zinc-800 dark:text-zinc-400">Day {m.day}</span>
+                              <span className="truncate text-[11px] font-semibold text-slate-700 dark:text-zinc-200">{m.title}</span>
+                            </div>
+                            {m.owner === 'editable' ? (
+                              <input
+                                value={data.day1Owner ?? 'Prachi'}
+                                onChange={(e) => updateDay1Owner(tpl, data, e.target.value)}
+                                className="w-20 shrink-0 rounded-md border border-transparent bg-transparent px-1.5 py-0.5 text-right text-[10px] font-bold text-amber-600 outline-none hover:border-slate-200 focus:border-emerald-400 dark:text-amber-400"
+                              />
+                            ) : (
+                              <span className="max-w-[45%] shrink-0 truncate rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30">{m.owner}</span>
+                            )}
+                          </div>
+                        ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="px-4 py-3 text-[11px] text-slate-400 dark:text-zinc-500">
+                    {tpl.instructions ? 'Legacy issue template — edit to convert into a project workflow template.' : 'No workflow data.'}
+                  </div>
+                )}
+
+                {/* Actions */}
+                <div className="flex items-center gap-2 border-t border-slate-100 px-4 py-2.5 dark:border-zinc-800/80">
+                  <button
+                    type="button"
+                    onClick={() => router.push(`/projects?template=${tpl.id}`)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#059669] px-3.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-emerald-700"
+                  >
+                    <Workflow className="h-3 w-3" /> Use in New Project
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setEditing({ tpl, data }); setModalOpen(true); }}
+                    className="rounded-full border border-slate-200 px-3.5 py-1.5 text-[11px] font-bold text-slate-600 transition hover:border-emerald-300 hover:text-emerald-600 dark:border-zinc-700 dark:text-zinc-300"
+                  >
+                    Edit Template
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {modalOpen && (
+        <TemplateBuilderModal
+          initial={editing}
+          saving={saveMutation.isPending}
+          onClose={() => { setModalOpen(false); setEditing(null); }}
+          onSave={(payload, id) => saveMutation.mutate({ id, payload })}
+        />
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Template builder modal                                                */
+/* ------------------------------------------------------------------ */
+
+function TemplateBuilderModal({ initial, saving, onClose, onSave }: {
+  initial: ParsedTemplate | null;
+  saving: boolean;
+  onClose: () => void;
+  onSave: (payload: any, id?: string) => void;
+}) {
+  const data: ProjectTemplateData = initial?.data ?? {
+    service: 'smm',
+    tenure: '1 Month',
+    day1Owner: 'Prachi',
+    milestones: WORKFLOW_MILESTONES.map((m) => ({ ...m })),
+    deliverables: buildDefaultDeliverables(),
+  };
+
+  const [name, setName] = useState(initial?.tpl.name ?? '');
+  const [description, setDescription] = useState(initial?.tpl.description ?? '');
+  const [service, setService] = useState(data.service || 'smm');
+  const [tenure, setTenure] = useState(data.tenure ?? '1 Month');
+  const [day1Owner, setDay1Owner] = useState(data.day1Owner ?? 'Prachi');
+  const [milestones, setMilestones] = useState<WorkflowMilestone[]>(data.milestones.map((m) => ({ ...m })));
+  const [deliverables, setDeliverables] = useState<Deliverable[]>(data.deliverables.map((d) => ({ ...d })));
+  const [cadence, setCadence] = useState<'custom' | '3day' | 'alt'>('custom');
+  const [error, setError] = useState('');
+
+  const counts = deliverableCounts(deliverables);
+
+  const applyCadence = (kind: 'custom' | '3day' | 'alt') => {
+    setCadence(kind);
+    if (kind === '3day') setDeliverables((prev) => prev.map((d) => ({ ...d, type: (d.day - 5) % 3 === 0 ? 'reel' : 'creative' })));
+    else if (kind === 'alt') setDeliverables((prev) => prev.map((d, i) => ({ ...d, type: i % 2 === 0 ? 'reel' : 'creative' })));
+  };
+
+  const setDeliverableType = (id: number, type: 'creative' | 'reel') =>
+    setDeliverables((prev) => prev.map((d) => (d.id === id ? { ...d, type } : d)));
+
+  const submit = () => {
+    setError('');
+    if (!name.trim()) return setError('Template title is required.');
+    if (!milestones.length) return setError('Add at least one day-offset stage.');
+    const payload = {
+      name: name.trim(),
+      description: description.trim() || undefined,
+      category: service,
+      defaultPriority: 'medium',
+      defaultStatus: 'open',
+      isActive: true,
+      instructions: encodeTemplateInstructions({ service, tenure, day1Owner, milestones, deliverables }),
+    };
+    onSave(payload, initial?.tpl.id);
+  };
+
+  const inputCls = 'h-9 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50/80 px-3 text-xs outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100';
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-sm" onClick={onClose}>
+      <div
+        className="max-h-[90vh] w-[94vw] max-w-2xl overflow-y-auto overflow-x-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-[#111113] sm:p-7"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">{initial ? 'Edit Template' : 'New Template'}</h2>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400">Project workflow template — synced with Create New Project.</p>
+          </div>
+          <button type="button" onClick={onClose} className="rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-zinc-800">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="mt-5 space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-zinc-300">Template Title *</label>
+              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. SMM & Ads 15-Day Workflow" className={inputCls} />
             </div>
-            <div className="flex items-center gap-2">
-              <Filter className="h-4 w-4 text-gray-500 dark:text-zinc-400" />
-              <select
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-                className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
-              >
-                <option value="all">All Categories</option>
-                {(categories || []).map((cat: string) => (
-                  <option key={cat} value={cat}>{cat}</option>
-                ))}
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-zinc-300">Service Category</label>
+              <select value={service} onChange={(e) => setService(e.target.value)} className={inputCls}>
+                {PROJECT_SERVICES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
             </div>
           </div>
-        </CardContent>
-      </Card>
 
-      {/* Templates Grid */}
-      {isLoading ? (
-        <div className="flex items-center justify-center py-12">
-          <div className="text-gray-500 dark:text-zinc-400">Loading templates...</div>
-        </div>
-      ) : filteredTemplates.length === 0 ? (
-        <Card className="border-gray-200 dark:border-zinc-800 shadow-sm">
-          <CardContent className="flex flex-col items-center justify-center py-12">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gray-100 dark:bg-zinc-800 mb-4">
-              <Layers className="h-8 w-8 text-gray-400 dark:text-zinc-500" />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-zinc-300">Tenure</label>
+              <input value={tenure} onChange={(e) => setTenure(e.target.value)} placeholder="e.g. 1 Month" className={inputCls} />
             </div>
-            <p className="text-gray-500 dark:text-zinc-400">No templates found</p>
-            <Button variant="outline" className="mt-4" onClick={() => setShowCreateModal(true)}>
-              Create your first template
-            </Button>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredTemplates.map((template: Template) => (
-            <Card key={template.id} className="card-premium hover:shadow-lg transition-shadow">
-              <CardHeader className="pb-3">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <CardTitle className="text-lg font-semibold">{template.name}</CardTitle>
-                    {template.category && (
-                      <Badge variant="outline" className="mt-2 text-xs">
-                        {template.category}
-                      </Badge>
-                    )}
-                  </div>
-                  <DropdownMenu
-                    trigger={
-                      <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    }
-                  >
-                    <DropdownMenuItem onClick={() => handleCreateFromTemplate(template)}>
-                      <Copy className="h-4 w-4 mr-2" />
-                      Create Issue
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleEditTemplate(template)}>
-                      <Pencil className="h-4 w-4 mr-2" />
-                      Edit
-                    </DropdownMenuItem>
-                    <DropdownMenuItem danger onClick={() => handleDeleteTemplate(template.id)}>
-                      <Trash2 className="h-4 w-4 mr-2" />
-                      Delete
-                    </DropdownMenuItem>
-                  </DropdownMenu>
-                </div>
-              </CardHeader>
-              <CardContent>
-                {template.description && (
-                  <p className="text-sm text-gray-600 dark:text-zinc-400 mb-4 line-clamp-2">{template.description}</p>
-                )}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-500 dark:text-zinc-400">Default Priority</span>
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${getPriorityColor(template.defaultPriority)}`}>
-                      {template.defaultPriority}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-500 dark:text-zinc-400">Default Status</span>
-                    <span className="text-gray-900 dark:text-zinc-100">{template.defaultStatus.replace('_', ' ')}</span>
-                  </div>
-                  {template.department && (
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-gray-500 dark:text-zinc-400">Department</span>
-                      <span className="text-gray-900 dark:text-zinc-100">{template.department.name}</span>
-                    </div>
-                  )}
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-500 dark:text-zinc-400">Dependencies Created</span>
-                    <span className="text-gray-900 dark:text-zinc-100 font-medium">{template._count?.issues || 0}</span>
-                  </div>
-                </div>
-                {!template.isActive && (
-                  <div className="mt-4">
-                    <Badge variant="secondary" className="text-xs">Inactive</Badge>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-zinc-300">Day-1 Assignee (inline editable)</label>
+              <input value={day1Owner} onChange={(e) => setDay1Owner(e.target.value)} placeholder="e.g. Prachi" className={inputCls} />
+            </div>
+          </div>
 
-      {/* Create Template Modal */}
-      {showCreateModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
-          <Card className="w-[95vw] sm:w-full max-w-lg max-h-[90vh] overflow-y-auto border-gray-200 dark:border-zinc-800 shadow-2xl">
-            <CardHeader className="pb-4">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-lg font-semibold">Create New Template</CardTitle>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setShowCreateModal(false)}
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  createTemplateMutation.mutate({
-                    ...newTemplate,
-                    departmentId: newTemplate.departmentId || undefined,
-                  });
-                }}
-                className="space-y-4"
-              >
-                <div>
-                  <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Template Name</label>
-                  <input
-                    type="text"
-                    value={newTemplate.name}
-                    onChange={(e) => setNewTemplate({ ...newTemplate, name: e.target.value })}
-                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Description</label>
-                  <textarea
-                    value={newTemplate.description}
-                    onChange={(e) => setNewTemplate({ ...newTemplate, description: e.target.value })}
-                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                    rows={3}
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Category</label>
-                    <input
-                      type="text"
-                      value={newTemplate.category}
-                      onChange={(e) => setNewTemplate({ ...newTemplate, category: e.target.value })}
-                      className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                      placeholder="e.g. Bug, Feature"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Department</label>
-                    <select
-                      value={newTemplate.departmentId}
-                      onChange={(e) => setNewTemplate({ ...newTemplate, departmentId: e.target.value })}
-                      className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                    >
-                      <option value="">None</option>
-                      {(departments || []).map((d: any) => (
-                        <option key={d.id} value={d.id}>{d.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Default Priority</label>
-                    <select
-                      value={newTemplate.defaultPriority}
-                      onChange={(e) => setNewTemplate({ ...newTemplate, defaultPriority: e.target.value })}
-                      className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                    >
-                      {PRIORITIES.map(p => (
-                        <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Default Status</label>
-                    <select
-                      value={newTemplate.defaultStatus}
-                      onChange={(e) => setNewTemplate({ ...newTemplate, defaultStatus: e.target.value })}
-                      className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                    >
-                      <option value="open">Open</option>
-                      <option value="in_progress">In Progress</option>
-                      <option value="ignore">Ignore</option>
-                      <option value="closed">Closed</option>
-                    </select>
-                  </div>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Instructions</label>
-                  <textarea
-                    value={newTemplate.instructions}
-                    onChange={(e) => setNewTemplate({ ...newTemplate, instructions: e.target.value })}
-                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                    rows={4}
-                    placeholder="Predefined instructions for issues created from this template..."
-                  />
-                </div>
-                <div className="flex gap-3 pt-4">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setShowCreateModal(false)}
-                    className="flex-1"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    className="flex-1 bg-brand-600 hover:bg-brand-700 text-white"
-                    disabled={createTemplateMutation.isPending}
-                  >
-                    {createTemplateMutation.isPending ? 'Creating...' : 'Create Template'}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-zinc-300">Description</label>
+            <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Optional notes about this workflow" className={inputCls} />
+          </div>
 
-      {/* Edit Template Modal */}
-      {showEditModal && selectedTemplate && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
-          <Card className="w-[95vw] sm:w-full max-w-lg max-h-[90vh] overflow-y-auto border-gray-200 dark:border-zinc-800 shadow-2xl">
-            <CardHeader className="pb-4">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-lg font-semibold">Edit Template</CardTitle>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setShowEditModal(false)}
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  updateTemplateMutation.mutate({
-                    id: selectedTemplate.id,
-                    data: {
-                      ...newTemplate,
-                      departmentId: newTemplate.departmentId || undefined,
-                    },
-                  });
-                }}
-                className="space-y-4"
-              >
-                <div>
-                  <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Template Name</label>
+          {/* Day-offset stages */}
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label className="text-xs font-semibold text-slate-600 dark:text-zinc-300">Day-Offset Stages</label>
+              <button
+                type="button"
+                onClick={() => setMilestones((prev) => [...prev, { day: (prev[prev.length - 1]?.day ?? 0) + 1, title: '', owner: '' }])}
+                className="text-[11px] font-bold text-emerald-600 hover:underline dark:text-emerald-400"
+              >+ Add stage</button>
+            </div>
+            <div className="max-h-56 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200/80 p-2 dark:border-zinc-800">
+              {milestones.map((m, i) => (
+                <div key={i} className="flex items-center gap-1.5">
                   <input
-                    type="text"
-                    value={newTemplate.name}
-                    onChange={(e) => setNewTemplate({ ...newTemplate, name: e.target.value })}
-                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                    required
+                    type="number" min={1} value={m.day}
+                    onChange={(e) => setMilestones((prev) => prev.map((x, j) => (j === i ? { ...x, day: Number(e.target.value) || x.day } : x)))}
+                    className="h-8 w-14 shrink-0 rounded-lg border border-slate-200 bg-white px-1.5 text-center text-[11px] font-bold dark:border-zinc-700 dark:bg-zinc-800"
                   />
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Description</label>
-                  <textarea
-                    value={newTemplate.description}
-                    onChange={(e) => setNewTemplate({ ...newTemplate, description: e.target.value })}
-                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                    rows={3}
+                  <input
+                    value={m.title}
+                    onChange={(e) => setMilestones((prev) => prev.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))}
+                    placeholder="Stage title"
+                    className="h-8 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] dark:border-zinc-700 dark:bg-zinc-800"
                   />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Category</label>
-                    <input
-                      type="text"
-                      value={newTemplate.category}
-                      onChange={(e) => setNewTemplate({ ...newTemplate, category: e.target.value })}
-                      className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Department</label>
-                    <select
-                      value={newTemplate.departmentId}
-                      onChange={(e) => setNewTemplate({ ...newTemplate, departmentId: e.target.value })}
-                      className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                    >
-                      <option value="">None</option>
-                      {(departments || []).map((d: any) => (
-                        <option key={d.id} value={d.id}>{d.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Default Priority</label>
-                    <select
-                      value={newTemplate.defaultPriority}
-                      onChange={(e) => setNewTemplate({ ...newTemplate, defaultPriority: e.target.value })}
-                      className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                    >
-                      {PRIORITIES.map(p => (
-                        <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Default Status</label>
-                    <select
-                      value={newTemplate.defaultStatus}
-                      onChange={(e) => setNewTemplate({ ...newTemplate, defaultStatus: e.target.value })}
-                      className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                    >
-                      <option value="open">Open</option>
-                      <option value="in_progress">In Progress</option>
-                      <option value="ignore">Ignore</option>
-                      <option value="closed">Closed</option>
-                    </select>
-                  </div>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1 block">Instructions</label>
-                  <textarea
-                    value={newTemplate.instructions}
-                    onChange={(e) => setNewTemplate({ ...newTemplate, instructions: e.target.value })}
-                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] py-2 px-3 text-sm text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                    rows={4}
+                  <input
+                    value={m.owner === 'editable' ? (day1Owner || 'editable') : m.owner}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      if (m.owner === 'editable') setDay1Owner(v);
+                      else setMilestones((prev) => prev.map((x, j) => (j === i ? { ...x, owner: v } : x)));
+                    }}
+                    placeholder="Owner"
+                    className="h-8 w-28 shrink-0 rounded-lg border border-slate-200 bg-white px-2 text-[10px] font-semibold dark:border-zinc-700 dark:bg-zinc-800"
                   />
+                  <button type="button" onClick={() => setMilestones((prev) => prev.filter((_, j) => j !== i))} className="shrink-0 rounded-md p-1 text-slate-400 hover:text-rose-500"><X className="h-3.5 w-3.5" /></button>
                 </div>
-                <div className="flex gap-3 pt-4">
-                  <Button
+              ))}
+            </div>
+          </div>
+
+          {/* Deliverables schedule */}
+          <div>
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-semibold text-slate-600 dark:text-zinc-300">
+                <CalendarClock className="mr-1 inline h-3.5 w-3.5" />
+                24 Deliverables — {counts.creatives} Creatives + {counts.reels} Reels (Day 5–24)
+              </label>
+              <div className="flex items-center gap-1">
+                {([['3day', 'Every 3rd Day Reel'], ['alt', 'Alternate Days'], ['custom', 'Custom']] as const).map(([k, label]) => (
+                  <button
+                    key={k} type="button" onClick={() => applyCadence(k)}
+                    className={cn('rounded-full px-2.5 py-1 text-[10px] font-bold transition', cadence === k ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' : 'bg-slate-100 text-slate-500 dark:bg-zinc-900 dark:text-zinc-400')}
+                  >{label}</button>
+                ))}
+              </div>
+            </div>
+            <div className="max-h-52 space-y-1 overflow-y-auto rounded-xl border border-slate-200/80 p-2 dark:border-zinc-800">
+              {deliverables.map((d) => (
+                <div key={d.id} className="flex items-center gap-1.5">
+                  <span className="w-11 shrink-0 text-center text-[10px] font-extrabold tabular-nums text-slate-400">D{d.day}</span>
+                  <input
+                    value={d.title}
+                    onChange={(e) => setDeliverables((prev) => prev.map((x) => (x.id === d.id ? { ...x, title: e.target.value } : x)))}
+                    className="h-8 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] dark:border-zinc-700 dark:bg-zinc-800"
+                  />
+                  <button
                     type="button"
-                    variant="outline"
-                    onClick={() => setShowEditModal(false)}
-                    className="flex-1"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    className="flex-1 bg-brand-600 hover:bg-brand-700 text-white"
-                    disabled={updateTemplateMutation.isPending}
-                  >
-                    {updateTemplateMutation.isPending ? 'Updating...' : 'Update Template'}
-                  </Button>
+                    onClick={() => setDeliverableType(d.id, d.type === 'reel' ? 'creative' : 'reel')}
+                    className={cn('h-8 shrink-0 rounded-lg px-2 text-[10px] font-bold transition', d.type === 'reel' ? 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300' : 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300')}
+                  >{d.type === 'reel' ? 'Reel' : 'Creative'}</button>
                 </div>
-              </form>
-            </CardContent>
-          </Card>
+              ))}
+            </div>
+          </div>
+
+          {error && <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{error}</p>}
+
+          <div className="flex justify-end gap-2.5 pt-1">
+            <button type="button" onClick={onClose} className="rounded-full border border-slate-200 px-5 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-900">
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={submit}
+              disabled={saving}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#059669] px-6 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
+            >
+              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {initial ? 'Save Changes' : 'Create Template'}
+            </button>
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
