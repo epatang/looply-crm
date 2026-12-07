@@ -132,7 +132,14 @@ export function TaskCompletionDonut({
 
   const seg = useMemo(() => segOf(scoped), [scoped]);
   const total = scoped.length;
-  const pct = total ? Math.round((seg.done / total) * 100) : 0;
+  // Weighted completion: average of each task's progress % (backend taskProgress:
+  // completed/approved=100, in_review=80, client_review=85, in_progress/changes_requested=50, else 0).
+  const STATUS_PCT: Record<string, number> = {
+    completed: 100, approved: 100, in_review: 80, client_review: 85,
+    in_progress: 50, changes_requested: 50,
+  };
+  const taskPct = (t: any) => (typeof t?.progress === 'number' ? t.progress : (STATUS_PCT[t?.status] ?? 0));
+  const pct = total ? Math.round(scoped.reduce((s, t) => s + taskPct(t), 0) / total) : 0;
 
   // Member-wise breakdown (admin only) — computed from the unfiltered set.
   const breakdown = useMemo(() => {

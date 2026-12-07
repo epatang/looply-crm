@@ -29,7 +29,7 @@ const STATUS_STYLE: Record<string, { bg: string; label: string }> = {
   cancelled: { bg: 'bg-slate-700', label: 'Cancelled' },
 };
 
-const STATUS_CYCLE = ['todo', 'in_progress', 'in_review', 'completed'];
+// STATUS_CYCLE removed — the STATUS pill is display-only; status changes go through the task detail/edit drawer.
 
 function statusStyle(s: string) {
   return STATUS_STYLE[s] ?? { bg: 'bg-slate-500', label: s };
@@ -334,15 +334,12 @@ function ZohoTaskGridImpl({
                             ) : <span className="text-zinc-400 dark:text-zinc-500">—</span>}
                           </td>
                           <td className={cn(tdCls, 'min-w-[140px]')}>
-                            <button
-                              type="button"
-                              disabled={!onStatus || !canEdit}
-                              onClick={() => onStatus?.(t.id, STATUS_CYCLE[(STATUS_CYCLE.indexOf(t.status) + 1) % STATUS_CYCLE.length] ?? 'todo')}
-                              className={cn('flex w-full items-center justify-center rounded-md px-2 py-1 text-[9.5px] font-extrabold uppercase tracking-wide text-white shadow-sm transition hover:brightness-110', st.bg, (!onStatus || !canEdit) && 'cursor-default')}
-                              title="Click to advance status"
+                            {/* Display-only badge — status changes happen via detail/edit drawer, never by clicking the pill */}
+                            <span
+                              className={cn('flex w-full items-center justify-center rounded-md px-2 py-1 text-[9.5px] font-extrabold uppercase tracking-wide text-white shadow-sm', st.bg)}
                             >
                               {st.label}
-                            </button>
+                            </span>
                           </td>
                           <td className={cn(tdCls, 'min-w-[130px]')}>
                             {t.tags?.[0] || t.category ? (
