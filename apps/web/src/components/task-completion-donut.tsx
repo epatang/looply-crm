@@ -207,8 +207,8 @@ export function TaskCompletionDonut({
         )}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className={cn('font-extrabold tabular-nums leading-none text-slate-900 dark:text-white', kpi ? 'text-xl' : 'text-2xl')}>{pct}%</span>
-        <span className={cn('font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400', kpi ? 'mt-0.5 text-[9px]' : 'mt-1 text-[10px]')}>{total} {total === 1 ? 'task' : 'tasks'}</span>
+        <span className={cn('font-extrabold tabular-nums leading-none text-[#0F172A] dark:text-[#FFFFFF]', kpi ? 'text-xl' : 'text-2xl')}>{pct}%</span>
+        <span className={cn('font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400', kpi ? 'mt-0.5 text-[9px]' : 'mt-1 text-[10px]')}>{total} {total === 1 ? 'task' : 'tasks'}</span>
       </div>
     </div>
   );
@@ -248,7 +248,7 @@ export function TaskCompletionDonut({
             <div key={s.key} className={cn('flex items-center gap-1.5 whitespace-nowrap font-semibold text-slate-500 dark:text-zinc-400', kpi ? 'text-[9px]' : 'text-[11px]')}>
               <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', s.key === 'todo' ? 'bg-[#64748B] dark:bg-[#52525B]' : undefined)} style={s.key === 'todo' ? undefined : { background: s.color }} />
               <span>{s.label}</span>
-              <span className="ml-auto tabular-nums text-slate-400 dark:text-zinc-500">{seg[s.key as keyof typeof seg]}</span>
+              <span className="ml-auto tabular-nums text-[#0F172A] dark:text-zinc-100">{seg[s.key as keyof typeof seg]}</span>
             </div>
           ))}
         </div>
