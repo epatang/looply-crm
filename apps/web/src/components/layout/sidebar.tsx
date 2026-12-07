@@ -69,7 +69,7 @@ export function navFor(role: string, opts?: { hrProjects?: boolean }): NavSectio
             { name: 'Meetings', href: '/meetings', icon: Video },
             { name: 'Client access', href: '/client-accounts', icon: UserRoundCog },
             { name: 'Client messages', href: '/client-messages', icon: MessageCircle },
-            { name: 'Dependency', href: '/issues', icon: AlertCircle },
+            { name: 'Dependency', href: '/dependencies', icon: AlertCircle },
             { name: 'Templates', href: '/templates', icon: Layers },
           ],
         },
@@ -112,7 +112,7 @@ export function navFor(role: string, opts?: { hrProjects?: boolean }): NavSectio
             { name: 'Projects', href: '/projects', icon: FolderKanban },
             { name: 'Meetings', href: '/meetings', icon: Video },
             { name: 'Client messages', href: '/client-messages', icon: MessageCircle },
-            { name: 'Dependency', href: '/issues', icon: AlertCircle },
+            { name: 'Dependency', href: '/dependencies', icon: AlertCircle },
             { name: 'Templates', href: '/templates', icon: Layers },
           ],
         },
@@ -154,7 +154,7 @@ export function navFor(role: string, opts?: { hrProjects?: boolean }): NavSectio
         {
           title: 'Workspace',
           items: [
-            { name: 'Dependency', href: '/issues', icon: AlertCircle },
+            { name: 'Dependency', href: '/dependencies', icon: AlertCircle },
             { name: 'Leave', href: '/leave', icon: CalendarOff },
             { name: 'Attendance', href: '/attendance', icon: Clock },
             { name: 'Announcements', href: '/announcements', icon: Megaphone },
@@ -199,7 +199,7 @@ export function navFor(role: string, opts?: { hrProjects?: boolean }): NavSectio
             { name: 'My Tasks', href: '/tasks', icon: CheckSquare },
             ...(role === 'employee' ? [{ name: 'Projects', href: '/projects', icon: FolderKanban }] : []),
             { name: 'Meetings', href: '/meetings', icon: Video },
-            { name: 'Dependency', href: '/issues', icon: AlertCircle },
+            { name: 'Dependency', href: '/dependencies', icon: AlertCircle },
           ],
         },
         {

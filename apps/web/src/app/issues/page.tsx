@@ -349,7 +349,7 @@ export default function IssuesPage() {
                           {issue.title}
                         </Link>
                         {issue.description && (
-                          <p className="text-xs text-gray-500 dark:text-zinc-400 mt-0.5 line-clamp-1">{issue.description}</p>
+                          <p className="text-xs text-gray-500 dark:text-zinc-400 mt-0.5 line-clamp-1">{issue.description?.replace(/\[\[dep:[^\]]+\]\]/g, '').trim()}</p>
                         )}
                       </td>
                       <td className="py-3.5 px-4">
