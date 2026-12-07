@@ -62,10 +62,10 @@ function MetricIcon({ kind, className }: { kind: string; className?: string }) {
 }
 
 const CARDS = [
-  { key: 'clients' as const, label: 'Total Clients', icon: 'clients', glow: 'from-sky-400/25', text: 'text-sky-600 dark:text-sky-400', chip: 'bg-sky-50 dark:bg-sky-500/10 ring-sky-200', spark: '#0EA5E9' },
-  { key: 'projects' as const, label: 'Total Projects', icon: 'projects', glow: 'from-emerald-400/25', text: 'text-emerald-600 dark:text-emerald-400', chip: 'bg-emerald-50 dark:bg-emerald-500/10 ring-emerald-200', spark: '#10B981' },
-  { key: 'active' as const, label: 'Active Tasks', icon: 'active', glow: 'from-amber-400/25', text: 'text-amber-600 dark:text-amber-400', chip: 'bg-amber-50 dark:bg-amber-500/10 ring-amber-200', spark: '#F59E0B' },
-  { key: 'due' as const, label: 'Due Tasks', icon: 'due', glow: 'from-rose-400/25', text: 'text-rose-600 dark:text-rose-400', chip: 'bg-rose-50 dark:bg-rose-500/10 ring-rose-200', spark: '#F43F5E' },
+  { key: 'clients' as const, label: 'Total Clients', icon: 'clients', glow: 'from-sky-400/25', text: 'text-sky-600 dark:text-sky-400', chip: 'bg-sky-50 dark:bg-sky-500/10 ring-sky-200', spark: '#0EA5E9', border: 'border-sky-300/90 dark:border-sky-500/40', hoverBorder: 'hover:border-sky-600 dark:hover:border-sky-400', hoverShadow: 'hover:shadow-[0_10px_25px_-10px_rgba(2,132,199,0.28)]' },
+  { key: 'projects' as const, label: 'Total Projects', icon: 'projects', glow: 'from-emerald-400/25', text: 'text-emerald-600 dark:text-emerald-400', chip: 'bg-emerald-50 dark:bg-emerald-500/10 ring-emerald-200', spark: '#10B981', border: 'border-emerald-300/90 dark:border-emerald-500/40', hoverBorder: 'hover:border-emerald-600 dark:hover:border-emerald-400', hoverShadow: 'hover:shadow-[0_10px_25px_-10px_rgba(5,150,105,0.28)]' },
+  { key: 'active' as const, label: 'Active Tasks', icon: 'active', glow: 'from-amber-400/25', text: 'text-amber-600 dark:text-amber-400', chip: 'bg-amber-50 dark:bg-amber-500/10 ring-amber-200', spark: '#F59E0B', border: 'border-amber-300/90 dark:border-amber-500/40', hoverBorder: 'hover:border-amber-600 dark:hover:border-amber-400', hoverShadow: 'hover:shadow-[0_10px_25px_-10px_rgba(217,119,6,0.28)]' },
+  { key: 'due' as const, label: 'Due Tasks', icon: 'due', glow: 'from-rose-400/25', text: 'text-rose-600 dark:text-rose-400', chip: 'bg-rose-50 dark:bg-rose-500/10 ring-rose-200', spark: '#F43F5E', border: 'border-rose-300/90 dark:border-rose-500/40', hoverBorder: 'hover:border-rose-600 dark:hover:border-rose-400', hoverShadow: 'hover:shadow-[0_10px_25px_-10px_rgba(225,29,72,0.28)]' },
 ];
 
 /** Tiny animated area sparkline for KPI cards. */
@@ -158,7 +158,7 @@ function ProjectMetricDeckImpl({ projects, tasks }: { projects: any[]; tasks: an
             transition={{ duration: 0.4, delay: i * 0.06, ease: [0.16, 1, 0.3, 1] }}
             whileHover={{ y: -3 }}
             whileTap={{ scale: 0.98 }}
-            className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white/80 dark:bg-[#111113]/80 p-4 text-left shadow-[0_10px_30px_-12px_rgba(15,23,42,0.15)] backdrop-blur-sm transition-colors hover:border-emerald-300/70 dark:border-emerald-500/30/70 hover:shadow-[0_18px_40px_-14px_rgba(16,185,129,0.25)] sm:p-5"
+            className={cn('group relative overflow-hidden rounded-2xl border-[1.5px] bg-white/80 p-4 text-left shadow-[0_10px_30px_-12px_rgba(15,23,42,0.15)] backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 dark:bg-[#111113]/80 sm:p-5', c.border, c.hoverBorder, c.hoverShadow)}
           >
             {/* mesh glow */}
             <div className={cn('pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-gradient-to-br to-transparent blur-2xl transition-opacity opacity-60 group-hover:opacity-100', c.glow)} />
