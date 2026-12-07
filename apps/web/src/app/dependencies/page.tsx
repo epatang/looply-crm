@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Plus, Search, ChevronDown, ChevronRight, GitBranch, ZoomIn, ZoomOut, Maximize2,
-  Calendar, X, Check, Loader2, Link2,
+  X, Check, Loader2, Link2,
 } from 'lucide-react';
 import api from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
@@ -343,7 +343,7 @@ export default function DependenciesPage() {
                 <button type="button" onClick={() => setPxPerDay(null)} className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-zinc-800" title="Fit all"><Maximize2 className="h-3.5 w-3.5" /></button>
               </div>
 
-              <div className="w-max" style={{ width: totalW + 40 }}>
+              <div className="w-max" style={{ width: `max(${totalW + 40}px, 100%)` }}>
                 {/* Date axis */}
                 <div className="sticky top-0 z-10 flex h-11 items-end border-b border-slate-100 bg-slate-50/95 pl-10 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/95" style={{ height: AXIS_H }}>
                   {days.map((d, i) => {
@@ -458,12 +458,12 @@ function CreateDependencyModal({ projects, issues, users, currentUserId, initial
     });
   };
 
-  const inputCls = 'h-10 w-full rounded-xl border border-slate-200 bg-slate-50/80 px-3 text-sm outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100';
+  const inputCls = 'h-10 w-full min-w-0 box-border rounded-xl border border-slate-200 bg-slate-50/80 px-3 text-sm outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-sm" onClick={onClose}>
       <div
-        className="max-h-[90vh] w-[94vw] max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-[#111113] sm:p-7"
+        className="max-h-[90vh] w-[94vw] max-w-lg overflow-y-auto overflow-x-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-[#111113] sm:p-7"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
@@ -500,27 +500,19 @@ function CreateDependencyModal({ projects, issues, users, currentUserId, initial
             </select>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-zinc-300">Assignee *</label>
-              <select value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} className={inputCls}>
-                <option value="">Unassigned</option>
-                {users.map((u: any) => <option key={u.id} value={u.id}>{fullName(u)}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-zinc-300">Timeline Range</label>
-              <div className="flex items-center gap-1.5">
-                <div className="relative flex-1">
-                  <Calendar className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                  <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={cn(inputCls, 'pl-8')} />
-                </div>
-                <span className="text-slate-400">→</span>
-                <div className="relative flex-1">
-                  <Calendar className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                  <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className={cn(inputCls, 'pl-8')} />
-                </div>
-              </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-zinc-300">Assignee *</label>
+            <select value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} className={inputCls}>
+              <option value="">Unassigned</option>
+              {users.map((u: any) => <option key={u.id} value={u.id}>{fullName(u)}</option>)}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-zinc-300">Timeline Range (Start Date → End Date)</label>
+            <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
+              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={inputCls} aria-label="Start date" />
+              <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className={inputCls} aria-label="End date" />
             </div>
           </div>
 
