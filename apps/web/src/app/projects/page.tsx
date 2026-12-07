@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
-import { Plus, Filter, Search, MoreHorizontal, Calendar, Users, TrendingUp, FolderKanban, X, Pencil, Trash2, Loader2, RefreshCw, ChevronDown, Check, Video, Layers, Pin, ClipboardList, SlidersHorizontal, Share2, Globe, Palette, Sparkles, ArrowRight, ArrowLeft, UserCheck } from 'lucide-react';
+import { Plus, Filter, Search, MoreHorizontal, Calendar, Users, TrendingUp, FolderKanban, X, Pencil, Trash2, Loader2, RefreshCw, ChevronDown, Check, Video, Layers, Pin, ClipboardList, SlidersHorizontal, Share2, Globe, Palette, Sparkles, ArrowRight, ArrowLeft, UserCheck, Edit3, Image } from 'lucide-react';
 import { initials } from '@/lib/format';
 import dynamic from 'next/dynamic';
 import { AnimatePresence } from 'motion/react';
@@ -13,7 +13,7 @@ import api from '@/lib/api-client';
 import { useToast, errorMessage } from '@/components/ui/toast';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DropdownMenu, DropdownMenuItem } from '@/components/ui/dropdown-menu';
-import { SMM_CYCLE_1, PROJECT_SERVICES, SmmTaskSpec, dueDateFor, fmtShortDate, todayInputValue } from '@/lib/smm-template';
+import { SMM_CYCLE_1, PROJECT_SERVICES, dueDateFor, fmtShortDate, todayInputValue } from '@/lib/smm-template';
 import { useAuth } from '@/lib/auth-context';
 import { isManager } from '@/lib/roles';
 import { fullName } from '@/lib/format';
@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils';
 import { SlimProgressBar, buildProjectStats } from '@/components/team-progress-overview';
 import { ProjectVelocityOverview } from '@/components/project-velocity-overview';
 import { DeliverableZone } from '@/components/deliverable-zone';
-import { BUCKETS, smartAutoAssignTask, candidateText } from '@/lib/autoAssign';
+import { BUCKETS, candidateText } from '@/lib/autoAssign';
 import { createMeetingRoom } from '@/lib/meet';
 // Heavy sections lazy-load only when the page actually renders them
 const ProjectMetricDeck = dynamic(() => import('@/components/project-metric-deck').then((m) => m.ProjectMetricDeck), { ssr: false });
@@ -81,8 +81,45 @@ const SERVICE_ICONS: Record<string, typeof Search> = {
 const WIZARD_STEPS = [
   { n: 1, label: 'Project Basics' },
   { n: 2, label: 'Team & Role Assignment' },
-  { n: 3, label: '24-Day Plan & Custom Tasks' },
+  { n: 3, label: 'Workflow & Deliverables' },
 ];
+
+/* ---- Admin workflow template: fixed day-offset milestones ---- */
+interface WorkflowMilestone { day: number; title: string; owner: string }
+const WORKFLOW_MILESTONES: WorkflowMilestone[] = [
+  { day: 1, title: 'Onboarding on Cliq', owner: 'editable' },
+  { day: 2, title: 'Setup & Intro Call', owner: 'Team · Strategist + Ads' },
+  { day: 3, title: 'Strategy + Ads Meeting (Project Strategy & Ads)', owner: 'Strategist · Ads' },
+  { day: 4, title: 'Content Calendar (24 Creatives + Videos)', owner: 'Strategist' },
+  { day: 5, title: 'Design Start & Two-Stage Approval', owner: 'Designer → Internal Team → Client' },
+  { day: 8, title: 'Ads Start', owner: 'Ads Manager' },
+  { day: 15, title: 'Feedback Call & Weekly Meeting', owner: 'Team · Strategist' },
+];
+
+/* ---- 24 Creative & Reel deliverables (publish days 5–24) ---- */
+interface Deliverable { id: number; title: string; day: number; type: 'creative' | 'reel' }
+function buildDefaultDeliverables(): Deliverable[] {
+  return Array.from({ length: 24 }, (_, i) => ({
+    id: i + 1,
+    title: SMM_CYCLE_1[i % SMM_CYCLE_1.length]?.title ?? `Deliverable ${i + 1}`,
+    day: 5 + (i % 20),
+    type: i % 3 === 0 ? 'reel' : 'creative', // 8 reels / 16 creatives
+  }));
+}
+
+/**
+ * Silent two-stage design approval routing (background workflow — no UI graph):
+ * Stage 1 Internal Team → Stage 2 Client. Internal reject → Designer;
+ * Client reject → Strategist + Designer.
+ */
+function approvalRoute(deliverableType: 'creative' | 'reel') {
+  return {
+    chain: ['Internal Team', 'Client'] as const,
+    onInternalReject: 'Designer',
+    onClientReject: ['Strategist', 'Designer'] as const,
+    appliesTo: deliverableType,
+  };
+}
 
 const TASK_DOT: Record<string, string> = {
   completed: 'bg-emerald-500',
@@ -155,15 +192,14 @@ export default function ProjectsPage() {
   const [smart, setSmart] = useState(emptySmart);
   const [autoTeam, setAutoTeam] = useState(true);
   const [teamOpen, setTeamOpen] = useState(false);
-  const [useContentPlan, setUseContentPlan] = useState(true);
+  const [deliverables, setDeliverables] = useState<Deliverable[]>(buildDefaultDeliverables);
+  const [schedOpen, setSchedOpen] = useState(false);
+  const [schedFilter, setSchedFilter] = useState<'all' | 'creative' | 'reel'>('all');
+  const [cadence, setCadence] = useState<'custom' | '3day' | 'alt'>('custom');
+  const [day1Owner, setDay1Owner] = useState('Prachi');
   const autoPickedRef = useRef(false);
-  const [smmTasks, setSmmTasks] = useState<SmmTaskSpec[]>(SMM_CYCLE_1);
   const [customTasks, setCustomTasks] = useState<{ title: string; dayOffset: number }[]>([]);
   const [createStep, setCreateStep] = useState(1);
-
-  const isFixedSmm = smart.planStructure === 'fixed' && smart.service === 'smm';
-  // 24-day content plan shows for SMM service or any recurring project
-  const showContentPlan = isFixedSmm || smart.service === 'smm' || smart.projectType === 'recurring';
 
   const { data: projectsData, isLoading } = useQuery({
     queryKey: ['projects', { status: filter, section: sectionFilter }],
@@ -217,8 +253,6 @@ export default function ProjectsPage() {
     () => assignablePool.map((u) => ({ id: u.id, name: fullName(u), text: candidateText(u) })),
     [assignablePool],
   );
-  const roleForTask = (title: string) => smartAutoAssignTask({ title }, assignCandidates)?.role ?? 'Team';
-
   const autoPickRoles = () => {
     const picked: string[] = [];
     for (const bucket of BUCKETS) {
@@ -251,8 +285,17 @@ export default function ProjectsPage() {
     }
   }, [showCreateModal, currentUserIsManager, user?.id, smart.managerId]);
 
-  // Reset wizard to step 1 whenever the create modal opens
-  useEffect(() => { if (showCreateModal) setCreateStep(1); }, [showCreateModal]);
+  // Reset wizard state whenever the create modal opens
+  useEffect(() => {
+    if (showCreateModal) {
+      setCreateStep(1);
+      setDeliverables(buildDefaultDeliverables());
+      setSchedOpen(false);
+      setSchedFilter('all');
+      setCadence('custom');
+      setDay1Owner('Prachi');
+    }
+  }, [showCreateModal]);
 
   const createProjectMutation = useMutation({
     mutationFn: (projectData: any) => api.post('/projects', projectData).then(res => res.data),
@@ -269,9 +312,11 @@ export default function ProjectsPage() {
         deadline: '',
       });
       setSmart(emptySmart);
-      setSmmTasks(SMM_CYCLE_1);
+      setDeliverables(buildDefaultDeliverables());
+      setSchedOpen(false);
+      setSchedFilter('all');
+      setDay1Owner('Prachi');
       setCustomTasks([]);
-      setUseContentPlan(true);
       setTeamOpen(false);
       setAutoTeam(true);
       setFormError('');
@@ -842,7 +887,7 @@ export default function ProjectsPage() {
       {/* Create Project Modal — smart auto-dated wizard */}
       {showCreateModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 p-2 sm:p-4 animate-fade-in">
-          <Card className="mx-auto w-[94vw] max-w-xl max-h-[88dvh] overflow-y-auto overflow-x-hidden rounded-3xl border-slate-200/90 dark:border-zinc-800 shadow-2xl animate-scale-in">
+          <Card className="mx-auto w-[94vw] max-w-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden rounded-3xl border-slate-200/90 dark:border-zinc-800 shadow-2xl animate-scale-in">
             <CardHeader className="p-5 pb-4 sm:p-7 sm:pb-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -899,7 +944,14 @@ export default function ProjectsPage() {
                 if (createStep === 1 && !smart.name.trim()) { setFormError('Project title is required.'); return; }
                 if (createStep < 3) { setCreateStep(createStep + 1); return; }
                 const taskTemplate = [
-                  ...(showContentPlan && useContentPlan ? smmTasks.filter((t) => t.title.trim()) : []),
+                  ...WORKFLOW_MILESTONES.map((m) => ({
+                    title: `Day ${m.day} · ${m.title}${m.day === 1 ? ` (${day1Owner})` : ''}`,
+                    dayOffset: m.day,
+                  })),
+                  ...deliverables.map((d) => ({
+                    title: `${d.type === 'reel' ? 'Reel' : 'Creative'} — ${d.title}`,
+                    dayOffset: d.day,
+                  })),
                   ...customTasks.filter((t) => t.title.trim() && t.dayOffset > 0),
                 ];
                 const projectData: any = {
@@ -1172,64 +1224,142 @@ export default function ProjectsPage() {
 
                 </>)}
 
-                {/* ============ STEP 3 — 24-Day Plan & Custom Tasks ============ */}
+                {/* ============ STEP 3 — Workflow Template & 24 Deliverables ============ */}
                 {createStep === 3 && (<>
-                {/* Step 5 — task templates: 24-day content plan + custom tasks */}
-                {showContentPlan && (
-                  <div className="rounded-xl border border-brand-200 dark:border-brand-500/30 bg-brand-50/40 dark:bg-brand-500/10/40 p-3 sm:p-4">
-                    <div className="mb-2 flex items-center justify-between gap-2">
-                      <div>
-                        <p className="text-sm font-semibold text-gray-900 dark:text-zinc-100">
-                          24-Day Content Plan ({smmTasks.filter((t) => t.title.trim()).length} Tasks)
-                        </p>
-                        <span className="text-[11px] text-gray-500 dark:text-zinc-400">Auto-scheduled · dates from start date · role-matched assignees</span>
+                {/* SMM & Ads day-offset timeline */}
+                <div className="space-y-2">
+                  <p className="text-sm font-semibold text-gray-900 dark:text-zinc-100">SMM &amp; Ads Day-Offset Timeline</p>
+                  {WORKFLOW_MILESTONES.map((m) => (
+                    <div key={m.day} className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50 px-4 py-2.5 dark:border-zinc-800 dark:bg-zinc-900/80">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="shrink-0 rounded-md bg-white px-2 py-0.5 text-[10px] font-extrabold text-slate-500 ring-1 ring-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700">Day {m.day}</span>
+                        <span className="truncate text-xs font-semibold text-slate-700 dark:text-zinc-200">{m.title}</span>
                       </div>
-                      <label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                        <input
-                          type="checkbox"
-                          checked={useContentPlan}
-                          onChange={(e) => setUseContentPlan(e.target.checked)}
-                          className="h-3.5 w-3.5 rounded border-gray-300 text-emerald-600 dark:text-emerald-400"
-                        />
-                        {useContentPlan ? 'Enabled' : 'Disabled'}
-                      </label>
+                      {m.owner === 'editable' ? (
+                        <span className="flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 dark:border-zinc-700 dark:bg-zinc-800">
+                          <input
+                            value={day1Owner}
+                            onChange={(e) => setDay1Owner(e.target.value)}
+                            className="w-16 bg-transparent text-center text-[10px] font-bold text-slate-600 outline-none dark:text-zinc-300"
+                          />
+                          <Edit3 className="h-3 w-3 text-slate-400 dark:text-zinc-500" />
+                        </span>
+                      ) : (
+                        <span className="max-w-[48%] shrink-0 truncate rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30">{m.owner}</span>
+                      )}
                     </div>
-                    {useContentPlan && (
-                      <>
-                        <p className="text-[11px] text-gray-500 dark:text-zinc-400 mb-2">
-                          Recurring Month 2+ cycles automatically skip Day 1–3 onboarding and run Day 4–24 from the new cycle start.
-                        </p>
-                        <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
-                          {smmTasks.map((t, i) => (
-                            <div key={t.dayOffset} className="flex w-full flex-col gap-0.5 rounded-lg border border-gray-100 bg-white/80 dark:bg-[#111113]/80 p-2.5 text-xs">
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="flex shrink-0 items-center gap-1.5">
-                                  <span className="text-[11px] font-bold text-brand-600 dark:text-brand-400">Day {t.dayOffset}</span>
-                                  <span className="rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-px text-[9px] font-semibold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-200">
-                                    {roleForTask(t.title)}
-                                  </span>
-                                </span>
-                                <span className="shrink-0 text-right text-[11px] text-gray-400 dark:text-zinc-500">
-                                  {fmtShortDate(dueDateFor(smart.startDate, t.dayOffset))}
-                                </span>
-                              </div>
-                              <input
-                                type="text"
-                                value={t.title}
-                                onChange={(e) => {
-                                  const next = [...smmTasks];
-                                  next[i] = { ...next[i], title: e.target.value };
-                                  setSmmTasks(next);
-                                }}
-                                className="w-full min-w-0 rounded-md border border-transparent bg-transparent px-0 py-1 !text-xs font-medium text-gray-800 dark:text-zinc-200 hover:border-gray-200 dark:border-zinc-800 focus:border-brand-400 focus:bg-white dark:bg-[#111113] focus:outline-none"
-                              />
-                            </div>
-                          ))}
+                  ))}
+                </div>
+
+                {/* 24 Creative & Reel deliverables scheduler */}
+                {(() => {
+                  const creatives = deliverables.filter((d) => d.type === 'creative').length;
+                  const reels = deliverables.length - creatives;
+                  const filtered = deliverables.filter((d) => schedFilter === 'all' || d.type === schedFilter);
+                  const setType = (id: number, type: 'creative' | 'reel') =>
+                    setDeliverables((prev) => prev.map((d) => (d.id === id ? { ...d, type } : d)));
+                  const applyCadence = (kind: 'custom' | '3day' | 'alt') => {
+                    setCadence(kind);
+                    if (kind === '3day') {
+                      setDeliverables((prev) => prev.map((d, i) => ({ ...d, type: (d.day - 5) % 3 === 0 ? 'reel' : 'creative' })));
+                    } else if (kind === 'alt') {
+                      setDeliverables((prev) => prev.map((d, i) => ({ ...d, type: i % 2 === 0 ? 'reel' : 'creative' })));
+                    }
+                  };
+                  return (
+                    <div className="rounded-2xl border border-slate-200/90 bg-white p-4 dark:border-zinc-800 dark:bg-[#111113]">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-gray-900 dark:text-zinc-100">
+                            24 Creative &amp; Reel Deliverables <span className="font-medium text-slate-400 dark:text-zinc-500">(Day 5 – Day 24)</span>
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-zinc-400">
+                            {creatives} Creatives + {reels} Reels · Design approval: {approvalRoute('creative').chain.join(' → ')}
+                          </p>
                         </div>
-                      </>
-                    )}
-                  </div>
-                )}
+                        <button
+                          type="button"
+                          onClick={() => setSchedOpen((v) => !v)}
+                          className="shrink-0 rounded-full border border-slate-200 px-3.5 py-1.5 text-[11px] font-bold text-slate-600 transition hover:border-emerald-300 hover:text-emerald-600 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-emerald-500/40 dark:hover:text-emerald-400"
+                        >
+                          {schedOpen ? 'Hide 24 Tasks' : 'View All 24 Tasks'}
+                        </button>
+                      </div>
+
+                      {schedOpen && (
+                        <div className="mt-3 space-y-2.5">
+                          {/* Filter tabs + cadence presets */}
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-1 rounded-full bg-slate-100 p-1 dark:bg-zinc-900">
+                              {(['all', 'creative', 'reel'] as const).map((f) => (
+                                <button
+                                  key={f}
+                                  type="button"
+                                  onClick={() => setSchedFilter(f)}
+                                  className={cn('rounded-full px-2.5 py-1 text-[10px] font-bold capitalize transition', schedFilter === f ? 'bg-white text-slate-900 shadow-sm dark:bg-zinc-800 dark:text-white' : 'text-slate-500 dark:text-zinc-400')}
+                                >
+                                  {f === 'all' ? `All (${deliverables.length})` : f === 'creative' ? `Creatives (${creatives})` : `Reels (${reels})`}
+                                </button>
+                              ))}
+                            </div>
+                            <div className="flex items-center gap-1">
+                              {([['3day', 'Every 3rd Day Reel'], ['alt', 'Alternate Days'], ['custom', 'Custom']] as const).map(([k, label]) => (
+                                <button
+                                  key={k}
+                                  type="button"
+                                  onClick={() => applyCadence(k)}
+                                  className={cn('rounded-full px-2.5 py-1 text-[10px] font-bold transition', cadence === k ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' : 'bg-slate-100 text-slate-500 hover:text-slate-700 dark:bg-zinc-900 dark:text-zinc-400')}
+                                >
+                                  {label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Deliverable rows */}
+                          <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
+                            {filtered.map((d) => (
+                              <div key={d.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/60 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900/50">
+                                <select
+                                  value={d.day}
+                                  onChange={(e) => setDeliverables((prev) => prev.map((x) => (x.id === d.id ? { ...x, day: Number(e.target.value) } : x)))}
+                                  className="h-7 shrink-0 rounded-lg border border-slate-200 bg-white px-1.5 text-[10px] font-bold text-slate-600 outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                                >
+                                  {Array.from({ length: 20 }, (_, i) => 5 + i).map((day) => (
+                                    <option key={day} value={day}>Day {day} · {fmtShortDate(dueDateFor(smart.startDate, day))}</option>
+                                  ))}
+                                </select>
+                                <input
+                                  value={d.title}
+                                  onChange={(e) => setDeliverables((prev) => prev.map((x) => (x.id === d.id ? { ...x, title: e.target.value } : x)))}
+                                  className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-xs font-medium text-slate-700 outline-none hover:border-slate-200 focus:border-emerald-400 focus:bg-white dark:text-zinc-200 dark:hover:border-zinc-700 dark:focus:bg-zinc-800"
+                                />
+                                <div className="flex shrink-0 items-center gap-0.5 rounded-full bg-white p-0.5 ring-1 ring-slate-200 dark:bg-zinc-800 dark:ring-zinc-700">
+                                  <button
+                                    type="button"
+                                    onClick={() => setType(d.id, 'creative')}
+                                    title="Creative — Designer"
+                                    className={cn('flex items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-bold transition', d.type === 'creative' ? 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300' : 'text-slate-400 dark:text-zinc-500')}
+                                  >
+                                    <Image className="h-3 w-3" /> Creative
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setType(d.id, 'reel')}
+                                    title="Reel — Designer / Video Editor"
+                                    className={cn('flex items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-bold transition', d.type === 'reel' ? 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300' : 'text-slate-400 dark:text-zinc-500')}
+                                  >
+                                    <Video className="h-3 w-3" /> Reel
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {/* Custom day-offset tasks — always available to append */}
                 <div className="rounded-xl border border-gray-200 dark:border-zinc-800 bg-gray-50/60 dark:bg-[#1B1B1D]/60 p-4">
@@ -1242,7 +1372,7 @@ export default function ProjectsPage() {
                       className="rounded-lg text-xs"
                       onClick={() => setCustomTasks([...customTasks, { title: '', dayOffset: customTasks.length + 1 }])}
                     >
-                      <Plus className="h-3.5 w-3.5 mr-1" /> Add custom task
+                      <Plus className="h-3.5 w-3.5 mr-1" /> Add custom task (day offset)
                     </Button>
                   </div>
                   {customTasks.length === 0 ? (
