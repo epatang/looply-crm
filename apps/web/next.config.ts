@@ -10,6 +10,13 @@ const nextConfig: NextConfig = {
     agentUpgrade: 'security',
     optimizePackageImports: ['lucide-react', 'recharts'],
   },
+  async rewrites() {
+    // Proxy uploaded files (avatars etc.) to the Nest API which serves /uploads statically.
+    const apiTarget = process.env.API_PROXY_TARGET || 'http://127.0.0.1:4000';
+    return [
+      { source: '/uploads/:path*', destination: `${apiTarget}/uploads/:path*` },
+    ];
+  },
   async headers() {
     return [
       {
