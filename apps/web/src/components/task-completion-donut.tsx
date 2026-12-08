@@ -141,14 +141,14 @@ export function TaskCompletionDonut({
       const counts = segOf(mine);
       const activeTasks = mine.filter((t: any) => bucketOf(t) === 'active');
       const activePct = activeTasks.length ? Math.round(activeTasks.reduce((s, t) => s + taskPct(t), 0) / activeTasks.length) : 0;
-      return { user: u, counts, incomplete: counts.pending + counts.todo, total: mine.length, activePct, roleTag: roleTag(u) };
+      return { user: u, counts, incomplete: counts.pending + counts.todo, total: mine.length, activePct, roleTag: roleTag(u), items: mine };
     }).filter((r) => r.total > 0);
     const unassigned = source.filter((t: any) => assigneeIds(t).length === 0);
     const unCounts = segOf(unassigned);
     return {
       rows,
       unassigned: unassigned.length
-        ? { counts: unCounts, incomplete: unCounts.pending + unCounts.todo, total: unassigned.length }
+        ? { counts: unCounts, incomplete: unCounts.pending + unCounts.todo, total: unassigned.length, items: unassigned }
         : null,
     };
   }, [isAdmin, allTasks, tasks, memberList]);
@@ -221,13 +221,24 @@ export function TaskCompletionDonut({
           ring
         )}
         <div className={cn('min-w-0', kpi ? 'grid w-full grid-cols-2 gap-x-2 gap-y-1 space-y-0' : 'w-[125px] shrink-0 space-y-2.5')}>
-          {SEGMENTS.map((s) => (
-            <div key={s.key} className={cn('flex items-center gap-1.5 whitespace-nowrap font-semibold text-slate-500 dark:text-zinc-400', kpi ? 'text-[9px]' : 'text-[11px]')}>
-              <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', s.key === 'todo' ? 'bg-[#64748B] dark:bg-[#52525B]' : undefined)} style={s.key === 'todo' ? undefined : { background: s.color }} />
-              <span>{s.label}</span>
-              <span className="ml-auto tabular-nums text-[#0F172A] dark:text-zinc-100">{seg[s.key as keyof typeof seg]}</span>
-            </div>
-          ))}
+          {SEGMENTS.map((s) => {
+            const filterFor = s.key === 'done' ? 'done' : s.key === 'active' ? 'active' : 'pending';
+            const inner = (
+              <>
+                <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', s.key === 'todo' ? 'bg-[#64748B] dark:bg-[#52525B]' : undefined)} style={s.key === 'todo' ? undefined : { background: s.color }} />
+                <span>{s.label}</span>
+                <span className="ml-auto tabular-nums text-[#0F172A] dark:text-zinc-100">{seg[s.key as keyof typeof seg]}</span>
+              </>
+            );
+            const cls = cn('flex w-full items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1 font-semibold text-slate-500 transition dark:text-zinc-400', kpi ? 'text-[9px]' : 'text-[11px]', isAdmin && 'cursor-pointer hover:bg-slate-100 dark:hover:bg-zinc-800/70');
+            return isAdmin ? (
+              <button key={s.key} type="button" className={cls} onClick={(e) => { e.stopPropagation(); setStatusFilter(filterFor); setOpen(true); }}>
+                {inner}
+              </button>
+            ) : (
+              <div key={s.key} className={cls}>{inner}</div>
+            );
+          })}
         </div>
       </div>
 
@@ -262,11 +273,18 @@ export function TaskCompletionDonut({
             {(() => {
               const rows = breakdown?.rows ?? [];
               const un = breakdown?.unassigned;
+              // Pill counts bucket every task exactly once (multi-assignee safe) so
+              // Done + Active + Pending & Todo always equals All Tasks.
+              const globalSeg = segOf(allTasks ?? tasks);
               const sums = {
-                done: rows.reduce((s, r) => s + r.counts.done, 0) + (un?.counts.done ?? 0),
-                active: rows.reduce((s, r) => s + r.counts.active, 0) + (un?.counts.active ?? 0),
-                pending: rows.reduce((s, r) => s + r.incomplete, 0) + (un?.incomplete ?? 0),
+                done: globalSeg.done,
+                active: globalSeg.active,
+                pending: globalSeg.pending + globalSeg.todo,
               };
+              const matchItems = (items: any[] | undefined) =>
+                (items ?? []).filter((t) => statusFilter === 'all' || (statusFilter === 'done' ? bucketOf(t) === 'done' : statusFilter === 'active' ? bucketOf(t) === 'active' : ['pending', 'todo'].includes(bucketOf(t))));
+              const titlesFor = (items: any[] | undefined) =>
+                matchItems(items).slice(0, 3).map((t) => t.title ?? t.taskNumber ?? 'Task');
               const pills = [
                 { key: 'all' as const, label: `All Tasks (${total})`, dot: '#059669' },
                 { key: 'done' as const, label: `Done (${sums.done})`, dot: '#10B981' },
@@ -281,11 +299,11 @@ export function TaskCompletionDonut({
               const visibleRows = rows.filter((r) => matchFilter(r.counts, r.incomplete));
               const showUnassigned = !!un && matchFilter(un.counts, un.incomplete);
 
-              const MemberRow = ({ avatar, name, roleTag, counts, incomplete, totalTasks, selected, onPick, unassigned }: {
+              const MemberRow = ({ avatar, name, roleTag, counts, incomplete, totalTasks, selected, onPick, unassigned, matchTitles, matchCount }: {
                 avatar?: any; name: string; roleTag: string;
                 counts: { done: number; active: number; pending: number; todo: number };
                 incomplete: number; totalTasks: number; selected?: boolean;
-                onPick: () => void; unassigned?: boolean;
+                onPick: () => void; unassigned?: boolean; matchTitles?: string[]; matchCount?: number;
               }) => {
                 const pendingTodo = counts.pending + counts.todo;
                 const segs = [
@@ -314,6 +332,16 @@ export function TaskCompletionDonut({
                       <p className="mt-1 text-[10px] font-bold tabular-nums text-slate-500 dark:text-zinc-400">
                         {counts.done} Done · {counts.active} Active · {incomplete} Pending
                       </p>
+                      {matchTitles && matchTitles.length > 0 && (
+                        <div className="mt-1 space-y-0.5">
+                          {matchTitles.map((title, i) => (
+                            <p key={i} className="truncate text-[10px] font-medium text-slate-400 dark:text-zinc-500">· {title}</p>
+                          ))}
+                          {((matchCount ?? 0) > matchTitles.length) && (
+                            <p className="text-[9.5px] font-semibold text-slate-400 dark:text-zinc-500">+{(matchCount ?? 0) - matchTitles.length} more</p>
+                          )}
+                        </div>
+                      )}
                     </div>
                     <button
                       type="button"
@@ -355,6 +383,8 @@ export function TaskCompletionDonut({
                         incomplete={r.incomplete}
                         totalTasks={r.total}
                         selected={memberId === r.user.id}
+                        matchTitles={statusFilter === 'all' ? undefined : titlesFor(r.items)}
+                        matchCount={statusFilter === 'all' ? undefined : matchItems(r.items).length}
                         onPick={() => { onMemberChange?.(r.user.id); closeBreakdown(); }}
                       />
                     ))}
@@ -366,11 +396,15 @@ export function TaskCompletionDonut({
                         counts={un.counts}
                         incomplete={un.incomplete}
                         totalTasks={un.total}
+                        matchTitles={statusFilter === 'all' ? undefined : titlesFor(un.items)}
+                        matchCount={statusFilter === 'all' ? undefined : matchItems(un.items).length}
                         onPick={() => { onMemberChange?.('__unassigned__'); closeBreakdown(); }}
                       />
                     )}
                     {!visibleRows.length && !showUnassigned && (
-                      <p className="py-10 text-center text-xs font-medium text-slate-400 dark:text-zinc-500">No members match this filter.</p>
+                      <p className="py-10 text-center text-xs font-medium text-slate-400 dark:text-zinc-500">
+                        {statusFilter === 'done' ? 'No completed tasks yet.' : statusFilter === 'active' ? 'No active tasks right now.' : statusFilter === 'pending' ? 'No pending or todo tasks.' : 'No members match this filter.'}
+                      </p>
                     )}
                   </div>
                 </>
