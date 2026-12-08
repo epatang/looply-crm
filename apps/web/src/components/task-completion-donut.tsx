@@ -101,13 +101,16 @@ export function TaskCompletionDonut({
   const [open, setOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusKey>('all');
   const cardRef = useRef<HTMLDivElement>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
 
-  // Click-only modal: outside click / Esc dismisses.
+  // Click-only modal: outside click / Esc dismisses. The dialog is portaled to
+  // document.body, so it sits OUTSIDE cardRef — check modalRef too or every
+  // inner click (status pills, rows) would be treated as an outside click.
   useEffect(() => {
     if (!open) return;
     const onDoc = (e: MouseEvent) => {
       const t = e.target as Node;
-      if (cardRef.current?.contains(t)) return;
+      if (cardRef.current?.contains(t) || modalRef.current?.contains(t)) return;
       setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
@@ -258,8 +261,10 @@ export function TaskCompletionDonut({
       {open && isAdmin && typeof document !== 'undefined' && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-sm" onClick={() => setOpen(false)}>
           <div
+            ref={modalRef}
             className="flex max-h-[85vh] w-[94vw] max-w-2xl animate-scale-in flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-[0_24px_60px_-15px_rgba(0,0,0,0.25)] dark:border-zinc-800 dark:bg-[#111113]"
             onClick={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
           >
             {/* Header */}
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-6 py-4 dark:border-zinc-800/80">
@@ -280,7 +285,7 @@ export function TaskCompletionDonut({
                   <button
                     key={k}
                     type="button"
-                    onClick={() => setStatusFilter(k)}
+                    onClick={(e) => { e.stopPropagation(); setStatusFilter(k); }}
                     className={cn('flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition', statusFilter === k ? 'border-emerald-400 bg-emerald-50 text-emerald-700 dark:border-emerald-500/50 dark:bg-emerald-500/10 dark:text-emerald-300' : 'border-slate-200 text-slate-500 hover:border-slate-300 dark:border-zinc-700 dark:text-zinc-400')}
                   >
                     <span className="h-1.5 w-1.5 rounded-full" style={{ background: meta.color }} />
