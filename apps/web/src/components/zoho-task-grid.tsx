@@ -278,8 +278,8 @@ function ZohoTaskGridImpl({
         <table className="w-full min-w-[1180px] border-collapse text-[11.5px]">
           <thead className="sticky top-0 z-10">
             <tr>
-              <th className={cn(thCls, 'w-8')}></th>
-              <th className={thPrimaryCls}>
+              <th className={cn(thCls, 'w-[44px] min-w-[44px] max-w-[44px] md:sticky md:left-0 md:z-30')}></th>
+              <th className={cn(thPrimaryCls, 'min-w-[230px] max-w-[260px] md:sticky md:left-[44px] md:z-30 md:shadow-[4px_0_12px_-4px_rgba(0,0,0,0.08)]')}>
                 <button type="button" onClick={() => setSortAsc((v) => !v)} className="flex items-center gap-1 hover:text-emerald-700 dark:hover:text-emerald-400">
                   Task Name <ArrowUpDown className="h-3 w-3" /> <Clock className="h-3 w-3 text-slate-300" />
                 </button>
@@ -310,12 +310,12 @@ function ZohoTaskGridImpl({
                   {/* group header row */}
                   {showGroupChrome && (
                   <tr key={`g-${g.key}`} className="bg-[#F4F4F5]/80 dark:bg-zinc-900/60">
-                    <td className={tdCls} colSpan={1}>
+                    <td className={cn(tdCls, 'bg-[#F4F4F5]/95 dark:bg-zinc-900/95 md:sticky md:left-0 md:z-20')} colSpan={1}>
                       <button type="button" onClick={() => toggleGroup(g.key)} className="flex items-center gap-1 text-slate-500 hover:text-slate-700">
                         {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
                       </button>
                     </td>
-                    <td className={tdCls} colSpan={13}>
+                    <td className={cn(tdCls, 'bg-[#F4F4F5]/95 dark:bg-zinc-900/95 md:sticky md:left-[44px] md:z-20 md:border-r md:border-slate-200 dark:md:border-zinc-800 md:shadow-[4px_0_12px_-4px_rgba(0,0,0,0.08)]')} colSpan={13}>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-0.5">
                         <span className="text-[12px] font-extrabold text-slate-900 dark:text-white">{g.label} <span className="font-semibold text-slate-600 dark:text-zinc-300">({g.tasks.length})</span></span>
                         {g.sub && <span className="text-[10px] font-semibold text-slate-500 dark:text-zinc-400">{g.sub}</span>}
@@ -369,7 +369,7 @@ function ZohoTaskGridImpl({
                           exit={{ opacity: 0 }}
                           className="group/row h-[42px] transition-colors hover:bg-[#ECFDF5]/40 dark:hover:bg-emerald-500/5"
                         >
-                          <td className={tdCls}>
+                          <td className={cn(tdCls, 'w-[44px] min-w-[44px] max-w-[44px] bg-white dark:bg-[#111113] md:sticky md:left-0 md:z-20')}>
                             <CompletionCircle
                               status={t.status}
                               selected={completeSel.has(t.id)}
@@ -384,7 +384,7 @@ function ZohoTaskGridImpl({
                               }}
                             />
                           </td>
-                          <td className={cn(tdCls, 'min-w-[210px] shadow-[inset_0_0_0_0_transparent] transition-shadow group-hover/row:shadow-[inset_3px_0_0_#059669]')}>
+                          <td className={cn(tdCls, 'min-w-[230px] max-w-[260px] bg-white dark:bg-[#111113] shadow-[inset_0_0_0_0_transparent] transition-shadow group-hover/row:shadow-[inset_3px_0_0_#059669] md:sticky md:left-[44px] md:z-20 md:border-r md:border-slate-200 dark:md:border-zinc-800 md:shadow-[4px_0_12px_-4px_rgba(0,0,0,0.08)]')}>
                             <span className="flex items-center gap-1.5">
                               <Link href={`/tasks/${t.id}`} className="block max-w-[200px] truncate text-[13.5px] font-semibold text-[#09090B] hover:text-emerald-700 dark:text-[#FAFAFA] dark:hover:text-emerald-400">{t.title}</Link>
                               {(t.checklists?.length ?? 0) > 0 && (() => {
