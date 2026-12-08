@@ -542,7 +542,7 @@ export class TasksService {
 
     const completed = status === 'completed';
     return this.changeStatus(id, task.status, status, user.id, {
-      completedAt: completed ? new Date() : status === 'in_progress' ? task.completedAt : null,
+      completedAt: completed ? new Date() : null,
     });
   }
 

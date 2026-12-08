@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ChevronDown, ChevronRight, ArrowUpDown, Clock, Briefcase, Tag, Play, Pause,
-  Plus, Sparkles, ListPlus, ListChecks, CheckSquare, Trash2, X,
+  Plus, Sparkles, ListPlus, ListChecks, Trash2, X,
   Check, Send, UserCheck, ShieldCheck, Loader2,
 } from 'lucide-react';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
@@ -22,9 +22,14 @@ function CompletionCircle({ status, selected, onClick }: { status: string; selec
   const base = 'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-all duration-150';
   if (DONE.includes(status)) {
     return (
-      <span className={cn(base, 'border-[#059669] bg-[#059669] text-white shadow-sm')} title="Completed">
+      <button
+        type="button"
+        onClick={onClick}
+        title="Click to untick / reopen task"
+        className={cn(base, 'border-[#059669] bg-[#059669] text-white shadow-sm hover:ring-2 hover:ring-emerald-400/70', selected && 'ring-2 ring-emerald-400/60')}
+      >
         <Check className="h-3 w-3" strokeWidth={3} />
-      </span>
+      </button>
     );
   }
   if (status === 'in_review') {
@@ -174,7 +179,7 @@ function TimelogCell({ taskId }: { taskId: string }) {
 }
 
 function ZohoTaskGridImpl({
-  tasks, groupBy, users, onEdit, onStatus, onCreate, canEdit, onDelete, onBulkDelete,
+  tasks, groupBy, users, onEdit, onStatus, onCreate, canEdit, onDelete,
   viewerRole, viewerId, onSubmitApproval, onReview,
 }: {
   tasks: any[];
@@ -192,7 +197,6 @@ function ZohoTaskGridImpl({
   onReview?: (id: string, action: 'approve' | 'changes') => void;
 }) {
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
-  const [checked, setChecked] = useState<Set<string>>(new Set());
   const [sortAsc, setSortAsc] = useState(true);
   const [quickAdd, setQuickAdd] = useState<Record<string, string>>({});
   const [completeSel, setCompleteSel] = useState<Set<string>>(new Set());
@@ -221,8 +225,6 @@ function ZohoTaskGridImpl({
 
   const sortedTasks = (arr: any[]) => [...arr].sort((a, b) => sortAsc ? a.title.localeCompare(b.title) : b.title.localeCompare(a.title));
 
-  const toggleCheck = (id: string) => setChecked((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
-
   const addQuick = (g: ZGroup) => {
     const title = (quickAdd[g.key] ?? '').trim();
     if (!title || !onCreate) return;
@@ -232,23 +234,6 @@ function ZohoTaskGridImpl({
 
   return (
     <div className="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white dark:border-[#27272A] dark:bg-[#111113] shadow-sm">
-      {checked.size > 0 && onBulkDelete && (
-        <div className="flex items-center justify-between gap-2 border-b border-rose-100 bg-rose-50 px-3 py-1.5 dark:border-rose-500/20 dark:bg-rose-500/10">
-          <span className="text-[11px] font-bold tabular-nums text-rose-700 dark:text-rose-300">{checked.size} selected</span>
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setChecked(new Set())} className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold text-slate-500 hover:bg-white/60 dark:text-zinc-400 dark:hover:bg-zinc-800">
-              <X className="h-3 w-3" /> Clear
-            </button>
-            <button
-              type="button"
-              onClick={() => { const ids = [...checked]; setChecked(new Set()); onBulkDelete(ids); }}
-              className="rounded-md bg-rose-600 px-2.5 py-0.5 text-[10px] font-bold text-white transition hover:bg-rose-700"
-            >
-              Delete Selected
-            </button>
-          </div>
-        </div>
-      )}
       {/* Role-based completion action bar — employees pick Strategist or Admin; strategist → Admin */}
       {completeSel.size > 0 && (isEmployeeViewer || isStrategistViewer) && (
         <div className="flex flex-wrap items-center gap-2 border-b border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-500/25 dark:bg-amber-500/10">
@@ -302,7 +287,6 @@ function ZohoTaskGridImpl({
         <table className="w-full min-w-[1180px] border-collapse text-[11.5px]">
           <thead className="sticky top-0 z-10">
             <tr>
-              <th className={cn(thCls, 'w-10')}><CheckSquare className="h-3 w-3" /></th>
               <th className={cn(thCls, 'w-8')}></th>
               <th className={thPrimaryCls}>
                 <button type="button" onClick={() => setSortAsc((v) => !v)} className="flex items-center gap-1 hover:text-emerald-700 dark:hover:text-emerald-400">
@@ -335,7 +319,7 @@ function ZohoTaskGridImpl({
                   {/* group header row */}
                   {showGroupChrome && (
                   <tr key={`g-${g.key}`} className="bg-[#F4F4F5]/80 dark:bg-zinc-900/60">
-                    <td className={tdCls} colSpan={2}>
+                    <td className={tdCls} colSpan={1}>
                       <button type="button" onClick={() => toggleGroup(g.key)} className="flex items-center gap-1 text-slate-500 hover:text-slate-700">
                         {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
                       </button>
@@ -359,8 +343,8 @@ function ZohoTaskGridImpl({
                   {/* Manager/Strategist-Wise: crowned team-status widget under group header */}
                   {showGroupChrome && (groupBy === 'manager' || groupBy === 'strategist') && open && g.user && (
                     <tr className="bg-[#ECFDF5]/50 dark:bg-emerald-500/10/50">
-                      <td className={tdCls} colSpan={2}></td>
-                      <td className={tdCls} colSpan={12}>
+                      <td className={tdCls} colSpan={1}></td>
+                      <td className={tdCls} colSpan={13}>
                         <div className="max-w-md py-1">
                           <ManagerProjectProgressWidget tasks={g.tasks} manager={g.user} label={g.label} />
                         </div>
@@ -371,8 +355,8 @@ function ZohoTaskGridImpl({
                   {/* Employee-Wise: workload timeline widget under group header */}
                   {showGroupChrome && groupBy === 'employee' && open && g.user && (
                     <tr className="bg-[#F4F4F5]/60 dark:bg-zinc-900/40">
-                      <td className={tdCls} colSpan={2}></td>
-                      <td className={tdCls} colSpan={12}>
+                      <td className={tdCls} colSpan={1}></td>
+                      <td className={tdCls} colSpan={13}>
                         <div className="max-w-md py-1">
                           <EmployeeTaskProgressWidget
                             task={{
@@ -405,14 +389,15 @@ function ZohoTaskGridImpl({
                           className="group/row h-[42px] transition-colors hover:bg-[#ECFDF5]/40 dark:hover:bg-emerald-500/5"
                         >
                           <td className={tdCls}>
-                            <input type="checkbox" checked={checked.has(t.id)} onChange={() => toggleCheck(t.id)} className="h-3 w-3 accent-emerald-600" />
-                          </td>
-                          <td className={tdCls}>
                             <CompletionCircle
                               status={t.status}
                               selected={completeSel.has(t.id)}
                               onClick={() => {
-                                if (DONE.includes(t.status)) return;
+                                if (DONE.includes(t.status)) {
+                                  // Admin/Manager untick: reopen to In Progress (or Not Started if never started)
+                                  if (isManagerViewer) onStatus?.(t.id, t.startDate || Number(t.actualHours) > 0 ? 'in_progress' : 'todo');
+                                  return;
+                                }
                                 if (isManagerViewer) onStatus?.(t.id, 'completed');
                                 else toggleCompleteSel(t.id);
                               }}
@@ -446,12 +431,23 @@ function ZohoTaskGridImpl({
                             ) : <span className="text-zinc-400 dark:text-zinc-500">—</span>}
                           </td>
                           <td className={cn(tdCls, 'min-w-[140px]')}>
-                            {/* Display-only badge — status changes happen via detail/edit drawer, never by clicking the pill */}
-                            <span
-                              className={cn('flex w-full items-center justify-center rounded-md px-2 py-1 text-[9.5px] font-extrabold uppercase tracking-wide text-white shadow-sm', st.bg)}
-                            >
-                              {st.label}
-                            </span>
+                            {/* Status badge — display-only for staff; managers can click a completed badge to reopen */}
+                            {isManagerViewer && DONE.includes(t.status) ? (
+                              <button
+                                type="button"
+                                onClick={() => onStatus?.(t.id, t.startDate || Number(t.actualHours) > 0 ? 'in_progress' : 'todo')}
+                                title="Reopen task — switch back to In Progress / Not Started"
+                                className={cn('flex w-full items-center justify-center gap-1 rounded-md px-2 py-1 text-[9.5px] font-extrabold uppercase tracking-wide text-white shadow-sm transition hover:ring-2 hover:ring-emerald-400/70', st.bg)}
+                              >
+                                {st.label}
+                              </button>
+                            ) : (
+                              <span
+                                className={cn('flex w-full items-center justify-center rounded-md px-2 py-1 text-[9.5px] font-extrabold uppercase tracking-wide text-white shadow-sm', st.bg)}
+                              >
+                                {st.label}
+                              </span>
+                            )}
                           </td>
                           <td className={cn(tdCls, 'min-w-[130px]')}>
                             {t.tags?.[0] || t.category ? (
@@ -549,7 +545,7 @@ function ZohoTaskGridImpl({
               );
             })}
             {!groups.length && (
-              <tr><td colSpan={15} className="py-12 text-center text-sm text-slate-400">No tasks match your filters</td></tr>
+              <tr><td colSpan={14} className="py-12 text-center text-sm text-slate-400">No tasks match your filters</td></tr>
             )}
           </tbody>
         </table>
