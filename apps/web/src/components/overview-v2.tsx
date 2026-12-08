@@ -284,35 +284,37 @@ function HeroWave({ waveId }: { waveId: string }) {
   );
 }
 
-/** Compact tinted wave sparkline for the accent KPI cards. */
-function Sparkline({ color }: { color: string }) {
+/** Full-width 240×36 sparkline area curve for the compact KPI cards. */
+function Sparkline({ color, d }: { color: string; d: string }) {
   const id = useId().replace(/:/g, '');
-  const d = 'M0,19 C16,15 26,6 44,9 C62,12 70,3 88,6 C102,8 112,4 120,5';
+  const end = d.trim().split(' ').pop() ?? '';
+  const [, ey] = end.split(',').map(Number);
+  const ex = 240;
   return (
-    <svg viewBox="0 0 120 28" preserveAspectRatio="none" className="h-7 w-full" aria-hidden>
+    <svg viewBox="0 0 240 36" preserveAspectRatio="none" className="h-9 w-full" aria-hidden>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.20" />
+          <stop offset="0%" stopColor={color} stopOpacity="0.22" />
           <stop offset="100%" stopColor={color} stopOpacity="0" />
         </linearGradient>
       </defs>
       <motion.path
-        d={`${d} L120,28 L0,28 Z`}
+        d={`${d} L240,36 L0,36 Z`}
         fill={`url(#${id})`}
-        animate={{ opacity: [0.5, 1, 0.5] }}
+        animate={{ opacity: [0.55, 1, 0.55] }}
         transition={PULSE}
       />
       <motion.path
         d={d}
         fill="none"
         stroke={color}
-        strokeWidth="2"
+        strokeWidth="2.2"
         strokeLinecap="round"
         initial={{ pathLength: 0 }}
         animate={{ pathLength: 1 }}
         transition={{ duration: 1.1, delay: 0.4, ease: 'easeInOut' }}
       />
-      <motion.circle cx="120" cy="5" r="2.6" fill={color} stroke="#FFFFFF" strokeWidth="1.4" animate={{ opacity: [0.6, 1, 0.6] }} transition={PULSE} />
+      <motion.circle cx={ex} cy={ey || 18} r="3" fill={color} stroke="#FFFFFF" strokeWidth="1.5" animate={{ opacity: [0.6, 1, 0.6] }} transition={PULSE} />
     </svg>
   );
 }
@@ -359,6 +361,7 @@ function KpiStrip({
       top: ['#FBBF77', '#F59E3F', '#F97316', '#EA580C'],
       bottom: ['#FDBA74', '#FB923C', '#F97316'],
       wave: '#F97316',
+      waveD: 'M0,24 C30,12 55,30 85,20 C115,10 145,30 175,18 C205,6 225,22 240,14',
       avatars: false,
       pill: pendingApprovals ? `${pendingApprovals} awaiting review` : 'All caught up',
       pillCls: 'bg-[#FFF3EB] text-[#EA580C]',
@@ -373,6 +376,7 @@ function KpiStrip({
       top: ['#FDA4AF', '#FB7185', '#F43F5E', '#E11D48'],
       bottom: ['#FDA4AF', '#FB7185', '#F43F5E'],
       wave: '#F43F5E',
+      waveD: 'M0,14 C30,26 60,8 90,20 C120,30 150,10 180,22 C210,32 225,14 240,18',
       avatars: false,
       pill: overdue ? `Action Needed · ${overdue} past deadline` : 'All on schedule',
       pillCls: 'bg-[#FFE4E8] text-[#BE123C]',
@@ -387,6 +391,7 @@ function KpiStrip({
       top: ['#6EE7B7', '#34D399', '#10B981', '#059669'],
       bottom: [],
       wave: '#10B981',
+      waveD: 'M0,26 C40,18 70,30 110,20 C150,10 190,28 240,14',
       avatars: true,
       pill: 'Squad Status · Active team',
       pillCls: 'bg-[#ECFDF5] text-[#059669]',
@@ -465,11 +470,9 @@ function KpiStrip({
                 <AnimatedNumber value={c.value} duration={0.6} />
               </p>
               <p className="mt-1 truncate text-[12px] font-medium text-gray-600 dark:text-zinc-400 sm:mt-1.5 sm:text-[13px]">{c.label}</p>
-              {!c.avatars && (
-                <div className="mt-2">
-                  <Sparkline color={c.wave} />
-                </div>
-              )}
+              <div className="mt-2">
+                <Sparkline color={c.wave} d={c.waveD} />
+              </div>
               <div className={cn('flex items-center justify-between gap-2', c.avatars ? 'mt-3' : 'mt-2')}>
                 <span className={cn('shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold sm:px-2.5 sm:text-[10.5px]', c.pillCls)}>
                   {c.pill}
