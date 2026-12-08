@@ -2,13 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useQuery } from '@tanstack/react-query';
-import { X } from 'lucide-react';
-import api from '@/lib/api-client';
+import { useRouter } from 'next/navigation';
+import { X, ArrowRight, Clock } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
-import { fullName } from '@/lib/format';
+import { fullName, fmtDate } from '@/lib/format';
 import { UserAvatar } from '@/components/ui/user-avatar';
-import { ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const DONE = ['completed', 'approved'];
@@ -35,31 +33,58 @@ function segOf(list: any[]) {
 }
 
 const SEGMENTS = [
-  { key: 'done', label: 'Done', color: '#10B981' },
-  { key: 'active', label: 'Active', color: '#F59E0B' },
-  { key: 'pending', label: 'Pending', color: '#F43F5E' },
-  { key: 'todo', label: 'Todo', color: '#64748B', darkColor: '#52525B' },
+  { key: 'done', label: 'Completed', color: '#10B981', filter: 'completed' },
+  { key: 'active', label: 'In Progress', color: '#F59E0B', filter: 'in_progress' },
+  { key: 'pending', label: 'Pending', color: '#F43F5E', filter: 'overdue' },
+  { key: 'todo', label: 'Todo', color: '#64748B', darkColor: '#52525B', filter: 'todo' },
 ] as const;
+
+type StatusKey = 'all' | 'done' | 'active' | 'pending' | 'todo';
+
+const STATUS_TITLES: Record<StatusKey, string> = {
+  all: 'All Tasks',
+  done: 'Completed Tasks',
+  active: 'In Progress Tasks',
+  pending: 'Pending Tasks',
+  todo: 'Todo Tasks',
+};
+
+const EMPTY_MESSAGES: Record<StatusKey, string> = {
+  all: 'No tasks yet.',
+  done: 'No completed tasks yet.',
+  active: 'No tasks in progress yet — tasks appear here once moved to In Progress.',
+  pending: 'No pending tasks right now.',
+  todo: 'No todo tasks right now.',
+};
+
+function dueLabel(t: any): { text: string; cls: string } {
+  if (!t.deadline) return { text: 'No due date', cls: 'text-slate-400 dark:text-zinc-500' };
+  const d = new Date(t.deadline);
+  const days = Math.ceil((d.getTime() - Date.now()) / 86400000);
+  if (days < 0 && !isDone(t)) return { text: `${Math.abs(days)}d overdue`, cls: 'text-rose-600 dark:text-rose-400 font-semibold' };
+  if (days === 0 && !isDone(t)) return { text: 'Due today', cls: 'text-amber-600 dark:text-amber-400 font-semibold' };
+  return { text: fmtDate(d), cls: 'text-slate-500 dark:text-zinc-400' };
+}
 
 /**
  * Compact TASK COMPLETION donut.
- * Admin: ring always shows overall team completion; clicking the ring opens a
- * member-wise status breakdown (click a member to filter the task list below).
- * Non-admin: strictly personal progress, no dropdown, no breakdown.
+ * Admin: ring shows overall team completion; clicking any arc/legend row opens a
+ * direct "Tasks by Status" list. Non-admin: strictly personal progress, no modal.
  */
 export function TaskCompletionDonut({
   tasks,
   allTasks,
-  members,
-  memberId,
-  onMemberChange,
+  members: _members,
+  memberId: _memberId,
+  onMemberChange: _onMemberChange,
   className,
   variant = 'default',
   title,
 }: {
   tasks: any[];
-  /** Unfiltered task set for the admin ring + breakdown (falls back to `tasks`). */
+  /** Unfiltered task set for the admin ring (falls back to `tasks`). */
   allTasks?: any[];
+  /** @deprecated member-breakdown props kept for call-site compatibility */
   members?: any[];
   memberId?: string;
   onMemberChange?: (id: string) => void;
@@ -69,14 +94,15 @@ export function TaskCompletionDonut({
   title?: string;
 }) {
   const { user, role } = useAuth();
+  const router = useRouter();
   const normalizedRole = String(role ?? '').toUpperCase();
   const isAdmin = role === 'admin' || ['SUPER_ADMIN', 'ADMIN', 'OWNER'].includes(normalizedRole);
 
   const [open, setOpen] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<'all' | 'done' | 'active' | 'pending'>('all');
+  const [statusFilter, setStatusFilter] = useState<StatusKey>('all');
   const cardRef = useRef<HTMLDivElement>(null);
 
-  // Click-only breakdown: outside click / Esc dismisses.
+  // Click-only modal: outside click / Esc dismisses.
   useEffect(() => {
     if (!open) return;
     const onDoc = (e: MouseEvent) => {
@@ -90,21 +116,6 @@ export function TaskCompletionDonut({
     return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey); };
   }, [open]);
 
-  const breakdownVisible = open && isAdmin;
-  const closeBreakdown = () => setOpen(false);
-
-  // Lazily fetch team directory for the admin breakdown when parent didn't supply it.
-  const { data: usersData } = useQuery({
-    queryKey: ['users'],
-    queryFn: () => api.get('/users').then((r) => r.data),
-    enabled: isAdmin && !members,
-    staleTime: 60_000,
-  });
-  const memberList = useMemo(() => {
-    const raw = members ?? usersData?.users ?? usersData ?? [];
-    return (Array.isArray(raw) ? raw : []).filter((u: any) => u.isActive !== false);
-  }, [members, usersData]);
-
   // Ring scope: admin → overall team (allTasks ?? tasks); others → strictly personal.
   const scoped = useMemo(() => {
     if (isAdmin) return allTasks ?? tasks;
@@ -115,8 +126,7 @@ export function TaskCompletionDonut({
 
   const seg = useMemo(() => segOf(scoped), [scoped]);
   const total = scoped.length;
-  // Weighted completion: average of each task's progress % (backend taskProgress:
-  // completed/approved=100, in_review=80, client_review=85, in_progress/changes_requested=50, else 0).
+  // Weighted completion: average of each task's progress %.
   const STATUS_PCT: Record<string, number> = {
     completed: 100, approved: 100, in_review: 80, client_review: 85,
     in_progress: 50, changes_requested: 50,
@@ -124,46 +134,21 @@ export function TaskCompletionDonut({
   const taskPct = (t: any) => (typeof t?.progress === 'number' ? t.progress : (STATUS_PCT[t?.status] ?? 0));
   const pct = total ? Math.round(scoped.reduce((s, t) => s + taskPct(t), 0) / total) : 0;
 
-  // Member-wise breakdown (admin only) — computed from the unfiltered set.
-  const breakdown = useMemo(() => {
-    if (!isAdmin) return null;
-    const source = allTasks ?? tasks;
-    const roleTag = (u: any) => {
-      const s = [u.roleName, u.role?.name, u.role?.role?.name, ...(u.roleNames ?? []), u.designation, u.role].filter(Boolean).join(' ');
-      if (/strateg/i.test(s)) return 'Strategist';
-      if (/manager/i.test(s)) return 'Manager';
-      if (/\bhr\b|human resource/i.test(s)) return 'HR';
-      if (/employee/i.test(s)) return 'Employee';
-      return s.trim().split(/\s+/)[0] || 'Member';
-    };
-    const rows = memberList.map((u: any) => {
-      const mine = source.filter((t: any) => assigneeIds(t).includes(u.id));
-      const counts = segOf(mine);
-      const activeTasks = mine.filter((t: any) => bucketOf(t) === 'active');
-      const activePct = activeTasks.length ? Math.round(activeTasks.reduce((s, t) => s + taskPct(t), 0) / activeTasks.length) : 0;
-      return { user: u, counts, incomplete: counts.pending + counts.todo, total: mine.length, activePct, roleTag: roleTag(u), items: mine };
-    }).filter((r) => r.total > 0);
-    const unassigned = source.filter((t: any) => assigneeIds(t).length === 0);
-    const unCounts = segOf(unassigned);
-    return {
-      rows,
-      unassigned: unassigned.length
-        ? { counts: unCounts, incomplete: unCounts.pending + unCounts.todo, total: unassigned.length, items: unassigned }
-        : null,
-    };
-  }, [isAdmin, allTasks, tasks, memberList]);
+  const openStatusList = (s: StatusKey) => { setStatusFilter(s); setOpen(true); };
 
-  // Donut geometry — default 164px ring / kpi 112px ring, rounded caps, small gaps
+  // Donut geometry — all 4 segments always render; zero-count arcs get a muted min-sliver.
   const kpi = variant === 'kpi';
   const SIZE = kpi ? 112 : 140, STROKE = kpi ? 13 : 15, R = (SIZE - STROKE) / 2, C = 2 * Math.PI * R;
-  const GAP = total > 1 ? 2.5 : 0; // degrees of breathing room between arcs
+  const GAP = total > 1 ? 2.5 : 0;
+  const MIN_ARC = C * 0.035; // ~3.5% muted sliver so every color is always visible
   let acc = 0;
   const arcs = SEGMENTS.map((s) => {
     const n = seg[s.key as keyof typeof seg];
     const frac = total ? n / total : 0;
-    const len = Math.max(0, frac * C - (frac > 0 ? (GAP / 360) * C : 0));
-    const arc = { ...s, n, dash: len, offset: -acc };
-    acc += frac * C;
+    const active = n > 0;
+    const len = active ? Math.max(0, frac * C - (frac > 0 ? (GAP / 360) * C : 0)) : MIN_ARC;
+    const arc = { ...s, n, active, dash: len, offset: -acc, color: active ? s.color : (s.key === 'active' ? '#FCD34D' : s.color) };
+    acc += active ? frac * C : MIN_ARC;
     return arc;
   });
 
@@ -171,23 +156,21 @@ export function TaskCompletionDonut({
     <div className={cn('relative shrink-0', kpi ? 'h-[112px] w-[112px]' : 'h-[140px] w-[140px]')}>
       <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} className="-rotate-90">
         <circle cx={SIZE / 2} cy={SIZE / 2} r={R} fill="none" strokeWidth={STROKE} className="stroke-slate-100 dark:stroke-zinc-800" />
-        {arcs.map((a) =>
-          a.n > 0 ? (
-            <circle
-              key={a.key}
-              cx={SIZE / 2}
-              cy={SIZE / 2}
-              r={R}
-              fill="none"
-              strokeWidth={STROKE}
-              strokeLinecap="round"
-              strokeDasharray={`${a.dash} ${C - a.dash}`}
-              strokeDashoffset={a.offset}
-              className={a.key === 'todo' ? 'stroke-[#64748B] dark:stroke-[#52525B]' : undefined}
-              style={a.key === 'todo' ? undefined : { stroke: a.color }}
-            />
-          ) : null,
-        )}
+        {arcs.map((a) => (
+          <circle
+            key={a.key}
+            cx={SIZE / 2}
+            cy={SIZE / 2}
+            r={R}
+            fill="none"
+            strokeWidth={STROKE}
+            strokeLinecap="round"
+            strokeDasharray={`${a.dash} ${C - a.dash}`}
+            strokeDashoffset={a.offset}
+            className={cn(!a.active && 'opacity-40')}
+            style={a.key === 'todo' ? (a.active ? { stroke: a.color } : { stroke: a.color, opacity: 0.4 }) : { stroke: a.color, opacity: a.active ? 1 : 0.4 }}
+          />
+        ))}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className={cn('font-extrabold tabular-nums leading-none text-[#0F172A] dark:text-[#FFFFFF]', kpi ? 'text-xl' : 'text-2xl')}>{pct}%</span>
@@ -195,6 +178,12 @@ export function TaskCompletionDonut({
       </div>
     </div>
   );
+
+  // Tasks matching the active status filter (same `scoped` dataset as the ring).
+  const filteredTasks = useMemo(() => {
+    if (statusFilter === 'all') return scoped;
+    return scoped.filter((t) => bucketOf(t) === statusFilter);
+  }, [scoped, statusFilter]);
 
   return (
     <div ref={cardRef} className={cn('relative flex min-w-0 w-full flex-col justify-between overflow-visible rounded-2xl border border-slate-200 bg-white/95 p-3.5 dark:border-zinc-800 dark:bg-[#111113]', className)}>
@@ -207,32 +196,55 @@ export function TaskCompletionDonut({
 
       <div className={cn('flex flex-1 flex-wrap items-center justify-center gap-x-6 gap-y-2 py-2', kpi ? 'flex-col gap-3' : 'px-2')}>
         {isAdmin ? (
-          <button
-            type="button"
-            onClick={() => setOpen((o) => !o)}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen((o) => !o); } }}
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => openStatusList('all')}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openStatusList('all'); } }}
             className="block cursor-pointer rounded-full transition hover:ring-2 hover:ring-emerald-400/60 focus:outline-none"
-            title="Team task breakdown"
-            aria-expanded={breakdownVisible}
+            title="Task status breakdown"
+            aria-expanded={open}
           >
-            {ring}
-          </button>
+            <span className="relative block">
+              {ring}
+              {/* Arc-level click targets: transparent wedge buttons over each segment */}
+              {arcs.map((a) => {
+                const startDeg = (a.offset / C) * 360 - 90;
+                const spanDeg = (a.dash / C) * 360;
+                const rad = (d: number) => (d * Math.PI) / 180;
+                const x1 = 50 + 50 * Math.cos(rad(startDeg));
+                const y1 = 50 + 50 * Math.sin(rad(startDeg));
+                const x2 = 50 + 50 * Math.cos(rad(startDeg + spanDeg));
+                const y2 = 50 + 50 * Math.sin(rad(startDeg + spanDeg));
+                return (
+                  <button
+                    key={a.key}
+                    type="button"
+                    aria-label={`${a.label} tasks`}
+                    title={`${a.label} (${a.n})`}
+                    onClick={(e) => { e.stopPropagation(); openStatusList(a.key as StatusKey); }}
+                    className="absolute inset-0 h-full w-full cursor-pointer rounded-full"
+                    style={{ clipPath: `polygon(50% 50%, ${x1}% ${y1}%, ${x2}% ${y2}%)` }}
+                  />
+                );
+              })}
+            </span>
+          </div>
         ) : (
           ring
         )}
         <div className={cn('min-w-0', kpi ? 'grid w-full grid-cols-2 gap-x-2 gap-y-1 space-y-0' : 'w-[125px] shrink-0 space-y-2.5')}>
           {SEGMENTS.map((s) => {
-            const filterFor = s.key === 'done' ? 'done' : s.key === 'active' ? 'active' : 'pending';
+            const cls = cn('flex w-full items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1 font-semibold text-slate-500 transition dark:text-zinc-400', kpi ? 'text-[9px]' : 'text-[11px]', isAdmin && 'cursor-pointer hover:bg-slate-100 dark:hover:bg-zinc-800/70');
             const inner = (
               <>
-                <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', s.key === 'todo' ? 'bg-[#64748B] dark:bg-[#52525B]' : undefined)} style={s.key === 'todo' ? undefined : { background: s.color }} />
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: seg[s.key as keyof typeof seg] > 0 ? s.color : (s.key === 'active' ? '#FCD34D' : s.key === 'todo' ? '#94A3B8' : s.color), opacity: seg[s.key as keyof typeof seg] > 0 ? 1 : 0.5 }} />
                 <span>{s.label}</span>
                 <span className="ml-auto tabular-nums text-[#0F172A] dark:text-zinc-100">{seg[s.key as keyof typeof seg]}</span>
               </>
             );
-            const cls = cn('flex w-full items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1 font-semibold text-slate-500 transition dark:text-zinc-400', kpi ? 'text-[9px]' : 'text-[11px]', isAdmin && 'cursor-pointer hover:bg-slate-100 dark:hover:bg-zinc-800/70');
             return isAdmin ? (
-              <button key={s.key} type="button" className={cls} onClick={(e) => { e.stopPropagation(); setStatusFilter(filterFor); setOpen(true); }}>
+              <button key={s.key} type="button" className={cls} onClick={(e) => { e.stopPropagation(); openStatusList(s.key as StatusKey); }}>
                 {inner}
               </button>
             ) : (
@@ -242,174 +254,89 @@ export function TaskCompletionDonut({
         </div>
       </div>
 
-      {/* Admin member-wise breakdown — click-only centered modal */}
-      {breakdownVisible && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-sm" onClick={closeBreakdown}>
+      {/* Direct "Tasks by Status" modal */}
+      {open && isAdmin && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-sm" onClick={() => setOpen(false)}>
           <div
-            className="flex max-h-[85vh] w-[92vw] max-w-2xl animate-scale-in flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-[0_24px_60px_-15px_rgba(0,0,0,0.25)] dark:border-zinc-800 dark:bg-[#111113]"
+            className="flex max-h-[85vh] w-[94vw] max-w-2xl animate-scale-in flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-[0_24px_60px_-15px_rgba(0,0,0,0.25)] dark:border-zinc-800 dark:bg-[#111113]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-6 py-4 dark:border-zinc-800/80">
               <div className="min-w-0">
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">Team Task Breakdown</h3>
-                <p className="text-xs text-slate-500 dark:text-zinc-400">Member-wise progress — click a member or <span className="font-semibold">View Tasks</span> to filter the task table</p>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">{STATUS_TITLES[statusFilter]} <span className="text-slate-400 dark:text-zinc-500">({filteredTasks.length})</span></h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400">Direct task list for the selected status</p>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => { onMemberChange?.('all'); closeBreakdown(); }}
-                  className={cn('rounded-full border px-3 py-1 text-[11px] font-bold transition', memberId === 'all' || !memberId ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300' : 'border-slate-200 text-slate-500 hover:border-emerald-300 hover:text-emerald-600 dark:border-zinc-700 dark:text-zinc-400')}
-                >
-                  All Team · {total} {total === 1 ? 'Task' : 'Tasks'}
-                </button>
-                <button type="button" onClick={closeBreakdown} className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-zinc-800" aria-label="Close">
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
+              <button type="button" onClick={() => setOpen(false)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-zinc-800" aria-label="Close">
+                <X className="h-4 w-4" />
+              </button>
             </div>
 
-            {/* Status filter strip — counts derive from the exact same per-member buckets */}
-            {(() => {
-              const rows = breakdown?.rows ?? [];
-              const un = breakdown?.unassigned;
-              // Pill counts bucket every task exactly once (multi-assignee safe) so
-              // Done + Active + Pending & Todo always equals All Tasks.
-              const globalSeg = segOf(allTasks ?? tasks);
-              const sums = {
-                done: globalSeg.done,
-                active: globalSeg.active,
-                pending: globalSeg.pending + globalSeg.todo,
-              };
-              const matchItems = (items: any[] | undefined) =>
-                (items ?? []).filter((t) => statusFilter === 'all' || (statusFilter === 'done' ? bucketOf(t) === 'done' : statusFilter === 'active' ? bucketOf(t) === 'active' : ['pending', 'todo'].includes(bucketOf(t))));
-              const titlesFor = (items: any[] | undefined) =>
-                matchItems(items).slice(0, 3).map((t) => t.title ?? t.taskNumber ?? 'Task');
-              const pills = [
-                { key: 'all' as const, label: `All Tasks (${total})`, dot: '#059669' },
-                { key: 'done' as const, label: `Done (${sums.done})`, dot: '#10B981' },
-                { key: 'active' as const, label: `Active / In Progress (${sums.active})`, dot: '#F59E0B' },
-                { key: 'pending' as const, label: `Pending & Todo (${sums.pending})`, dot: '#F43F5E' },
-              ];
-              const matchFilter = (counts: any, incomplete: number) =>
-                statusFilter === 'all' ||
-                (statusFilter === 'done' && counts.done > 0) ||
-                (statusFilter === 'active' && counts.active > 0) ||
-                (statusFilter === 'pending' && incomplete > 0);
-              const visibleRows = rows.filter((r) => matchFilter(r.counts, r.incomplete));
-              const showUnassigned = !!un && matchFilter(un.counts, un.incomplete);
-
-              const MemberRow = ({ avatar, name, roleTag, counts, incomplete, totalTasks, selected, onPick, unassigned, matchTitles, matchCount }: {
-                avatar?: any; name: string; roleTag: string;
-                counts: { done: number; active: number; pending: number; todo: number };
-                incomplete: number; totalTasks: number; selected?: boolean;
-                onPick: () => void; unassigned?: boolean; matchTitles?: string[]; matchCount?: number;
-              }) => {
-                const pendingTodo = counts.pending + counts.todo;
-                const segs = [
-                  { n: counts.done, color: '#10B981' },
-                  { n: counts.active, color: '#F59E0B' },
-                  { n: pendingTodo, color: '#F43F5E' },
-                ];
+            {/* Status switcher pills */}
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-100 px-6 py-3 dark:border-zinc-800/80">
+              {([...SEGMENTS.map((s) => s.key), 'all'] as StatusKey[]).map((k) => {
+                const meta = k === 'all' ? { label: `All (${total})`, color: '#059669' } : { label: `${SEGMENTS.find((s) => s.key === k)!.label} (${seg[k as keyof typeof seg]})`, color: SEGMENTS.find((s) => s.key === k)!.color };
                 return (
-                  <div className={cn('flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3 transition', selected ? 'border-emerald-400 bg-emerald-50/60 dark:border-emerald-500/50 dark:bg-emerald-500/10' : 'border-slate-200/80 bg-white hover:border-emerald-300 hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-900/40 dark:hover:border-emerald-500/40 dark:hover:bg-zinc-900/70')}>
-                    {unassigned ? (
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-500 dark:bg-zinc-700 dark:text-zinc-300">?</span>
-                    ) : (
-                      <UserAvatar user={avatar} size="md" />
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline gap-2">
-                        <p className="truncate text-[13px] font-bold text-slate-800 dark:text-zinc-100">{name}</p>
-                        <span className="shrink-0 text-[10px] font-semibold text-slate-400 dark:text-zinc-500">{roleTag}</span>
-                      </div>
-                      {/* Segmented progress bar */}
-                      <div className="mt-1.5 flex h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
-                        {segs.map((s, i) => s.n > 0 && totalTasks > 0 ? (
-                          <span key={i} className="h-full" style={{ width: `${(s.n / totalTasks) * 100}%`, background: s.color }} />
-                        ) : null)}
-                      </div>
-                      <p className="mt-1 text-[10px] font-bold tabular-nums text-slate-500 dark:text-zinc-400">
-                        {counts.done} Done · {counts.active} Active · {incomplete} Pending
-                      </p>
-                      {matchTitles && matchTitles.length > 0 && (
-                        <div className="mt-1 space-y-0.5">
-                          {matchTitles.map((title, i) => (
-                            <p key={i} className="truncate text-[10px] font-medium text-slate-400 dark:text-zinc-500">· {title}</p>
-                          ))}
-                          {((matchCount ?? 0) > matchTitles.length) && (
-                            <p className="text-[9.5px] font-semibold text-slate-400 dark:text-zinc-500">+{(matchCount ?? 0) - matchTitles.length} more</p>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); onPick(); }}
-                      className="flex shrink-0 items-center gap-1 rounded-full border border-slate-200 px-2.5 py-1 text-[10px] font-bold text-slate-600 transition hover:border-emerald-400 hover:text-emerald-600 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-emerald-500/40 dark:hover:text-emerald-400"
-                    >
-                      View Tasks <ArrowRight className="h-3 w-3" />
-                    </button>
-                  </div>
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setStatusFilter(k)}
+                    className={cn('flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition', statusFilter === k ? 'border-emerald-400 bg-emerald-50 text-emerald-700 dark:border-emerald-500/50 dark:bg-emerald-500/10 dark:text-emerald-300' : 'border-slate-200 text-slate-500 hover:border-slate-300 dark:border-zinc-700 dark:text-zinc-400')}
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ background: meta.color }} />
+                    {meta.label}
+                  </button>
                 );
-              };
+              })}
+            </div>
 
-              return (
-                <>
-                  {/* Filter pills */}
-                  <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-100 px-6 py-3 dark:border-zinc-800/80">
-                    {pills.map((p) => (
-                      <button
-                        key={p.key}
-                        type="button"
-                        onClick={() => setStatusFilter(p.key)}
-                        className={cn('flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition', statusFilter === p.key ? 'border-emerald-400 bg-emerald-50 text-emerald-700 dark:border-emerald-500/50 dark:bg-emerald-500/10 dark:text-emerald-300' : 'border-slate-200 text-slate-500 hover:border-slate-300 dark:border-zinc-700 dark:text-zinc-400')}
-                      >
-                        <span className="h-1.5 w-1.5 rounded-full" style={{ background: p.dot }} />
-                        {p.label}
-                      </button>
-                    ))}
-                  </div>
+            {/* Task rows */}
+            <div className="grid grid-cols-1 gap-2 overflow-y-auto p-4">
+              {filteredTasks.length === 0 && (
+                <p className="flex items-center justify-center gap-2 py-12 text-center text-xs font-medium text-slate-400 dark:text-zinc-500">
+                  <Clock className="h-3.5 w-3.5" /> {EMPTY_MESSAGES[statusFilter]}
+                </p>
+              )}
+              {filteredTasks.map((t) => {
+                const owner = t.assignees?.[0]?.user ?? t.assignees?.[0];
+                const due = dueLabel(t);
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => { setOpen(false); router.push(`/tasks/${t.id}`); }}
+                    className="flex w-full items-center gap-3 rounded-2xl border border-slate-200/80 px-3.5 py-2.5 text-left transition hover:border-emerald-300 hover:bg-slate-50 dark:border-zinc-800 dark:hover:border-emerald-500/40 dark:hover:bg-zinc-900/60"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-bold text-slate-800 dark:text-zinc-100">{t.title}</span>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10.5px]">
+                        {owner && (
+                          <span className="inline-flex items-center gap-1 font-semibold text-slate-500 dark:text-zinc-400">
+                            <UserAvatar user={owner} size="xs" /> {fullName(owner)}
+                          </span>
+                        )}
+                        <span className={due.cls}>{due.text}</span>
+                        {t.project?.name && (
+                          <span className="rounded-full bg-slate-100 px-2 py-px text-[9.5px] font-bold text-slate-500 dark:bg-zinc-800 dark:text-zinc-400">{t.project.name}</span>
+                        )}
+                      </span>
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-300 transition group-hover:text-emerald-500 dark:text-zinc-600" />
+                  </button>
+                );
+              })}
+            </div>
 
-                  {/* Member rows */}
-                  <div className="grid grid-cols-1 gap-2.5 overflow-y-auto p-5">
-                    {visibleRows.map((r) => (
-                      <MemberRow
-                        key={r.user.id}
-                        avatar={r.user}
-                        name={fullName(r.user)}
-                        roleTag={r.roleTag}
-                        counts={r.counts}
-                        incomplete={r.incomplete}
-                        totalTasks={r.total}
-                        selected={memberId === r.user.id}
-                        matchTitles={statusFilter === 'all' ? undefined : titlesFor(r.items)}
-                        matchCount={statusFilter === 'all' ? undefined : matchItems(r.items).length}
-                        onPick={() => { onMemberChange?.(r.user.id); closeBreakdown(); }}
-                      />
-                    ))}
-                    {showUnassigned && un && (
-                      <MemberRow
-                        unassigned
-                        name="Unassigned"
-                        roleTag="No owner"
-                        counts={un.counts}
-                        incomplete={un.incomplete}
-                        totalTasks={un.total}
-                        matchTitles={statusFilter === 'all' ? undefined : titlesFor(un.items)}
-                        matchCount={statusFilter === 'all' ? undefined : matchItems(un.items).length}
-                        onPick={() => { onMemberChange?.('__unassigned__'); closeBreakdown(); }}
-                      />
-                    )}
-                    {!visibleRows.length && !showUnassigned && (
-                      <p className="py-10 text-center text-xs font-medium text-slate-400 dark:text-zinc-500">
-                        {statusFilter === 'done' ? 'No completed tasks yet.' : statusFilter === 'active' ? 'No active tasks right now.' : statusFilter === 'pending' ? 'No pending or todo tasks.' : 'No members match this filter.'}
-                      </p>
-                    )}
-                  </div>
-                </>
-              );
-            })()}
+            {/* Footer */}
+            <div className="border-t border-slate-100 px-6 py-3 dark:border-zinc-800/80">
+              <button
+                type="button"
+                onClick={() => { setOpen(false); router.push(`/tasks?status=${SEGMENTS.find((s) => s.key === statusFilter)?.filter ?? 'all'}`); }}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 transition hover:text-emerald-700 dark:text-emerald-400"
+              >
+                Go to Tasks Page <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
         </div>,
         document.body,
