@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, Search, Plus, Menu, Command, CheckCheck, Clock, LogOut, Settings, User as UserIcon, ChevronDown, Download, Volume2, VolumeX, BellRing, Smartphone } from 'lucide-react';
+import { Bell, Search, Plus, Menu, Command, CheckCheck, Clock, LogOut, Settings, User as UserIcon, ChevronDown, Download, Volume2, VolumeX, BellRing, Smartphone, Camera } from 'lucide-react';
 import { enablePushNotifications, sendTestPush, pushSupported } from '@/lib/push';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -8,7 +8,7 @@ import { AnimatePresence, motion, useAnimationControls } from 'motion/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
-import { fullName, initials, timeAgo, avatarSrc } from '@/lib/format';
+import { fullName, timeAgo } from '@/lib/format';
 import { notificationMeta } from '@/lib/notification-meta';
 import { Segmented } from '@/components/ui/segmented';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -19,6 +19,8 @@ import { cn } from '@/lib/utils';
 import { TimeTrackerButton } from '@/components/time-tracker';
 import { usePwaInstall } from '@/lib/pwa-install-provider';
 import { LooplyLogo } from '@/components/LooplyLogo';
+import { UserAvatar } from '@/components/ui/user-avatar';
+import { ProfileAvatarModal } from '@/components/profile-avatar-modal';
 import { isNotifyMuted, toggleNotifyMuted } from '@/lib/sound';
 
 interface HeaderProps {
@@ -291,20 +293,13 @@ export function UserMenu() {
   const { user, logout } = useAuth();
   const { canInstall, installApp } = usePwaInstall();
   const [open, setOpen] = useState(false);
+  const [avatarOpen, setAvatarOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useClickOutside(ref, () => setOpen(false));
   return (
     <div className="relative" ref={ref}>
       <button onClick={() => setOpen((o) => !o)} className="group flex items-center gap-2.5 rounded-xl py-1 pl-1 pr-2 transition-colors hover:bg-gray-100/80 dark:bg-zinc-800/80">
-        <span className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-brand-500 to-brand-600 text-xs font-bold text-white shadow-[0_6px_14px_-4px_rgba(0,168,120,0.7)] transition-transform group-hover:scale-105">
-          {avatarSrc(user?.avatar) ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={avatarSrc(user?.avatar)!} alt="" className="h-full w-full object-cover" />
-          ) : (
-            initials(user?.firstName, user?.lastName)
-          )}
-          <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-brand-400 ring-2 ring-white" />
-        </span>
+        <UserAvatar user={user} size="md" showOnlineDot className="shadow-[0_6px_14px_-4px_rgba(0,168,120,0.7)] ring-2 ring-white transition-transform group-hover:scale-105 dark:ring-[#111113]" textClassName="text-xs" />
         <span className="hidden text-left md:block">
           <span className="block text-[13px] font-bold leading-tight text-gray-900 dark:text-zinc-100">{fullName(user)}</span>
           <span className="block text-[11px] leading-tight text-gray-500 dark:text-zinc-400">{user?.primaryRole}</span>
@@ -329,6 +324,12 @@ export function UserMenu() {
             <Link href="/settings" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-gray-700 dark:text-zinc-300 transition hover:bg-gray-100 dark:bg-zinc-800 hover:pl-4">
               <Settings className="h-4 w-4" /> Settings
             </Link>
+            <button
+              onClick={() => { setOpen(false); setAvatarOpen(true); }}
+              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-gray-700 dark:text-zinc-300 transition hover:bg-gray-100 dark:bg-zinc-800 hover:pl-4"
+            >
+              <Camera className="h-4 w-4" /> Profile &amp; Avatar
+            </button>
             <Link href="/notifications" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-gray-700 dark:text-zinc-300 transition hover:bg-gray-100 dark:bg-zinc-800 hover:pl-4">
               <UserIcon className="h-4 w-4" /> Notifications
             </Link>
@@ -350,6 +351,7 @@ export function UserMenu() {
         </>,
         document.body,
       )}
+      <ProfileAvatarModal open={avatarOpen} onClose={() => setAvatarOpen(false)} />
     </div>
   );
 }

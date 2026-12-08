@@ -5,9 +5,11 @@ import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tansta
 import api from '@/lib/api-client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { fmtDate, fullName, initials, avatarSrc } from '@/lib/format';
+import { fmtDate, fullName } from '@/lib/format';
 import { useAuth } from '@/lib/auth-context';
-import { Search, Plus, X, Pencil, UserX, UserCheck, Trash2, CheckCircle2, XCircle, FolderKanban } from 'lucide-react';
+import { Search, Plus, X, Pencil, UserX, UserCheck, Trash2, CheckCircle2, XCircle, FolderKanban, Camera } from 'lucide-react';
+import { UserAvatar } from '@/components/ui/user-avatar';
+import { ProfileAvatarModal } from '@/components/profile-avatar-modal';
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value';
 import { TeamProgressOverview, buildEmployeeStats } from '@/components/team-progress-overview';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
@@ -41,6 +43,7 @@ export default function EmployeesPage() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<any>(null);
   const [roleDrafts, setRoleDrafts] = useState<Record<string, string>>({});
+  const [avatarTarget, setAvatarTarget] = useState<any>(null);
   const [error, setError] = useState('');
   const [form, setForm] = useState({
     email: '', firstName: '', lastName: '', password: '', departmentId: '', teamId: '',
@@ -234,12 +237,7 @@ export default function EmployeesPage() {
               <CardContent className="p-5">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
-                    {avatarSrc(u.avatar) ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={avatarSrc(u.avatar)!} alt="" className="h-11 w-11 rounded-full object-cover shadow-md ring-2 ring-brand-100" />
-                    ) : (
-                      <span className="flex h-11 w-11 items-center justify-center rounded-full gradient-brand text-sm font-semibold text-white shadow-md shadow-brand-500/25 transition-transform duration-300 group-hover:scale-110">{initials(u.firstName, u.lastName)}</span>
-                    )}
+                    <UserAvatar user={u} className="h-11 w-11 text-sm shadow-md ring-2 ring-brand-100" />
                     <div>
                       <p className="text-sm font-semibold text-gray-900 dark:text-zinc-100">{fullName(u)}</p>
                       <p className="text-xs text-gray-500 dark:text-zinc-400">{u.employeeProfile?.designation ?? '—'}</p>
@@ -248,6 +246,7 @@ export default function EmployeesPage() {
                   </div>
                   {canManage && (
                     <div className="flex gap-1">
+                      <button onClick={() => setAvatarTarget(u)} title="Update profile photo" className="rounded-lg p-1.5 text-gray-400 dark:text-zinc-500 hover:bg-emerald-50 dark:bg-emerald-500/10 hover:text-emerald-600 dark:text-emerald-400 transition-all duration-150 hover:scale-110"><Camera className="h-4 w-4" /></button>
                       <button onClick={() => openEdit(u)} className="rounded-lg p-1.5 text-gray-400 dark:text-zinc-500 hover:bg-gray-100 dark:bg-zinc-800 hover:text-gray-600 dark:text-zinc-400 transition-all duration-150 hover:scale-110"><Pencil className="h-4 w-4" /></button>
                       <button onClick={() => toggleActive.mutate(u.id)} title={u.isActive ? 'Deactivate' : 'Reactivate'} className="rounded-lg p-1.5 text-gray-400 dark:text-zinc-500 hover:bg-gray-100 dark:bg-zinc-800 hover:text-gray-600 dark:text-zinc-400 transition-all duration-150 hover:scale-110">
                         {u.isActive ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
@@ -411,6 +410,16 @@ export default function EmployeesPage() {
           </Card>
         </div>
       )}
+
+      <ProfileAvatarModal
+        open={!!avatarTarget}
+        onClose={() => setAvatarTarget(null)}
+        targetUser={avatarTarget}
+        onUpdated={(avatar) => {
+          queryClient.invalidateQueries({ queryKey: ['users'] });
+          setAvatarTarget((t: any) => (t ? { ...t, avatar } : t));
+        }}
+      />
     </div>
   );
 }

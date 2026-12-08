@@ -413,7 +413,7 @@ export class UsersService {
     return { message: 'User deleted' };
   }
 
-  async updateAvatar(id: string, avatar: string, organizationId: string) {
+  async updateAvatar(id: string, avatar: string | null, organizationId: string) {
     const user = await this.prisma.user.findFirst({ where: { id, organizationId } });
     if (!user) throw new NotFoundException('User not found');
     return this.prisma.user.update({ where: { id }, data: { avatar } });
@@ -546,6 +546,22 @@ export class UsersService {
   }
 }
 
+const avatarUploadInterceptor = FileInterceptor('file', {
+  storage: diskStorage({
+    destination: (req, file, cb) => {
+      const dir = join(process.cwd(), 'uploads', 'avatars');
+      mkdirSync(dir, { recursive: true });
+      cb(null, dir);
+    },
+    filename: (req, file, cb) => {
+      const safe = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-60);
+      cb(null, `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safe}`);
+    },
+  }),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => cb(/^image\//.test(file.mimetype) ? null : new ForbiddenException('Only image files are allowed'), /^image\//.test(file.mimetype)),
+});
+
 @Controller('users')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class UsersController {
@@ -677,25 +693,32 @@ export class UsersController {
     return this.users.remove(id, req.user.id, req.user, req.user.organizationId);
   }
 
+  @Post('me/avatar')
+  @UseInterceptors(avatarUploadInterceptor)
+  async myAvatar(@UploadedFile() file: any, @Request() req: any) {
+    if (!file) throw new NotFoundException('No file uploaded');
+    const url = `/uploads/avatars/${file.filename}`;
+    await this.users.updateAvatar(req.user.id, url, req.user.organizationId);
+    return { id: req.user.id, avatar: url };
+  }
+
+  @Delete('me/avatar')
+  async removeMyAvatar(@Request() req: any) {
+    await this.users.updateAvatar(req.user.id, null, req.user.organizationId);
+    return { id: req.user.id, avatar: null };
+  }
+
+  @Delete(':id/avatar')
+  @Roles(...HR_ROLES)
+  async removeAvatar(@Param('id') id: string, @Request() req: any) {
+    const user = await this.users.findOne(id, req.user.organizationId);
+    await this.users.updateAvatar(id, null, req.user.organizationId);
+    return { id: user.id, avatar: null };
+  }
+
   @Post(':id/avatar')
   @Roles(...HR_ROLES)
-  @UseInterceptors(
-    FileInterceptor('file', {
-      storage: diskStorage({
-        destination: (req, file, cb) => {
-          const dir = join(process.cwd(), 'uploads', 'avatars');
-          mkdirSync(dir, { recursive: true });
-          cb(null, dir);
-        },
-        filename: (req, file, cb) => {
-          const safe = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-60);
-          cb(null, `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safe}`);
-        },
-      }),
-      limits: { fileSize: 5 * 1024 * 1024 },
-      fileFilter: (req, file, cb) => cb(/^image\//.test(file.mimetype) ? null : new ForbiddenException('Only image files are allowed'), /^image\//.test(file.mimetype)),
-    }),
-  )
+  @UseInterceptors(avatarUploadInterceptor)
   async avatar(@Param('id') id: string, @UploadedFile() file: any, @Request() req: any) {
     if (!file) throw new NotFoundException('No file uploaded');
     const user = await this.users.findOne(id, req.user.organizationId);

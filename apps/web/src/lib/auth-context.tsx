@@ -26,6 +26,9 @@ interface AuthContextType {
   login: (token: string, user: AuthUser) => Promise<void>;
   logout: () => void;
   hasRole: (...names: string[]) => boolean;
+  /** Merge a partial update into the current user (e.g. after avatar upload). */
+  updateUser: (patch: Partial<AuthUser>) => void;
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -41,6 +44,7 @@ function toAuthUser(raw: any): AuthUser {
     email: raw.email,
     firstName: raw.firstName,
     lastName: raw.lastName,
+    avatar: raw.avatar ?? null,
     organizationId: raw.organizationId,
     clientId: raw.clientId ?? null,
     departmentId: raw.departmentId ?? null,
@@ -96,8 +100,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const role = panelRoleOf(user?.roles, user?.primaryRole);
   const isAuthenticated = !!user;
 
+  const updateUser = (patch: Partial<AuthUser>) => {
+    setUser((u) => {
+      if (!u) return u;
+      const next = { ...u, ...patch };
+      localStorage.setItem('auth_user', JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const refreshUser = async () => {
+    try {
+      const { data } = await api.get('/users/me');
+      const u = toAuthUser(data);
+      setUser(u);
+      localStorage.setItem('auth_user', JSON.stringify(u));
+    } catch { /* keep current user on transient failure */ }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, role, isAuthenticated, isLoading, login, logout, hasRole }}>
+    <AuthContext.Provider value={{ user, role, isAuthenticated, isLoading, login, logout, hasRole, updateUser, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

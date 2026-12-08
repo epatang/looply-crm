@@ -38,8 +38,10 @@ import {
   Search,
   Zap,
   ShieldCheck,
+  Camera,
   type LucideIcon,
 } from 'lucide-react';
+import { ProfileAvatarModal } from '@/components/profile-avatar-modal';
 
 export interface NavItem {
   name: string;
@@ -304,6 +306,7 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
   const cycle = useCycleCompletion(role);
   const projectRows = useSidebarProjects();
   const [activeMeetings, setActiveMeetings] = useState(0);
+  const [avatarOpen, setAvatarOpen] = useState(false);
 
   const filteredNav = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -519,10 +522,17 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
       {/* Pinned bottom: user */}
       <div className="shrink-0 border-t border-[#e4e4e7] dark:border-[#27272a] p-3">
         <div className="flex items-center gap-3 rounded-2xl bg-white dark:bg-[#111113] p-2.5 shadow-xs ring-1 ring-[#e4e4e7] dark:ring-[#27272a]">
-          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
-            <UserAvatar name={fullName(user)} src={user?.avatar} className="h-full w-full text-xs" />
-            <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-400 ring-2 ring-white" />
-          </span>
+          <button
+            type="button"
+            onClick={() => setAvatarOpen(true)}
+            className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition hover:ring-2 hover:ring-emerald-300 dark:hover:ring-emerald-500/50"
+            title="Update profile photo"
+          >
+            <UserAvatar user={user} className="h-full w-full text-xs" />
+            <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#059669] text-white ring-2 ring-white dark:ring-[#111113]">
+              <Camera className="h-2.5 w-2.5" />
+            </span>
+          </button>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[13px] font-semibold text-gray-800 dark:text-zinc-200">{fullName(user)}</p>
             <p className="truncate text-[11px] text-gray-400 dark:text-zinc-500">{user?.primaryRole ?? roleLabel}</p>
@@ -538,6 +548,7 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
           </button>
         </div>
       </div>
+      <ProfileAvatarModal open={avatarOpen} onClose={() => setAvatarOpen(false)} />
     </div>
   );
 }
