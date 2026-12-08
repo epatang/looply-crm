@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ChevronDown, ChevronRight, ArrowUpDown, Clock, Briefcase, Tag, Play, Pause,
-  Plus, Sparkles, ListPlus, ListChecks, Trash2, X,
+  ListChecks, Trash2, X,
   Check, Send, UserCheck, ShieldCheck, Loader2,
 } from 'lucide-react';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
@@ -179,7 +179,7 @@ function TimelogCell({ taskId }: { taskId: string }) {
 }
 
 function ZohoTaskGridImpl({
-  tasks, groupBy, users, onEdit, onStatus, onCreate, canEdit, onDelete,
+  tasks, groupBy, users, onEdit, onStatus, canEdit, onDelete,
   viewerRole, viewerId, onSubmitApproval, onReview,
 }: {
   tasks: any[];
@@ -198,7 +198,6 @@ function ZohoTaskGridImpl({
 }) {
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [sortAsc, setSortAsc] = useState(true);
-  const [quickAdd, setQuickAdd] = useState<Record<string, string>>({});
   const [completeSel, setCompleteSel] = useState<Set<string>>(new Set());
   const [submitting, setSubmitting] = useState(false);
 
@@ -224,13 +223,6 @@ function ZohoTaskGridImpl({
   const toggleGroup = (k: string) => setOpenGroups((m) => ({ ...m, [k]: !isOpen(k) }));
 
   const sortedTasks = (arr: any[]) => [...arr].sort((a, b) => sortAsc ? a.title.localeCompare(b.title) : b.title.localeCompare(a.title));
-
-  const addQuick = (g: ZGroup) => {
-    const title = (quickAdd[g.key] ?? '').trim();
-    if (!title || !onCreate) return;
-    onCreate(title, g.projectId);
-    setQuickAdd((m) => ({ ...m, [g.key]: '' }));
-  };
 
   return (
     <div className="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white dark:border-[#27272A] dark:bg-[#111113] shadow-sm">
@@ -522,25 +514,6 @@ function ZohoTaskGridImpl({
                     })}
                   </AnimatePresence>
 
-                  {/* inline quick-add footer */}
-                  {open && canEdit && onCreate && (
-                    <tr className="bg-[#F4F4F5]/50 dark:bg-zinc-900/40">
-                      <td className={tdCls} colSpan={14}>
-                        <div className="flex items-center gap-3 py-1">
-                          <input
-                            value={quickAdd[g.key] ?? ''}
-                            onChange={(e) => setQuickAdd((m) => ({ ...m, [g.key]: e.target.value }))}
-                            onKeyDown={(e) => { if (e.key === 'Enter') addQuick(g); }}
-                            placeholder={`Add task to ${g.label}…`}
-                            className="h-7 w-64 rounded-md border border-[#E4E4E7] bg-white dark:border-[#27272A] dark:bg-[#111113] px-2 text-[11px] outline-none focus:border-emerald-400"
-                          />
-                          <button type="button" onClick={() => addQuick(g)} className="flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:text-emerald-400"><Plus className="h-3 w-3" /> Add Task</button>
-                          <button type="button" className="flex items-center gap-1 text-[10.5px] font-semibold text-slate-400 hover:text-slate-600"><ListPlus className="h-3 w-3" /> Add Task List</button>
-                          <button type="button" className="flex items-center gap-1 text-[10.5px] font-semibold text-emerald-500 hover:text-emerald-600 dark:text-emerald-400"><Sparkles className="h-3 w-3" /> Suggestions</button>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
                 </Fragment>
               );
             })}
