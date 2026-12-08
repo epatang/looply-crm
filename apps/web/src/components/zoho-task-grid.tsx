@@ -10,7 +10,6 @@ import {
 } from 'lucide-react';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
 import { EmployeeTaskProgressWidget } from '@/components/employee-task-progress';
-import { ManagerProjectProgressWidget } from '@/components/manager-project-progress';
 import { fmtDate, fullName } from '@/lib/format';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { cn } from '@/lib/utils';
@@ -332,17 +331,7 @@ function ZohoTaskGridImpl({
                   </tr>
                   )}
 
-                  {/* Manager/Strategist-Wise: crowned team-status widget under group header */}
-                  {showGroupChrome && (groupBy === 'manager' || groupBy === 'strategist') && open && g.user && (
-                    <tr className="bg-[#ECFDF5]/50 dark:bg-emerald-500/10/50">
-                      <td className={tdCls} colSpan={1}></td>
-                      <td className={tdCls} colSpan={13}>
-                        <div className="max-w-md py-1">
-                          <ManagerProjectProgressWidget tasks={g.tasks} manager={g.user} label={g.label} />
-                        </div>
-                      </td>
-                    </tr>
-                  )}
+                  {/* Manager/Strategist striped progress banner intentionally hidden — tasks render directly under the group header */}
 
                   {/* Employee-Wise: workload timeline widget under group header */}
                   {showGroupChrome && groupBy === 'employee' && open && g.user && (
