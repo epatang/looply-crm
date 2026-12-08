@@ -61,8 +61,8 @@ export class TasksController {
   }
 
   @Post(':id/submit')
-  submit(@Param('id') id: string, @Body('note') note: string | undefined, @Request() req: any) {
-    return this.tasksService.submit(id, note, req.user);
+  submit(@Param('id') id: string, @Body() body: { note?: string; routeTo?: 'strategist' | 'admin' }, @Request() req: any) {
+    return this.tasksService.submit(id, body?.note, req.user, body?.routeTo);
   }
 
   @Post(':id/review')

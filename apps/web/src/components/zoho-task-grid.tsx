@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   ChevronDown, ChevronRight, ArrowUpDown, Clock, Briefcase, Tag, Play, Pause,
   Plus, Sparkles, ListPlus, ListChecks, CheckSquare, Trash2, X,
+  Check, Send, UserCheck, ShieldCheck, Loader2,
 } from 'lucide-react';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
 import { EmployeeTaskProgressWidget } from '@/components/employee-task-progress';
@@ -15,6 +16,35 @@ import { UserAvatar } from '@/components/ui/user-avatar';
 import { cn } from '@/lib/utils';
 
 const DONE = ['completed', 'approved'];
+
+/** Pre-colored circular completion control per task status. */
+function CompletionCircle({ status, selected, onClick }: { status: string; selected?: boolean; onClick?: () => void }) {
+  const base = 'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-all duration-150';
+  if (DONE.includes(status)) {
+    return (
+      <span className={cn(base, 'border-[#059669] bg-[#059669] text-white shadow-sm')} title="Completed">
+        <Check className="h-3 w-3" strokeWidth={3} />
+      </span>
+    );
+  }
+  if (status === 'in_review') {
+    return (
+      <button type="button" onClick={onClick} className={cn(base, 'border-amber-400 bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400', selected && 'ring-2 ring-amber-400/60')} title="Pending approval">
+        <Clock className="h-3 w-3" />
+      </button>
+    );
+  }
+  if (status === 'changes_requested') {
+    return <button type="button" onClick={onClick} className={cn(base, 'border-orange-400 bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400', selected && 'ring-2 ring-orange-400/60')} title="Changes requested" />;
+  }
+  if (status === 'in_progress') {
+    return <button type="button" onClick={onClick} className={cn(base, 'border-blue-500 bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400', selected && 'ring-2 ring-blue-400/60')} title="In progress — click to send for approval" />;
+  }
+  if (status === 'on_hold' || status === 'cancelled') {
+    return <button type="button" onClick={onClick} className={cn(base, 'border-slate-300 bg-slate-50 text-slate-400 dark:border-zinc-600 dark:bg-zinc-800', selected && 'ring-2 ring-slate-400/60')} title={status === 'on_hold' ? 'On hold' : 'Cancelled'} />;
+  }
+  return <button type="button" onClick={onClick} className={cn(base, 'border-indigo-400 bg-indigo-50 text-indigo-500 dark:bg-indigo-500/15 dark:text-indigo-300', selected && 'ring-2 ring-indigo-400/60')} title="Not started — click to send for approval" />;
+}
 
 /* ---------- solid full-cell status colors (Zoho style) ---------- */
 const STATUS_STYLE: Record<string, { bg: string; label: string }> = {
@@ -145,6 +175,7 @@ function TimelogCell({ taskId }: { taskId: string }) {
 
 function ZohoTaskGridImpl({
   tasks, groupBy, users, onEdit, onStatus, onCreate, canEdit, onDelete, onBulkDelete,
+  viewerRole, viewerId, onSubmitApproval, onReview,
 }: {
   tasks: any[];
   groupBy: string;
@@ -155,11 +186,33 @@ function ZohoTaskGridImpl({
   canEdit: boolean;
   onDelete?: (t: any) => void;
   onBulkDelete?: (ids: string[]) => void;
+  viewerRole?: string;
+  viewerId?: string;
+  onSubmitApproval?: (ids: string[], routeTo: 'strategist' | 'admin') => void;
+  onReview?: (id: string, action: 'approve' | 'changes') => void;
 }) {
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [sortAsc, setSortAsc] = useState(true);
   const [quickAdd, setQuickAdd] = useState<Record<string, string>>({});
+  const [completeSel, setCompleteSel] = useState<Set<string>>(new Set());
+  const [submitting, setSubmitting] = useState(false);
+
+  const isManagerViewer = viewerRole === 'admin' || viewerRole === 'manager';
+  const isStrategistViewer = viewerRole === 'strategist';
+  const isEmployeeViewer = !isManagerViewer && !isStrategistViewer;
+
+  const toggleCompleteSel = (id: string) =>
+    setCompleteSel((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+
+  const sendForApproval = (routeTo: 'strategist' | 'admin') => {
+    const ids = [...completeSel];
+    if (!ids.length || !onSubmitApproval) return;
+    setSubmitting(true);
+    onSubmitApproval(ids, routeTo);
+    setCompleteSel(new Set());
+    setTimeout(() => setSubmitting(false), 800);
+  };
 
   const groups = useMemo(() => buildGroups(groupBy, tasks, users ?? []), [groupBy, tasks, users]);
   const showGroupChrome = groups.length > 1;
@@ -194,6 +247,55 @@ function ZohoTaskGridImpl({
               Delete Selected
             </button>
           </div>
+        </div>
+      )}
+      {/* Role-based completion action bar — employees pick Strategist or Admin; strategist → Admin */}
+      {completeSel.size > 0 && (isEmployeeViewer || isStrategistViewer) && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-500/25 dark:bg-amber-500/10">
+          <span className="text-[11px] font-bold tabular-nums text-amber-800 dark:text-amber-300">
+            {completeSel.size} task{completeSel.size === 1 ? '' : 's'} selected · Send for Approval
+          </span>
+          <span className="mx-1 hidden h-4 w-px bg-amber-200 sm:block dark:bg-amber-500/30" />
+          {isEmployeeViewer && (
+            <>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => sendForApproval('strategist')}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#059669] px-3 py-1.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50"
+              >
+                {submitting ? <Loader2 className="h-3 w-3 animate-spin" /> : <UserCheck className="h-3 w-3" />}
+                Send to Strategist
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => sendForApproval('admin')}
+                className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-slate-700 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white"
+              >
+                {submitting ? <Loader2 className="h-3 w-3 animate-spin" /> : <ShieldCheck className="h-3 w-3" />}
+                Send to Admin
+              </button>
+            </>
+          )}
+          {isStrategistViewer && (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => sendForApproval('admin')}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#059669] px-3 py-1.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50"
+            >
+              {submitting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
+              Send to Admin for Approval
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setCompleteSel(new Set())}
+            className="ml-auto inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-bold text-slate-500 transition hover:bg-white/70 dark:text-zinc-400 dark:hover:bg-zinc-800"
+          >
+            <X className="h-3 w-3" /> Cancel
+          </button>
         </div>
       )}
       <div className="overflow-x-auto">
@@ -305,7 +407,17 @@ function ZohoTaskGridImpl({
                           <td className={tdCls}>
                             <input type="checkbox" checked={checked.has(t.id)} onChange={() => toggleCheck(t.id)} className="h-3 w-3 accent-emerald-600" />
                           </td>
-                          <td className={tdCls}></td>
+                          <td className={tdCls}>
+                            <CompletionCircle
+                              status={t.status}
+                              selected={completeSel.has(t.id)}
+                              onClick={() => {
+                                if (DONE.includes(t.status)) return;
+                                if (isManagerViewer) onStatus?.(t.id, 'completed');
+                                else toggleCompleteSel(t.id);
+                              }}
+                            />
+                          </td>
                           <td className={cn(tdCls, 'min-w-[210px] shadow-[inset_0_0_0_0_transparent] transition-shadow group-hover/row:shadow-[inset_3px_0_0_#059669]')}>
                             <span className="flex items-center gap-1.5">
                               <Link href={`/tasks/${t.id}`} className="block max-w-[200px] truncate text-[13.5px] font-semibold text-[#09090B] hover:text-emerald-700 dark:text-[#FAFAFA] dark:hover:text-emerald-400">{t.title}</Link>
@@ -371,9 +483,29 @@ function ZohoTaskGridImpl({
                           </td>
                           <td className={cn(tdCls, 'whitespace-nowrap text-[12.5px] text-zinc-600 dark:text-zinc-400')}>{durationLabel(t)}</td>
                           <td className={cn(tdCls, 'whitespace-nowrap')}><TimelogCell taskId={t.id} /></td>
-                          {(canEdit || onDelete) && (
+                          {(canEdit || onDelete || ((isManagerViewer || t.approverId === viewerId) && t.status === 'in_review' && onReview)) && (
                             <td className={cn(tdCls, 'w-8 whitespace-nowrap')}>
                               <span className="flex items-center gap-0.5">
+                                {t.status === 'in_review' && onReview && (isManagerViewer || t.approverId === viewerId) && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => onReview(t.id, 'approve')}
+                                      title="Approve → mark completed"
+                                      className="rounded-md bg-emerald-600 px-1.5 py-0.5 text-[9.5px] font-extrabold text-white transition hover:bg-emerald-700"
+                                    >
+                                      Approve
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => onReview(t.id, 'changes')}
+                                      title="Reject / send back"
+                                      className="rounded-md border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[9.5px] font-extrabold text-amber-700 transition hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400"
+                                    >
+                                      Reject
+                                    </button>
+                                  </>
+                                )}
                                 {canEdit && onEdit && <button onClick={() => onEdit(t)} className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline">Edit</button>}
                                 {onDelete && (
                                   <button

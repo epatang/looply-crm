@@ -44,6 +44,10 @@ export class TasksService {
     return hasAnyRole(user, MANAGER_ROLES);
   }
 
+  private isStrategist(user: any) {
+    return hasAnyRole(user, ['Strategist']);
+  }
+
   private isAssignee(task: any, userId: string) {
     return task.assignees?.some((a: any) => a.userId === userId);
   }
@@ -421,32 +425,62 @@ export class TasksService {
   }
 
   /**
-   * Employee submits work. If approval required → in_review (notifies reviewers).
-   * Otherwise → completed. Returns whether the completion sound should play.
+   * Employee submits work. Two-tier routing:
+   *  - routeTo 'strategist' → in_review with approverId = org Strategist
+   *  - routeTo 'admin'      → in_review, any manager/admin may approve
+   *  - default              → requiresApproval ? in_review : completed
    */
-  async submit(id: string, note: string | undefined, user: any) {
+  async submit(id: string, note: string | undefined, user: any, routeTo?: 'strategist' | 'admin') {
     const task = await this.getTask(id, user.organizationId);
     if (!this.isAssignee(task, user.id) && !this.isManager(user)) throw new ForbiddenException('Not your task');
-    if (!['in_progress', 'changes_requested'].includes(task.status)) {
+    if (!['todo', 'in_progress', 'changes_requested', 'on_hold'].includes(task.status)) {
       throw new BadRequestException(`Cannot submit a task in status "${task.status}"`);
     }
     if (note) {
       await this.prisma.taskComment.create({ data: { taskId: id, userId: user.id, content: `📤 Submitted for review: ${note}` } });
     }
 
-    if (task.requiresApproval) {
-      const updated = await this.changeStatus(id, task.status, 'in_review', user.id);
-      // Notify reviewers: task creator, project owner, admins/PMs
+    // Resolve the designated approver for the two-tier flow.
+    let approverId: string | null = null;
+    let routedTo: 'strategist' | 'admin' | null = null;
+    if (routeTo === 'strategist') {
+      const link = await this.prisma.userRole.findFirst({
+        where: {
+          user: { organizationId: user.organizationId, isActive: true },
+          role: { name: { contains: 'Strategist', mode: 'insensitive' } },
+        },
+        include: { user: { select: { id: true, firstName: true, lastName: true } } },
+        orderBy: { createdAt: 'asc' },
+      });
+      if (link?.user) {
+        approverId = link.user.id;
+        routedTo = 'strategist';
+      } else {
+        routedTo = 'admin'; // no strategist in org — fall back to admin queue
+      }
+    } else if (routeTo === 'admin') {
+      routedTo = 'admin';
+    }
+
+    const needsReview = !!routeTo || task.requiresApproval;
+    if (needsReview) {
+      const updated = await this.changeStatus(id, task.status, 'in_review', user.id, {
+        requiresApproval: true,
+        ...(approverId ? { approverId } : {}),
+      });
+      // Notify reviewers: designated approver, task creator, project owner, admins/PMs
       const reviewers = await this.notifications.userIdsWithRoles(user.organizationId, MANAGER_ROLES);
       if (task.createdById) reviewers.push(task.createdById);
+      if (approverId) reviewers.push(approverId);
+      const who = routedTo === 'strategist' ? 'the Strategist' : 'an Admin';
       await this.notifications.notifyMany(
         reviewers.filter((r) => r !== user.id),
-        'task_submitted',
-        'Work submitted for review',
-        `${user.firstName} submitted "${task.title}" (${task.taskNumber})`,
+        'approval_request',
+        'Work submitted for approval',
+        `${user.firstName} submitted "${task.title}" (${task.taskNumber}) for ${who} approval`,
         `/tasks/${id}`,
       );
-      return { task: updated, completed: false, playCompletionSound: false };
+      return { task: updated, completed: false, playCompletionSound: false, routedTo };
     }
 
     const updated = await this.changeStatus(id, task.status, 'completed', user.id, { completedAt: new Date() });
@@ -459,7 +493,9 @@ export class TasksService {
   /** Reviewer decision on submitted work. */
   async review(id: string, action: 'approve' | 'changes', feedback: string | undefined, user: any) {
     const task = await this.getTask(id, user.organizationId);
-    if (!this.isManager(user)) throw new ForbiddenException('Only managers can review tasks');
+    // Managers review anything; a Strategist may only review tasks routed to them (approverId).
+    const strategistApprover = this.isStrategist(user) && task.approverId === user.id;
+    if (!this.isManager(user) && !strategistApprover) throw new ForbiddenException('Only managers can review tasks');
     if (task.status !== 'in_review') throw new BadRequestException('Task is not awaiting review');
 
     if (action === 'changes') {

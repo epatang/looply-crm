@@ -131,7 +131,8 @@ function TasksPageInner() {
   const [completionMember, setCompletionMember] = useState('all');
   const [subtasks, setSubtasks] = useState<SubtaskDraft[]>([]);
   const [quick, setQuick] = useState<'active' | 'done' | 'overdue' | null>(null);
-  const [approvalView] = useState<'all' | 'toApprove' | 'raised'>('all');
+  const approvalView: 'all' | 'toApprove' | 'raised' =
+    searchParams.get('approval') === 'toApprove' ? 'toApprove' : searchParams.get('approval') === 'raised' ? 'raised' : 'all';
   const [formError, setFormError] = useState('');
   const [catChoice, setCatChoice] = useState('');
   const [customCategory, setCustomCategory] = useState('');
@@ -144,7 +145,11 @@ function TasksPageInner() {
   if (departmentId !== 'all') params.departmentId = departmentId;
   if (projectId !== 'all') params.projectId = projectId;
   if (searchParams.get('overdue') === 'true') params.overdue = 'true';
-  if (approvalView === 'toApprove') params.approverId = 'me';
+  if (approvalView === 'toApprove') {
+    // Strategist queue = tasks routed to them; Admin/Manager queue = all in-review tasks
+    if (role === 'strategist') params.approverId = 'me';
+    else params.status = 'in_review';
+  }
   if (approvalView === 'raised') params.createdById = 'me';
 
   const { data, isLoading } = useQuery({
@@ -291,6 +296,21 @@ function TasksPageInner() {
   // Inline status updates from grouped views
   const updateStatus = useMutation({
     mutationFn: ({ id, status }: { id: string; status: string }) => api.post(`/tasks/${id}/status`, { status }),
+    onSuccess: invalidateTasks,
+  });
+
+  // Two-tier approval routing: employee → Strategist or Admin; strategist → Admin
+  const submitApproval = useMutation({
+    mutationFn: async ({ ids, routeTo }: { ids: string[]; routeTo: 'strategist' | 'admin' }) => {
+      for (const id of ids) await api.post(`/tasks/${id}/submit`, { routeTo });
+    },
+    onSuccess: invalidateTasks,
+  });
+
+  // Reviewer decision (approve → completed 100%, changes → back to employee)
+  const reviewTask = useMutation({
+    mutationFn: ({ id, action }: { id: string; action: 'approve' | 'changes' }) =>
+      api.post(`/tasks/${id}/review`, { action }).then((r) => r.data),
     onSuccess: invalidateTasks,
   });
 
@@ -629,6 +649,10 @@ function TasksPageInner() {
           onBulkDelete={isAdmin ? (ids) => setDelTarget({ ids, label: `${ids.length} task${ids.length === 1 ? '' : 's'}` }) : undefined}
           onStatus={(id, s) => updateStatus.mutate({ id, status: s })}
           onCreate={(title, pid) => quickAddTask.mutate({ title, projectId: pid })}
+          viewerRole={role}
+          viewerId={user?.id}
+          onSubmitApproval={(ids, routeTo) => submitApproval.mutate({ ids, routeTo })}
+          onReview={(id, action) => reviewTask.mutate({ id, action })}
         />
       ) : (
         <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 stagger-fade-in">
