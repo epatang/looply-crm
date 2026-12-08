@@ -81,7 +81,7 @@ function Sparkline({ data, color }: { data: number[]; color: string }) {
   const area = `${line} L${pts[pts.length - 1][0].toFixed(1)},${h} L${pts[0][0].toFixed(1)},${h} Z`;
   const gid = `sp-${color.replace('#', '')}`;
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="h-8 w-24" preserveAspectRatio="none" aria-hidden>
+    <svg viewBox={`0 0 ${w} ${h}`} className="h-8 w-full min-w-0" preserveAspectRatio="none" aria-hidden>
       <defs>
         <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={color} stopOpacity={0.35} />
@@ -162,11 +162,11 @@ function ProjectMetricDeckImpl({ projects, tasks }: { projects: any[]; tasks: an
           >
             {/* mesh glow */}
             <div className={cn('pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-gradient-to-br to-transparent blur-2xl transition-opacity opacity-60 group-hover:opacity-100', c.glow)} />
-            <div className="relative flex items-start justify-between">
-              <span className={cn('flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-white to-slate-50 ring-1 shadow-sm', c.chip, c.text)}>
+            <div className="relative flex w-full items-start justify-between gap-2">
+              <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-white to-slate-50 ring-1 shadow-sm', c.chip, c.text)}>
                 <MetricIcon kind={c.icon} />
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-slate-400 ring-1 ring-slate-100 transition group-hover:bg-emerald-50 dark:bg-emerald-500/10 group-hover:text-emerald-600 dark:text-emerald-400 group-hover:ring-emerald-200">
+              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-slate-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-slate-400 ring-1 ring-slate-100 transition group-hover:bg-emerald-50 dark:bg-emerald-500/10 group-hover:text-emerald-600 dark:text-emerald-400 group-hover:ring-emerald-200">
                 View All <ArrowRight className="h-2.5 w-2.5 transition-transform group-hover:translate-x-0.5" />
               </span>
             </div>
@@ -174,8 +174,10 @@ function ProjectMetricDeckImpl({ projects, tasks }: { projects: any[]; tasks: an
             <p className={cn('relative mt-0.5 text-3xl font-extrabold tabular-nums tracking-tight', c.text)}>
               <AnimatedNumber value={values[c.key]} />
             </p>
-            <div className="relative mt-2 flex items-end justify-between gap-2">
-              <Sparkline data={series[c.key]} color={c.spark} />
+            <div className="relative mt-2 flex w-full items-end justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <Sparkline data={series[c.key]} color={c.spark} />
+              </div>
               {(() => {
                 const d = deltas[c.key];
                 const toneCls = d.tone === 'good' ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 ring-emerald-200'
@@ -183,7 +185,7 @@ function ProjectMetricDeckImpl({ projects, tasks }: { projects: any[]; tasks: an
                   : d.tone === 'warn' ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 ring-amber-200'
                   : 'bg-slate-50 text-slate-500 ring-slate-200';
                 return (
-                  <span className={cn('shrink-0 rounded-full px-1.5 py-0.5 text-[8.5px] font-extrabold ring-1', toneCls)}>
+                  <span className={cn('shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[8.5px] font-extrabold ring-1', toneCls)}>
                     {d.label}
                   </span>
                 );

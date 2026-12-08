@@ -62,18 +62,18 @@ export default function MeetingsPage() {
           </h1>
           <p className="mt-1 text-sm text-slate-500">HD video, screen sharing &amp; live chat with clients — peer-to-peer, no downloads.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && void startInstant()}
             placeholder="Meeting title (optional)"
-            className="h-11 w-56 rounded-xl border border-slate-200 bg-white dark:bg-[#111113] px-3.5 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+            className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:bg-[#111113] sm:w-56"
           />
           <button
             onClick={() => void startInstant()}
             disabled={creating}
-            className="flex h-11 items-center gap-2 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-600 px-4 text-sm font-semibold text-white shadow-[0_8px_20px_-4px_rgba(5,150,105,0.45)] transition hover:from-emerald-600 hover:to-emerald-700 disabled:opacity-50"
+            className="flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-600 px-5 text-sm font-semibold text-white shadow-[0_8px_20px_-4px_rgba(5,150,105,0.45)] transition hover:from-emerald-600 hover:to-emerald-700 disabled:opacity-50 sm:w-auto"
           >
             {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
             Start Instant Meeting

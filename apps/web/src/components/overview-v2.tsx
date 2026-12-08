@@ -394,7 +394,7 @@ function KpiStrip({
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-5">
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -450,7 +450,7 @@ function KpiStrip({
           <Link
             href={c.href}
             className={cn(
-              'relative flex h-full min-h-[132px] flex-col justify-between overflow-hidden rounded-2xl border bg-white dark:bg-[#111113] p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] sm:min-h-[150px] sm:p-5',
+              'relative flex h-full min-h-[132px] flex-col justify-between overflow-hidden rounded-2xl border bg-white dark:bg-[#111113] p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] sm:min-h-[150px] sm:p-5',
               c.border,
             )}
           >
@@ -470,13 +470,13 @@ function KpiStrip({
                   <Sparkline color={c.wave} />
                 </div>
               )}
-              <div className={cn('flex items-center justify-between gap-1.5', c.avatars ? 'mt-3' : 'mt-2')}>
-                <span className={cn('min-w-0 truncate rounded-full px-1.5 py-0.5 text-[9.5px] font-semibold sm:px-2 sm:text-[10.5px]', c.pillCls)}>
+              <div className={cn('flex items-center justify-between gap-2', c.avatars ? 'mt-3' : 'mt-2')}>
+                <span className={cn('shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold sm:px-2.5 sm:text-[10.5px]', c.pillCls)}>
                   {c.pill}
                 </span>
                 {c.avatars ? (
-                  <span className="flex shrink-0 items-center gap-1">
-                    <span className="flex -space-x-1">
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    <span className="flex -space-x-1.5">
                       {members.slice(0, 4).map((m) => (
                         <UserAvatar key={m.key} name={m.name} src={m.avatar} className="h-5 w-5 text-[7px] ring-2 ring-white sm:h-6 sm:w-6 sm:text-[8px]" />
                       ))}
@@ -928,6 +928,7 @@ function VelocityChart({ trend, open, done, total }: { trend: TrendPoint[]; open
     };
   });
 
+  
   const avgRaw = daily.reduce((a, b) => a + b, 0) / 10;
   const avgPace = Math.max(0.8, Math.round(avgRaw * 10) / 10);
   const pctDone = total > 0 ? Math.round((done / total) * 100) : 0;
