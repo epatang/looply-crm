@@ -324,7 +324,9 @@ function TasksPageInner() {
         }
       }
       // Task Completion donut member selector (admin): scopes list + ring to one member
-      if (completionMember !== 'all' && !(t.assignees ?? []).some((a: any) => (a.userId ?? a.user?.id) === completionMember)) return false;
+      if (completionMember === '__unassigned__') {
+        if ((t.assignees ?? []).length > 0) return false;
+      } else if (completionMember !== 'all' && !(t.assignees ?? []).some((a: any) => (a.userId ?? a.user?.id) === completionMember)) return false;
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps

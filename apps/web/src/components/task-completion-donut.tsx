@@ -6,7 +6,9 @@ import { useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import api from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
-import { fullName, initials } from '@/lib/format';
+import { fullName } from '@/lib/format';
+import { UserAvatar } from '@/components/ui/user-avatar';
+import { ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const DONE = ['completed', 'approved'];
@@ -37,12 +39,6 @@ const SEGMENTS = [
   { key: 'active', label: 'Active', color: '#F59E0B' },
   { key: 'pending', label: 'Pending', color: '#F43F5E' },
   { key: 'todo', label: 'Todo', color: '#64748B', darkColor: '#52525B' },
-] as const;
-
-const BREAKDOWN_COLS = [
-  { key: 'done', title: 'Completed', color: '#059669', soft: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300', count: (r: any) => r.counts.done },
-  { key: 'active', title: 'In Progress', color: '#F59E0B', soft: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300', count: (r: any) => r.counts.active },
-  { key: 'incomplete', title: 'Pending / Incomplete', color: '#F43F5E', soft: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300', count: (r: any) => r.incomplete },
 ] as const;
 
 /**
@@ -76,39 +72,26 @@ export function TaskCompletionDonut({
   const normalizedRole = String(role ?? '').toUpperCase();
   const isAdmin = role === 'admin' || ['SUPER_ADMIN', 'ADMIN', 'OWNER'].includes(normalizedRole);
 
-  const [hoverOpen, setHoverOpen] = useState(false);
-  const [pinned, setPinned] = useState(false);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const anchorRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'done' | 'active' | 'pending'>('all');
   const cardRef = useRef<HTMLDivElement>(null);
-  const popRef = useRef<HTMLDivElement>(null);
 
-  const cancelClose = () => {
-    if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null; }
-  };
-  const scheduleClose = () => {
-    cancelClose();
-    closeTimer.current = setTimeout(() => setHoverOpen(false), 150);
-  };
-
-  // Pinned popover: outside click / Esc dismisses.
+  // Click-only breakdown: outside click / Esc dismisses.
   useEffect(() => {
-    if (!pinned) return;
+    if (!open) return;
     const onDoc = (e: MouseEvent) => {
       const t = e.target as Node;
       if (cardRef.current?.contains(t)) return;
-      setPinned(false);
+      setOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setPinned(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     document.addEventListener('mousedown', onDoc);
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey); };
-  }, [pinned]);
+  }, [open]);
 
-  useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current); }, []);
-
-  const breakdownVisible = (hoverOpen || pinned) && isAdmin;
-  const closeBreakdown = () => { setHoverOpen(false); setPinned(false); };
+  const breakdownVisible = open && isAdmin;
+  const closeBreakdown = () => setOpen(false);
 
   // Lazily fetch team directory for the admin breakdown when parent didn't supply it.
   const { data: usersData } = useQuery({
@@ -218,28 +201,22 @@ export function TaskCompletionDonut({
       <div className="flex items-center justify-between gap-2">
         <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">{title ?? 'Task Completion'}</p>
         {isAdmin && (
-          <span className="hidden text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 sm:inline">Hover or click for details</span>
+          <span className="hidden text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 sm:inline">Click for details</span>
         )}
       </div>
 
       <div className={cn('flex flex-1 flex-wrap items-center justify-center gap-x-6 gap-y-2 py-2', kpi ? 'flex-col gap-3' : 'px-2')}>
         {isAdmin ? (
-          <div
-            ref={anchorRef}
-            className="cursor-pointer rounded-full transition hover:ring-2 hover:ring-emerald-400/60"
-            onMouseEnter={() => { cancelClose(); setHoverOpen(true); }}
-            onMouseLeave={scheduleClose}
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen((o) => !o); } }}
+            className="block cursor-pointer rounded-full transition hover:ring-2 hover:ring-emerald-400/60 focus:outline-none"
+            title="Team task breakdown"
+            aria-expanded={breakdownVisible}
           >
-            <button
-              type="button"
-              onClick={() => { setHoverOpen(true); setPinned((p) => !p); }}
-              className="block rounded-full focus:outline-none"
-              title="Team task status breakdown"
-              aria-expanded={breakdownVisible}
-            >
-              {ring}
-            </button>
-          </div>
+            {ring}
+          </button>
         ) : (
           ring
         )}
@@ -254,21 +231,18 @@ export function TaskCompletionDonut({
         </div>
       </div>
 
-      {/* Admin member-wise status breakdown — centered executive modal (hover preview + click pin) */}
+      {/* Admin member-wise breakdown — click-only centered modal */}
       {breakdownVisible && typeof document !== 'undefined' && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-sm" onClick={closeBreakdown}>
           <div
-            ref={popRef}
             className="flex max-h-[85vh] w-[92vw] max-w-2xl animate-scale-in flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-[0_24px_60px_-15px_rgba(0,0,0,0.25)] dark:border-zinc-800 dark:bg-[#111113]"
             onClick={(e) => e.stopPropagation()}
-            onMouseEnter={cancelClose}
-            onMouseLeave={scheduleClose}
           >
             {/* Header */}
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-6 py-4 dark:border-zinc-800/80">
               <div className="min-w-0">
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">Team Task Status Breakdown</h3>
-                <p className="text-xs text-slate-500 dark:text-zinc-400">Click any member to filter the task table</p>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">Team Task Breakdown</h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400">Member-wise progress — click a member or <span className="font-semibold">View Tasks</span> to filter the task table</p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <button
@@ -284,66 +258,124 @@ export function TaskCompletionDonut({
               </div>
             </div>
 
-            {/* 3-column status grid */}
-            <div className="grid grid-cols-1 gap-3.5 overflow-y-auto p-5 md:grid-cols-3">
-              {BREAKDOWN_COLS.map((col) => {
-                const rows = breakdown?.rows.filter((r) => col.count(r) > 0) ?? [];
-                const unCount = breakdown?.unassigned ? col.count(breakdown.unassigned) : 0;
-                const colTotal = rows.reduce((s, r) => s + col.count(r), 0) + unCount;
+            {/* Status filter strip — counts derive from the exact same per-member buckets */}
+            {(() => {
+              const rows = breakdown?.rows ?? [];
+              const un = breakdown?.unassigned;
+              const sums = {
+                done: rows.reduce((s, r) => s + r.counts.done, 0) + (un?.counts.done ?? 0),
+                active: rows.reduce((s, r) => s + r.counts.active, 0) + (un?.counts.active ?? 0),
+                pending: rows.reduce((s, r) => s + r.incomplete, 0) + (un?.incomplete ?? 0),
+              };
+              const pills = [
+                { key: 'all' as const, label: `All Tasks (${total})`, dot: '#059669' },
+                { key: 'done' as const, label: `Done (${sums.done})`, dot: '#10B981' },
+                { key: 'active' as const, label: `Active / In Progress (${sums.active})`, dot: '#F59E0B' },
+                { key: 'pending' as const, label: `Pending & Todo (${sums.pending})`, dot: '#F43F5E' },
+              ];
+              const matchFilter = (counts: any, incomplete: number) =>
+                statusFilter === 'all' ||
+                (statusFilter === 'done' && counts.done > 0) ||
+                (statusFilter === 'active' && counts.active > 0) ||
+                (statusFilter === 'pending' && incomplete > 0);
+              const visibleRows = rows.filter((r) => matchFilter(r.counts, r.incomplete));
+              const showUnassigned = !!un && matchFilter(un.counts, un.incomplete);
+
+              const MemberRow = ({ avatar, name, roleTag, counts, incomplete, totalTasks, selected, onPick, unassigned }: {
+                avatar?: any; name: string; roleTag: string;
+                counts: { done: number; active: number; pending: number; todo: number };
+                incomplete: number; totalTasks: number; selected?: boolean;
+                onPick: () => void; unassigned?: boolean;
+              }) => {
+                const pendingTodo = counts.pending + counts.todo;
+                const segs = [
+                  { n: counts.done, color: '#10B981' },
+                  { n: counts.active, color: '#F59E0B' },
+                  { n: pendingTodo, color: '#F43F5E' },
+                ];
                 return (
-                  <div key={col.key} className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3 dark:border-zinc-800/80 dark:bg-zinc-900/40">
-                    <div className="mb-2.5 flex items-center justify-between gap-2">
-                      <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider" style={{ color: col.color }}>
-                        <span className="h-1.5 w-1.5 rounded-full" style={{ background: col.color }} />
-                        {col.title}
+                  <div className={cn('flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3 transition', selected ? 'border-emerald-400 bg-emerald-50/60 dark:border-emerald-500/50 dark:bg-emerald-500/10' : 'border-slate-200/80 bg-white hover:border-emerald-300 hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-900/40 dark:hover:border-emerald-500/40 dark:hover:bg-zinc-900/70')}>
+                    {unassigned ? (
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-500 dark:bg-zinc-700 dark:text-zinc-300">?</span>
+                    ) : (
+                      <UserAvatar user={avatar} size="md" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline gap-2">
+                        <p className="truncate text-[13px] font-bold text-slate-800 dark:text-zinc-100">{name}</p>
+                        <span className="shrink-0 text-[10px] font-semibold text-slate-400 dark:text-zinc-500">{roleTag}</span>
+                      </div>
+                      {/* Segmented progress bar */}
+                      <div className="mt-1.5 flex h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
+                        {segs.map((s, i) => s.n > 0 && totalTasks > 0 ? (
+                          <span key={i} className="h-full" style={{ width: `${(s.n / totalTasks) * 100}%`, background: s.color }} />
+                        ) : null)}
+                      </div>
+                      <p className="mt-1 text-[10px] font-bold tabular-nums text-slate-500 dark:text-zinc-400">
+                        {counts.done} Done · {counts.active} Active · {incomplete} Pending
                       </p>
-                      <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums', col.soft)}>{colTotal}</span>
                     </div>
-                    <div className="max-h-[340px] space-y-1.5 overflow-y-auto">
-                      {rows.map((r) => (
-                        <button
-                          key={r.user.id}
-                          type="button"
-                          onClick={() => { onMemberChange?.(r.user.id); closeBreakdown(); }}
-                          className={cn('flex w-full items-center justify-between gap-2.5 rounded-xl border border-slate-200/80 p-2.5 text-left transition hover:border-emerald-500/40 hover:bg-slate-50 dark:border-zinc-800 dark:hover:border-emerald-500/40 dark:hover:bg-zinc-900/80', memberId === r.user.id && 'border-emerald-400 bg-emerald-50/60 dark:border-emerald-500/50 dark:bg-emerald-500/10')}
-                        >
-                          <span className="flex min-w-0 items-center gap-2.5">
-                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#18181B] text-[11px] font-bold text-white dark:bg-zinc-200 dark:text-zinc-900">
-                              {initials(r.user.firstName, r.user.lastName)}
-                            </span>
-                            <span className="min-w-0">
-                              <span className="block truncate text-xs font-semibold text-slate-800 dark:text-zinc-100">{fullName(r.user)}</span>
-                              <span className="block truncate text-[9.5px] font-medium text-slate-400 dark:text-zinc-500">{r.roleTag}</span>
-                            </span>
-                          </span>
-                          <span className="flex shrink-0 items-center gap-1.5">
-                            {col.key === 'active' && r.activePct > 0 && (
-                              <span className="text-[9.5px] font-bold tabular-nums text-amber-600 dark:text-amber-400">{r.activePct}%</span>
-                            )}
-                            <span className={cn('rounded-full px-2 py-0.5 text-xs font-bold tabular-nums', col.soft)}>{col.count(r)}</span>
-                          </span>
-                        </button>
-                      ))}
-                      {unCount > 0 && breakdown?.unassigned && (
-                        <div className="flex w-full items-center justify-between gap-2.5 rounded-xl border border-dashed border-slate-300 p-2.5 dark:border-zinc-600">
-                          <span className="flex min-w-0 items-center gap-2.5">
-                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-200 text-[11px] font-bold text-slate-500 dark:bg-zinc-700 dark:text-zinc-300">?</span>
-                            <span className="min-w-0">
-                              <span className="block truncate text-xs font-semibold text-slate-500 dark:text-zinc-400">Unassigned</span>
-                              <span className="block truncate text-[9.5px] font-medium text-slate-400 dark:text-zinc-500">No owner</span>
-                            </span>
-                          </span>
-                          <span className={cn('rounded-full px-2 py-0.5 text-xs font-bold tabular-nums', col.soft)}>{unCount}</span>
-                        </div>
-                      )}
-                      {!rows.length && !unCount && (
-                        <p className="px-2 py-4 text-center text-[10.5px] font-medium text-slate-400 dark:text-zinc-500">No tasks</p>
-                      )}
-                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); onPick(); }}
+                      className="flex shrink-0 items-center gap-1 rounded-full border border-slate-200 px-2.5 py-1 text-[10px] font-bold text-slate-600 transition hover:border-emerald-400 hover:text-emerald-600 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-emerald-500/40 dark:hover:text-emerald-400"
+                    >
+                      View Tasks <ArrowRight className="h-3 w-3" />
+                    </button>
                   </div>
                 );
-              })}
-            </div>
+              };
+
+              return (
+                <>
+                  {/* Filter pills */}
+                  <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-100 px-6 py-3 dark:border-zinc-800/80">
+                    {pills.map((p) => (
+                      <button
+                        key={p.key}
+                        type="button"
+                        onClick={() => setStatusFilter(p.key)}
+                        className={cn('flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition', statusFilter === p.key ? 'border-emerald-400 bg-emerald-50 text-emerald-700 dark:border-emerald-500/50 dark:bg-emerald-500/10 dark:text-emerald-300' : 'border-slate-200 text-slate-500 hover:border-slate-300 dark:border-zinc-700 dark:text-zinc-400')}
+                      >
+                        <span className="h-1.5 w-1.5 rounded-full" style={{ background: p.dot }} />
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Member rows */}
+                  <div className="grid grid-cols-1 gap-2.5 overflow-y-auto p-5">
+                    {visibleRows.map((r) => (
+                      <MemberRow
+                        key={r.user.id}
+                        avatar={r.user}
+                        name={fullName(r.user)}
+                        roleTag={r.roleTag}
+                        counts={r.counts}
+                        incomplete={r.incomplete}
+                        totalTasks={r.total}
+                        selected={memberId === r.user.id}
+                        onPick={() => { onMemberChange?.(r.user.id); closeBreakdown(); }}
+                      />
+                    ))}
+                    {showUnassigned && un && (
+                      <MemberRow
+                        unassigned
+                        name="Unassigned"
+                        roleTag="No owner"
+                        counts={un.counts}
+                        incomplete={un.incomplete}
+                        totalTasks={un.total}
+                        onPick={() => { onMemberChange?.('__unassigned__'); closeBreakdown(); }}
+                      />
+                    )}
+                    {!visibleRows.length && !showUnassigned && (
+                      <p className="py-10 text-center text-xs font-medium text-slate-400 dark:text-zinc-500">No members match this filter.</p>
+                    )}
+                  </div>
+                </>
+              );
+            })()}
           </div>
         </div>,
         document.body,
