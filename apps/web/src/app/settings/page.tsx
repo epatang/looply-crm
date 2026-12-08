@@ -7,12 +7,16 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useCompletionCelebration, useUpdatePrefs } from '@/lib/use-sound-prefs';
 import { useAuth } from '@/lib/auth-context';
-import { Volume2, VolumeX, PartyPopper, Save, Send } from 'lucide-react';
+import { Volume2, VolumeX, PartyPopper, Save, Send, Camera } from 'lucide-react';
 import { volumeOf, type CelebrationKind } from '@/lib/sound';
 import { MyVoiceRecorder } from '@/components/my-voice-recorder';
+import { ProfileAvatarModal } from '@/components/profile-avatar-modal';
+import { UserAvatar } from '@/components/ui/user-avatar';
+import { fullName } from '@/lib/format';
 
 export default function SettingsPage() {
-  const { role } = useAuth();
+  const { role, user } = useAuth();
+  const [avatarOpen, setAvatarOpen] = useState(false);
   const queryClient = useQueryClient();
   const { prefs, preview, customVoice } = useCompletionCelebration();
   const updatePrefs = useUpdatePrefs();
@@ -55,6 +59,21 @@ export default function SettingsPage() {
         <h1 className="text-[26px] font-semibold text-gray-900 dark:text-zinc-100 tracking-tight">Settings</h1>
         <p className="text-sm text-gray-500 dark:text-zinc-400 mt-1">Your preferences {role === 'admin' && '& organization settings'}</p>
       </div>
+
+      {/* Profile & Avatar — all roles */}
+      <Card className="card-premium">
+        <CardContent className="flex items-center gap-4 p-5">
+          <UserAvatar user={user} size="lg" className="ring-2 ring-slate-100 dark:ring-zinc-800" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-gray-900 dark:text-zinc-100">{fullName(user)}</p>
+            <p className="text-xs text-gray-500 dark:text-zinc-400">{user?.email} · Profile photo is visible across the workspace</p>
+          </div>
+          <Button variant="outline" onClick={() => setAvatarOpen(true)} className="rounded-xl shrink-0">
+            <Camera className="h-4 w-4 mr-1.5" /> Profile &amp; Avatar
+          </Button>
+        </CardContent>
+      </Card>
+      <ProfileAvatarModal open={avatarOpen} onClose={() => setAvatarOpen(false)} />
 
       {/* Sound settings */}
       <Card className="card-premium">

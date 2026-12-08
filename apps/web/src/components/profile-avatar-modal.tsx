@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Camera, Upload, Trash2, User as UserIcon, X, Loader2, Check } from 'lucide-react';
 import api from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
@@ -101,9 +102,9 @@ export function ProfileAvatarModal({ open, onClose, targetUser, onUpdated }: Pro
     }
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
       onClick={onClose}
       onPaste={(e) => {
         const item = [...(e.clipboardData?.items ?? [])].find((i) => i.type.startsWith('image/'));
@@ -208,6 +209,7 @@ export function ProfileAvatarModal({ open, onClose, targetUser, onUpdated }: Pro
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

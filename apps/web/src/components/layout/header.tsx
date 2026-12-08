@@ -313,6 +313,7 @@ export function UserMenu() {
           <div className="fixed inset-0" style={{ zIndex: 2147483646 }} onClick={() => setOpen(false)} />
           <motion.div
             {...popover}
+            onMouseDown={(e) => e.stopPropagation()}
             style={{ transformOrigin: 'top right', position: 'fixed', top: 62, right: 12, zIndex: 2147483647 }}
             className="w-[235px] overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 py-2 shadow-2xl dark:border-zinc-800 dark:bg-[#111113]"
           >
