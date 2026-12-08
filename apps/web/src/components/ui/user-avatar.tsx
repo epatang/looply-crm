@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
-import { avatarSrc, fullName } from '@/lib/format';
+import { avatarSrc, fullName, formatDisplayName } from '@/lib/format';
 
 const TINTS = [
   'bg-[#ecfdf5] text-[#059669]',
@@ -66,7 +66,8 @@ interface UserAvatarProps {
  */
 export function UserAvatar({ user, name, src, size, showOnlineDot, className, textClassName }: UserAvatarProps) {
   const [badSrc, setBadSrc] = useState<string | null>(null);
-  const resolvedName = name ?? (user ? fullName(user as any) || user.name || '' : '');
+  const rawName = name ?? (user ? (fullName(user as any) !== '—' ? fullName(user as any) : user.name || '') : '');
+  const resolvedName = formatDisplayName(rawName);
   const resolvedSrc = src ?? user?.avatar ?? user?.avatarUrl ?? null;
   const url = avatarSrc(resolvedSrc);
   const showImg = !!url && badSrc !== url;

@@ -655,7 +655,7 @@ export class AuthService {
           email: normalized,
           passwordHash: await bcrypt.hash(randomBytes(32).toString('hex'), 12),
           firstName: parts[0] || 'User',
-          lastName: parts.slice(1).join(' ') || 'User',
+          lastName: parts.slice(1).join(' '),
           organizationId: org.id,
           emailVerified: new Date(),
           // NO approvedAt / hrApprovedAt / adminApprovedAt — Admin approval required

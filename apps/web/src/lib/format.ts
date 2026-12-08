@@ -80,12 +80,22 @@ export function priorityColor(p: string) {
   return PRIORITY_COLORS[p] ?? PRIORITY_COLORS.medium;
 }
 
+/** Strip a trailing " User" suffix and title-case each word for display. */
+export function formatDisplayName(raw?: string | null): string {
+  if (!raw) return '';
+  const cleaned = raw.replace(/\s+user$/i, '').trim();
+  return cleaned.replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 export function initials(first?: string, last?: string) {
-  return `${first?.[0] ?? ''}${last?.[0] ?? ''}`.toUpperCase() || '—';
+  const parts = formatDisplayName([first, last].filter(Boolean).join(' ')).split(/\s+/).filter(Boolean);
+  return `${parts[0]?.[0] ?? ''}${parts[1]?.[0] ?? ''}`.toUpperCase() || '—';
 }
 
 export function fullName(u?: { firstName?: string; lastName?: string } | null) {
-  return u ? `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() : '—';
+  if (!u) return '—';
+  const parts = [u.firstName, u.lastName].filter((p) => p && !/^user$/i.test(p));
+  return formatDisplayName(parts.join(' ')) || '—';
 }
 
 export function fmtDate(d?: string | Date | null) {
