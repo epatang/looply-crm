@@ -13,82 +13,12 @@ import { Button } from '@/components/ui/button';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { fmtDate, fullName, isOverdue } from '@/lib/format';
 import { cn } from '@/lib/utils';
-
-// Mirrors apps/api/src/tasks/tasks.service.ts TASK_WORKFLOWS — keep in sync.
-interface WStep { key: string; label: string; status: string; client?: boolean; final?: boolean }
-const WORKFLOWS: Record<string, { label: string; steps: WStep[] }> = {
-  general: { label: 'General Task', steps: [
-    { key: 'work', label: 'In Progress', status: 'in_progress' },
-    { key: 'done', label: 'Completed', status: 'completed', final: true },
-  ]},
-  manager_reviewed: { label: 'Manager-Reviewed', steps: [
-    { key: 'work', label: 'In Progress', status: 'in_progress' },
-    { key: 'submitted', label: 'Submitted', status: 'in_review' },
-    { key: 'manager_review', label: 'Manager Review', status: 'in_review' },
-    { key: 'done', label: 'Completed', status: 'completed', final: true },
-  ]},
-  creative: { label: 'Creative Task', steps: [
-    { key: 'work', label: 'In Progress', status: 'in_progress' },
-    { key: 'strat_review', label: 'Strategist Review', status: 'in_review' },
-    { key: 'client', label: 'Client (optional)', status: 'client_review', client: true },
-    { key: 'done', label: 'Completed', status: 'completed', final: true },
-  ]},
-  social: { label: 'Social Media Posting', steps: [
-    { key: 'work', label: 'In Progress', status: 'in_progress' },
-    { key: 'strat_review', label: 'Strategist Review', status: 'in_review' },
-    { key: 'client', label: 'Client (optional)', status: 'client_review', client: true },
-    { key: 'published', label: 'Published', status: 'completed', final: true },
-  ]},
-  research: { label: 'Research Task', steps: [
-    { key: 'work', label: 'In Progress', status: 'in_progress' },
-    { key: 'submitted', label: 'Submitted', status: 'in_review' },
-    { key: 'reviewer_review', label: 'Reviewer Review', status: 'in_review' },
-    { key: 'done', label: 'Completed', status: 'completed', final: true },
-  ]},
-  sales: { label: 'Sales Task', steps: [
-    { key: 'work', label: 'In Progress', status: 'in_progress' },
-    { key: 'manager_review', label: 'Manager Review', status: 'in_review' },
-    { key: 'done', label: 'Completed', status: 'completed', final: true },
-  ]},
-  operations: { label: 'Operations Task', steps: [
-    { key: 'work', label: 'In Progress', status: 'in_progress' },
-    { key: 'submitted', label: 'Submitted', status: 'in_review' },
-    { key: 'ops_review', label: 'Operations Manager Review', status: 'in_review' },
-    { key: 'done', label: 'Completed', status: 'completed', final: true },
-  ]},
-  client_deliverable: { label: 'Client Deliverable', steps: [
-    { key: 'work', label: 'In Progress', status: 'in_progress' },
-    { key: 'internal_review', label: 'Internal Review', status: 'in_review' },
-    { key: 'client', label: 'Client Approval', status: 'client_review', client: true },
-    { key: 'delivered', label: 'Delivered', status: 'completed', final: true },
-  ]},
-};
-
-const TYPE_KEYS = ['general', 'manager_reviewed', 'creative', 'social', 'research', 'sales', 'operations', 'client_deliverable'] as const;
-const TYPE_TONES: Record<string, string> = {
-  general: 'bg-slate-100 text-slate-700 ring-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700',
-  manager_reviewed: 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-400 dark:ring-sky-500/30',
-  creative: 'bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-200 dark:bg-fuchsia-500/10 dark:text-fuchsia-400 dark:ring-fuchsia-500/30',
-  social: 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:ring-rose-500/30',
-  research: 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/30',
-  sales: 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/30',
-  operations: 'bg-cyan-50 text-cyan-700 ring-cyan-200 dark:bg-cyan-500/10 dark:text-cyan-400 dark:ring-cyan-500/30',
-  client_deliverable: 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-400 dark:ring-violet-500/30',
-};
-const DONE = ['completed', 'approved'];
-
-function pipelineOf(task: any): { key: string; label: string; steps: WStep[] } {
-  const type = task.taskType && WORKFLOWS[task.taskType] ? task.taskType : 'general';
-  const def = WORKFLOWS[type];
-  let steps = def.steps;
-  if (type === 'sales' && !task.requiresApproval) steps = steps.filter((s) => s.key !== 'manager_review');
-  return { key: type, label: def.label, steps };
-}
+import { TASK_WORKFLOWS, TASK_TYPE_KEYS, TASK_TYPE_TONES, DONE_STATUSES, pipelineOf } from '@/lib/task-workflows';
 
 function StageStepper({ task }: { task: any }) {
   const { steps } = pipelineOf(task);
   const current = Math.min(Math.max(task.creativeStage ?? 0, 0), steps.length - 1);
-  const closed = DONE.includes(task.status) || task.status === 'cancelled';
+  const closed = DONE_STATUSES.includes(task.status) || task.status === 'cancelled';
   return (
     <div className="flex min-w-[220px] max-w-[340px] items-center gap-1 overflow-x-auto py-1">
       {steps.map((s, i) => {
@@ -160,7 +90,7 @@ export default function TaskApprovalsPage() {
   const buckets = useMemo(() => {
     const b = { internal: 0, strat: 0, client: 0, done: 0 };
     for (const t of tasks) {
-      if (DONE.includes(t.status) || t.status === 'cancelled') { b.done++; continue; }
+      if (DONE_STATUSES.includes(t.status) || t.status === 'cancelled') { b.done++; continue; }
       const { steps } = pipelineOf(t);
       const cur = steps[Math.min(Math.max(t.creativeStage ?? 0, 0), steps.length - 1)];
       if (t.status === 'client_review' || cur?.client) b.client++;
@@ -174,7 +104,7 @@ export default function TaskApprovalsPage() {
     const q = search.trim().toLowerCase();
     return tasks.filter((t) => {
       // Completed/cancelled rows only appear under the Completed KPI filter
-      if (kpiFilter !== 'done' && (DONE.includes(t.status) || t.status === 'cancelled')) return false;
+      if (kpiFilter !== 'done' && (DONE_STATUSES.includes(t.status) || t.status === 'cancelled')) return false;
       if (typeFilter !== 'all' && (t.taskType || 'general') !== typeFilter) return false;
       if (kpiFilter !== 'all' && !inKpi(t, kpiFilter as keyof typeof buckets)) return false;
       if (q) {
@@ -187,7 +117,7 @@ export default function TaskApprovalsPage() {
   }, [tasks, typeFilter, kpiFilter, search, buckets]);
 
   function inKpi(t: any, k: keyof typeof buckets): boolean {
-    if (DONE.includes(t.status) || t.status === 'cancelled') return k === 'done';
+    if (DONE_STATUSES.includes(t.status) || t.status === 'cancelled') return k === 'done';
     const { steps } = pipelineOf(t);
     const cur = steps[Math.min(Math.max(t.creativeStage ?? 0, 0), steps.length - 1)];
     if (k === 'done') return false;
@@ -198,7 +128,7 @@ export default function TaskApprovalsPage() {
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: tasks.length };
-    for (const k of TYPE_KEYS) c[k] = tasks.filter((t) => (t.taskType || 'general') === k).length;
+    for (const k of TASK_TYPE_KEYS) c[k] = tasks.filter((t) => (t.taskType || 'general') === k).length;
     return c;
   }, [tasks]);
 
@@ -248,9 +178,9 @@ export default function TaskApprovalsPage() {
             <button onClick={() => setTypeFilter('all')} className={cn('whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-semibold ring-1 ring-inset transition', typeFilter === 'all' ? 'bg-emerald-600 text-white ring-emerald-600' : 'bg-slate-50 text-slate-600 ring-slate-200 hover:bg-slate-100 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700')}>
               All Types ({counts.all})
             </button>
-            {TYPE_KEYS.map((k) => (
-              <button key={k} onClick={() => setTypeFilter(k)} className={cn('whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-semibold ring-1 ring-inset transition', typeFilter === k ? 'bg-emerald-600 text-white ring-emerald-600' : cn('bg-slate-50 text-slate-600 ring-slate-200 hover:bg-slate-100 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700', TYPE_TONES[k]))}>
-                {WORKFLOWS[k].label} ({counts[k] ?? 0})
+            {TASK_TYPE_KEYS.map((k) => (
+              <button key={k} onClick={() => setTypeFilter(k)} className={cn('whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-semibold ring-1 ring-inset transition', typeFilter === k ? 'bg-emerald-600 text-white ring-emerald-600' : cn('bg-slate-50 text-slate-600 ring-slate-200 hover:bg-slate-100 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700', TASK_TYPE_TONES[k]))}>
+                {TASK_WORKFLOWS[k].label} ({counts[k] ?? 0})
               </button>
             ))}
           </div>
@@ -293,7 +223,7 @@ export default function TaskApprovalsPage() {
                 {filtered.map((t) => {
                   const { key: tKey, steps } = pipelineOf(t);
                   const cur = steps[Math.min(Math.max(t.creativeStage ?? 0, 0), steps.length - 1)];
-                  const closed = DONE.includes(t.status) || t.status === 'cancelled';
+                  const closed = DONE_STATUSES.includes(t.status) || t.status === 'cancelled';
                   const next = steps[(Math.min(Math.max(t.creativeStage ?? 0, 0), steps.length - 1)) + 1];
                   const assignee = t.assignees?.[0]?.user;
                   return (
@@ -303,7 +233,7 @@ export default function TaskApprovalsPage() {
                         <p className="mt-0.5 truncate whitespace-nowrap text-[11.5px] text-gray-400 dark:text-zinc-500">{t.taskNumber ?? ''}{t.project?.name ? ` · ${t.project.name}` : ''}{isOverdue(t.deadline, t.status) ? ' · overdue' : ''}</p>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3">
-                        <span className={cn('inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-medium ring-1 ring-inset', TYPE_TONES[tKey] ?? TYPE_TONES.general)}>{WORKFLOWS[tKey]?.label ?? 'General Task'}</span>
+                        <span className={cn('inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-medium ring-1 ring-inset', TASK_TYPE_TONES[tKey] ?? TASK_TYPE_TONES.general)}>{TASK_WORKFLOWS[tKey]?.label ?? 'General Task'}</span>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3"><StageStepper task={t} /></td>
                       <td className="whitespace-nowrap px-4 py-3">
@@ -396,14 +326,14 @@ export default function TaskApprovalsPage() {
               <button onClick={() => setShowRules(false)} className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 dark:hover:bg-zinc-800" aria-label="Close"><X className="h-5 w-5" /></button>
             </div>
             <CardContent className="space-y-3 p-6">
-              {TYPE_KEYS.map((k) => (
+              {TASK_TYPE_KEYS.map((k) => (
                 <div key={k} className="rounded-xl border border-gray-100 p-4 dark:border-zinc-800">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-bold text-gray-900 dark:text-zinc-100">{WORKFLOWS[k].label}</p>
+                    <p className="text-sm font-bold text-gray-900 dark:text-zinc-100">{TASK_WORKFLOWS[k].label}</p>
                     <span className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-zinc-500">{counts[k] ?? 0} tasks</span>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-1">
-                    {WORKFLOWS[k].steps.map((s, i) => (
+                    {TASK_WORKFLOWS[k].steps.map((s, i) => (
                       <span key={s.key} className="flex items-center gap-1">
                         {i > 0 && <ArrowRight className="h-3 w-3 text-slate-300 dark:text-zinc-600" />}
                         <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset', s.client ? 'border-dashed bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-400 dark:ring-violet-500/30' : s.final ? 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/30' : 'bg-slate-50 text-slate-600 ring-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700')}>{s.label}</span>

@@ -722,7 +722,8 @@ export class TasksService {
   async workflowStep(id: string, body: { action?: string; note?: string }, user: any) {
     const task = await this.getTask(id, user.organizationId);
     const reviewer = this.isManager(user) || this.isStrategist(user);
-    if (!reviewer) throw new ForbiddenException('Only reviewers can advance workflow stages');
+    const assignee = this.isAssignee(task, user.id);
+    if (!reviewer && !assignee) throw new ForbiddenException('Not your task');
     if (['completed', 'cancelled'].includes(task.status)) {
       throw new BadRequestException('Task is already closed');
     }
@@ -731,6 +732,11 @@ export class TasksService {
     const current = Math.min(Math.max(task.creativeStage ?? 0, 0), steps.length - 1);
     const step = steps[current];
     const done = () => this.findOne(id, user.organizationId);
+
+    // Revision & skip are reviewer-only actions
+    if (!reviewer && (body.action === 'revision' || body.action === 'skip')) {
+      throw new ForbiddenException('Only reviewers can request revisions or skip stages');
+    }
 
     if (body.action === 'revision') {
       const note = body.note?.trim();
@@ -778,8 +784,18 @@ export class TasksService {
     }
 
     // approve (default)
-    const next = current + 1;
-    if (next >= steps.length) throw new BadRequestException('Task is already at the final stage');
+    // Assignees may only submit work forward from the first "In Progress" step —
+    // they can never approve review stages or complete the task themselves.
+    if (!reviewer && step.key !== 'work') {
+      throw new ForbiddenException('Assignees can only submit the first workflow step');
+    }
+    let next = current + 1;
+    if (next >= steps.length) next = steps.length - 1; // already on final step → approve completes
+    // A reviewer approving out of the transient "Submitted" marker jumps past the
+    // review stage in one click (the review IS the approval action).
+    if (reviewer && step.key === 'submitted' && steps[next + 1] && steps[next + 1].status === 'in_review' && !steps[next + 1].client) {
+      next += 1;
+    }
     await advanceTo(next);
 
     // Notify assignees + managers about the stage move
