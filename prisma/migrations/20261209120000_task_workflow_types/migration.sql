@@ -1,0 +1,2 @@
+ALTER TABLE "Task" ADD COLUMN "taskType" TEXT;
+ALTER TABLE "Task" ADD COLUMN "clientApprovalRequired" BOOLEAN NOT NULL DEFAULT false;

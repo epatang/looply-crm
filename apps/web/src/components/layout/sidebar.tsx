@@ -54,7 +54,7 @@ export interface NavSection {
   items: NavItem[];
 }
 
-const TASK_APPROVALS: NavItem = { name: 'Task Approvals', href: '/tasks?approval=toApprove', icon: ShieldCheck };
+const TASK_APPROVALS: NavItem = { name: 'Task Approvals', href: '/task-approvals', icon: ShieldCheck };
 
 export function navFor(role: string, opts?: { hrProjects?: boolean }): NavSection[] {
   switch (role) {

@@ -28,6 +28,105 @@ const ASSIGNEE_INCLUDE = {
 
 const VALID_STATUSES = ['todo', 'in_progress', 'on_hold', 'in_review', 'changes_requested', 'approved', 'completed', 'cancelled'];
 
+/**
+ * Configurable task-type workflow engine.
+ * `creativeStage` on the task stores the index of the CURRENT pipeline step.
+ * Each step maps to a task status; the final step always completes the task.
+ */
+export interface WorkflowStep {
+  key: string;
+  label: string;
+  status: string;
+  client?: boolean;
+  final?: boolean;
+}
+
+const TASK_WORKFLOWS: Record<string, { label: string; steps: WorkflowStep[] }> = {
+  general: {
+    label: 'General Task',
+    steps: [
+      { key: 'work', label: 'In Progress', status: 'in_progress' },
+      { key: 'done', label: 'Completed', status: 'completed', final: true },
+    ],
+  },
+  manager_reviewed: {
+    label: 'Manager-Reviewed',
+    steps: [
+      { key: 'work', label: 'In Progress', status: 'in_progress' },
+      { key: 'submitted', label: 'Submitted', status: 'in_review' },
+      { key: 'manager_review', label: 'Manager Review', status: 'in_review' },
+      { key: 'done', label: 'Completed', status: 'completed', final: true },
+    ],
+  },
+  creative: {
+    label: 'Creative Task',
+    steps: [
+      { key: 'work', label: 'In Progress', status: 'in_progress' },
+      { key: 'strat_review', label: 'Strategist Review', status: 'in_review' },
+      { key: 'client', label: 'Client (optional)', status: 'client_review', client: true },
+      { key: 'done', label: 'Completed', status: 'completed', final: true },
+    ],
+  },
+  social: {
+    label: 'Social Media Posting',
+    steps: [
+      { key: 'work', label: 'In Progress', status: 'in_progress' },
+      { key: 'strat_review', label: 'Strategist Review', status: 'in_review' },
+      { key: 'client', label: 'Client (optional)', status: 'client_review', client: true },
+      { key: 'published', label: 'Published', status: 'completed', final: true },
+    ],
+  },
+  research: {
+    label: 'Research Task',
+    steps: [
+      { key: 'work', label: 'In Progress', status: 'in_progress' },
+      { key: 'submitted', label: 'Submitted', status: 'in_review' },
+      { key: 'reviewer_review', label: 'Reviewer Review', status: 'in_review' },
+      { key: 'done', label: 'Completed', status: 'completed', final: true },
+    ],
+  },
+  sales: {
+    label: 'Sales Task',
+    steps: [
+      { key: 'work', label: 'In Progress', status: 'in_progress' },
+      { key: 'manager_review', label: 'Manager Review', status: 'in_review' },
+      { key: 'done', label: 'Completed', status: 'completed', final: true },
+    ],
+  },
+  operations: {
+    label: 'Operations Task',
+    steps: [
+      { key: 'work', label: 'In Progress', status: 'in_progress' },
+      { key: 'submitted', label: 'Submitted', status: 'in_review' },
+      { key: 'ops_review', label: 'Operations Manager Review', status: 'in_review' },
+      { key: 'done', label: 'Completed', status: 'completed', final: true },
+    ],
+  },
+  client_deliverable: {
+    label: 'Client Deliverable',
+    steps: [
+      { key: 'work', label: 'In Progress', status: 'in_progress' },
+      { key: 'internal_review', label: 'Internal Review', status: 'in_review' },
+      { key: 'client', label: 'Client Approval', status: 'client_review', client: true },
+      { key: 'delivered', label: 'Delivered', status: 'completed', final: true },
+    ],
+  },
+};
+
+export function taskWorkflow(task: { taskType?: string | null; clientApprovalRequired?: boolean | null; requiresApproval?: boolean | null }): { key: string; label: string; steps: WorkflowStep[] } {
+  const type = task.taskType && TASK_WORKFLOWS[task.taskType] ? task.taskType : 'general';
+  const def = TASK_WORKFLOWS[type];
+  let steps = def.steps;
+  // Sales tasks only include the manager-review step when approval is required.
+  // The client step stays in the pipeline for client-facing types — it is an
+  // optional stage that reviewers may bypass via Skip Client unless the task
+  // explicitly requires client sign-off (clientApprovalRequired).
+  if (type === 'sales' && !task.requiresApproval) {
+    steps = steps.filter((s) => s.key !== 'manager_review');
+  }
+  return { key: type, label: def.label, steps };
+}
+
 @Injectable()
 export class TasksService {
   constructor(
@@ -611,6 +710,90 @@ export class TasksService {
     );
 
     return this.findOne(id, user.organizationId);
+  }
+
+  /**
+   * Configurable task-type workflow engine.
+   * `creativeStage` stores the index of the current pipeline step.
+   * action: 'approve' advances one step (final step → completed 100%),
+   *         'skip' bypasses an optional client step,
+   *         'revision' sends the task back to In Progress with a note.
+   */
+  async workflowStep(id: string, body: { action?: string; note?: string }, user: any) {
+    const task = await this.getTask(id, user.organizationId);
+    const reviewer = this.isManager(user) || this.isStrategist(user);
+    if (!reviewer) throw new ForbiddenException('Only reviewers can advance workflow stages');
+    if (['completed', 'cancelled'].includes(task.status)) {
+      throw new BadRequestException('Task is already closed');
+    }
+
+    const { steps } = taskWorkflow(task);
+    const current = Math.min(Math.max(task.creativeStage ?? 0, 0), steps.length - 1);
+    const step = steps[current];
+    const done = () => this.findOne(id, user.organizationId);
+
+    if (body.action === 'revision') {
+      const note = body.note?.trim();
+      if (!note) throw new BadRequestException('A revision note is required');
+      await this.changeStatus(id, task.status, 'changes_requested', user.id, { creativeStage: 0, creativeStageAt: new Date() });
+      await this.prisma.taskComment.create({
+        data: { taskId: id, userId: user.id, content: `🔁 Revision requested at "${step.label}": ${note}` },
+      });
+      await this.notifications.notifyMany(
+        task.assignees.map((a) => a.userId).filter((u) => u !== user.id),
+        'changes_requested',
+        'Revision requested',
+        `"${task.title}": ${note}`,
+        `/tasks/${id}`,
+      );
+      return done();
+    }
+
+    const advanceTo = (next: number) => {
+      const target = steps[next];
+      const extra: any = { creativeStage: next, creativeStageAt: new Date() };
+      if (target.final) {
+        extra.completedAt = new Date();
+        extra.progress = 100;
+      }
+      return target.status !== task.status || next !== current
+        ? this.changeStatus(id, task.status, target.status, user.id, extra)
+        : this.prisma.task.update({ where: { id }, data: extra, include: ASSIGNEE_INCLUDE });
+    };
+
+    if (body.action === 'skip') {
+      const next = steps[current + 1];
+      if (!next?.client) throw new BadRequestException('The next stage is not an optional client step');
+      if (task.clientApprovalRequired) throw new BadRequestException('Client approval is required for this task');
+      // Skip the client step entirely — land on the step after it
+      const after = current + 2;
+      if (after >= steps.length) throw new BadRequestException('Nothing left to skip to');
+      const target = steps[after];
+      const extra: any = { creativeStage: after, creativeStageAt: new Date() };
+      if (target.final) { extra.completedAt = new Date(); extra.progress = 100; }
+      await (target.status !== task.status
+        ? this.changeStatus(id, task.status, target.status, user.id, extra)
+        : this.prisma.task.update({ where: { id }, data: extra, include: ASSIGNEE_INCLUDE }));
+      return done();
+    }
+
+    // approve (default)
+    const next = current + 1;
+    if (next >= steps.length) throw new BadRequestException('Task is already at the final stage');
+    await advanceTo(next);
+
+    // Notify assignees + managers about the stage move
+    const reviewers = await this.notifications.userIdsWithRoles(user.organizationId, MANAGER_ROLES);
+    const recipients = [...new Set([...task.assignees.map((a) => a.userId), ...reviewers, task.createdById].filter((u): u is string => !!u && u !== user.id))];
+    await this.notifications.notifyMany(
+      recipients,
+      'creative_stage',
+      `Workflow: ${steps[next].label}`,
+      `"${task.title}" moved to ${steps[next].label}${task.project?.name ? ` • ${task.project.name}` : ''}`,
+      `/tasks/${id}`,
+      { taskId: id, creativeStage: next, ...(task.projectId ? { projectId: task.projectId } : {}) },
+    );
+    return done();
   }
 
   async addComment(taskId: string, body: { content: string; userId: string }, organizationId: string) {

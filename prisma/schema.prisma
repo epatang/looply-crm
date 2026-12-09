@@ -441,6 +441,8 @@ model Task {
   status      String   @default("todo")
   priority    String   @default("medium")
   category    String?
+  taskType    String?
+  clientApprovalRequired Boolean @default(false)
   progress    Int      @default(0)
   requiresApproval Boolean @default(false)
   clientVisible Boolean @default(false)

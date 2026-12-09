@@ -197,6 +197,7 @@ function TasksPageInner() {
     title: '', description: '', priority: 'medium', category: '', status: 'todo',
     departmentId: '', projectId: '', deadline: '', estimatedHours: '',
     requiresApproval: true, clientVisible: false, assigneeIds: [] as string[], approverId: '',
+    taskType: 'general', clientApprovalRequired: false,
   };
   const [form, setForm] = useState(emptyForm);
 
@@ -268,6 +269,7 @@ function TasksPageInner() {
       deadline: task.deadline ? new Date(task.deadline).toISOString().slice(0, 16) : '',
       estimatedHours: task.estimatedHours != null ? String(task.estimatedHours) : '',
       requiresApproval: task.requiresApproval ?? true, clientVisible: task.clientVisible ?? false,
+      taskType: task.taskType ?? 'general', clientApprovalRequired: task.clientApprovalRequired ?? false,
       assigneeIds: (task.assignees ?? []).map((a: any) => a.userId ?? a.user?.id).filter(Boolean),
       approverId: task.approverId ?? '',
     });
@@ -868,6 +870,30 @@ function TasksPageInner() {
                       ) : undefined,
                   }}
                 />
+                {/* Task Type — drives the configurable workflow pipeline on /task-approvals */}
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-zinc-500">Task Type</label>
+                  <select
+                    value={form.taskType}
+                    onChange={(e) => setForm({ ...form, taskType: e.target.value })}
+                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                  >
+                    <option value="general">General Task — In Progress → Completed</option>
+                    <option value="manager_reviewed">Manager-Reviewed — + Submitted → Manager Review</option>
+                    <option value="creative">Creative Task — + Strategist Review → Client (optional)</option>
+                    <option value="social">Social Media Posting — + Strategist Review → Published</option>
+                    <option value="research">Research Task — + Submitted → Reviewer Review</option>
+                    <option value="sales">Sales Task — In Progress → Completed</option>
+                    <option value="operations">Operations Task — + Submitted → Ops Manager Review</option>
+                    <option value="client_deliverable">Client Deliverable — + Internal Review → Client Approval → Delivered</option>
+                  </select>
+                </div>
+                {['creative', 'social', 'client_deliverable'].includes(form.taskType) && (
+                  <label className="flex items-center gap-2.5 cursor-pointer">
+                    <input type="checkbox" checked={form.clientApprovalRequired} onChange={(e) => setForm({ ...form, clientApprovalRequired: e.target.checked })} className="h-4 w-4 rounded border-gray-300 text-emerald-600 dark:text-emerald-400" />
+                    <span className="text-sm text-gray-700 dark:text-zinc-300">Client Approval Required</span>
+                  </label>
+                )}
                 {/* Universal 6-stage workflow template — maps onto requiresApproval/clientVisible flags */}
                 <div>
                   <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-zinc-500">Workflow template</label>

@@ -80,6 +80,11 @@ export class TasksController {
     return this.tasksService.setCreativeStage(id, body, req.user);
   }
 
+  @Post(':id/workflow-step')
+  workflowStep(@Param('id') id: string, @Body() body: { action?: string; note?: string }, @Request() req: any) {
+    return this.tasksService.workflowStep(id, body, req.user);
+  }
+
   // ---- Comments / checklist / attachments ----
 
   @Post(':id/comments')

@@ -20,6 +20,16 @@ export class CreateTaskDto {
   @IsString()
   category?: string;
 
+  /** Configurable workflow engine: one of the 8 task-type pipeline keys. */
+  @IsOptional()
+  @IsString()
+  taskType?: string;
+
+  /** When true, client-deliverable pipelines include the optional Client Approval step. */
+  @IsOptional()
+  @IsBoolean()
+  clientApprovalRequired?: boolean;
+
   @IsOptional()
   @IsBoolean()
   requiresApproval?: boolean;
