@@ -15,6 +15,7 @@ import { isManager } from '@/lib/roles';
 import {
   ArrowLeft, Send, MessageSquare, ListChecks, History, Trash2,
   UserPlus, Check, ClipboardPaste, Link2, MessageCircle, Loader2, ChevronRight, XCircle,
+  Download, Copy, Film, Globe, ImageIcon,
 } from 'lucide-react';
 import Link from 'next/link';
 import { TaskProgressBar } from '@/components/task-progress-bar';
@@ -26,12 +27,9 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 /** Human label for the review stage a submit CTA points at. */
 function reviewLabelFor(stepKey: string | undefined): string {
   switch (stepKey) {
-    case 'strat_review': return 'Strategist Review';
-    case 'manager_review': return 'Manager Review';
-    case 'reviewer_review': return 'Reviewer Review';
-    case 'ops_review': return 'Operations Manager Review';
-    case 'internal_review': return 'Internal Review';
+    case 'admin_review': return 'Admin Review';
     case 'client': return 'Client Approval';
+    case 'submitted': return 'Admin Review';
     default: return 'Review';
   }
 }
@@ -53,6 +51,8 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
   const [revisionOpen, setRevisionOpen] = useState(false);
   const [revisionNote, setRevisionNote] = useState('');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [lightbox, setLightbox] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [localPreview, setLocalPreview] = useState<{ url: string; name: string; size: number } | null>(null);
 
@@ -257,6 +257,10 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
   const closed = DONE_STATUSES.includes(task.status) || task.status === 'cancelled';
   const posted = closed;
   const imageAttachments = (task.attachments ?? []).filter((f: any) => (f.mimeType ?? '').startsWith('image/'));
+  const videoAttachments = (task.attachments ?? []).filter((f: any) => (f.mimeType ?? '').startsWith('video/'));
+  const otherAttachments = (task.attachments ?? []).filter((f: any) => !(f.mimeType ?? '').startsWith('image/') && !(f.mimeType ?? '').startsWith('video/'));
+  const hasSubmittedWork = imageAttachments.length + videoAttachments.length + otherAttachments.length > 0 || !!task.deliverableUrl || !!task.workNote;
+  const submitter = task.assignees?.[0]?.user ?? task.createdBy;
 
   // Primary CTA label driven by task type + current pipeline position
   const primaryCta = (() => {
@@ -298,6 +302,93 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
 
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-5">
+          {/* ============ ADMIN REVIEW — Submitted Deliverables ============ */}
+          {reviewer && !closed && (
+            <Card className="card-premium !border-amber-200/80 dark:!border-amber-500/30">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-zinc-100">
+                  <ClipboardPaste className="h-4 w-4 text-amber-600 dark:text-amber-400" /> Submitted Deliverables for Admin Review
+                </CardTitle>
+                {submitter && (
+                  <div className="flex items-center gap-2 pt-1">
+                    <UserAvatar user={submitter} size="sm" />
+                    <div>
+                      <p className="text-xs font-semibold text-gray-800 dark:text-zinc-200">{fullName(submitter)}</p>
+                      <p className="text-[10px] text-gray-400 dark:text-zinc-500">Submitted {fmtDateTime(task.updatedAt)}</p>
+                    </div>
+                  </div>
+                )}
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {!hasSubmittedWork && (
+                  <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs font-semibold text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+                    <XCircle className="h-4 w-4 shrink-0" /> No image, video, or link attached yet
+                  </div>
+                )}
+                {task.workNote && (
+                  <p className="whitespace-pre-wrap rounded-xl bg-gray-50 px-3 py-2.5 text-sm text-gray-700 dark:bg-zinc-800/60 dark:text-zinc-300">{task.workNote}</p>
+                )}
+                {imageAttachments.length > 0 && (
+                  <div>
+                    <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-zinc-500"><ImageIcon className="h-3 w-3" /> Images / Screenshots</p>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      {imageAttachments.map((f: any) => (
+                        <div key={f.id} className="group relative overflow-hidden rounded-xl border border-gray-200 dark:border-zinc-800">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={`${API_BASE}${f.url}`} alt={f.name} onClick={() => setLightbox(`${API_BASE}${f.url}`)} className="h-32 w-full cursor-zoom-in object-cover transition group-hover:scale-[1.03]" />
+                          <a href={`${API_BASE}${f.url}`} download={f.name} className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-lg bg-black/50 text-white opacity-0 transition group-hover:opacity-100" title="Download"><Download className="h-3.5 w-3.5" /></a>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {videoAttachments.length > 0 && (
+                  <div>
+                    <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-zinc-500"><Film className="h-3 w-3" /> Videos</p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {videoAttachments.map((f: any) => (
+                        <video key={f.id} src={`${API_BASE}${f.url}`} controls playsInline className="max-h-56 w-full rounded-xl bg-gray-950" />
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {otherAttachments.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {otherAttachments.map((f: any) => (
+                      <a key={f.id} href={`${API_BASE}${f.url}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800">
+                        <Link2 className="h-3 w-3" /> {f.name}
+                      </a>
+                    ))}
+                  </div>
+                )}
+                {task.deliverableUrl && (
+                  <a
+                    href={task.deliverableUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-2.5 transition hover:bg-emerald-50 dark:border-emerald-500/30 dark:bg-emerald-500/10/60 dark:hover:bg-emerald-500/15"
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <Globe className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span className="min-w-0">
+                        <span className="block truncate text-xs font-bold text-emerald-800 dark:text-emerald-300">Open Website / Link</span>
+                        <span className="block truncate text-[10px] text-emerald-700/70 dark:text-emerald-400/70">{task.deliverableUrl}</span>
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => { e.preventDefault(); navigator.clipboard?.writeText(task.deliverableUrl).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }); }}
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-emerald-700 transition hover:bg-emerald-100 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
+                      title="Copy link"
+                    >
+                      {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    </button>
+                  </a>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
           {/* ============ 3-STEP WORKFLOW ============ */}
           <Card className="card-premium !border-emerald-200/70 dark:border-emerald-500/30/70">
             <CardHeader className="pb-3 flex-row items-center justify-between space-y-0">
@@ -750,6 +841,15 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
           </Card>
         </div>
       </div>
+
+      {/* Image lightbox */}
+      {lightbox && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" onClick={() => setLightbox(null)}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={lightbox} alt="Full preview" className="max-h-[90vh] max-w-full rounded-xl object-contain shadow-2xl" onClick={(e) => e.stopPropagation()} />
+          <button onClick={() => setLightbox(null)} className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20" aria-label="Close"><XCircle className="h-5 w-5" /></button>
+        </div>
+      )}
 
       {/* Delete confirmation modal */}
       {showDeleteConfirm && (

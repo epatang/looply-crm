@@ -1,6 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight, CheckCircle2, ClipboardCheck, Clock3, Globe, Search, Settings2, UserCheck, X,
@@ -49,7 +51,7 @@ function StageStepper({ task }: { task: any }) {
 
 const KPI_CARDS = [
   { key: 'internal', label: 'Pending Internal Review', sub: 'Awaiting first-level review', icon: ClipboardCheck, tab: 'internal' },
-  { key: 'strat', label: 'Strategist Review', sub: 'Design & content strategy', icon: UserCheck, tab: 'strat' },
+  { key: 'strat', label: 'Admin Review', sub: 'Awaiting admin decision', icon: UserCheck, tab: 'strat' },
   { key: 'client', label: 'Client Approval Optional', sub: 'Pending client sign-off', icon: Globe, tab: 'client' },
   { key: 'done', label: 'Completed / Published', sub: 'Work fulfilled & delivered', icon: CheckCircle2, tab: 'done' },
 ] as const;
@@ -57,6 +59,7 @@ const KPI_CARDS = [
 export default function TaskApprovalsPage() {
   const { user, role, hasRole } = useAuth();
   const reviewer = isManager(role) || hasRole('Strategist');
+  const router = useRouter();
   const queryClient = useQueryClient();
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [kpiFilter, setKpiFilter] = useState<string>('all');
@@ -94,8 +97,8 @@ export default function TaskApprovalsPage() {
       const { steps } = pipelineOf(t);
       const cur = steps[Math.min(Math.max(t.creativeStage ?? 0, 0), steps.length - 1)];
       if (t.status === 'client_review' || cur?.client) b.client++;
-      else if (cur?.key === 'strat_review') b.strat++;
-      else b.internal++;
+      else if (cur?.key === 'admin_review') b.strat++;
+      else if (cur?.key === 'submitted') b.internal++;
     }
     return b;
   }, [tasks]);
@@ -122,8 +125,8 @@ export default function TaskApprovalsPage() {
     const cur = steps[Math.min(Math.max(t.creativeStage ?? 0, 0), steps.length - 1)];
     if (k === 'done') return false;
     if (k === 'client') return t.status === 'client_review' || !!cur?.client;
-    if (k === 'strat') return cur?.key === 'strat_review';
-    return k === 'internal' && t.status !== 'client_review' && cur?.key !== 'strat_review';
+    if (k === 'strat') return cur?.key === 'admin_review';
+    return k === 'internal' && cur?.key === 'submitted';
   }
 
   const counts = useMemo(() => {
@@ -229,7 +232,7 @@ export default function TaskApprovalsPage() {
                   return (
                     <tr key={t.id} className="border-b border-gray-100 transition hover:bg-slate-50/80 dark:border-zinc-800/60 dark:hover:bg-zinc-800/40">
                       <td className="max-w-[230px] px-4 py-3">
-                        <p className="truncate text-[13.5px] font-semibold text-gray-900 dark:text-zinc-100">{t.title}</p>
+                        <Link href={`/tasks/${t.id}`} className="block truncate text-[13.5px] font-semibold text-gray-900 transition hover:text-emerald-700 hover:underline dark:text-zinc-100 dark:hover:text-emerald-400">{t.title}</Link>
                         <p className="mt-0.5 truncate whitespace-nowrap text-[11.5px] text-gray-400 dark:text-zinc-500">{t.taskNumber ?? ''}{t.project?.name ? ` · ${t.project.name}` : ''}{isOverdue(t.deadline, t.status) ? ' · overdue' : ''}</p>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3">
@@ -267,10 +270,9 @@ export default function TaskApprovalsPage() {
                             )}
                             <button
                               type="button"
-                              disabled={stepAction.isPending}
-                              onClick={() => { setActionError(''); stepAction.mutate({ id: t.id, action: 'approve' }); }}
-                              className="h-7 whitespace-nowrap rounded-lg bg-[#059669] px-3 text-[12px] font-medium text-white shadow-sm transition hover:bg-[#047857] disabled:opacity-50"
-                            >Approve Next</button>
+                              onClick={() => router.push(`/tasks/${t.id}`)}
+                              className="flex h-7 items-center gap-1 whitespace-nowrap rounded-lg bg-[#059669] px-3 text-[12px] font-medium text-white shadow-sm transition hover:bg-[#047857]"
+                            >Review &amp; Approve</button>
                             <button
                               type="button"
                               disabled={stepAction.isPending}

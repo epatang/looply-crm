@@ -54,7 +54,7 @@ const TASK_WORKFLOWS: Record<string, { label: string; steps: WorkflowStep[] }> =
     steps: [
       { key: 'work', label: 'In Progress', status: 'in_progress' },
       { key: 'submitted', label: 'Submitted', status: 'in_review' },
-      { key: 'manager_review', label: 'Manager Review', status: 'in_review' },
+      { key: 'admin_review', label: 'Admin Review', status: 'in_review' },
       { key: 'done', label: 'Completed', status: 'completed', final: true },
     ],
   },
@@ -62,7 +62,8 @@ const TASK_WORKFLOWS: Record<string, { label: string; steps: WorkflowStep[] }> =
     label: 'Creative Task',
     steps: [
       { key: 'work', label: 'In Progress', status: 'in_progress' },
-      { key: 'strat_review', label: 'Strategist Review', status: 'in_review' },
+      { key: 'submitted', label: 'Submitted', status: 'in_review' },
+      { key: 'admin_review', label: 'Admin Review', status: 'in_review' },
       { key: 'client', label: 'Client (optional)', status: 'client_review', client: true },
       { key: 'done', label: 'Completed', status: 'completed', final: true },
     ],
@@ -71,7 +72,8 @@ const TASK_WORKFLOWS: Record<string, { label: string; steps: WorkflowStep[] }> =
     label: 'Social Media Posting',
     steps: [
       { key: 'work', label: 'In Progress', status: 'in_progress' },
-      { key: 'strat_review', label: 'Strategist Review', status: 'in_review' },
+      { key: 'submitted', label: 'Submitted', status: 'in_review' },
+      { key: 'admin_review', label: 'Admin Review', status: 'in_review' },
       { key: 'client', label: 'Client (optional)', status: 'client_review', client: true },
       { key: 'published', label: 'Published', status: 'completed', final: true },
     ],
@@ -81,7 +83,7 @@ const TASK_WORKFLOWS: Record<string, { label: string; steps: WorkflowStep[] }> =
     steps: [
       { key: 'work', label: 'In Progress', status: 'in_progress' },
       { key: 'submitted', label: 'Submitted', status: 'in_review' },
-      { key: 'reviewer_review', label: 'Reviewer Review', status: 'in_review' },
+      { key: 'admin_review', label: 'Admin Review', status: 'in_review' },
       { key: 'done', label: 'Completed', status: 'completed', final: true },
     ],
   },
@@ -89,7 +91,8 @@ const TASK_WORKFLOWS: Record<string, { label: string; steps: WorkflowStep[] }> =
     label: 'Sales Task',
     steps: [
       { key: 'work', label: 'In Progress', status: 'in_progress' },
-      { key: 'manager_review', label: 'Manager Review', status: 'in_review' },
+      { key: 'submitted', label: 'Submitted', status: 'in_review' },
+      { key: 'admin_review', label: 'Admin Review', status: 'in_review' },
       { key: 'done', label: 'Completed', status: 'completed', final: true },
     ],
   },
@@ -98,7 +101,7 @@ const TASK_WORKFLOWS: Record<string, { label: string; steps: WorkflowStep[] }> =
     steps: [
       { key: 'work', label: 'In Progress', status: 'in_progress' },
       { key: 'submitted', label: 'Submitted', status: 'in_review' },
-      { key: 'ops_review', label: 'Operations Manager Review', status: 'in_review' },
+      { key: 'admin_review', label: 'Admin Review', status: 'in_review' },
       { key: 'done', label: 'Completed', status: 'completed', final: true },
     ],
   },
@@ -106,7 +109,8 @@ const TASK_WORKFLOWS: Record<string, { label: string; steps: WorkflowStep[] }> =
     label: 'Client Deliverable',
     steps: [
       { key: 'work', label: 'In Progress', status: 'in_progress' },
-      { key: 'internal_review', label: 'Internal Review', status: 'in_review' },
+      { key: 'submitted', label: 'Submitted', status: 'in_review' },
+      { key: 'admin_review', label: 'Admin Review', status: 'in_review' },
       { key: 'client', label: 'Client Approval', status: 'client_review', client: true },
       { key: 'delivered', label: 'Delivered', status: 'completed', final: true },
     ],
@@ -117,12 +121,9 @@ export function taskWorkflow(task: { taskType?: string | null; clientApprovalReq
   const type = task.taskType && TASK_WORKFLOWS[task.taskType] ? task.taskType : 'general';
   const def = TASK_WORKFLOWS[type];
   let steps = def.steps;
-  // Sales tasks only include the manager-review step when approval is required.
-  // The client step stays in the pipeline for client-facing types — it is an
-  // optional stage that reviewers may bypass via Skip Client unless the task
-  // explicitly requires client sign-off (clientApprovalRequired).
+  // Sales tasks skip the review stages entirely unless approval is toggled on
   if (type === 'sales' && !task.requiresApproval) {
-    steps = steps.filter((s) => s.key !== 'manager_review');
+    steps = steps.filter((s) => s.key === 'work' || s.final);
   }
   return { key: type, label: def.label, steps };
 }

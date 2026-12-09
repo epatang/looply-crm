@@ -211,6 +211,13 @@ function TasksPageInner() {
     return smartAutoAssignTask({ title: form.title, description: form.description, category: form.category }, cands);
   }, [form.assigneeIds, form.title, form.description, form.category, users]);
 
+  // Default "Send for Approval to" → first active Admin/Super Admin user
+  const adminApproverId = useMemo(() => {
+    const list: any[] = users?.users ?? users ?? [];
+    const admin = list.find((u: any) => u.isActive && [u.role, u.roleName, ...(u.roleNames ?? [])].filter(Boolean).join(' ').match(/admin/i));
+    return admin?.id ?? '';
+  }, [users]);
+
   const invalidateTasks = () => {
     queryClient.invalidateQueries({ queryKey: ['tasks'] });
     queryClient.invalidateQueries({ queryKey: ['dashboard'] });
@@ -272,7 +279,7 @@ function TasksPageInner() {
       requiresApproval: task.requiresApproval ?? true, clientVisible: task.clientVisible ?? false,
       taskType: task.taskType ?? 'general', clientApprovalRequired: task.clientApprovalRequired ?? false,
       assigneeIds: (task.assignees ?? []).map((a: any) => a.userId ?? a.user?.id).filter(Boolean),
-      approverId: task.approverId ?? '',
+      approverId: task.approverId || adminApproverId,
     });
     setWorkflowChoice(task.clientVisible ? 'client' : task.requiresApproval ? 'review' : 'standard');
     const cat = task.category ?? '';
@@ -558,7 +565,7 @@ function TasksPageInner() {
             </button>
           </div>
           {manager && (
-            <Button onClick={() => { setEditing(null); setForm({ ...emptyForm, assigneeIds: [], approverId: '' }); setWorkflowChoice('standard'); setCatChoice(''); setCustomCategory(''); setFormError(''); saveTask.reset(); setShowCreate(true); }} className="gradient-brand-btn h-8 whitespace-nowrap rounded-xl border-0 px-2.5 text-xs text-white shadow-md shadow-brand-500/25 btn-micro sm:px-4">
+            <Button onClick={() => { setEditing(null); setForm({ ...emptyForm, assigneeIds: [], approverId: adminApproverId }); setWorkflowChoice('standard'); setCatChoice(''); setCustomCategory(''); setFormError(''); saveTask.reset(); setShowCreate(true); }} className="gradient-brand-btn h-8 whitespace-nowrap rounded-xl border-0 px-2.5 text-xs text-white shadow-md shadow-brand-500/25 btn-micro sm:px-4">
               <Plus className="mr-1 h-4 w-4" /> New Task
             </Button>
           )}

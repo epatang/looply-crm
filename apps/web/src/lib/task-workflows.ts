@@ -16,41 +16,45 @@ export const TASK_WORKFLOWS: Record<string, { label: string; steps: WorkflowStep
   manager_reviewed: { label: 'Manager-Reviewed', steps: [
     { key: 'work', label: 'In Progress', status: 'in_progress' },
     { key: 'submitted', label: 'Submitted', status: 'in_review' },
-    { key: 'manager_review', label: 'Manager Review', status: 'in_review' },
+    { key: 'admin_review', label: 'Admin Review', status: 'in_review' },
     { key: 'done', label: 'Completed', status: 'completed', final: true },
   ]},
   creative: { label: 'Creative Task', steps: [
     { key: 'work', label: 'In Progress', status: 'in_progress' },
-    { key: 'strat_review', label: 'Strategist Review', status: 'in_review' },
+    { key: 'submitted', label: 'Submitted', status: 'in_review' },
+    { key: 'admin_review', label: 'Admin Review', status: 'in_review' },
     { key: 'client', label: 'Client (optional)', status: 'client_review', client: true },
     { key: 'done', label: 'Completed', status: 'completed', final: true },
   ]},
   social: { label: 'Social Media Posting', steps: [
     { key: 'work', label: 'In Progress', status: 'in_progress' },
-    { key: 'strat_review', label: 'Strategist Review', status: 'in_review' },
+    { key: 'submitted', label: 'Submitted', status: 'in_review' },
+    { key: 'admin_review', label: 'Admin Review', status: 'in_review' },
     { key: 'client', label: 'Client (optional)', status: 'client_review', client: true },
     { key: 'published', label: 'Published', status: 'completed', final: true },
   ]},
   research: { label: 'Research Task', steps: [
     { key: 'work', label: 'In Progress', status: 'in_progress' },
     { key: 'submitted', label: 'Submitted', status: 'in_review' },
-    { key: 'reviewer_review', label: 'Reviewer Review', status: 'in_review' },
+    { key: 'admin_review', label: 'Admin Review', status: 'in_review' },
     { key: 'done', label: 'Completed', status: 'completed', final: true },
   ]},
   sales: { label: 'Sales Task', steps: [
     { key: 'work', label: 'In Progress', status: 'in_progress' },
-    { key: 'manager_review', label: 'Manager Review', status: 'in_review' },
+    { key: 'submitted', label: 'Submitted', status: 'in_review' },
+    { key: 'admin_review', label: 'Admin Review', status: 'in_review' },
     { key: 'done', label: 'Completed', status: 'completed', final: true },
   ]},
   operations: { label: 'Operations Task', steps: [
     { key: 'work', label: 'In Progress', status: 'in_progress' },
     { key: 'submitted', label: 'Submitted', status: 'in_review' },
-    { key: 'ops_review', label: 'Operations Manager Review', status: 'in_review' },
+    { key: 'admin_review', label: 'Admin Review', status: 'in_review' },
     { key: 'done', label: 'Completed', status: 'completed', final: true },
   ]},
   client_deliverable: { label: 'Client Deliverable', steps: [
     { key: 'work', label: 'In Progress', status: 'in_progress' },
-    { key: 'internal_review', label: 'Internal Review', status: 'in_review' },
+    { key: 'submitted', label: 'Submitted', status: 'in_review' },
+    { key: 'admin_review', label: 'Admin Review', status: 'in_review' },
     { key: 'client', label: 'Client Approval', status: 'client_review', client: true },
     { key: 'delivered', label: 'Delivered', status: 'completed', final: true },
   ]},
@@ -81,7 +85,7 @@ export function pipelineOf(task: { taskType?: string | null; requiresApproval?: 
   const key = taskTypeOf(task);
   const def = TASK_WORKFLOWS[key];
   let steps = def.steps;
-  if (key === 'sales' && !task.requiresApproval) steps = steps.filter((s) => s.key !== 'manager_review');
+  if (key === 'sales' && !task.requiresApproval) steps = steps.filter((s) => s.key === 'work' || s.final);
   return { key, label: def.label, steps };
 }
 
