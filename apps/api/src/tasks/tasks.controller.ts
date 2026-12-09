@@ -38,6 +38,11 @@ export class TasksController {
     return this.tasksService.categories(req.user.organizationId);
   }
 
+  @Get('approvers')
+  approverOptions(@Request() req: any) {
+    return this.tasksService.approverOptions(req.user.organizationId);
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string, @Request() req: any) {
     return this.tasksService.findOne(id, req.user.organizationId);

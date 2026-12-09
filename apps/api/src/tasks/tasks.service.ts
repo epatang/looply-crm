@@ -460,7 +460,34 @@ export class TasksService {
     });
     if (!task) throw new NotFoundException('Task not found');
     if (task.project && task.project.organizationId !== organizationId) throw new ForbiddenException('Access denied');
-    return { ...task, progress: taskProgress(task.status) };
+    const approver = task.approverId
+      ? await this.prisma.user.findUnique({
+          where: { id: task.approverId },
+          select: {
+            id: true, firstName: true, lastName: true,
+            employeeProfile: { select: { designation: true } },
+            roles: { include: { role: { select: { name: true } } } },
+          },
+        })
+      : null;
+    return { ...task, approver, progress: taskProgress(task.status) };
+  }
+
+  /** Minimal approver directory (Admin / Strategist / Manager) for the Send Approval To selector. */
+  async approverOptions(organizationId: string) {
+    const users = await this.prisma.user.findMany({
+      where: { organizationId, isActive: true },
+      select: {
+        id: true, firstName: true, lastName: true, email: true,
+        employeeProfile: { select: { designation: true } },
+        roles: { include: { role: { select: { name: true } } } },
+      },
+      orderBy: [{ firstName: 'asc' }],
+    });
+    return users.filter((u) => {
+      const names = (u.roles ?? []).map((r: any) => r.role?.name ?? '').join(' ');
+      return /admin|strategist|manager/i.test(names);
+    });
   }
 
   async update(id: string, dto: UpdateTaskDto & { assigneeIds?: string[] }, user: any) {
@@ -472,7 +499,7 @@ export class TasksService {
     const { assigneeIds, ...fields } = dto;
     if (!manager) {
       // Employees may only edit description and remote-work fields on their own tasks
-      const allowed = ['description', 'workNote', 'deliverableUrl'];
+      const allowed = ['description', 'workNote', 'deliverableUrl', 'approverId'];
       for (const key of Object.keys(fields)) {
         if (!allowed.includes(key)) delete (fields as any)[key];
       }
@@ -722,7 +749,7 @@ export class TasksService {
    */
   async workflowStep(id: string, body: { action?: string; note?: string }, user: any) {
     const task = await this.getTask(id, user.organizationId);
-    const reviewer = this.isManager(user) || this.isStrategist(user);
+    const reviewer = this.isManager(user) || this.isStrategist(user) || (!!task.approverId && task.approverId === user.id);
     const assignee = this.isAssignee(task, user.id);
     if (!reviewer && !assignee) throw new ForbiddenException('Not your task');
     if (['completed', 'cancelled'].includes(task.status)) {
@@ -784,11 +811,35 @@ export class TasksService {
       return done();
     }
 
+    // Explicit employee submission — never completes the task, routes to the approver
+    if (body.action === 'submit') {
+      if (!assignee && !reviewer) throw new ForbiddenException('Only the assignee can submit this task');
+      if (!reviewer && step.key !== 'work') throw new ForbiddenException('Task already submitted for review');
+      let next = current + 1;
+      if (next < steps.length && !steps[next].final) {
+        await advanceTo(next);
+      } else {
+        // Pipeline has no review step (e.g. General) — park it In Review for the approver
+        await this.changeStatus(id, task.status, 'in_review', user.id);
+      }
+      const reviewerIds = await this.notifications.userIdsWithRoles(user.organizationId, MANAGER_ROLES);
+      const recipients = [...new Set([task.approverId, ...reviewerIds].filter((u): u is string => !!u && u !== user.id))];
+      await this.notifications.notifyMany(
+        recipients,
+        'task_submitted',
+        'Task submitted for approval',
+        `"${task.title}" is ready for review${task.approverId ? '' : ' (no specific approver — routed to managers)'}`,
+        `/task-approvals`,
+        { taskId: id, ...(task.projectId ? { projectId: task.projectId } : {}) },
+      );
+      return done();
+    }
+
     // approve (default)
     // Assignees may only submit work forward from the first "In Progress" step —
     // they can never approve review stages or complete the task themselves.
-    if (!reviewer && step.key !== 'work') {
-      throw new ForbiddenException('Assignees can only submit the first workflow step');
+    if (!reviewer && (step.key !== 'work' || steps[current + 1]?.final)) {
+      throw new ForbiddenException('Employees must use Submit for Approval — only the approver can complete this task');
     }
     let next = current + 1;
     if (next >= steps.length) next = steps.length - 1; // already on final step → approve completes

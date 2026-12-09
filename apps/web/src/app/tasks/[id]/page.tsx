@@ -15,7 +15,7 @@ import { isManager } from '@/lib/roles';
 import {
   ArrowLeft, Send, MessageSquare, ListChecks, History, Trash2,
   UserPlus, Check, ClipboardPaste, Link2, MessageCircle, Loader2, ChevronRight, XCircle,
-  Download, Copy, Film, Globe, ImageIcon,
+  Download, Copy, Film, Globe, ImageIcon, CheckCircle2,
 } from 'lucide-react';
 import Link from 'next/link';
 import { TaskProgressBar } from '@/components/task-progress-bar';
@@ -23,16 +23,6 @@ import { TASK_WORKFLOWS, TASK_TYPE_KEYS, pipelineOf, stageIndex, DONE_STATUSES }
 import { UserAvatar } from '@/components/ui/user-avatar';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-
-/** Human label for the review stage a submit CTA points at. */
-function reviewLabelFor(stepKey: string | undefined): string {
-  switch (stepKey) {
-    case 'admin_review': return 'Admin Review';
-    case 'client': return 'Client Approval';
-    case 'submitted': return 'Admin Review';
-    default: return 'Review';
-  }
-}
 
 export default function TaskDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -119,6 +109,12 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
   const { data: infoProjects } = useQuery({
     queryKey: ['projects', 'task-info'],
     queryFn: () => api.get('/projects', { params: { limit: 100 } }).then((r) => r.data),
+    staleTime: 60_000,
+  });
+  // Approver directory (Admin / Strategist / Manager) for the Send Approval To selector
+  const { data: approverOptions } = useQuery({
+    queryKey: ['task-approvers'],
+    queryFn: () => api.get('/tasks/approvers').then((r) => r.data),
     staleTime: 60_000,
   });
 
@@ -262,12 +258,22 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
   const hasSubmittedWork = imageAttachments.length + videoAttachments.length + otherAttachments.length > 0 || !!task.deliverableUrl || !!task.workNote;
   const submitter = task.assignees?.[0]?.user ?? task.createdBy;
 
+  // Role label of the currently selected approver (Admin / Strategist / Manager)
+  const approverRoleLabel = (() => {
+    const names = [task.approver?.role, task.approver?.roleName, ...(task.approver?.roleNames ?? []), ...(task.approver?.roles ?? []).map((r: any) => r.role?.name ?? r.name)].filter(Boolean).join(' ');
+    if (/admin/i.test(names)) return 'Admin';
+    if (/strateg/i.test(names)) return 'Strategist';
+    if (/manager/i.test(names)) return 'Manager';
+    return '';
+  })();
+
   // Primary CTA label driven by task type + current pipeline position
   const primaryCta = (() => {
     if (closed || !nextStep) return null;
     if (curStep?.key === 'work') {
-      if (nextStep.final) return 'Mark Task as Completed';
-      return `Submit Work for ${reviewLabelFor(nextStep.key)} →`;
+      if (nextStep.final) return reviewer ? 'Approve & Complete' : 'Submit for Approval →';
+      if (reviewer) return 'Approve → Next Stage';
+      return `Submit Work to ${approverRoleLabel || 'the Approver'} →`;
     }
     if (curStep?.key === 'submitted') return 'Approve & Complete →';
     if (nextStep.client) return 'Approve → Send to Client';
@@ -498,12 +504,24 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
                     })}
                   </div>
 
+                  {canWork && !closed && (
+                    <div className="mb-3">
+                      <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-zinc-500">Send Approval To</p>
+                      <ApproverSelector
+                        value={task.approverId}
+                        options={approverOptions ?? []}
+                        disabled={updateTask.isPending}
+                        onChange={(id) => updateTask.mutate({ approverId: id })}
+                      />
+                    </div>
+                  )}
+
                   {canAdvance && primaryCta && (
                     <div className="space-y-2">
                       <button
                         type="button"
                         disabled={workflowStep.isPending}
-                        onClick={() => workflowStep.mutate({})}
+                        onClick={() => workflowStep.mutate(reviewer ? {} : { action: 'submit' })}
                         className="flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-600 text-[13px] font-bold text-white shadow-[0_8px_20px_-4px_rgba(5,150,105,0.45)] transition hover:from-emerald-600 hover:to-emerald-700 active:scale-[0.99] disabled:opacity-50"
                       >
                         {workflowStep.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ChevronRight className="h-4 w-4" />}
@@ -552,7 +570,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
                   )}
                   {posted && (
                     <div className="rounded-xl bg-emerald-100/70 dark:bg-emerald-500/15/70 px-3 py-2.5 text-center">
-                      <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300">🎉 Posted — task completed at 100%</p>
+                      <p className="flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300"><CheckCircle2 className="h-4 w-4" /> Completed — task approved at 100%</p>
                     </div>
                   )}
                   {!canWork && !posted && (
@@ -682,6 +700,19 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
               )}
               {!manager && (
                 <div className="flex items-center justify-between"><span className="text-[11px] text-gray-400 dark:text-zinc-500">Task Type</span><span className="font-medium text-gray-800 dark:text-zinc-200">{TASK_WORKFLOWS[typeKey]?.label ?? 'General Task'}</span></div>
+              )}
+              {canWork && (
+                <div>
+                  <span className="text-[11px] text-gray-400 dark:text-zinc-500">Send Approval To</span>
+                  <div className="mt-1">
+                    <ApproverSelector
+                      value={task.approverId}
+                      options={approverOptions ?? []}
+                      disabled={updateTask.isPending}
+                      onChange={(id) => updateTask.mutate({ approverId: id })}
+                    />
+                  </div>
+                </div>
               )}
               {manager ? (
                 <div>
@@ -876,6 +907,65 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
           </Card>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Admin / Strategist / Manager approver picker — role pills + member dropdown. */
+function ApproverSelector({ value, options, onChange, disabled }: { value?: string | null; options: any[]; onChange: (id: string) => void; disabled?: boolean }) {
+  const roleText = (u: any) => [u?.role, u?.roleName, ...(u?.roleNames ?? []), ...(u?.roles ?? []).map((r: any) => r?.role?.name ?? r?.name)].filter(Boolean).join(' ');
+  const kindOf = (u: any) => {
+    const t = roleText(u);
+    if (/admin/i.test(t)) return 'admin';
+    if (/strateg/i.test(t)) return 'strategist';
+    if (/manager/i.test(t)) return 'manager';
+    return '';
+  };
+  const current = options.find((o) => o.id === value);
+  const [pickedRole, setPickedRole] = useState('');
+  const activeRole = pickedRole || (current ? kindOf(current) : 'admin');
+  const members = options.filter((o) => kindOf(o) === activeRole);
+  const pills = [
+    { k: 'admin', label: 'Admin' },
+    { k: 'strategist', label: 'Strategist' },
+    { k: 'manager', label: 'Manager' },
+  ];
+  return (
+    <div className="space-y-1.5">
+      <div className="flex gap-1">
+        {pills.map((p) => {
+          const active = activeRole === p.k;
+          const count = options.filter((o) => kindOf(o) === p.k).length;
+          return (
+            <button
+              key={p.k}
+              type="button"
+              disabled={disabled || !count}
+              onClick={() => {
+                setPickedRole(p.k);
+                const first = options.find((o) => kindOf(o) === p.k);
+                if (first) onChange(first.id);
+              }}
+              className={`flex-1 rounded-lg px-2 py-1.5 text-[11px] font-bold ring-1 ring-inset transition disabled:opacity-40 ${active ? 'bg-emerald-600 text-white ring-emerald-600' : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50 dark:bg-zinc-900 dark:text-zinc-300 dark:ring-zinc-700 dark:hover:bg-zinc-800'}`}
+            >
+              {p.label}
+            </button>
+          );
+        })}
+      </div>
+      <select
+        value={value ?? ''}
+        disabled={disabled || !members.length}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-9 w-full rounded-lg border border-gray-200 bg-white px-2 text-[13px] font-medium text-gray-800 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+      >
+        <option value="">{members.length ? 'Select approver…' : 'No approver available'}</option>
+        {members.map((m) => (
+          <option key={m.id} value={m.id}>
+            {fullName(m) || m.email}{m.employeeProfile?.designation ? ` · ${m.employeeProfile.designation}` : ''}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }
