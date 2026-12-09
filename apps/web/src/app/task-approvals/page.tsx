@@ -173,6 +173,8 @@ export default function TaskApprovalsPage() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return tasks.filter((t) => {
+      // Completed/cancelled rows only appear under the Completed KPI filter
+      if (kpiFilter !== 'done' && (DONE.includes(t.status) || t.status === 'cancelled')) return false;
       if (typeFilter !== 'all' && (t.taskType || 'general') !== typeFilter) return false;
       if (kpiFilter !== 'all' && !inKpi(t, kpiFilter as keyof typeof buckets)) return false;
       if (q) {
@@ -267,16 +269,24 @@ export default function TaskApprovalsPage() {
             <p className="mt-1 text-xs text-gray-400 dark:text-zinc-500">Adjust the filters or create tasks with a workflow type.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-left text-sm">
+          <div className="w-full overflow-x-auto">
+            <table className="w-full min-w-[1140px] table-fixed text-left text-sm">
+              <colgroup>
+                <col className="w-[230px]" />
+                <col className="w-[125px]" />
+                <col className="w-[240px]" />
+                <col className="w-[175px]" />
+                <col className="w-[155px]" />
+                <col className="w-[215px]" />
+              </colgroup>
               <thead>
                 <tr className="border-b border-gray-100 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:border-zinc-800 dark:text-zinc-500">
-                  <th className="px-4 py-3">Task Name</th>
-                  <th className="px-4 py-3">Task Type</th>
-                  <th className="px-4 py-3">Workflow Pipeline</th>
-                  <th className="px-4 py-3">Assignee</th>
-                  <th className="px-4 py-3">Current Stage</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="whitespace-nowrap px-4 py-3">Task Name</th>
+                  <th className="whitespace-nowrap px-4 py-3">Task Type</th>
+                  <th className="whitespace-nowrap px-4 py-3">Workflow Pipeline</th>
+                  <th className="whitespace-nowrap px-4 py-3">Assignee</th>
+                  <th className="whitespace-nowrap px-4 py-3">Current Stage</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -287,61 +297,61 @@ export default function TaskApprovalsPage() {
                   const next = steps[(Math.min(Math.max(t.creativeStage ?? 0, 0), steps.length - 1)) + 1];
                   const assignee = t.assignees?.[0]?.user;
                   return (
-                    <tr key={t.id} className="border-b border-gray-50 transition hover:bg-gray-50/60 dark:border-zinc-800/60 dark:hover:bg-zinc-800/30">
-                      <td className="max-w-[220px] px-4 py-3">
-                        <p className="truncate font-semibold text-gray-900 dark:text-zinc-100">{t.title}</p>
-                        <p className="mt-0.5 truncate text-[11px] text-gray-400 dark:text-zinc-500">{t.taskNumber ?? ''}{t.project?.name ? ` · ${t.project.name}` : ''}{isOverdue(t.deadline, t.status) ? ' · overdue' : ''}</p>
+                    <tr key={t.id} className="border-b border-gray-100 transition hover:bg-slate-50/80 dark:border-zinc-800/60 dark:hover:bg-zinc-800/40">
+                      <td className="max-w-[230px] px-4 py-3">
+                        <p className="truncate text-[13.5px] font-semibold text-gray-900 dark:text-zinc-100">{t.title}</p>
+                        <p className="mt-0.5 truncate whitespace-nowrap text-[11.5px] text-gray-400 dark:text-zinc-500">{t.taskNumber ?? ''}{t.project?.name ? ` · ${t.project.name}` : ''}{isOverdue(t.deadline, t.status) ? ' · overdue' : ''}</p>
                       </td>
-                      <td className="px-4 py-3">
-                        <span className={cn('inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ring-inset', TYPE_TONES[tKey] ?? TYPE_TONES.general)}>{WORKFLOWS[tKey]?.label ?? 'General Task'}</span>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        <span className={cn('inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-medium ring-1 ring-inset', TYPE_TONES[tKey] ?? TYPE_TONES.general)}>{WORKFLOWS[tKey]?.label ?? 'General Task'}</span>
                       </td>
-                      <td className="px-4 py-3"><StageStepper task={t} /></td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
+                      <td className="whitespace-nowrap px-4 py-3"><StageStepper task={t} /></td>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        <div className="flex items-center gap-2.5 whitespace-nowrap">
                           <UserAvatar user={assignee} size="sm" />
                           <div className="min-w-0">
-                            <p className="truncate text-xs font-semibold text-gray-800 dark:text-zinc-200">{assignee ? fullName(assignee) : 'Unassigned'}</p>
-                            <p className="truncate text-[10px] text-gray-400 dark:text-zinc-500">{assignee?.employeeProfile?.designation ?? assignee?.roles?.[0]?.role?.name ?? 'Team'}</p>
+                            <p className="truncate text-[13px] font-medium text-gray-800 dark:text-zinc-200">{assignee ? fullName(assignee) : 'Unassigned'}</p>
+                            <p className="truncate text-[11px] text-slate-400 dark:text-zinc-500">{assignee?.employeeProfile?.designation ?? assignee?.roles?.[0]?.role?.name ?? 'Team'}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3">
-                        <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ring-inset',
+                      <td className="whitespace-nowrap px-4 py-3">
+                        <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11.5px] font-medium ring-1 ring-inset',
                           closed ? 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/30'
                           : t.status === 'changes_requested' ? 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/30'
                           : 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-400 dark:ring-sky-500/30')}>
-                          <Clock3 className="h-3 w-3" /> {closed ? (steps[steps.length - 1].label) : cur?.label ?? t.status}
+                          <Clock3 className="h-3 w-3 shrink-0" /> {closed ? (steps[steps.length - 1].label) : cur?.label ?? t.status}
                         </span>
-                        {t.deadline && <p className="mt-1 text-[10px] text-gray-400 dark:text-zinc-500">Due {fmtDate(t.deadline)}</p>}
+                        {t.deadline && <p className="mt-1 whitespace-nowrap text-[11px] text-gray-400 dark:text-zinc-500">Due {fmtDate(t.deadline)}</p>}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="whitespace-nowrap px-4 py-3 text-right">
                         {reviewer && !closed ? (
-                          <div className="flex items-center justify-end gap-1.5">
+                          <div className="flex items-center justify-end gap-2 whitespace-nowrap">
                             {next?.client && !t.clientApprovalRequired && (
                               <button
                                 type="button"
                                 disabled={stepAction.isPending}
                                 onClick={() => { setActionError(''); stepAction.mutate({ id: t.id, action: 'skip' }); }}
-                                className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                                className="h-7 whitespace-nowrap rounded-lg border border-slate-200 px-2.5 text-[12px] font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
                               >Skip Client</button>
                             )}
                             <button
                               type="button"
                               disabled={stepAction.isPending}
                               onClick={() => { setActionError(''); stepAction.mutate({ id: t.id, action: 'approve' }); }}
-                              className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50"
-                            >Approve Next Stage</button>
+                              className="h-7 whitespace-nowrap rounded-lg bg-[#059669] px-3 text-[12px] font-medium text-white shadow-sm transition hover:bg-[#047857] disabled:opacity-50"
+                            >Approve Next</button>
                             <button
                               type="button"
                               disabled={stepAction.isPending}
                               onClick={() => { setRevisionFor(t.id); setRevisionNote(''); setActionError(''); }}
-                              className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-700 transition hover:bg-amber-100 disabled:opacity-50 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400"
-                            >Request Revision</button>
+                              className="h-7 whitespace-nowrap rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 text-[12px] font-medium text-amber-700 transition hover:bg-amber-100 disabled:opacity-50 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400"
+                            >Revision</button>
                           </div>
                         ) : closed ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" /> Closed</span>
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-emerald-600 dark:text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" /> Closed</span>
                         ) : (
-                          <span className="text-[11px] text-gray-400 dark:text-zinc-500">View only</span>
+                          <span className="whitespace-nowrap text-[11px] text-gray-400 dark:text-zinc-500">View only</span>
                         )}
                       </td>
                     </tr>
