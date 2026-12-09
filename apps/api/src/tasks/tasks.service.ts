@@ -117,13 +117,18 @@ const TASK_WORKFLOWS: Record<string, { label: string; steps: WorkflowStep[] }> =
   },
 };
 
-export function taskWorkflow(task: { taskType?: string | null; clientApprovalRequired?: boolean | null; requiresApproval?: boolean | null }): { key: string; label: string; steps: WorkflowStep[] } {
+export function taskWorkflow(task: { taskType?: string | null; clientApprovalRequired?: boolean | null; approvalChain?: boolean | null; requiresApproval?: boolean | null }): { key: string; label: string; steps: WorkflowStep[] } {
   const type = task.taskType && TASK_WORKFLOWS[task.taskType] ? task.taskType : 'general';
   const def = TASK_WORKFLOWS[type];
   let steps = def.steps;
   // Sales tasks skip the review stages entirely unless approval is toggled on
   if (type === 'sales' && !task.requiresApproval) {
     steps = steps.filter((s) => s.key === 'work' || s.final);
+  }
+  // Optional Strategist → Admin chain: insert a Strategist Review step before Admin Review
+  if (task.approvalChain && type !== 'general' && steps.some((s) => s.key === 'admin_review')) {
+    const idx = steps.findIndex((s) => s.key === 'admin_review');
+    steps = [...steps.slice(0, idx), { key: 'strat_review', label: 'Strategist Review', status: 'in_review' }, ...steps.slice(idx)];
   }
   return { key: type, label: def.label, steps };
 }
@@ -499,7 +504,7 @@ export class TasksService {
     const { assigneeIds, ...fields } = dto;
     if (!manager) {
       // Employees may only edit description and remote-work fields on their own tasks
-      const allowed = ['description', 'workNote', 'deliverableUrl', 'approverId'];
+      const allowed = ['description', 'workNote', 'deliverableUrl', 'approverId', 'approvalChain'];
       for (const key of Object.keys(fields)) {
         if (!allowed.includes(key)) delete (fields as any)[key];
       }

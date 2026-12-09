@@ -397,17 +397,17 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
 
           {/* ============ 3-STEP WORKFLOW ============ */}
           <Card className="card-premium !border-emerald-200/70 dark:border-emerald-500/30/70">
-            <CardHeader className="pb-3 flex-row items-center justify-between space-y-0">
+            <CardHeader className="flex-col gap-2 space-y-0 pb-3 sm:flex-row sm:items-center sm:justify-between">
               <CardTitle className="text-sm font-semibold text-gray-900 dark:text-zinc-100">Submit &amp; Get Approval</CardTitle>
               <button
                 type="button"
                 onClick={sendWhatsApp}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#25D366]/10 px-3 text-[11px] font-bold text-[#128C7E] ring-1 ring-[#25D366]/40 transition hover:bg-[#25D366]/20"
+                className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-[#25D366]/10 px-3 text-[11px] font-bold text-[#128C7E] ring-1 ring-[#25D366]/40 transition hover:bg-[#25D366]/20 sm:h-8 sm:w-auto"
               >
                 <MessageCircle className="h-3.5 w-3.5" /> WhatsApp Update
               </button>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="space-y-5 p-4 sm:p-6">
               {/* STEP 1 — Attach work */}
               <div>
                 <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
@@ -431,27 +431,41 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
                 </div>
                 {pasteFlash && <p className="mt-1.5 text-center text-[11px] font-bold text-emerald-700 dark:text-emerald-400">Pasted via Ctrl+V ✓</p>}
 
-                {/* Deliverable previews */}
-                {(localPreview || imageAttachments.length > 0) && (
-                  <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                {/* Deliverable previews — uncropped media cards */}
+                {(localPreview || imageAttachments.length > 0 || videoAttachments.length > 0) && (
+                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
                     {localPreview && (
-                      <div className="relative overflow-hidden rounded-lg border border-emerald-200 dark:border-emerald-500/30">
+                      <div className="relative overflow-hidden rounded-xl border border-emerald-200 bg-slate-50 dark:border-emerald-500/30 dark:bg-zinc-900">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={localPreview.url} alt={localPreview.name} className="h-16 w-full object-cover" />
-                        <span className="absolute bottom-0 left-0 right-0 bg-emerald-600/90 px-1 py-0.5 text-center text-[8px] font-bold text-white">Uploading…</span>
+                        <img src={localPreview.url} alt={localPreview.name} className="h-32 w-full object-contain sm:h-36" />
+                        <span className="absolute bottom-0 left-0 right-0 bg-emerald-600/90 px-1.5 py-1 text-center text-[9px] font-bold text-white">Uploading…</span>
+                        <button type="button" onClick={() => setLocalPreview(null)} className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/50 text-white" aria-label="Remove"><XCircle className="h-3.5 w-3.5" /></button>
                       </div>
                     )}
-                    {imageAttachments.slice(0, 7).map((f: any) => (
-                      <a key={f.id} href={`${API_BASE}${f.url}`} target="_blank" rel="noreferrer" className="group relative overflow-hidden rounded-lg border border-gray-200 dark:border-zinc-800">
+                    {imageAttachments.map((f: any) => (
+                      <button key={f.id} type="button" onClick={() => setLightbox(`${API_BASE}${f.url}`)} className="group relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-left transition hover:border-emerald-300 hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-500/40">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={`${API_BASE}${f.url}`} alt={f.name} className="h-16 w-full object-cover transition group-hover:scale-105" />
+                        <img src={`${API_BASE}${f.url}`} alt={f.name} className="h-32 w-full object-cover transition group-hover:scale-[1.02] sm:h-36" />
+                        <span className="absolute bottom-0 left-0 right-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/70 to-transparent px-2 pb-1.5 pt-4">
+                          <span className="truncate text-[9px] font-semibold text-white">{f.name}</span>
+                          <ImageIcon className="h-3 w-3 shrink-0 text-white/80" />
+                        </span>
+                      </button>
+                    ))}
+                    {videoAttachments.map((f: any) => (
+                      <a key={f.id} href={`${API_BASE}${f.url}`} target="_blank" rel="noreferrer" className="group relative block overflow-hidden rounded-xl border border-slate-200 bg-slate-50 transition hover:border-emerald-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-500/40">
+                        <video src={`${API_BASE}${f.url}`} muted playsInline className="h-32 w-full object-cover sm:h-36" />
+                        <span className="absolute bottom-0 left-0 right-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/70 to-transparent px-2 pb-1.5 pt-4">
+                          <span className="truncate text-[9px] font-semibold text-white">{f.name}</span>
+                          <Film className="h-3 w-3 shrink-0 text-white/80" />
+                        </span>
                       </a>
                     ))}
                   </div>
                 )}
 
                 {/* Deliverable link */}
-                <div className="mt-3 flex gap-2">
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                   <div className="relative flex-1">
                     <Link2 className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400 dark:text-zinc-500" />
                     <input
@@ -465,21 +479,52 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
                     type="button"
                     disabled={!deliverableLink.trim() || saveLink.isPending || deliverableLink === task.deliverableUrl}
                     onClick={() => saveLink.mutate(deliverableLink.trim())}
-                    className="h-10 shrink-0 rounded-xl bg-slate-800 px-4 text-xs font-bold text-white transition hover:bg-slate-700 disabled:opacity-40"
+                    className="h-10 w-full shrink-0 rounded-xl bg-slate-800 px-4 text-xs font-bold text-white transition hover:bg-slate-700 disabled:opacity-40 sm:w-auto"
                   >
                     Save
                   </button>
                 </div>
               </div>
 
-              {/* STEP 2 — Approval tracker */}
+              {/* STEP 2 — Send approval to */}
+              {canWork && !closed && (
+                <div>
+                  <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white">2</span>
+                    Send approval to
+                  </p>
+                  <div className="rounded-xl border border-gray-100 bg-gray-50/50 p-3.5 dark:bg-[#1B1B1D]/50 sm:p-4">
+                    <ApproverSelector
+                      value={task.approverId}
+                      options={approverOptions ?? []}
+                      disabled={updateTask.isPending}
+                      onChange={(id) => updateTask.mutate({ approverId: id })}
+                    />
+                    {typeKey !== 'general' && (
+                      <label className="mt-2.5 flex cursor-pointer items-center gap-2.5 rounded-lg px-1 py-1">
+                        <input
+                          type="checkbox"
+                          checked={!!task.approvalChain}
+                          disabled={updateTask.isPending}
+                          onChange={(e) => updateTask.mutate({ approvalChain: e.target.checked })}
+                          className="h-4 w-4 rounded border-gray-300 text-emerald-600 dark:text-emerald-400"
+                        />
+                        <span className="text-xs font-medium text-gray-600 dark:text-zinc-300">Require Strategist review before final sign-off</span>
+                      </label>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 3 — Approval tracker */}
               <div>
                 <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white">2</span>
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white">3</span>
                   Approval progress
                 </p>
                 <div className="rounded-xl border border-gray-100 bg-gray-50/50 dark:bg-[#1B1B1D]/50 p-4">
-                  <div className="mb-4 flex items-start">
+                  <div className="mb-4 overflow-x-auto">
+                    <div className="flex min-w-[380px] items-start">
                     {steps.map((s, i) => {
                       const reached = closed || i < curIdx;
                       const current = !closed && i === curIdx;
@@ -502,19 +547,8 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
                         </div>
                       );
                     })}
-                  </div>
-
-                  {canWork && !closed && (
-                    <div className="mb-3">
-                      <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-zinc-500">Send Approval To</p>
-                      <ApproverSelector
-                        value={task.approverId}
-                        options={approverOptions ?? []}
-                        disabled={updateTask.isPending}
-                        onChange={(id) => updateTask.mutate({ approverId: id })}
-                      />
                     </div>
-                  )}
+                  </div>
 
                   {canAdvance && primaryCta && (
                     <div className="space-y-2">
@@ -930,9 +964,10 @@ function ApproverSelector({ value, options, onChange, disabled }: { value?: stri
     { k: 'strategist', label: 'Strategist' },
     { k: 'manager', label: 'Manager' },
   ];
+  const pillCls = (active: boolean) => `flex h-11 items-center justify-center rounded-xl px-2 text-[12px] font-bold ring-1 ring-inset transition disabled:opacity-40 ${active ? 'bg-emerald-600 text-white ring-emerald-600 shadow-sm' : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50 dark:bg-zinc-900 dark:text-zinc-300 dark:ring-zinc-700 dark:hover:bg-zinc-800'}`;
   return (
-    <div className="space-y-1.5">
-      <div className="flex gap-1">
+    <div className="space-y-2">
+      <div className="grid grid-cols-3 gap-1.5">
         {pills.map((p) => {
           const active = activeRole === p.k;
           const count = options.filter((o) => kindOf(o) === p.k).length;
@@ -946,18 +981,27 @@ function ApproverSelector({ value, options, onChange, disabled }: { value?: stri
                 const first = options.find((o) => kindOf(o) === p.k);
                 if (first) onChange(first.id);
               }}
-              className={`flex-1 rounded-lg px-2 py-1.5 text-[11px] font-bold ring-1 ring-inset transition disabled:opacity-40 ${active ? 'bg-emerald-600 text-white ring-emerald-600' : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50 dark:bg-zinc-900 dark:text-zinc-300 dark:ring-zinc-700 dark:hover:bg-zinc-800'}`}
+              className={pillCls(active)}
             >
               {p.label}
             </button>
           );
         })}
       </div>
+      {current && (
+        <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-2 dark:border-emerald-500/30 dark:bg-emerald-500/10/60">
+          <UserAvatar user={current} size="sm" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13px] font-semibold text-gray-800 dark:text-zinc-200">{fullName(current) || current.email}</p>
+            <p className="text-[10px] font-medium text-emerald-700 dark:text-emerald-400">{pills.find((p) => p.k === kindOf(current))?.label ?? 'Approver'}{current.employeeProfile?.designation ? ` · ${current.employeeProfile.designation}` : ''}</p>
+          </div>
+        </div>
+      )}
       <select
         value={value ?? ''}
         disabled={disabled || !members.length}
         onChange={(e) => onChange(e.target.value)}
-        className="h-9 w-full rounded-lg border border-gray-200 bg-white px-2 text-[13px] font-medium text-gray-800 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+        className="h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-[13px] font-medium text-gray-800 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
       >
         <option value="">{members.length ? 'Select approver…' : 'No approver available'}</option>
         {members.map((m) => (

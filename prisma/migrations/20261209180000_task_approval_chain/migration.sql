@@ -1,0 +1,1 @@
+ALTER TABLE "Task" ADD COLUMN "approvalChain" BOOLEAN NOT NULL DEFAULT false;

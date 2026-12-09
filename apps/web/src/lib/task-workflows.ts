@@ -81,11 +81,15 @@ export function taskTypeOf(task: { taskType?: string | null }): TaskTypeKey {
   return (task.taskType && task.taskType in TASK_WORKFLOWS ? task.taskType : 'general') as TaskTypeKey;
 }
 
-export function pipelineOf(task: { taskType?: string | null; requiresApproval?: boolean | null }): { key: TaskTypeKey; label: string; steps: WorkflowStepDef[] } {
+export function pipelineOf(task: { taskType?: string | null; requiresApproval?: boolean | null; approvalChain?: boolean | null }): { key: TaskTypeKey; label: string; steps: WorkflowStepDef[] } {
   const key = taskTypeOf(task);
   const def = TASK_WORKFLOWS[key];
   let steps = def.steps;
   if (key === 'sales' && !task.requiresApproval) steps = steps.filter((s) => s.key === 'work' || s.final);
+  if (task.approvalChain && key !== 'general' && steps.some((s) => s.key === 'admin_review')) {
+    const idx = steps.findIndex((s) => s.key === 'admin_review');
+    steps = [...steps.slice(0, idx), { key: 'strat_review', label: 'Strategist Review', status: 'in_review' }, ...steps.slice(idx)];
+  }
   return { key, label: def.label, steps };
 }
 

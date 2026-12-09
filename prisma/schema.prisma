@@ -443,6 +443,7 @@ model Task {
   category    String?
   taskType    String?
   clientApprovalRequired Boolean @default(false)
+  approvalChain Boolean @default(false)
   progress    Int      @default(0)
   requiresApproval Boolean @default(false)
   clientVisible Boolean @default(false)

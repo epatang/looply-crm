@@ -30,6 +30,11 @@ export class CreateTaskDto {
   @IsBoolean()
   clientApprovalRequired?: boolean;
 
+  /** When true, a Strategist Review step is inserted before the final Admin Review. */
+  @IsOptional()
+  @IsBoolean()
+  approvalChain?: boolean;
+
   @IsOptional()
   @IsBoolean()
   requiresApproval?: boolean;
