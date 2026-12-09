@@ -16,6 +16,8 @@ import {
   FileSpreadsheet,
   History,
   MessageSquare,
+  Download,
+  Send,
   Plus,
   RotateCcw,
   Search,
@@ -47,12 +49,12 @@ const STATUSES: Record<string, { label: string; tone: string }> = {
 };
 
 const TABS = [
-  { key: 'all', label: 'All Creatives' },
-  { key: 'submitted_strategy', label: 'Pending Strategy' },
-  { key: 'pending_manager', label: 'Pending Manager' },
-  { key: 'changes_requested', label: 'Changes Requested' },
-  { key: 'rejected', label: 'Rejected' },
-  { key: 'approved', label: 'Approved' },
+  { key: 'all', label: 'All Creatives', countKey: 'total' as const },
+  { key: 'submitted_strategy', label: 'Pending Strategy', countKey: 'pendingStrategy' as const },
+  { key: 'pending_manager', label: 'Pending Manager', countKey: 'pendingManager' as const },
+  { key: 'changes_requested', label: 'Changes Requested', countKey: 'changesRequested' as const },
+  { key: 'rejected', label: 'Rejected', countKey: 'rejected' as const },
+  { key: 'approved', label: 'Approved', countKey: 'finalApproved' as const },
 ];
 
 interface CreativePerson {
@@ -317,8 +319,13 @@ function CreativeCard({ item, onOpen }: { item: CreativeItem; onOpen: (id: strin
 
   const image = version?.mimeType?.startsWith('image/') || /\.(png|jpe?g|gif|webp)$/i.test(preview ?? version?.fileName ?? '');
   const video = version?.mimeType?.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(preview ?? version?.fileName ?? '');
+  const actionLabel =
+    item.status === 'submitted_strategy' ? 'Review Creative'
+    : item.status === 'pending_manager' ? 'Approve / Reject'
+    : ['strategy_changes_requested', 'strategy_rejected', 'manager_changes_requested', 'manager_rejected'].includes(item.status) ? 'Re-submit'
+    : 'View Details';
   return (
-    <button onClick={() => onOpen(item.id)} className="group overflow-hidden rounded-2xl border border-gray-100 bg-white dark:bg-[#111113] text-left shadow-sm transition hover:-translate-y-0.5 hover:border-brand-200 dark:border-brand-500/30 hover:shadow-md">
+    <div onClick={() => onOpen(item.id)} className="group cursor-pointer overflow-hidden rounded-2xl border border-gray-100 bg-white dark:bg-[#111113] text-left shadow-sm transition hover:-translate-y-0.5 hover:border-brand-200 dark:border-brand-500/30 hover:shadow-md">
       <div ref={previewContainer} className="relative flex h-40 items-center justify-center overflow-hidden bg-gray-50 dark:bg-[#1B1B1D]">
         {image && preview && <Image src={preview} alt={item.title} width={640} height={360} unoptimized className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]" />}
         {video && preview && <video src={preview} muted className="h-full w-full object-cover" />}
@@ -334,12 +341,19 @@ function CreativeCard({ item, onOpen }: { item: CreativeItem; onOpen: (id: strin
           <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-gray-300 transition group-hover:translate-x-0.5 group-hover:text-brand-600 dark:text-brand-400" />
         </div>
         <div className="mt-4"><WorkflowSteps status={item.status} /></div>
-        <div className="mt-4 flex items-center justify-between text-[11px] text-gray-400 dark:text-zinc-500">
+        <div className="mt-4 flex items-center justify-between gap-2 text-[11px] text-gray-400 dark:text-zinc-500">
           <span className="capitalize">{item.creativeType?.replace('_', ' ') ?? 'Graphic'}</span>
           <span>{item._count?.versions ?? 0} version{item._count?.versions === 1 ? '' : 's'}</span>
         </div>
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); onOpen(item.id); }}
+          className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-3 py-2 text-[11px] font-bold text-white shadow-sm transition hover:bg-brand-700"
+        >
+          {actionLabel} <ArrowRight className="h-3 w-3" />
+        </button>
       </div>
-    </button>
+    </div>
   );
 }
 
@@ -566,6 +580,12 @@ export function CreativeApprovalBoard() {
     onError: (error) => setFormError(errorMessage(error, 'Could not create the creative request.')),
   });
 
+  const deliver = useMutation({
+    mutationFn: () => api.post(`/creatives/${selectedId}/deliver`),
+    onSuccess: () => { refresh(); setFormError(''); },
+    onError: (error) => setFormError(errorMessage(error, 'Could not mark the creative as delivered.')),
+  });
+
   const uploadRevision = useMutation({
     mutationFn: async () => {
       setRevisionUploadProgress(0);
@@ -607,6 +627,7 @@ export function CreativeApprovalBoard() {
 
   const items = data?.items ?? [];
   const latest = detail?.versions?.[0];
+  const latestDownloadUrl = fileUrl(latest);
   const canEditCreative = !!detail && (
     manager || detail.createdById === user?.id || detail.assigneeId === user?.id
   );
@@ -638,24 +659,27 @@ export function CreativeApprovalBoard() {
 
       <div className="grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
         {[
-          { label: 'Total Creatives', value: dashboard?.total ?? '—', color: 'text-gray-900 dark:text-zinc-100', icon: FileImage },
-          { label: 'Pending Strategy', value: dashboard?.pendingStrategy ?? '—', color: 'text-sky-700 dark:text-sky-400', icon: Clock3 },
-          { label: 'Pending Manager', value: dashboard?.pendingManager ?? '—', color: 'text-emerald-700 dark:text-emerald-400', icon: BriefcaseBusiness },
-          { label: 'Changes Requested', value: dashboard?.changesRequested ?? '—', color: 'text-amber-700 dark:text-amber-400', icon: RotateCcw },
-          { label: 'Rejected', value: dashboard?.rejected ?? '—', color: 'text-rose-700 dark:text-rose-400', icon: Ban },
-          { label: 'Final Approved', value: dashboard?.finalApproved ?? '—', color: 'text-emerald-700 dark:text-emerald-400', icon: CheckCircle2 },
+          { label: 'Total Creatives', value: dashboard?.total ?? '—', color: 'text-gray-900 dark:text-zinc-100', icon: FileImage, tab: 'all' },
+          { label: 'Pending Strategy', value: dashboard?.pendingStrategy ?? '—', color: 'text-sky-700 dark:text-sky-400', icon: Clock3, tab: 'submitted_strategy' },
+          { label: 'Pending Manager', value: dashboard?.pendingManager ?? '—', color: 'text-emerald-700 dark:text-emerald-400', icon: BriefcaseBusiness, tab: 'pending_manager' },
+          { label: 'Changes Requested', value: dashboard?.changesRequested ?? '—', color: 'text-amber-700 dark:text-amber-400', icon: RotateCcw, tab: 'changes_requested' },
+          { label: 'Rejected', value: dashboard?.rejected ?? '—', color: 'text-rose-700 dark:text-rose-400', icon: Ban, tab: 'rejected' },
+          { label: 'Final Approved', value: dashboard?.finalApproved ?? '—', color: 'text-emerald-700 dark:text-emerald-400', icon: CheckCircle2, tab: 'approved' },
         ].map((stat) => {
           const Icon = stat.icon;
+          const active = tab === stat.tab;
           return (
-            <Card key={stat.label} className="card-premium">
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gray-50 dark:bg-[#1B1B1D] text-gray-500 dark:text-zinc-400"><Icon className="h-4 w-4" /></span>
-                  <span className={`text-2xl font-semibold tabular-nums ${stat.color}`}>{stat.value}</span>
-                </div>
-                <p className="mt-3 text-[11px] font-medium text-gray-500 dark:text-zinc-400">{stat.label}</p>
-              </CardContent>
-            </Card>
+            <button key={stat.label} type="button" onClick={() => setTab(stat.tab)} className="text-left">
+              <Card className={`card-premium h-full transition ${active ? 'border-emerald-300 ring-2 ring-emerald-500/30 dark:border-emerald-500/50' : 'cursor-pointer hover:-translate-y-0.5 hover:shadow-md'}`}>
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gray-50 dark:bg-[#1B1B1D] text-gray-500 dark:text-zinc-400"><Icon className="h-4 w-4" /></span>
+                    <span className={`text-2xl font-semibold tabular-nums ${stat.color}`}>{stat.value}</span>
+                  </div>
+                  <p className="mt-3 text-[11px] font-medium text-gray-500 dark:text-zinc-400">{stat.label}</p>
+                </CardContent>
+              </Card>
+            </button>
           );
         })}
       </div>
@@ -670,6 +694,7 @@ export function CreativeApprovalBoard() {
                 className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${tab === item.key ? 'bg-brand-50 dark:bg-brand-500/10 text-brand-700 dark:text-brand-300' : 'text-gray-500 dark:text-zinc-400 hover:bg-gray-50 dark:bg-[#1B1B1D] hover:text-gray-800 dark:text-zinc-200'}`}
               >
                 {item.label}
+                {dashboard && <span className={`ml-1.5 rounded-full px-1.5 py-px text-[10px] font-bold tabular-nums ${tab === item.key ? 'bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300' : 'bg-gray-100 text-gray-500 dark:bg-zinc-800 dark:text-zinc-400'}`}>{dashboard[item.countKey] ?? 0}</span>}
               </button>
             ))}
           </div>
@@ -869,6 +894,31 @@ export function CreativeApprovalBoard() {
                           <Button size="sm" onClick={() => setAction('approve')} className="gradient-brand-btn text-white"><Check className="h-3.5 w-3.5" />Approve</Button>
                           <Button size="sm" variant="outline" onClick={() => setAction('changes')}><RotateCcw className="h-3.5 w-3.5" />Request changes</Button>
                           <Button size="sm" variant="outline" onClick={() => setAction('reject')} className="border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-400"><Ban className="h-3.5 w-3.5" />Reject</Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {detail.status === 'final_approved' && manager && (
+                    <Card className="border-emerald-200 bg-emerald-50/60 dark:border-emerald-500/30 dark:bg-emerald-500/10/60">
+                      <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-300">Final approved — ready to publish</p>
+                          <p className="mt-1 text-xs text-emerald-700/80 dark:text-emerald-400/80">Approved by Strategy &amp; Manager. Post to Social marks it Delivered; download the asset bundle for the content calendar.</p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {latestDownloadUrl && (
+                            <a
+                              href={latestDownloadUrl}
+                              download={latest?.fileName ?? 'creative-asset'}
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3 py-2 text-xs font-bold text-emerald-700 transition hover:bg-emerald-50 dark:border-emerald-500/40 dark:bg-[#111113] dark:text-emerald-300 dark:hover:bg-emerald-500/10"
+                            >
+                              <Download className="h-3.5 w-3.5" /> Download Assets
+                            </a>
+                          )}
+                          <Button size="sm" onClick={() => { setFormError(''); deliver.mutate(); }} disabled={deliver.isPending} className="gradient-brand-btn text-white">
+                            <Send className="h-3.5 w-3.5" /> {deliver.isPending ? 'Posting…' : 'Post to Social'}
+                          </Button>
                         </div>
                       </CardContent>
                     </Card>
