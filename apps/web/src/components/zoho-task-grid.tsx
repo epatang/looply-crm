@@ -179,10 +179,11 @@ function TimelogCell({ taskId }: { taskId: string }) {
 
 function ZohoTaskGridImpl({
   tasks, groupBy, users, onEdit, onStatus, canEdit, onDelete,
-  viewerRole, viewerId, onSubmitApproval, onReview,
+  viewerRole, viewerId, onSubmitApproval, onReview, flat,
 }: {
   tasks: any[];
   groupBy: string;
+  flat?: boolean;
   users?: any[];
   onEdit?: (t: any) => void;
   onStatus?: (id: string, status: string) => void;
@@ -216,7 +217,13 @@ function ZohoTaskGridImpl({
     setTimeout(() => setSubmitting(false), 800);
   };
 
-  const groups = useMemo(() => buildGroups(groupBy, tasks, users ?? []), [groupBy, tasks, users]);
+  // Flat mode (default view): merge every group into one so no subheader dividers render
+  const groups = useMemo<ReturnType<typeof buildGroups>>(
+    () => (flat
+      ? [{ key: '__flat', label: '', tasks } as ReturnType<typeof buildGroups>[number]]
+      : buildGroups(groupBy, tasks, users ?? [])),
+    [flat, groupBy, tasks, users],
+  );
   const showGroupChrome = groups.length > 1;
   const isOpen = (k: string) => openGroups[k] ?? true; // expanded by default
   const toggleGroup = (k: string) => setOpenGroups((m) => ({ ...m, [k]: !isOpen(k) }));

@@ -126,6 +126,7 @@ function TasksPageInner() {
   const [editing, setEditing] = useState<any>(null);
   const isAdmin = role === 'admin';
   const [groupTab, setGroupTab] = useState<'tasklist' | 'project' | 'employee' | 'strategist' | 'manager'>(manager ? 'strategist' : 'tasklist');
+  const [groupTouched, setGroupTouched] = useState(false);
   const [viewFilter] = useState<'all' | 'open' | 'overdue' | 'completed'>('all');
   const [ownerId, setOwnerId] = useState('all');
   const [completionMember, setCompletionMember] = useState('all');
@@ -577,7 +578,7 @@ function TasksPageInner() {
               className="h-8 w-full rounded-lg border border-slate-200 dark:border-zinc-800 bg-gray-50/60 dark:bg-[#1B1B1D]/60 pl-7 pr-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:bg-white dark:bg-[#111113] transition-all duration-200 sm:pl-9 sm:pr-3 sm:text-sm"
             />
           </div>
-          <select value={groupTab} onChange={(e) => { setGroupTab(e.target.value as any); setOwnerId('all'); }} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
+          <select value={groupTab} onChange={(e) => { setGroupTab(e.target.value as any); setGroupTouched(true); setOwnerId('all'); }} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
             <option value="tasklist">Group By: Task List</option>
             <option value="project">Group By: Project-Wise</option>
             <option value="employee">Group By: Owner / Employee-Wise</option>
@@ -659,6 +660,7 @@ function TasksPageInner() {
         <ZohoTaskGrid
           tasks={displayTasks}
           groupBy={groupTab}
+          flat={!groupTouched}
           users={users?.users ?? users ?? []}
           canEdit={manager}
           onEdit={openEdit}
