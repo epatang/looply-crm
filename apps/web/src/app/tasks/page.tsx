@@ -23,6 +23,7 @@ import { useToast, errorMessage } from '@/components/ui/toast';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { TaskSubtasksBuilder, subtaskTitles, type SubtaskDraft } from '@/components/task-subtasks-builder';
 import Link from 'next/link';
+import { cn } from '@/lib/utils';
 
 const STATUS_COLUMNS = ['todo', 'in_progress', 'in_review', 'changes_requested', 'completed'];
 const TASK_CATEGORIES = ['Design', 'Video / Reel', 'Social Media', 'Content / Copywriting', 'Paid Ads', 'Web / Tech', 'SEO', 'Strategy', 'Client Revision', 'Other'];
@@ -131,6 +132,8 @@ function TasksPageInner() {
   const [completionMember, setCompletionMember] = useState('all');
   const [subtasks, setSubtasks] = useState<SubtaskDraft[]>([]);
   const [quick, setQuick] = useState<'active' | 'done' | 'overdue' | null>(null);
+  const [lifecycle, setLifecycle] = useState<'active' | 'completed'>('active');
+  const [workflowChoice, setWorkflowChoice] = useState<'standard' | 'review' | 'client'>('review');
   const approvalView: 'all' | 'toApprove' | 'raised' =
     searchParams.get('approval') === 'toApprove' ? 'toApprove' : searchParams.get('approval') === 'raised' ? 'raised' : 'all';
   const [formError, setFormError] = useState('');
@@ -269,6 +272,7 @@ function TasksPageInner() {
       assigneeIds: (task.assignees ?? []).map((a: any) => a.userId ?? a.user?.id).filter(Boolean),
       approverId: task.approverId ?? '',
     });
+    setWorkflowChoice(task.clientVisible ? 'client' : task.requiresApproval ? 'review' : 'standard');
     const cat = task.category ?? '';
     setCatChoice(TASK_CATEGORIES.includes(cat) ? cat : cat ? 'Other' : '');
     setCustomCategory(cat && !TASK_CATEGORIES.includes(cat) ? cat : '');
@@ -296,7 +300,11 @@ function TasksPageInner() {
   // Inline status updates from grouped views
   const updateStatus = useMutation({
     mutationFn: ({ id, status }: { id: string; status: string }) => api.post(`/tasks/${id}/status`, { status }),
-    onSuccess: invalidateTasks,
+    onSuccess: (_d, vars) => {
+      invalidateTasks();
+      if (DONE_STATUSES.includes(vars.status)) toast.success('Task completed', 'Moved to Completed view');
+      else if (['in_progress', 'todo'].includes(vars.status)) toast.success('Task reopened', 'Moved back to Active view');
+    },
   });
 
   // Two-tier approval routing: employee → Strategist or Admin; strategist → Admin
@@ -311,14 +319,26 @@ function TasksPageInner() {
   const reviewTask = useMutation({
     mutationFn: ({ id, action }: { id: string; action: 'approve' | 'changes' }) =>
       api.post(`/tasks/${id}/review`, { action }).then((r) => r.data),
-    onSuccess: invalidateTasks,
+    onSuccess: (_d, vars) => {
+      invalidateTasks();
+      if (vars.action === 'approve') toast.success('Task completed', 'Moved to Completed view');
+      else toast.success('Changes requested', 'Returned to the assignee');
+    },
   });
 
   // Quick KPI filters (Active / Done / Overdue) + toolbar view filter
   const DONE_STATUSES = ['completed', 'approved'];
+  // Universal lifecycle split: Active (non-completed) vs Completed archive view
+  const lifecycleCounts = useMemo(() => ({
+    active: tasks.filter((t: any) => !DONE_STATUSES.includes(t.status)).length,
+    completed: tasks.filter((t: any) => DONE_STATUSES.includes(t.status)).length,
+  }), [tasks]);
   const effectiveQuick = quick ?? (viewFilter === 'overdue' ? 'overdue' : viewFilter === 'completed' ? 'done' : viewFilter === 'open' ? 'active' : null);
   const displayTasks = useMemo(() => {
     return tasks.filter((t: any) => {
+      // Lifecycle gate: Active view hides completed/approved; Completed view shows only those
+      if (lifecycle === 'active' && DONE_STATUSES.includes(t.status)) return false;
+      if (lifecycle === 'completed' && !DONE_STATUSES.includes(t.status)) return false;
       if (status === 'pending_approval' && !['in_review', 'changes_requested', 'approved'].includes(t.status)) return false;
       if (effectiveQuick === 'done' && !DONE_STATUSES.includes(t.status)) return false;
       if (effectiveQuick === 'active' && (DONE_STATUSES.includes(t.status) || t.status === 'cancelled')) return false;
@@ -350,7 +370,7 @@ function TasksPageInner() {
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks, effectiveQuick, ownerId, groupTab, completionMember]);
+  }, [tasks, effectiveQuick, ownerId, groupTab, completionMember, lifecycle, status]);
 
   // Owner filter options — every assignee across the loaded task set
   const ownerOptions = useMemo(() => {
@@ -541,7 +561,7 @@ function TasksPageInner() {
             </button>
           </div>
           {manager && (
-            <Button onClick={() => { setEditing(null); setForm({ ...emptyForm, assigneeIds: [], approverId: '' }); setCatChoice(''); setCustomCategory(''); setFormError(''); saveTask.reset(); setShowCreate(true); }} className="gradient-brand-btn h-8 whitespace-nowrap rounded-xl border-0 px-2.5 text-xs text-white shadow-md shadow-brand-500/25 btn-micro sm:px-4">
+            <Button onClick={() => { setEditing(null); setForm({ ...emptyForm, assigneeIds: [], approverId: '' }); setWorkflowChoice('standard'); setCatChoice(''); setCustomCategory(''); setFormError(''); saveTask.reset(); setShowCreate(true); }} className="gradient-brand-btn h-8 whitespace-nowrap rounded-xl border-0 px-2.5 text-xs text-white shadow-md shadow-brand-500/25 btn-micro sm:px-4">
               <Plus className="mr-1 h-4 w-4" /> New Task
             </Button>
           )}
@@ -582,6 +602,23 @@ function TasksPageInner() {
             <option value="on_hold">On Hold</option>
             <option value="cancelled">Cancelled</option>
           </select>
+          {/* Universal lifecycle toggle: Active work vs Completed archive */}
+          <div className="flex shrink-0 items-center rounded-lg border border-slate-200 bg-white p-0.5 dark:border-zinc-800 dark:bg-zinc-900">
+            <button
+              type="button"
+              onClick={() => setLifecycle('active')}
+              className={cn('whitespace-nowrap rounded-md px-2.5 py-1 text-[11px] font-bold transition sm:px-3 sm:text-xs', lifecycle === 'active' ? 'bg-[#059669] text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200')}
+            >
+              Active ({lifecycleCounts.active})
+            </button>
+            <button
+              type="button"
+              onClick={() => setLifecycle('completed')}
+              className={cn('whitespace-nowrap rounded-md px-2.5 py-1 text-[11px] font-bold transition sm:px-3 sm:text-xs', lifecycle === 'completed' ? 'bg-[#059669] text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200')}
+            >
+              Completed ({lifecycleCounts.completed})
+            </button>
+          </div>
           <select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
             <option value="all">All Teams</option>
             {teamDepartmentOptions.map((o) => (
@@ -624,7 +661,11 @@ function TasksPageInner() {
       {!isLoading && analyticsTasks.length > 0 && (
         <TaskProgressOverview
           tasks={analyticsTasks}
-          onSelectStage={(s) => setStatus(s ?? 'all')}
+          onSelectStage={(s) => {
+            // Completed mini-card → switch to the Completed lifecycle view
+            if (s === 'completed') { setLifecycle('completed'); setStatus('all'); }
+            else { setLifecycle('active'); setStatus(s ?? 'all'); }
+          }}
           onQuickFilter={(k) => setQuick((q) => (q === k ? null : k))}
           quickActive={effectiveQuick}
           scopeLabel={groupTab !== 'tasklist' ? GROUP_LABELS[groupTab] : undefined}
@@ -853,6 +894,27 @@ function TasksPageInner() {
                       ) : undefined,
                   }}
                 />
+                {/* Universal 6-stage workflow template — maps onto requiresApproval/clientVisible flags */}
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-zinc-500">Workflow template</label>
+                  <select
+                    value={workflowChoice}
+                    onChange={(e) => {
+                      const v = e.target.value as 'standard' | 'review' | 'client';
+                      setWorkflowChoice(v);
+                      setForm({
+                        ...form,
+                        requiresApproval: v !== 'standard',
+                        clientVisible: v === 'client',
+                      });
+                    }}
+                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                  >
+                    <option value="standard">General / Standard — In Progress → Completed</option>
+                    <option value="review">Review Required — In Progress → Submitted → Under Review → Completed</option>
+                    <option value="client">Multi-Stage / Client Deliverable — + Client Approval → Completed</option>
+                  </select>
+                </div>
                 <AssigneePopoverSelect
                   label="Send for Approval to"
                   placeholder="No specific approver"
