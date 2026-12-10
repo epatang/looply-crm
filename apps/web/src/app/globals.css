@@ -460,6 +460,9 @@
 @keyframes fadeInBlur { from { opacity: 0; filter: blur(8px); transform: translateY(10px); } to { opacity: 1; filter: blur(0); transform: translateY(0); } }
 @keyframes rotateIn { from { opacity: 0; transform: rotate(-8deg) scale(0.9); } to { opacity: 1; transform: rotate(0) scale(1); } }
 @keyframes scaleInCircle { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
+@keyframes sparkDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes pingDot { 0% { transform: scale(0.5); opacity: 0.7; } 100% { transform: scale(3); opacity: 0; } }
+@keyframes areaRise { from { opacity: 0; } to { opacity: 1; } }
 
 @layer utilities {
   /* children cascade in one after another */
@@ -513,6 +516,11 @@
   .animate-fade-in-blur { animation: fadeInBlur 0.7s var(--ease-spring) forwards; }
   .animate-rotate-in { animation: rotateIn 0.5s var(--ease-spring) forwards; }
   .animate-scale-in-circle { animation: scaleInCircle 0.4s var(--ease-spring) forwards; }
+
+  /* KPI sparkline draw-in (pair with pathLength={1} + strokeDasharray={1}) */
+  .animate-spark { animation: sparkDraw 1.15s var(--ease-out) 0.25s both; }
+  .animate-spark-area { animation: areaRise 0.9s ease 0.55s both; }
+  .animate-ping-dot { transform-box: fill-box; transform-origin: center; animation: pingDot 1.9s ease-out 1.1s infinite; }
 
   /* Smooth transitions for interactive elements */
   .smooth-transition { transition: all 0.3s var(--ease-out); }

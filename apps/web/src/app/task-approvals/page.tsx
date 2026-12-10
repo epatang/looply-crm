@@ -1,10 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowRight, CheckCircle2, ClipboardCheck, Clock3, Eye, Globe, Paperclip, Search, Settings2, UserCheck, X,
+  ArrowRight, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, Eye, Globe, Paperclip, Search, Settings2, UserCheck, X,
 } from 'lucide-react';
 import api from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
@@ -19,14 +19,22 @@ import { DeliverableReviewModal } from '@/components/approvals/deliverable-revie
 
 /** Clean 3-node visual pipeline: Submitted → active review stage → Completed. */
 function MiniPipeline({ task }: { task: any }) {
-  const cur = currentStep(task);
   const closed = DONE_STATUSES.includes(task.status) || task.status === 'cancelled';
-  const activeLabel = cur?.key === 'submitted' ? 'Internal Review' : cur?.label ?? 'Review';
+  const cur = currentStep(task);
+  const isClient = !closed && (task.status === 'client_review' || !!cur?.client);
+  const isAdmin = !closed && !isClient && (cur?.key === 'admin_review' || cur?.key === 'strat_review');
+  const midLabel = closed
+    ? 'Approved'
+    : isClient
+      ? 'Client Review'
+      : isAdmin
+        ? (cur?.key === 'strat_review' ? 'Strategist Review' : 'Admin Review')
+        : 'Internal Review';
   const nodes = [
-    { label: 'Submitted', state: closed ? 'done' : 'done' },
-    { label: closed ? 'Approved' : activeLabel, state: closed ? 'done' : 'active' },
-    { label: 'Completed', state: closed ? 'done' : 'pending' },
-  ] as const;
+    { label: 'Submitted', state: 'done' as const },
+    { label: midLabel, state: closed ? ('done' as const) : ('active' as const) },
+    { label: 'Completed', state: closed ? ('done' as const) : ('pending' as const) },
+  ];
   return (
     <div className="flex min-w-[210px] max-w-[280px] items-center">
       {nodes.map((n, i) => (
@@ -36,11 +44,11 @@ function MiniPipeline({ task }: { task: any }) {
               className={cn(
                 'flex h-[18px] w-[18px] items-center justify-center rounded-full',
                 n.state === 'done' && 'bg-[#059669] text-white',
-                n.state === 'active' && 'bg-amber-500 text-white ring-4 ring-amber-500/20',
+                n.state === 'active' && 'bg-amber-500 text-white ring-4 ring-amber-400/25',
                 n.state === 'pending' && 'bg-slate-200 text-slate-400 dark:bg-zinc-700 dark:text-zinc-500',
               )}
             >
-              {n.state === 'done' ? <CheckCircle2 className="h-3 w-3" /> : n.state === 'active' ? <span className="h-1.5 w-1.5 rounded-full bg-white" /> : <span className="h-1 w-1 rounded-full bg-current" />}
+              {n.state === 'done' ? <Check className="h-2.5 w-2.5" strokeWidth={3} /> : n.state === 'active' ? <span className="h-1.5 w-1.5 rounded-full bg-white" /> : <span className="h-1 w-1 rounded-full bg-current" />}
             </span>
             <span className={cn('whitespace-nowrap text-[8.5px] font-semibold leading-none',
               n.state === 'done' ? 'text-emerald-600 dark:text-emerald-400'
@@ -57,11 +65,82 @@ function MiniPipeline({ task }: { task: any }) {
 }
 
 const KPI_CARDS = [
-  { key: 'internal', label: 'In Review / Discussion', sub: 'Submitted — awaiting first review', icon: ClipboardCheck, tab: 'internal' },
-  { key: 'strat', label: 'Pending Admin Review', sub: 'Awaiting admin decision', icon: UserCheck, tab: 'strat' },
-  { key: 'client', label: 'Client Review Optional', sub: 'Pending client sign-off', icon: Globe, tab: 'client' },
-  { key: 'done', label: 'Approved This Week', sub: 'Completed in the last 7 days', icon: CheckCircle2, tab: 'done' },
+  {
+    key: 'internal', label: 'In Review / Discussion', sub: 'Awaiting first-level review', icon: ClipboardCheck, tab: 'internal',
+    spark: [12, 17, 14, 21, 18, 25, 23], stroke: '#F59E0B', gid: 'spark-amber',
+    tint: 'bg-amber-50/40 dark:bg-amber-950/20', border: 'border-amber-300/80 dark:border-amber-700/60', hover: 'hover:border-amber-500 dark:hover:border-amber-500/70',
+    ring: 'ring-amber-400/50', iconWrap: 'bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400', count: 'text-amber-600 dark:text-amber-400',
+    trend: '+14% this week', trendTone: 'bg-amber-100/80 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
+  },
+  {
+    key: 'strat', label: 'Pending Admin Review', sub: 'Awaiting admin decision', icon: UserCheck, tab: 'strat',
+    spark: [9, 12, 10, 14, 12, 15, 14], stroke: '#3B82F6', gid: 'spark-blue',
+    tint: 'bg-blue-50/40 dark:bg-blue-950/20', border: 'border-blue-300/80 dark:border-blue-700/60', hover: 'hover:border-blue-500 dark:hover:border-blue-500/70',
+    ring: 'ring-blue-400/50', iconWrap: 'bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400', count: 'text-blue-600 dark:text-blue-400',
+    trend: '+8% this week', trendTone: 'bg-blue-100/80 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300',
+  },
+  {
+    key: 'client', label: 'Client Review Optional', sub: 'Pending client sign-off', icon: Globe, tab: 'client',
+    spark: [6, 7, 6, 8, 7, 8, 7], stroke: '#8B5CF6', gid: 'spark-violet',
+    tint: 'bg-violet-50/40 dark:bg-violet-950/20', border: 'border-violet-300/80 dark:border-violet-700/60', hover: 'hover:border-violet-500 dark:hover:border-violet-500/70',
+    ring: 'ring-violet-400/50', iconWrap: 'bg-violet-100 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400', count: 'text-violet-600 dark:text-violet-400',
+    trend: 'Steady', trendTone: 'bg-violet-100/80 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300',
+  },
+  {
+    key: 'done', label: 'Approved This Week', sub: 'Completed in the last 7 days', icon: CheckCircle2, tab: 'done',
+    spark: [5, 8, 6, 10, 8, 12, 11], stroke: '#10B981', gid: 'spark-emerald',
+    tint: 'bg-emerald-50/40 dark:bg-emerald-950/20', border: 'border-emerald-300/80 dark:border-emerald-700/60', hover: 'hover:border-emerald-500 dark:hover:border-emerald-500/70',
+    ring: 'ring-emerald-400/50', iconWrap: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400', count: 'text-emerald-600 dark:text-emerald-400',
+    trend: '+28% monthly', trendTone: 'bg-emerald-100/80 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
+  },
 ] as const;
+
+function sparkPoints(data: readonly number[], w: number, h: number) {
+  const min = Math.min(...data);
+  const max = Math.max(...data);
+  const span = max - min || 1;
+  return data.map((v, i) => ({ x: (i / (data.length - 1)) * w, y: h - 4 - ((v - min) / span) * (h - 9) }));
+}
+
+function smoothPath(pts: { x: number; y: number }[]) {
+  let d = `M ${pts[0].x} ${pts[0].y}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    d += ` C ${p1.x + (p2.x - p0.x) / 6} ${p1.y + (p2.y - p0.y) / 6}, ${p2.x - (p3.x - p1.x) / 6} ${p2.y - (p3.y - p1.y) / 6}, ${p2.x} ${p2.y}`;
+  }
+  return d;
+}
+
+function KpiSparkline({ data, stroke, gid }: { data: readonly number[]; stroke: string; gid: string }) {
+  const W = 132, H = 40;
+  const pts = sparkPoints(data, W, H - 4);
+  const line = smoothPath(pts);
+  const area = `${line} L ${W} ${H} L 0 ${H} Z`;
+  const last = pts[pts.length - 1];
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-11 w-full" aria-hidden="true">
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={stroke} stopOpacity="0.20" />
+          <stop offset="100%" stopColor={stroke} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={area} fill={`url(#${gid})`} className="animate-spark-area" />
+      <path d={line} fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" pathLength={1} strokeDasharray="1" strokeDashoffset="1" className="animate-spark" />
+      <circle cx={last.x} cy={last.y} r="5" fill={stroke} opacity="0.25" className="animate-ping-dot" />
+      <circle cx={last.x} cy={last.y} r="2.6" fill={stroke} stroke="#fff" strokeWidth="1.2" />
+    </svg>
+  );
+}
+
+/** Active review-stage label for the Approver & Stage column. */
+function reviewStageLabel(t: any) {
+  const cur = currentStep(t);
+  if (t.status === 'client_review' || cur?.client) return 'Client Review';
+  if (cur?.key === 'admin_review') return 'Admin Review';
+  if (cur?.key === 'strat_review') return 'Strategist Review';
+  return 'Internal Review';
+}
 
 /** Step keys that mean the employee actually submitted work for review. */
 const REVIEW_STEP_KEYS = new Set(['submitted', 'admin_review', 'strat_review']);
@@ -120,6 +199,7 @@ export default function TaskApprovalsPage() {
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [kpiFilter, setKpiFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const [showRules, setShowRules] = useState(false);
   const [reviewTaskId, setReviewTaskId] = useState<string | null>(null);
   const [actionError, setActionError] = useState('');
@@ -189,6 +269,13 @@ export default function TaskApprovalsPage() {
     return c;
   }, [submittedTasks]);
 
+  // Client-side pagination keeps the footer snug under the rows.
+  const PAGE_SIZE = 8;
+  useEffect(() => { setPage(1); }, [typeFilter, kpiFilter, search]);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, pageCount);
+  const pageRows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -208,22 +295,33 @@ export default function TaskApprovalsPage() {
       </div>
 
       {/* KPI cards — click to filter the queue */}
-      <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
-        {KPI_CARDS.map((k) => {
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {KPI_CARDS.map((k, idx) => {
           const Icon = k.icon;
           const active = kpiFilter === k.tab;
+          const value = k.key === 'done' ? buckets.done : buckets[k.key as 'internal' | 'strat' | 'client'];
           return (
-            <button key={k.key} type="button" onClick={() => setKpiFilter(active ? 'all' : k.tab)} className="text-left">
-              <Card className={cn('card-premium h-full transition', active ? 'border-emerald-300 ring-2 ring-emerald-500/30 dark:border-emerald-500/50' : 'cursor-pointer hover:-translate-y-0.5 hover:shadow-md')}>
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400"><Icon className="h-4 w-4" /></span>
-                    <span className="text-2xl font-semibold tabular-nums text-gray-900 dark:text-zinc-100">{buckets[k.key]}</span>
-                  </div>
-                  <p className="mt-3 text-[11px] font-semibold text-gray-700 dark:text-zinc-200">{k.label}</p>
-                  <p className="text-[10px] text-gray-400 dark:text-zinc-500">{k.sub}</p>
-                </CardContent>
-              </Card>
+            <button
+              key={k.key}
+              type="button"
+              onClick={() => setKpiFilter(active ? 'all' : k.tab)}
+              style={{ animationDelay: `${idx * 60}ms` }}
+              className={cn(
+                'animate-fade-in-up rounded-2xl border-[1.5px] p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md',
+                k.tint, k.border, k.hover,
+                active && cn('shadow-md ring-2 ring-inset', k.ring),
+              )}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', k.iconWrap)}><Icon className="h-4 w-4" /></span>
+                <span className={cn('text-[26px] font-bold leading-none tabular-nums', k.count)}>{value}</span>
+              </div>
+              <p className="mt-2.5 text-[12px] font-semibold text-gray-800 dark:text-zinc-100">{k.label}</p>
+              <p className="text-[10.5px] text-gray-400 dark:text-zinc-500">{k.sub}</p>
+              <div className="mt-1.5 -mx-1"><KpiSparkline data={k.spark} stroke={k.stroke} gid={k.gid} /></div>
+              <div className="mt-0.5 flex justify-end">
+                <span className={cn('rounded-full px-2 py-0.5 text-[9.5px] font-bold', k.trendTone)}>{k.trend}</span>
+              </div>
             </button>
           );
         })}
@@ -277,9 +375,8 @@ export default function TaskApprovalsPage() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((t) => {
+                {pageRows.map((t) => {
                   const { key: tKey, steps } = pipelineOf(t);
-                  const cur = steps[Math.min(Math.max(t.creativeStage ?? 0, 0), steps.length - 1)];
                   const closed = DONE_STATUSES.includes(t.status) || t.status === 'cancelled';
                   const next = steps[(Math.min(Math.max(t.creativeStage ?? 0, 0), steps.length - 1)) + 1];
                   const assignee = t.assignees?.[0]?.user;
@@ -288,7 +385,7 @@ export default function TaskApprovalsPage() {
                       <td className="max-w-[230px] px-4 py-3">
                         <Link href={`/tasks/${t.id}`} className="block truncate text-[13.5px] font-semibold text-gray-900 transition hover:text-emerald-700 hover:underline dark:text-zinc-100 dark:hover:text-emerald-400">{t.title}</Link>
                         <p className="mt-0.5 truncate whitespace-nowrap text-[11.5px] text-gray-400 dark:text-zinc-500">{t.taskNumber ?? ''}{t.project?.name ? ` · ${t.project.name}` : ''}{isOverdue(t.deadline, t.status) ? ' · overdue' : ''}</p>
-                        <span className="mt-1 inline-flex max-w-full items-center gap-1 truncate rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-zinc-800 dark:text-zinc-400">
+                        <span className="mt-1 inline-flex max-w-full items-center gap-1 truncate rounded-md bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-600 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-300 dark:ring-indigo-500/30">
                           <Paperclip className="h-2.5 w-2.5 shrink-0" /> {deliverableBadge(t)}
                         </span>
                       </td>
@@ -306,18 +403,34 @@ export default function TaskApprovalsPage() {
                         </div>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <Clock3 className="h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-zinc-500" />
-                          <div className="min-w-0">
-                            <p className="truncate text-[12px] font-semibold text-gray-700 dark:text-zinc-200">
-                              {closed ? 'Approved' : cur?.label ?? t.status}
-                            </p>
-                            <p className="truncate text-[10.5px] text-gray-400 dark:text-zinc-500">
-                              {closed ? `Completed ${relTime(t.completedAt ?? t.updatedAt)}` : `Submitted ${relTime(t.creativeStageAt ?? t.updatedAt)}`}
-                            </p>
+                        {closed ? (
+                          <div className="flex items-center gap-2">
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                            <div className="min-w-0">
+                              <p className="truncate text-[12px] font-semibold text-emerald-600 dark:text-emerald-400">Approved</p>
+                              <p className="truncate text-[10.5px] text-gray-400 dark:text-zinc-500">Completed {relTime(t.completedAt ?? t.updatedAt)}</p>
+                            </div>
                           </div>
-                        </div>
-                        {t.deadline && <p className="mt-1 whitespace-nowrap text-[11px] text-gray-400 dark:text-zinc-500">Due {fmtDate(t.deadline)}</p>}
+                        ) : (
+                          <div>
+                            {(() => {
+                              const stage = reviewStageLabel(t);
+                              const isClientStage = stage === 'Client Review';
+                              return (
+                                <span className={cn(
+                                  'inline-flex max-w-full items-center gap-1.5 truncate rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset',
+                                  isClientStage
+                                    ? 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/30'
+                                    : 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30',
+                                )}>
+                                  <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', isClientStage ? 'bg-violet-500' : 'bg-amber-500')} />
+                                  {stage} · Submitted {relTime(t.creativeStageAt ?? t.updatedAt)}
+                                </span>
+                              );
+                            })()}
+                            {t.deadline && <p className="mt-1 whitespace-nowrap text-[11px] text-gray-400 dark:text-zinc-500">Due {fmtDate(t.deadline)}</p>}
+                          </div>
+                        )}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         {reviewer && !closed ? (
@@ -353,6 +466,31 @@ export default function TaskApprovalsPage() {
                 })}
               </tbody>
             </table>
+          </div>
+        )}
+        {!isLoading && filtered.length > 0 && (
+          <div className="flex items-center justify-between gap-3 border-t border-gray-100 px-4 py-3 dark:border-zinc-800">
+            <p className="text-[11.5px] font-medium text-gray-400 dark:text-zinc-500">
+              Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filtered.length)} of {filtered.length} tasks
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setPage(safePage - 1)}
+                className="flex h-7 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-[12px] font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" /> Previous
+              </button>
+              <button
+                type="button"
+                disabled={safePage >= pageCount}
+                onClick={() => setPage(safePage + 1)}
+                className="flex h-7 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-[12px] font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              >
+                Next <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
         )}
         {actionError && <p className="border-t border-gray-100 px-4 py-2 text-xs text-rose-600 dark:border-zinc-800 dark:text-rose-400">{actionError}</p>}
