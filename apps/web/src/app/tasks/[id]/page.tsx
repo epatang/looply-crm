@@ -285,7 +285,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
   const subtaskDone = (task.checklists ?? []).filter((c: any) => c.completed).length;
 
   return (
-    <div className="mx-auto w-full max-w-4xl animate-fade-in px-3 py-3 sm:my-4 sm:px-0 sm:py-6">
+    <div className="mx-auto w-full max-w-[1380px] animate-fade-in px-3 py-3 sm:my-6 sm:px-6 lg:px-8">
       <CelebrationBurst active={celebrating} />
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
         {/* Top header bar */}
@@ -317,7 +317,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
 
         {error && <div className="mx-4 mt-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-400 sm:mx-5">{error}</div>}
 
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_290px]">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px]">
         <div className="min-w-0 space-y-4 p-3 sm:p-5 lg:border-r lg:border-slate-200 lg:dark:border-zinc-800">
           {/* ============ ADMIN REVIEW — Submitted Deliverables ============ */}
           {reviewer && !closed && (
@@ -418,12 +418,12 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white">1</span>
                   Deliverables &amp; proof
                 </p>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   {/* Left — dropzone */}
                   <div
                     onPaste={onPaste}
                     onClick={() => canWork && fileRef.current?.click()}
-                    className={`flex min-h-[156px] flex-col items-center justify-center rounded-xl border-2 border-dashed p-4 text-center transition ${canWork ? 'cursor-pointer border-emerald-200 bg-emerald-50/30 hover:border-emerald-300 hover:bg-emerald-50/60 dark:border-emerald-800/70 dark:bg-emerald-950/20 dark:hover:border-emerald-700/60 dark:hover:bg-emerald-950/30' : 'border-slate-200 bg-slate-50 dark:border-zinc-800 dark:bg-zinc-900/60'}`}
+                    className={`flex min-h-[170px] flex-col items-center justify-center rounded-xl border-2 border-dashed p-4 text-center transition md:h-[220px] ${canWork ? 'cursor-pointer border-emerald-200 bg-emerald-50/30 hover:border-emerald-300 hover:bg-emerald-50/60 dark:border-emerald-800/70 dark:bg-emerald-950/20 dark:hover:border-emerald-700/60 dark:hover:bg-emerald-950/30' : 'border-slate-200 bg-slate-50 dark:border-zinc-800 dark:bg-zinc-900/60'}`}
                   >
                     {uploadFile.isPending ? (
                       <Loader2 className="mx-auto h-6 w-6 animate-spin text-emerald-600 dark:text-emerald-400" />
@@ -448,17 +448,17 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
                   </div>
 
                   {/* Right — uncropped preview */}
-                  <div className="relative min-h-[156px] overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-zinc-800 dark:bg-zinc-950">
+                  <div className="relative min-h-[170px] overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-zinc-800 dark:bg-zinc-950 md:h-[220px]">
                     {localPreview ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={localPreview.url} alt={localPreview.name} className="h-full min-h-[156px] w-full object-contain" />
+                      <img src={localPreview.url} alt={localPreview.name} className="h-full min-h-[170px] w-full object-contain" />
                     ) : imageAttachments[0] ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={`${API_BASE}${imageAttachments[0].url}`} alt={imageAttachments[0].name} className="h-full min-h-[156px] w-full object-contain" />
+                      <img src={`${API_BASE}${imageAttachments[0].url}`} alt={imageAttachments[0].name} className="h-full min-h-[170px] w-full object-contain" />
                     ) : videoAttachments[0] ? (
-                      <video src={`${API_BASE}${videoAttachments[0].url}`} controls playsInline className="h-full min-h-[156px] w-full object-contain" />
+                      <video src={`${API_BASE}${videoAttachments[0].url}`} controls playsInline className="h-full min-h-[170px] w-full object-contain" />
                     ) : (
-                      <div className="flex h-full min-h-[156px] flex-col items-center justify-center gap-2 text-slate-300 dark:text-zinc-700">
+                      <div className="flex h-full min-h-[170px] flex-col items-center justify-center gap-2 text-slate-300 dark:text-zinc-700">
                         <ImageIcon className="h-8 w-8" />
                         <p className="text-[11px] font-medium">No deliverable attached yet</p>
                       </div>
