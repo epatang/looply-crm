@@ -800,25 +800,15 @@ const TASK_STATUS_LABEL: Record<string, string> = {
 const taskStatusLabel = (t: any) => TASK_STATUS_LABEL[statusOf(t)] ?? statusOf(t).replace(/_/g, ' ');
 
 /**
- * Each orbit is a full-size layer that spins; every avatar inside it spins the
- * opposite way at the same speed so characters and badges stay upright.
- * Hovering the card pauses both together so they never drift out of sync.
+ * Static orbital layout — nodes are positioned with translate() only (no CSS
+ * rotation anywhere), so names and status badges always render at 0deg.
+ * Ring radii are fixed pixels: outer 160px (~320px diameter), inner 105px
+ * (~210px), keeping >=88px between adjacent node centers.
  */
-const ORBITS = [
-  {
-    diameter: 88,
-    max: 4,
-    spin: 'animate-[spin_32s_linear_infinite]',
-    counter: 'animate-[spin_32s_linear_infinite_reverse]',
-  },
-  {
-    diameter: 58,
-    max: 3,
-    spin: 'animate-[spin_22s_linear_infinite_reverse]',
-    counter: 'animate-[spin_22s_linear_infinite]',
-  },
+const RINGS = [
+  { radius: 160, max: 4, ringSize: 48 },
+  { radius: 105, max: 3, ringSize: 42 },
 ];
-const PAUSE = 'group-hover/orbit:[animation-play-state:paused] motion-reduce:animate-none';
 
 function TeamOrbit({ rows, tasks }: { rows: MemberLoad[]; tasks: any[] }) {
   const [team, setTeam] = useState('all');
@@ -882,51 +872,46 @@ function TeamOrbit({ rows, tasks }: { rows: MemberLoad[]; tasks: any[] }) {
           ))}
         </div>
       </div>
-      <div className="relative mx-auto aspect-square w-full max-w-[300px]">
-        <span
-          aria-hidden
-          className="absolute left-1/2 top-1/2 h-[34%] w-[34%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-slate-200 dark:border-zinc-700"
-        />
-        {ORBITS.map((o) => {
-          // Evenly space up to `o.max` members — no overlaps.
-          const members = orbit.slice(cursor, cursor + o.max);
+      <div className="relative mx-auto h-[380px] w-full max-w-[420px] min-h-[380px] sm:h-[420px] sm:min-h-[420px]">
+        {/* Dashed orbital rings — fixed pixel diameters, centered */}
+        {[160, 105].map((r) => (
+          <span
+            key={r}
+            aria-hidden
+            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-slate-200 dark:border-zinc-700"
+            style={{ width: r * 2, height: r * 2 }}
+          />
+        ))}
+        {RINGS.map((ring, ri) => {
+          const members = orbit.slice(cursor, cursor + ring.max);
           cursor += members.length;
-          return (
-            <div key={o.diameter} className={cn('absolute inset-0', o.spin, PAUSE)}>
-              <span
-                aria-hidden
-                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-slate-200 dark:border-zinc-700"
-                style={{ width: `${o.diameter}%`, height: `${o.diameter}%` }}
-              />
-              {members.map((row, i) => {
-                const angle = (i / Math.max(members.length, 1)) * Math.PI * 2 - Math.PI / 2;
-                const r = o.diameter / 2;
-                const tag = orbitTag(row.load);
-                return (
-                  <div
-                    key={row.member.key}
-                    className="absolute -translate-x-1/2 -translate-y-1/2"
-                    style={{ left: `${50 + r * Math.cos(angle)}%`, top: `${50 + r * Math.sin(angle)}%` }}
+          return members.map((row, i) => {
+            // Even polar distribution per ring — labels never tilt (no rotation).
+            const angle = (i / Math.max(members.length, 1)) * Math.PI * 2 - Math.PI / 2 + (ri === 1 ? Math.PI / members.length : 0);
+            const tag = orbitTag(row.load);
+            return (
+              <div
+                key={row.member.key}
+                className="absolute left-1/2 top-1/2"
+                style={{ transform: `translate(calc(-50% + ${Math.round(ring.radius * Math.cos(angle))}px), calc(-50% + ${Math.round(ring.radius * Math.sin(angle))}px))` }}
+              >
+                <div className="flex flex-col items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setSelected(row)}
+                    className={cn('rounded-full transition-transform duration-200 hover:scale-110', selected?.member.key === row.member.key && 'ring-2 ring-emerald-500 ring-offset-2 ring-offset-white dark:ring-offset-[#111113]')}
+                    title={`${row.member.name} — ${row.open} open · ${row.load}% booked`}
                   >
-                    <div className={cn('flex flex-col items-center gap-1', o.counter, PAUSE)}>
-                      <button
-                        type="button"
-                        onClick={() => setSelected(row)}
-                        className={cn('rounded-full transition-transform duration-200 hover:scale-110', selected?.member.key === row.member.key && 'ring-2 ring-emerald-500 ring-offset-2 ring-offset-white dark:ring-offset-[#111113]')}
-                        title={`${row.member.name} — ${row.open} open · ${row.load}% booked`}
-                      >
-                        <LoadRing pct={row.load} color={tag.ring} size={o.diameter === 88 ? 48 : 42}>
-                          <Avatar m={row.member} className="h-8 w-8 text-[9px] shadow-xs" />
-                        </LoadRing>
-                      </button>
-                      <span className="max-w-[64px] truncate text-[9px] font-semibold text-slate-600 dark:text-zinc-300">{row.member.name.split(' ')[0]}</span>
-                      <span className={cn('rounded-full px-1.5 py-px text-[8.5px] font-bold ring-1', tag.cls)}>{tag.short ?? tag.label}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          );
+                    <LoadRing pct={row.load} color={tag.ring} size={ring.ringSize}>
+                      <Avatar m={row.member} className={cn('text-[9px] shadow-xs', ring.ringSize === 48 ? 'h-8 w-8' : 'h-7 w-7')} />
+                    </LoadRing>
+                  </button>
+                  <span className="max-w-[72px] truncate text-center text-[9px] font-semibold leading-tight text-slate-600 dark:text-zinc-300">{row.member.name}</span>
+                  <span className={cn('whitespace-nowrap rounded-full px-1.5 py-px text-[8.5px] font-bold ring-1', tag.cls)}>{tag.short ?? tag.label}</span>
+                </div>
+              </div>
+            );
+          });
         })}
         {/* Central radial capacity gauge */}
         <div className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
