@@ -806,8 +806,8 @@ const taskStatusLabel = (t: any) => TASK_STATUS_LABEL[statusOf(t)] ?? statusOf(t
  * (~210px), keeping >=88px between adjacent node centers.
  */
 const RINGS = [
-  { radius: 155, max: 4, ringSize: 48, offset: 0, spin: 'animate-[spin_42s_linear_infinite]', counter: 'animate-[spin_42s_linear_infinite_reverse]' },
-  { radius: 96, max: 3, ringSize: 42, offset: 45, spin: 'animate-[spin_32s_linear_infinite_reverse]', counter: 'animate-[spin_32s_linear_infinite]' },
+  { radius: 155, max: 4, ringSize: 48, offset: 0, track: 'outer', spin: 'animate-[spin_42s_linear_infinite]', counter: 'animate-[spin_42s_linear_infinite_reverse]' },
+  { radius: 96, max: 3, ringSize: 42, offset: 45, track: 'inner', spin: 'animate-[spin_32s_linear_infinite_reverse]', counter: 'animate-[spin_32s_linear_infinite]' },
 ];
 const ORBIT_PAUSE = 'group-hover/orbit:[animation-play-state:paused] motion-reduce:animate-none';
 
@@ -850,6 +850,20 @@ function TeamOrbit({ rows, tasks }: { rows: MemberLoad[]; tasks: any[] }) {
       transition={{ delay: 0.3, duration: 0.55, ease: EASE }}
       className="group/orbit relative overflow-hidden rounded-2xl border border-indigo-100/80 bg-gradient-to-br from-indigo-50/90 via-white to-blue-50/80 p-5 shadow-sm dark:border-zinc-800 dark:from-zinc-900 dark:via-indigo-950/30 dark:to-zinc-900"
     >
+      {/* SVG gradient defs for the orbital tracks + hub arc */}
+      <svg width="0" height="0" className="absolute" aria-hidden>
+        <defs>
+          <linearGradient id="orbitOuterGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#6366F1" /><stop offset="100%" stopColor="#A855F7" />
+          </linearGradient>
+          <linearGradient id="orbitInnerGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#3B82F6" /><stop offset="100%" stopColor="#06B6D4" />
+          </linearGradient>
+          <linearGradient id="orbitHubGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#4F46E5" /><stop offset="55%" stopColor="#06B6D4" /><stop offset="100%" stopColor="#10B981" />
+          </linearGradient>
+        </defs>
+      </svg>
       {/* Ambient blurred orbs behind the orbit */}
       <div aria-hidden className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-indigo-400/15 blur-3xl dark:bg-indigo-500/10" />
       <div aria-hidden className="pointer-events-none absolute -bottom-20 -right-10 h-60 w-60 rounded-full bg-sky-400/15 blur-3xl dark:bg-indigo-500/10" />
@@ -882,12 +896,33 @@ function TeamOrbit({ rows, tasks }: { rows: MemberLoad[]; tasks: any[] }) {
           cursor += members.length;
           return (
             <div key={ring.radius} className={cn('absolute inset-0', ring.spin, ORBIT_PAUSE)}>
-              {/* Dashed orbital ring */}
-              <span
-                aria-hidden
-                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-indigo-200/80 dark:border-indigo-400/30"
-                style={{ width: ring.radius * 2, height: ring.radius * 2 }}
-              />
+              {/* Vivid colored orbital track + glowing nodes along the path */}
+              {(() => {
+                const d = ring.radius * 2;
+                const dots = [0, 1, 2].map((k) => {
+                  const a = (k * 120 * Math.PI) / 180;
+                  return { x: d / 2 + (ring.radius - 1) * Math.cos(a), y: d / 2 + (ring.radius - 1) * Math.sin(a) };
+                });
+                return (
+                  <svg
+                    className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+                    width={d} height={d} viewBox={`0 0 ${d} ${d}`}
+                  >
+                    {ring.track === 'outer' ? (
+                      <>
+                        <circle cx={d / 2} cy={d / 2} r={ring.radius - 1.5} fill="none" stroke="#7C3AED" strokeWidth="2" strokeDasharray="7 7" opacity="0.85" />
+                        <circle cx={d / 2} cy={d / 2} r={ring.radius} fill="none" stroke="url(#orbitOuterGrad)" strokeWidth="2.5" opacity="0.95" style={{ filter: 'drop-shadow(0 0 8px rgba(124,58,237,0.35))' }} />
+                        {dots.map((p, k) => <circle key={k} cx={p.x} cy={p.y} r="3" fill="#8B5CF6" style={{ filter: 'drop-shadow(0 0 4px rgba(139,92,246,0.8))' }} />)}
+                      </>
+                    ) : (
+                      <>
+                        <circle cx={d / 2} cy={d / 2} r={ring.radius - 1} fill="none" stroke="url(#orbitInnerGrad)" strokeWidth="2" opacity="0.9" style={{ filter: 'drop-shadow(0 0 6px rgba(59,130,246,0.3))' }} />
+                        {dots.map((p, k) => <circle key={k} cx={p.x} cy={p.y} r="2.5" fill="#22D3EE" style={{ filter: 'drop-shadow(0 0 4px rgba(34,211,238,0.7))' }} />)}
+                      </>
+                    )}
+                  </svg>
+                );
+              })()}
               {members.map((row, i) => {
                 // Staggered polar angles (outer 0/90/180/270, inner 45/165/285)
                 // so nodes on different rings never align vertically.
@@ -922,7 +957,7 @@ function TeamOrbit({ rows, tasks }: { rows: MemberLoad[]; tasks: any[] }) {
         })}
         {/* Central glassmorphic capacity gauge */}
         <div className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
-          <LoadRing pct={booked} color="#4F46E5" size={116}>
+          <LoadRing pct={booked} color="url(#orbitHubGrad)" size={116}>
             <div className="flex h-[92px] w-[92px] flex-col items-center justify-center rounded-full border border-indigo-100/80 bg-white/85 text-center shadow-[0_0_40px_rgba(99,102,241,0.18)] backdrop-blur-md dark:border-zinc-700 dark:bg-zinc-900/85">
               <span className="text-[24px] font-bold leading-none tabular-nums text-[#18181B] dark:text-white">{booked}%</span>
               <span className="mt-0.5 text-[10px] font-semibold text-indigo-600 dark:text-indigo-300">Booked</span>
