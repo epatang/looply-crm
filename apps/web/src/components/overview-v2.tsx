@@ -806,9 +806,10 @@ const taskStatusLabel = (t: any) => TASK_STATUS_LABEL[statusOf(t)] ?? statusOf(t
  * (~210px), keeping >=88px between adjacent node centers.
  */
 const RINGS = [
-  { radius: 160, max: 4, ringSize: 48 },
-  { radius: 105, max: 3, ringSize: 42 },
+  { radius: 155, max: 4, ringSize: 48, offset: 0, spin: 'animate-[spin_42s_linear_infinite]', counter: 'animate-[spin_42s_linear_infinite_reverse]' },
+  { radius: 96, max: 3, ringSize: 42, offset: 45, spin: 'animate-[spin_32s_linear_infinite_reverse]', counter: 'animate-[spin_32s_linear_infinite]' },
 ];
+const ORBIT_PAUSE = 'group-hover/orbit:[animation-play-state:paused] motion-reduce:animate-none';
 
 function TeamOrbit({ rows, tasks }: { rows: MemberLoad[]; tasks: any[] }) {
   const [team, setTeam] = useState('all');
@@ -847,9 +848,12 @@ function TeamOrbit({ rows, tasks }: { rows: MemberLoad[]; tasks: any[] }) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.3, duration: 0.55, ease: EASE }}
-      className="group/orbit overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#111113]"
+      className="group/orbit relative overflow-hidden rounded-2xl border border-indigo-100/80 bg-gradient-to-br from-indigo-50/90 via-white to-blue-50/80 p-5 shadow-sm dark:border-zinc-800 dark:from-zinc-900 dark:via-indigo-950/30 dark:to-zinc-900"
     >
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+      {/* Ambient blurred orbs behind the orbit */}
+      <div aria-hidden className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-indigo-400/15 blur-3xl dark:bg-indigo-500/10" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-20 -right-10 h-60 w-60 rounded-full bg-sky-400/15 blur-3xl dark:bg-indigo-500/10" />
+      <div className="relative mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="text-[16px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">Team Orbit</h3>
           <p className="text-[12px] text-gray-500 dark:text-zinc-400">Capacity across active projects</p>
@@ -872,59 +876,62 @@ function TeamOrbit({ rows, tasks }: { rows: MemberLoad[]; tasks: any[] }) {
           ))}
         </div>
       </div>
-      <div className="relative mx-auto h-[380px] w-full max-w-[420px] min-h-[380px] sm:h-[420px] sm:min-h-[420px]">
-        {/* Dashed orbital rings — fixed pixel diameters, centered */}
-        {[160, 105].map((r) => (
-          <span
-            key={r}
-            aria-hidden
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-slate-200 dark:border-zinc-700"
-            style={{ width: r * 2, height: r * 2 }}
-          />
-        ))}
+      <div className="relative mx-auto h-[410px] w-full max-w-[430px] min-h-[410px]">
         {RINGS.map((ring, ri) => {
           const members = orbit.slice(cursor, cursor + ring.max);
           cursor += members.length;
-          return members.map((row, i) => {
-            // Even polar distribution per ring — labels never tilt (no rotation).
-            const angle = (i / Math.max(members.length, 1)) * Math.PI * 2 - Math.PI / 2 + (ri === 1 ? Math.PI / members.length : 0);
-            const tag = orbitTag(row.load);
-            return (
-              <div
-                key={row.member.key}
-                className="absolute left-1/2 top-1/2"
-                style={{ transform: `translate(calc(-50% + ${Math.round(ring.radius * Math.cos(angle))}px), calc(-50% + ${Math.round(ring.radius * Math.sin(angle))}px))` }}
-              >
-                <div className="flex flex-col items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setSelected(row)}
-                    className={cn('rounded-full transition-transform duration-200 hover:scale-110', selected?.member.key === row.member.key && 'ring-2 ring-emerald-500 ring-offset-2 ring-offset-white dark:ring-offset-[#111113]')}
-                    title={`${row.member.name} — ${row.open} open · ${row.load}% booked`}
+          return (
+            <div key={ring.radius} className={cn('absolute inset-0', ring.spin, ORBIT_PAUSE)}>
+              {/* Dashed orbital ring */}
+              <span
+                aria-hidden
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-indigo-200/80 dark:border-indigo-400/30"
+                style={{ width: ring.radius * 2, height: ring.radius * 2 }}
+              />
+              {members.map((row, i) => {
+                // Staggered polar angles (outer 0/90/180/270, inner 45/165/285)
+                // so nodes on different rings never align vertically.
+                const angle = ((ring.offset + (i * 360) / Math.max(members.length, 1)) * Math.PI) / 180 - Math.PI / 2;
+                const tag = orbitTag(row.load);
+                return (
+                  <div
+                    key={row.member.key}
+                    className="absolute left-1/2 top-1/2"
+                    style={{ transform: `translate(calc(-50% + ${Math.round(ring.radius * Math.cos(angle))}px), calc(-50% + ${Math.round(ring.radius * Math.sin(angle))}px))` }}
                   >
-                    <LoadRing pct={row.load} color={tag.ring} size={ring.ringSize}>
-                      <Avatar m={row.member} className={cn('text-[9px] shadow-xs', ring.ringSize === 48 ? 'h-8 w-8' : 'h-7 w-7')} />
-                    </LoadRing>
-                  </button>
-                  <span className="max-w-[72px] truncate text-center text-[9px] font-semibold leading-tight text-slate-600 dark:text-zinc-300">{row.member.name}</span>
-                  <span className={cn('whitespace-nowrap rounded-full px-1.5 py-px text-[8.5px] font-bold ring-1', tag.cls)}>{tag.short ?? tag.label}</span>
-                </div>
-              </div>
-            );
-          });
+                    {/* Counter-rotation keeps every label strictly upright (0deg) */}
+                    <div className={cn('flex flex-col items-center gap-1', ring.counter, ORBIT_PAUSE)}>
+                      <button
+                        type="button"
+                        onClick={() => setSelected(row)}
+                        className={cn('rounded-full transition-transform duration-200 hover:scale-110', selected?.member.key === row.member.key && 'ring-2 ring-emerald-500 ring-offset-2 ring-offset-white dark:ring-offset-[#111113]')}
+                        title={`${row.member.name} — ${row.open} open · ${row.load}% booked`}
+                      >
+                        <LoadRing pct={row.load} color={tag.ring} size={ring.ringSize}>
+                          <Avatar m={row.member} className={cn('text-[9px] shadow-xs', ring.ringSize === 48 ? 'h-8 w-8' : 'h-7 w-7')} />
+                        </LoadRing>
+                      </button>
+                      <span className="max-w-[76px] truncate text-center text-[9px] font-semibold leading-tight text-slate-600 dark:text-zinc-300">{row.member.name}</span>
+                      <span className={cn('whitespace-nowrap rounded-full px-1.5 py-px text-[8.5px] font-bold ring-1', tag.cls)}>{tag.short ?? tag.label}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          );
         })}
-        {/* Central radial capacity gauge */}
+        {/* Central glassmorphic capacity gauge */}
         <div className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
-          <LoadRing pct={booked} color="#059669" size={112}>
-            <div className="flex h-[88px] w-[88px] flex-col items-center justify-center rounded-full border border-slate-200 bg-white/95 text-center shadow-[0_8px_24px_-8px_rgba(15,23,42,0.18)] backdrop-blur dark:border-zinc-700 dark:bg-zinc-900/95">
+          <LoadRing pct={booked} color="#4F46E5" size={116}>
+            <div className="flex h-[92px] w-[92px] flex-col items-center justify-center rounded-full border border-indigo-100/80 bg-white/85 text-center shadow-[0_0_40px_rgba(99,102,241,0.18)] backdrop-blur-md dark:border-zinc-700 dark:bg-zinc-900/85">
               <span className="text-[24px] font-bold leading-none tabular-nums text-[#18181B] dark:text-white">{booked}%</span>
-              <span className="mt-0.5 text-[10px] font-semibold text-slate-500 dark:text-zinc-400">Booked</span>
+              <span className="mt-0.5 text-[10px] font-semibold text-indigo-600 dark:text-indigo-300">Booked</span>
               <span className="mt-0.5 text-[9px] font-medium text-slate-400 dark:text-zinc-500">{active} Active · {free} Free</span>
             </div>
           </LoadRing>
         </div>
       </div>
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] font-medium text-gray-600 dark:text-zinc-400">
+      <div className="relative mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] font-medium text-gray-600 dark:text-zinc-400">
         <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#EF4444]" /> At capacity</span>
         <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#F59E0B]" /> Busy</span>
         <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#10B981]" /> Free room</span>
