@@ -143,19 +143,20 @@ export function TaskCompletionDonut({
 
   const openStatusList = (s: StatusKey) => { setStatusFilter(s); setDetailId(null); setOpen(true); };
 
-  // Donut geometry — all 4 segments always render; zero-count arcs get a muted min-sliver.
+  // Donut geometry — only non-zero segments render. Butt caps + a fixed angular
+  // gap guarantee no two arcs ever touch, regardless of segment sizes.
   const kpi = variant === 'kpi';
   const SIZE = kpi ? 112 : 140, STROKE = kpi ? 13 : 15, R = (SIZE - STROKE) / 2, C = 2 * Math.PI * R;
-  const GAP = total > 1 ? 2.5 : 0;
-  const MIN_ARC = C * 0.035; // ~3.5% muted sliver so every color is always visible
+  const GAP_ARC = (3.5 / 360) * C; // ~3.5° visual separation between segments
+  const visibleSegs = SEGMENTS
+    .map((s) => ({ ...s, n: seg[s.key as keyof typeof seg] }))
+    .filter((s) => s.n > 0);
   let acc = 0;
-  const arcs = SEGMENTS.map((s) => {
-    const n = seg[s.key as keyof typeof seg];
-    const frac = total ? n / total : 0;
-    const active = n > 0;
-    const len = active ? Math.max(0, frac * C - (frac > 0 ? (GAP / 360) * C : 0)) : MIN_ARC;
-    const arc = { ...s, n, active, dash: len, offset: -acc, color: active ? s.color : (s.key === 'active' ? '#FCD34D' : s.color) };
-    acc += active ? frac * C : MIN_ARC;
+  const arcs = visibleSegs.map((s) => {
+    const frac = total ? s.n / total : 0;
+    const dash = visibleSegs.length === 1 ? C : Math.max(0, frac * C - GAP_ARC);
+    const arc = { ...s, frac, dash, offset: -acc };
+    acc += frac * C;
     return arc;
   });
 
@@ -171,11 +172,11 @@ export function TaskCompletionDonut({
             r={R}
             fill="none"
             strokeWidth={STROKE}
-            strokeLinecap="round"
+            strokeLinecap="butt"
             strokeDasharray={`${a.dash} ${C - a.dash}`}
             strokeDashoffset={a.offset}
-            className={cn(!a.active && 'opacity-40')}
-            style={a.key === 'todo' ? (a.active ? { stroke: a.color } : { stroke: a.color, opacity: 0.4 }) : { stroke: a.color, opacity: a.active ? 1 : 0.4 }}
+            className="transition-all duration-500 ease-out hover:opacity-80"
+            style={{ stroke: a.color }}
           />
         ))}
       </svg>
