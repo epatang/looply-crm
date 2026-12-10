@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useMemo, Suspense } from 'react';
+import { useState, useRef, useMemo, useEffect, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -133,6 +133,15 @@ function TasksPageInner() {
   const [subtasks, setSubtasks] = useState<SubtaskDraft[]>([]);
   const [selfOnly, setSelfOnly] = useState(false);
   const [quickSelf, setQuickSelf] = useState('');
+
+  // Deep-link: /tasks?create=1&assignee=<userId> opens the modal pre-assigned to that member
+  const prefillAssignee = searchParams.get('assignee');
+  useEffect(() => {
+    if (showCreate && !editing && prefillAssignee) {
+      setForm((f) => ({ ...f, assigneeIds: [prefillAssignee], isSelfTask: prefillAssignee === user?.id }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showCreate, editing, prefillAssignee]);
   const [quick, setQuick] = useState<'active' | 'done' | 'overdue' | null>(null);
   const [workflowChoice, setWorkflowChoice] = useState<'standard' | 'review' | 'client'>('review');
   const approvalView: 'all' | 'toApprove' | 'raised' =

@@ -7,7 +7,7 @@
  *           activity · deadlines · insights · sidebar/header/page shell.
  */
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
@@ -16,7 +16,7 @@ import {
   AlertCircle, AlertTriangle, AlignLeft, ArrowDown, ArrowRight, ArrowUp, Bell, CalendarCheck2, CalendarClock,
   CheckCheck, CheckCircle2, CheckSquare, ChevronDown, ChevronLeft, Circle, CircleCheck, ClipboardList, Clock,
   Compass, CornerDownLeft, Eye, FileText, Folder, Hash, Inbox, KanbanSquare, LayoutDashboard, LayoutGrid,
-  LogOut, MessageCircle, MessageSquare, PartyPopper, Plus, Scale, Search, ShieldCheck, Sparkles, Timer,
+  LogOut, MessageCircle, MessageSquare, PartyPopper, Plus, Scale, Search, ShieldCheck, Sparkles, Timer, X,
   TrendingDown, User, UserCheck, Users, Video, Zap,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -24,7 +24,7 @@ import api from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
 import type { TrendPoint } from '@/lib/hooks/dashboard';
 import {
-  REVIEW_STATUSES, isDone, isOpen, statusOf, taskAssignees, taskBelongsTo, useCycleCompletion, useRoleStats,
+  DONE_STATUSES, REVIEW_STATUSES, isDone, isOpen, statusOf, taskAssignees, taskBelongsTo, useCycleCompletion, useRoleStats,
   useTaskTrend, useTeamMembers, useWorkspaceTasks, type TeamMember,
 } from '@/lib/hooks/workspace';
 import { cn } from '@/lib/utils';
@@ -767,10 +767,37 @@ function ApprovalsPanel({ tasks, canAct }: { tasks: any[]; canAct: boolean }) {
 /* ------------------------------------------------------------------ */
 
 function orbitTag(load: number) {
-  if (load >= 100) return { label: '100%', cls: 'bg-[#FFF1F2] text-[#E11D48] ring-[#FECDD3]' };
-  if (load >= 50) return { label: 'Busy', cls: 'bg-[#FEFCE8] text-[#A16207] ring-[#FDE68A]' };
-  return { label: 'Free', cls: 'bg-[#ECFDF5] text-[#059669] ring-[#A7F3D0]' };
+  if (load >= 90) return { label: '100% At Capacity', short: '100%', cls: 'bg-[#FFF1F2] text-[#E11D48] ring-[#FECDD3]', ring: '#EF4444' };
+  if (load >= 60) return { label: 'Busy', cls: 'bg-[#FEFCE8] text-[#A16207] ring-[#FDE68A]', ring: '#F59E0B' };
+  return { label: 'Free', cls: 'bg-[#ECFDF5] text-[#059669] ring-[#A7F3D0]', ring: '#10B981' };
 }
+
+/** SVG circular workload ring wrapped around a member avatar. */
+function LoadRing({ pct, color, size = 46, children }: { pct: number; color: string; size?: number; children: ReactNode }) {
+  const stroke = 3.5;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <span className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="absolute inset-0 -rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-slate-200 dark:stroke-zinc-700" />
+        <circle
+          cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} stroke={color} strokeLinecap="round"
+          strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(100, Math.max(0, pct)) / 100)}
+          className="transition-all duration-500"
+        />
+      </svg>
+      {children}
+    </span>
+  );
+}
+
+const TASK_STATUS_LABEL: Record<string, string> = {
+  todo: 'Not Started', in_progress: 'In Progress', in_review: 'Pending Review',
+  changes_requested: 'Revision', on_hold: 'On Hold', completed: 'Completed',
+  approved: 'Approved', cancelled: 'Cancelled', submitted: 'Submitted',
+};
+const taskStatusLabel = (t: any) => TASK_STATUS_LABEL[statusOf(t)] ?? statusOf(t).replace(/_/g, ' ');
 
 /**
  * Each orbit is a full-size layer that spins; every avatar inside it spins the
@@ -793,35 +820,82 @@ const ORBITS = [
 ];
 const PAUSE = 'group-hover/orbit:[animation-play-state:paused] motion-reduce:animate-none';
 
-function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
-  const orbit = rows.slice(0, 7);
-  const booked = orbit.length ? Math.round(orbit.reduce((a, r) => a + r.load, 0) / orbit.length) : 0;
+function TeamOrbit({ rows, tasks }: { rows: MemberLoad[]; tasks: any[] }) {
+  const [team, setTeam] = useState('all');
+  const [selected, setSelected] = useState<MemberLoad | null>(null);
+
+  // Derive each member's team from their most common task department.
+  const teamOf = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const row of rows) {
+      const counts = new Map<string, number>();
+      for (const t of tasks) {
+        if (!taskBelongsTo(t, row.member)) continue;
+        const d = t.department?.name ?? t.project?.department?.name;
+        if (d) counts.set(d, (counts.get(d) ?? 0) + 1);
+      }
+      let best = 'General', bestN = 0;
+      counts.forEach((n, k) => { if (n > bestN) { bestN = n; best = k; } });
+      map.set(row.member.key, best);
+    }
+    return map;
+  }, [rows, tasks]);
+
+  const teams = useMemo(
+    () => ['All Teams', ...Array.from(new Set(rows.map((r) => teamOf.get(r.member.key) ?? 'General')))],
+    [rows, teamOf],
+  );
+  const filtered = team === 'all' ? rows : rows.filter((r) => (teamOf.get(r.member.key) ?? 'General') === team);
+  const booked = filtered.length ? Math.round(filtered.reduce((a, r) => a + r.load, 0) / filtered.length) : 0;
+  const active = filtered.filter((r) => r.open > 0).length;
+  const free = filtered.length - active;
+
+  const orbit = filtered.slice(0, 7);
   let cursor = 0;
   return (
     <motion.section
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.3, duration: 0.55, ease: EASE }}
-      className="group/orbit overflow-hidden rounded-2xl border border-indigo-300/90 bg-[radial-gradient(circle_at_50%_54%,rgba(99,102,241,0.15)_0%,rgba(165,180,252,0.06)_45%,transparent_72%),linear-gradient(to_bottom_right,#EEF2FF,#E0E7FFB3,#F5F3FF)] p-5 dark:border-indigo-700/60 dark:bg-[radial-gradient(circle_at_50%_54%,rgba(99,102,241,0.12)_0%,rgba(129,140,248,0.05)_45%,transparent_72%),linear-gradient(to_bottom_right,#1E1B4B99,#151426,#111113)]"
+      className="group/orbit overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#111113]"
     >
-      <div className="mb-3">
-        <h3 className="text-[16px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">Team Orbit</h3>
-        <p className="text-[12px] text-gray-500 dark:text-zinc-400">Capacity across active projects</p>
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h3 className="text-[16px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">Team Orbit</h3>
+          <p className="text-[12px] text-gray-500 dark:text-zinc-400">Capacity across active projects</p>
+        </div>
+        <div className="flex max-w-[190px] flex-wrap justify-end gap-1">
+          {teams.map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTeam(t)}
+              className={cn(
+                'rounded-full px-2.5 py-1 text-[10.5px] font-semibold transition',
+                team === t
+                  ? 'bg-[#059669] text-white shadow-sm'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700',
+              )}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
       </div>
-      <div className="relative mx-auto aspect-square w-full max-w-[260px]">
+      <div className="relative mx-auto aspect-square w-full max-w-[300px]">
         <span
           aria-hidden
-          className="absolute left-1/2 top-1/2 h-[34%] w-[34%] -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-dashed border-indigo-300/85 dark:border-indigo-400/35"
+          className="absolute left-1/2 top-1/2 h-[34%] w-[34%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-slate-200 dark:border-zinc-700"
         />
         {ORBITS.map((o) => {
-          // Evenly space up to `o.max` members (90° apart outer, 120°/180° inner).
+          // Evenly space up to `o.max` members — no overlaps.
           const members = orbit.slice(cursor, cursor + o.max);
           cursor += members.length;
           return (
             <div key={o.diameter} className={cn('absolute inset-0', o.spin, PAUSE)}>
               <span
                 aria-hidden
-                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-dashed border-indigo-300/85 dark:border-indigo-400/35"
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-slate-200 dark:border-zinc-700"
                 style={{ width: `${o.diameter}%`, height: `${o.diameter}%` }}
               />
               {members.map((row, i) => {
@@ -834,12 +908,19 @@ function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
                     className="absolute -translate-x-1/2 -translate-y-1/2"
                     style={{ left: `${50 + r * Math.cos(angle)}%`, top: `${50 + r * Math.sin(angle)}%` }}
                   >
-                    <div
-                      className={cn('flex flex-col items-center gap-0.5', o.counter, PAUSE)}
-                      title={`${row.member.name} — ${row.open} open · ${row.load}% booked`}
-                    >
-                      <Avatar m={row.member} className="h-9 w-9 text-[10px] shadow-xs transition-transform duration-200 hover:scale-110" />
-                      <span className={cn('rounded-full px-1.5 py-px text-[8.5px] font-bold ring-1', tag.cls)}>{tag.label}</span>
+                    <div className={cn('flex flex-col items-center gap-1', o.counter, PAUSE)}>
+                      <button
+                        type="button"
+                        onClick={() => setSelected(row)}
+                        className={cn('rounded-full transition-transform duration-200 hover:scale-110', selected?.member.key === row.member.key && 'ring-2 ring-emerald-500 ring-offset-2 ring-offset-white dark:ring-offset-[#111113]')}
+                        title={`${row.member.name} — ${row.open} open · ${row.load}% booked`}
+                      >
+                        <LoadRing pct={row.load} color={tag.ring} size={o.diameter === 88 ? 48 : 42}>
+                          <Avatar m={row.member} className="h-8 w-8 text-[9px] shadow-xs" />
+                        </LoadRing>
+                      </button>
+                      <span className="max-w-[64px] truncate text-[9px] font-semibold text-slate-600 dark:text-zinc-300">{row.member.name.split(' ')[0]}</span>
+                      <span className={cn('rounded-full px-1.5 py-px text-[8.5px] font-bold ring-1', tag.cls)}>{tag.short ?? tag.label}</span>
                     </div>
                   </div>
                 );
@@ -847,17 +928,140 @@ function TeamOrbit({ rows }: { rows: MemberLoad[] }) {
             </div>
           );
         })}
-        <div className="absolute left-1/2 top-1/2 z-10 flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 border-[#C7D2FE] bg-gradient-to-br from-[#6366F1] to-[#4F46E5] text-white shadow-[0_8px_24px_-8px_rgba(99,102,241,0.55)] dark:border-indigo-400/50 dark:from-indigo-600 dark:to-indigo-800">
-          <span className="text-[22px] font-bold leading-none tabular-nums">{booked}%</span>
-          <span className="mt-0.5 text-[10px] font-semibold text-indigo-100/80">Booked</span>
+        {/* Central radial capacity gauge */}
+        <div className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
+          <LoadRing pct={booked} color="#059669" size={112}>
+            <div className="flex h-[88px] w-[88px] flex-col items-center justify-center rounded-full border border-slate-200 bg-white/95 text-center shadow-[0_8px_24px_-8px_rgba(15,23,42,0.18)] backdrop-blur dark:border-zinc-700 dark:bg-zinc-900/95">
+              <span className="text-[24px] font-bold leading-none tabular-nums text-[#18181B] dark:text-white">{booked}%</span>
+              <span className="mt-0.5 text-[10px] font-semibold text-slate-500 dark:text-zinc-400">Booked</span>
+              <span className="mt-0.5 text-[9px] font-medium text-slate-400 dark:text-zinc-500">{active} Active · {free} Free</span>
+            </div>
+          </LoadRing>
         </div>
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] font-medium text-gray-600 dark:text-zinc-400">
-        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#FB7F5C]" /> At capacity</span>
-        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#FBBF24]" /> Busy</span>
+        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#EF4444]" /> At capacity</span>
+        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#F59E0B]" /> Busy</span>
         <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#10B981]" /> Free room</span>
       </div>
+
+      {selected && (
+        <MemberPopup row={selected} tasks={tasks} teamLabel={teamOf.get(selected.member.key) ?? 'General'} onClose={() => setSelected(null)} />
+      )}
     </motion.section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Member Profile Popup                                                 */
+/* ------------------------------------------------------------------ */
+
+function MemberPopup({ row, tasks, teamLabel, onClose }: { row: MemberLoad; tasks: any[]; teamLabel: string; onClose: () => void }) {
+  const router = useRouter();
+  const mine = tasks.filter((t) => taskBelongsTo(t, row.member));
+  const openTasks = mine
+    .filter(isOpen)
+    .sort((a, b) => new Date(a.deadline ?? '9999').getTime() - new Date(b.deadline ?? '9999').getTime())
+    .slice(0, 3);
+  const pendingReview = mine.filter((t) => REVIEW_STATUSES.includes(statusOf(t))).length;
+  const tag = orbitTag(row.load);
+  const statusCls = (t: any) =>
+    DONE_STATUSES.includes(statusOf(t))
+      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
+      : REVIEW_STATUSES.includes(statusOf(t))
+        ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400'
+        : 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-400';
+
+  return (
+    <>
+      <div className="fixed inset-0 z-[70] bg-black/20 backdrop-blur-[1px] sm:bg-transparent sm:backdrop-blur-none" onClick={onClose} />
+      <div className="fixed inset-x-3 bottom-3 z-[80] animate-scale-in sm:inset-x-auto sm:bottom-auto sm:right-6 sm:top-1/2 sm:w-[360px] sm:-translate-y-1/2">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_16px_40px_-12px_rgba(15,23,42,0.25)] dark:border-zinc-800 dark:bg-zinc-900">
+          <button
+            type="button"
+            onClick={onClose}
+            className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-300"
+            aria-label="Close"
+          >
+            <X className="h-4 w-4" />
+          </button>
+
+          {/* Header */}
+          <div className="flex items-center gap-3 pr-6">
+            <UserAvatar name={row.member.name} src={row.member.avatar} className="h-14 w-14 text-[15px]" />
+            <div className="min-w-0">
+              <p className="truncate text-[15px] font-bold text-slate-900 dark:text-white">{row.member.name}</p>
+              <p className="truncate text-[11.5px] text-slate-500 dark:text-zinc-400">{teamLabel} Team · Member</p>
+            </div>
+            <span className={cn('ml-auto shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ring-inset', tag.cls)}>{row.load}% · {tag.label}</span>
+          </div>
+
+          {/* Load bar */}
+          <div className="mt-3">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-zinc-400">
+              <span>Current Load</span>
+              <span className="tabular-nums text-slate-700 dark:text-zinc-200">{row.load}%</span>
+            </div>
+            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
+              <div className="h-full rounded-full transition-all duration-500" style={{ width: `${Math.max(row.load, 3)}%`, background: tag.ring }} />
+            </div>
+          </div>
+
+          {/* KPI mini-cards */}
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {[
+              { label: 'Active Tasks', value: row.open, icon: ClipboardList },
+              { label: 'Pending Review', value: pendingReview, icon: Clock },
+              { label: 'On-Time Rate', value: `${row.pct}%`, icon: CheckCircle2 },
+            ].map((k) => (
+              <div key={k.label} className="rounded-xl border border-slate-200 bg-slate-50/60 p-2.5 text-center dark:border-zinc-800 dark:bg-zinc-800/50">
+                <k.icon className="mx-auto h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                <p className="mt-1 text-[15px] font-bold tabular-nums text-slate-900 dark:text-white">{k.value}</p>
+                <p className="text-[9.5px] font-medium leading-tight text-slate-500 dark:text-zinc-400">{k.label}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* Active tasks preview */}
+          <div className="mt-3">
+            <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Active Tasks</p>
+            {openTasks.length === 0 ? (
+              <p className="rounded-lg bg-slate-50 px-3 py-2.5 text-[11.5px] text-slate-400 dark:bg-zinc-800/60 dark:text-zinc-500">No active tasks</p>
+            ) : (
+              <div className="space-y-1.5">
+                {openTasks.map((t) => (
+                  <Link
+                    key={t.id}
+                    href={`/tasks/${t.id}`}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 px-2.5 py-1.5 transition hover:border-emerald-200 hover:bg-emerald-50/50 dark:border-zinc-800 dark:hover:border-emerald-500/30 dark:hover:bg-emerald-500/10"
+                  >
+                    <span className="min-w-0 truncate text-[12px] font-medium text-slate-700 dark:text-zinc-200">{t.title}</span>
+                    <span className={cn('shrink-0 rounded-full px-1.5 py-px text-[9px] font-bold', statusCls(t))}>{taskStatusLabel(t)}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Actions */}
+          <div className="mt-3.5 grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => router.push(`/tasks?create=1&assignee=${encodeURIComponent(row.member.id ?? row.member.key)}`)}
+              className="flex h-9 items-center justify-center gap-1.5 rounded-xl bg-[#059669] text-[12px] font-semibold text-white transition hover:bg-[#047857]"
+            >
+              <Plus className="h-3.5 w-3.5" /> Assign Task
+            </button>
+            <Link
+              href={`/employees?user=${encodeURIComponent(row.member.key)}`}
+              className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 text-[12px] font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              <User className="h-3.5 w-3.5" /> Full Profile
+            </Link>
+          </div>
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -1142,7 +1346,7 @@ export function WorkspaceOverview({ range = 'this' }: { range?: WeekRange }) {
           {(role === 'admin' || role === 'hr') && <HrAccessRequests />}
         </div>
         <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-4">
-          {isAdmin && <TeamOrbit rows={rows} />}
+          {isAdmin && <TeamOrbit rows={rows} tasks={tasks} />}
           {isAdmin && <VelocityChart trend={trend} open={cycle.open} done={cycle.done} total={cycle.total} />}
           <SmartInsights rows={rows} overdue={cycle.overdue} pendingApprovals={pendingApprovals} cyclePct={cycle.pct} />
           <ActivityFeed tasks={tasks} />
