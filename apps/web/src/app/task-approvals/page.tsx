@@ -2,10 +2,9 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowRight, CheckCircle2, ClipboardCheck, Clock3, Globe, Search, Settings2, UserCheck, X,
+  ArrowRight, CheckCircle2, ClipboardCheck, Clock3, Eye, Globe, Search, Settings2, UserCheck, X,
 } from 'lucide-react';
 import api from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
@@ -16,6 +15,7 @@ import { UserAvatar } from '@/components/ui/user-avatar';
 import { fmtDate, fullName, isOverdue } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { TASK_WORKFLOWS, TASK_TYPE_KEYS, TASK_TYPE_TONES, DONE_STATUSES, pipelineOf } from '@/lib/task-workflows';
+import { DeliverableReviewModal } from '@/components/approvals/deliverable-review-modal';
 
 function StageStepper({ task }: { task: any }) {
   const { steps } = pipelineOf(task);
@@ -59,14 +59,12 @@ const KPI_CARDS = [
 export default function TaskApprovalsPage() {
   const { user, role, hasRole } = useAuth();
   const reviewer = isManager(role) || hasRole('Strategist');
-  const router = useRouter();
   const queryClient = useQueryClient();
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [kpiFilter, setKpiFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
   const [showRules, setShowRules] = useState(false);
-  const [revisionFor, setRevisionFor] = useState<string | null>(null);
-  const [revisionNote, setRevisionNote] = useState('');
+  const [reviewTaskId, setReviewTaskId] = useState<string | null>(null);
   const [actionError, setActionError] = useState('');
 
   const { data, isLoading } = useQuery({
@@ -85,7 +83,7 @@ export default function TaskApprovalsPage() {
   const stepAction = useMutation({
     mutationFn: ({ id, action, note }: { id: string; action: string; note?: string }) =>
       api.post(`/tasks/${id}/workflow-step`, { action, note }).then((r) => r.data),
-    onSuccess: () => { invalidate(); setRevisionFor(null); setRevisionNote(''); setActionError(''); },
+    onSuccess: () => { invalidate(); setReviewTaskId(null); setActionError(''); },
     onError: (e: any) => setActionError(e?.response?.data?.message ?? 'Action failed'),
   });
 
@@ -270,15 +268,15 @@ export default function TaskApprovalsPage() {
                             )}
                             <button
                               type="button"
-                              onClick={() => router.push(`/tasks/${t.id}`)}
-                              className="flex h-7 items-center gap-1 whitespace-nowrap rounded-lg bg-[#059669] px-3 text-[12px] font-medium text-white shadow-sm transition hover:bg-[#047857]"
-                            >Review &amp; Approve</button>
+                              onClick={() => setReviewTaskId(t.id)}
+                              className="flex h-7 items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 text-[12px] font-medium text-slate-700 transition hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                            ><Eye className="h-3.5 w-3.5" /> Review</button>
                             <button
                               type="button"
                               disabled={stepAction.isPending}
-                              onClick={() => { setRevisionFor(t.id); setRevisionNote(''); setActionError(''); }}
-                              className="h-7 whitespace-nowrap rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 text-[12px] font-medium text-amber-700 transition hover:bg-amber-100 disabled:opacity-50 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400"
-                            >Revision</button>
+                              onClick={() => { setActionError(''); stepAction.mutate({ id: t.id, action: 'complete' }); }}
+                              className="flex h-7 items-center gap-1 whitespace-nowrap rounded-lg bg-[#059669] px-3 text-[12px] font-medium text-white shadow-sm transition hover:bg-[#047857] disabled:opacity-50"
+                            ><CheckCircle2 className="h-3.5 w-3.5" /> Approve</button>
                           </div>
                         ) : closed ? (
                           <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-emerald-600 dark:text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" /> Closed</span>
@@ -296,27 +294,9 @@ export default function TaskApprovalsPage() {
         {actionError && <p className="border-t border-gray-100 px-4 py-2 text-xs text-rose-600 dark:border-zinc-800 dark:text-rose-400">{actionError}</p>}
       </Card>
 
-      {/* Revision note modal */}
-      {revisionFor && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" onClick={() => setRevisionFor(null)}>
-          <Card className="w-full max-w-md shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-start justify-between px-5 pt-5">
-              <div><h2 className="text-base font-semibold text-gray-900 dark:text-zinc-100">Request revision</h2><p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">The task returns to In Progress with your note.</p></div>
-              <button onClick={() => setRevisionFor(null)} className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 dark:hover:bg-zinc-800" aria-label="Close"><X className="h-4 w-4" /></button>
-            </div>
-            <CardContent className="space-y-3 p-5">
-              <textarea autoFocus rows={4} value={revisionNote} onChange={(e) => setRevisionNote(e.target.value)} placeholder="What needs to change?" className="w-full resize-y rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-amber-300 focus:ring-2 focus:ring-amber-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100" />
-              <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setRevisionFor(null)}>Cancel</Button>
-                <Button
-                  disabled={stepAction.isPending || !revisionNote.trim()}
-                  onClick={() => stepAction.mutate({ id: revisionFor, action: 'revision', note: revisionNote })}
-                  className="bg-amber-500 text-white hover:bg-amber-600"
-                >{stepAction.isPending ? 'Sending…' : 'Send revision'}</Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+      {/* Deliverable review modal */}
+      {reviewTaskId && (
+        <DeliverableReviewModal taskId={reviewTaskId} onClose={() => setReviewTaskId(null)} />
       )}
 
       {/* Workflow rules modal */}

@@ -858,6 +858,21 @@ export class TasksService {
       return done();
     }
 
+    // Reviewer fast-path: approve & complete jumps straight to the final step (100%)
+    if (body.action === 'complete') {
+      if (!reviewer) throw new ForbiddenException('Only the approver can complete this task');
+      const last = steps.length - 1;
+      const target = steps[last];
+      const extra: any = { creativeStage: last, creativeStageAt: new Date(), completedAt: new Date(), progress: 100 };
+      await (target.status !== task.status
+        ? this.changeStatus(id, task.status, target.status, user.id, extra)
+        : this.prisma.task.update({ where: { id }, data: extra, include: ASSIGNEE_INCLUDE }));
+      const reviewers = await this.notifications.userIdsWithRoles(user.organizationId, MANAGER_ROLES);
+      const recipients = [...new Set([...task.assignees.map((a) => a.userId), ...reviewers, task.createdById].filter((u): u is string => !!u && u !== user.id))];
+      await this.notifications.notifyMany(recipients, 'task_completed', 'Task approved & completed', `"${task.title}" (${task.taskNumber}) was approved and completed`, `/tasks/${id}`, { taskId: id });
+      return done();
+    }
+
     // approve (default)
     // Assignees may only submit work forward from the first "In Progress" step —
     // they can never approve review stages or complete the task themselves.
