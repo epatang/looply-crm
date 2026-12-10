@@ -392,6 +392,7 @@ function ZohoTaskGridImpl({
                             />
                           </td>
                           <td className={cn(tdCls, 'min-w-[230px] max-w-[260px] bg-white dark:bg-[#111113] shadow-[inset_0_0_0_0_transparent] transition-shadow group-hover/row:shadow-[inset_3px_0_0_#059669] md:sticky md:left-[44px] md:z-20 md:border-r md:border-slate-200 dark:md:border-zinc-800 md:shadow-[4px_0_12px_-4px_rgba(0,0,0,0.08)]')}>
+                            <div className="min-w-0">
                             <span className="flex items-center gap-1.5">
                               <Link href={`/tasks/${t.id}`} className="block max-w-[200px] truncate text-[13.5px] font-semibold text-[#09090B] hover:text-emerald-700 dark:text-[#FAFAFA] dark:hover:text-emerald-400">{t.title}</Link>
                               {(t.checklists?.length ?? 0) > 0 && (() => {
@@ -404,6 +405,10 @@ function ZohoTaskGridImpl({
                                 );
                               })()}
                             </span>
+                            {(t.isSelfTask || (t.createdById === viewerId && (t.assignees ?? []).some((a: any) => (a.userId ?? a.user?.id) === viewerId))) && (
+                              <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-1.5 py-px text-[9px] font-bold text-[#047857] ring-1 ring-inset ring-[#A7F3D0] dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/30">Self Assigned</span>
+                            )}
+                            </div>
                           </td>
                           <td className={cn(tdCls, 'min-w-[140px]')}>
                             {t.project?.name ? (

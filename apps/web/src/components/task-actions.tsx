@@ -6,7 +6,7 @@ import api from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
 import { useCompletionCelebration } from '@/lib/use-sound-prefs';
 import { CelebrationBurst } from '@/components/ui/celebration';
-import { Play, Send, Loader2 } from 'lucide-react';
+import { Play, Send, Loader2, UserCheck } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { isManager } from '@/lib/roles';
 
@@ -14,8 +14,20 @@ import { isManager } from '@/lib/roles';
 export function TaskActions({ task, compact = false }: { task: any; compact?: boolean }) {
   const queryClient = useQueryClient();
   const { celebrate, celebrating } = useCompletionCelebration();
+  const { user } = useAuth();
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
+
+  const selfAssign = useMutation({
+    mutationFn: () => api.put(`/tasks/${task.id}`, { assigneeIds: [user?.id as string] }).then((r) => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['my-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['task', task.id] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+    onError: (e: any) => setError(e.response?.data?.message || 'Self-assign failed'),
+  });
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['tasks'] });
@@ -44,7 +56,25 @@ export function TaskActions({ task, compact = false }: { task: any; compact?: bo
 
   const busy = start.isPending || submit.isPending;
 
-  if (!['todo', 'in_progress', 'changes_requested', 'on_hold'].includes(task.status)) return null;
+  if (!['todo', 'in_progress', 'changes_requested', 'on_hold', 'in_review', 'submitted'].includes(task.status)) return null;
+
+  const isMine = (task.assignees ?? []).some((a: any) => (a.userId ?? a.user?.id) === user?.id);
+  if (!isMine && user?.id) {
+    return (
+      <div className={compact ? 'flex items-center gap-1.5' : 'space-y-2'}>
+        {error && <p className="w-full text-xs text-rose-600 dark:text-rose-400">{error}</p>}
+        <Button
+          size={compact ? 'sm' : 'default'}
+          onClick={() => selfAssign.mutate()}
+          disabled={selfAssign.isPending}
+          className="rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400"
+        >
+          {selfAssign.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserCheck className="h-4 w-4" />}
+          Self Assign
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className={compact ? 'flex items-center gap-1.5' : 'space-y-3'}>

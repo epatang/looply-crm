@@ -508,9 +508,10 @@ export class TasksService {
     const task = await this.getTask(id, user.organizationId);
     const manager = this.isManager(user);
     const assignee = this.isAssignee(task, user.id);
-    if (!manager && !assignee) throw new ForbiddenException('You can only edit tasks assigned to you');
-
     const { assigneeIds, ...fields } = dto;
+    // Employees may self-assign a task to themselves even before being an assignee
+    const selfAssignOnly = !manager && Array.isArray(assigneeIds) && assigneeIds.length === 1 && assigneeIds[0] === user.id;
+    if (!manager && !assignee && !selfAssignOnly) throw new ForbiddenException('You can only edit tasks assigned to you');
     if (!manager) {
       // Employees may only edit description and remote-work fields on their own tasks
       const allowed = ['description', 'workNote', 'deliverableUrl', 'approverId', 'approvalChain'];
@@ -525,7 +526,15 @@ export class TasksService {
       include: ASSIGNEE_INCLUDE,
     });
 
-    if (assigneeIds && manager) {
+    if (assigneeIds && selfAssignOnly) {
+      const has = task.assignees.some((a) => a.userId === user.id);
+      if (!has) {
+        await this.prisma.taskAssignee.create({ data: { taskId: id, userId: user.id } });
+      }
+      if (!task.isSelfTask) {
+        await this.prisma.task.update({ where: { id }, data: { isSelfTask: true } });
+      }
+    } else if (assigneeIds && manager) {
       const currentIds = task.assignees.map((a) => a.userId);
       const toAdd = assigneeIds.filter((u) => !currentIds.includes(u));
       const toRemove = currentIds.filter((u) => !assigneeIds.includes(u));

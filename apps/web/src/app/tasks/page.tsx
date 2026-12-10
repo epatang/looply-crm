@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Plus, Search, List, LayoutGrid, X, CalendarDays, MoreVertical, Eye, Pencil, Trash2, UserPlus, Send } from 'lucide-react';
+import { Plus, Search, List, LayoutGrid, X, CalendarDays, MoreVertical, Eye, Pencil, Trash2, UserPlus, UserCheck, Send, Loader2 } from 'lucide-react';
 import api from '@/lib/api-client';
 import { Card, CardContent } from '@/components/ui/card';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
@@ -131,6 +131,8 @@ function TasksPageInner() {
   const [ownerId, setOwnerId] = useState('all');
   const [completionMember, setCompletionMember] = useState('all');
   const [subtasks, setSubtasks] = useState<SubtaskDraft[]>([]);
+  const [selfOnly, setSelfOnly] = useState(false);
+  const [quickSelf, setQuickSelf] = useState('');
   const [quick, setQuick] = useState<'active' | 'done' | 'overdue' | null>(null);
   const [workflowChoice, setWorkflowChoice] = useState<'standard' | 'review' | 'client'>('review');
   const approvalView: 'all' | 'toApprove' | 'raised' =
@@ -198,7 +200,7 @@ function TasksPageInner() {
     title: '', description: '', priority: 'medium', category: '', status: 'todo',
     departmentId: '', projectId: '', deadline: '', estimatedHours: '',
     requiresApproval: true, clientVisible: false, assigneeIds: [] as string[], approverId: '',
-    taskType: 'general', clientApprovalRequired: false,
+    taskType: 'general', clientApprovalRequired: false, isSelfTask: false,
   };
   const [form, setForm] = useState(emptyForm);
 
@@ -280,6 +282,7 @@ function TasksPageInner() {
       taskType: task.taskType ?? 'general', clientApprovalRequired: task.clientApprovalRequired ?? false,
       assigneeIds: (task.assignees ?? []).map((a: any) => a.userId ?? a.user?.id).filter(Boolean),
       approverId: task.approverId || adminApproverId,
+      isSelfTask: !!task.isSelfTask,
     });
     setWorkflowChoice(task.clientVisible ? 'client' : task.requiresApproval ? 'review' : 'standard');
     const cat = task.category ?? '';
@@ -296,6 +299,9 @@ function TasksPageInner() {
 
   const buildPayload = () => ({
     ...form,
+    // Non-managers can only self-assign
+    assigneeIds: manager ? form.assigneeIds : (user?.id ? [user.id] : []),
+    isSelfTask: manager ? (form.isSelfTask || undefined) : true,
     departmentId: form.departmentId || undefined,
     projectId: form.projectId || undefined,
     deadline: form.deadline ? new Date(form.deadline).toISOString() : undefined,
@@ -305,6 +311,34 @@ function TasksPageInner() {
   });
 
   const tasks: any[] = data?.tasks ?? [];
+
+  // Self-assigned = flagged isSelfTask, or created by me and assigned to me
+  const isSelfTask = (t: any) =>
+    !!t.isSelfTask || (t.createdById === user?.id && (t.assignees ?? []).some((a: any) => (a.userId ?? a.user?.id) === user?.id));
+  const selfCount = tasks.filter(isSelfTask).length;
+
+  // Quick-add self-assigned task from the filter bar
+  const quickSelfAdd = useMutation({
+    mutationFn: (title: string) =>
+      api.post('/tasks', {
+        title,
+        taskType: 'general',
+        priority: 'medium',
+        requiresApproval: false,
+        isIndividual: true,
+        isSelfTask: true,
+        assigneeIds: user?.id ? [user.id] : [],
+        startDate: new Date().toISOString(),
+        dayOffset: 1,
+        deadline: new Date(Date.now() + 86400000).toISOString(),
+      }).then((r) => r.data),
+    onSuccess: () => {
+      setQuickSelf('');
+      invalidateTasks();
+      toast.success('Self task created', 'Assigned to you instantly.');
+    },
+    onError: (e: any) => toast.error('Could not create task', errorMessage(e)),
+  });
 
   // Inline status updates from grouped views
   const updateStatus = useMutation({
@@ -340,6 +374,7 @@ function TasksPageInner() {
   const effectiveQuick = quick ?? (viewFilter === 'overdue' ? 'overdue' : viewFilter === 'completed' ? 'done' : viewFilter === 'open' ? 'active' : null);
   const displayTasks = useMemo(() => {
     return tasks.filter((t: any) => {
+      if (selfOnly && !isSelfTask(t)) return false;
       // Default "All Task Statuses" auto-hides completed/approved; explicit "Completed" shows the archive
       if (status === 'all' && DONE_STATUSES.includes(t.status)) return false;
       if (status === 'completed' && !DONE_STATUSES.includes(t.status)) return false;
@@ -374,7 +409,7 @@ function TasksPageInner() {
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks, effectiveQuick, ownerId, groupTab, completionMember, status]);
+  }, [tasks, effectiveQuick, ownerId, groupTab, completionMember, status, selfOnly]);
 
   // Owner filter options — every assignee across the loaded task set
   const ownerOptions = useMemo(() => {
@@ -564,11 +599,9 @@ function TasksPageInner() {
               <LayoutGrid className="h-3.5 w-3.5" /> Kanban
             </button>
           </div>
-          {manager && (
-            <Button onClick={() => { setEditing(null); setForm({ ...emptyForm, assigneeIds: [], approverId: adminApproverId }); setWorkflowChoice('standard'); setCatChoice(''); setCustomCategory(''); setFormError(''); saveTask.reset(); setShowCreate(true); }} className="gradient-brand-btn h-8 whitespace-nowrap rounded-xl border-0 px-2.5 text-xs text-white shadow-md shadow-brand-500/25 btn-micro sm:px-4">
-              <Plus className="mr-1 h-4 w-4" /> New Task
-            </Button>
-          )}
+          <Button onClick={() => { setEditing(null); setForm({ ...emptyForm, assigneeIds: user?.id ? [user.id] : [], isSelfTask: true, approverId: adminApproverId }); setWorkflowChoice('standard'); setCatChoice(''); setCustomCategory(''); setFormError(''); saveTask.reset(); setShowCreate(true); }} className="gradient-brand-btn h-8 whitespace-nowrap rounded-xl border-0 px-2.5 text-xs text-white shadow-md shadow-brand-500/25 btn-micro sm:px-4">
+            <Plus className="mr-1 h-4 w-4" /> New Task
+          </Button>
         </div>
       </div>
 
@@ -619,13 +652,41 @@ function TasksPageInner() {
               {(projects?.projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           )}
-          <span className="ml-auto hidden items-center gap-3 text-[10.5px] font-bold text-slate-400 lg:flex">
+          <button
+            type="button"
+            onClick={() => setSelfOnly((v) => !v)}
+            className={`ml-auto flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition ${selfOnly ? 'border-[#059669] bg-[#059669] text-white shadow-sm' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'}`}
+          >
+            <UserCheck className="h-3.5 w-3.5" /> Self Assigned ({selfCount})
+          </button>
+          <span className="hidden items-center gap-3 text-[10.5px] font-bold text-slate-400 lg:flex">
             <button type="button" className="transition hover:text-emerald-600 dark:text-emerald-400">Automation</button>
             <span className="text-slate-200">|</span>
             <button type="button" className="transition hover:text-emerald-600 dark:text-emerald-400">Web Form</button>
           </span>
         </CardContent>
       </Card>
+
+      {/* Inline quick-add self-assigned task */}
+      <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <UserCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+        <input
+          value={quickSelf}
+          onChange={(e) => setQuickSelf(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && quickSelf.trim() && !quickSelfAdd.isPending) quickSelfAdd.mutate(quickSelf.trim()); }}
+          placeholder="+ Quick add self-assigned task..."
+          className="h-9 flex-1 bg-transparent text-sm text-gray-800 outline-none placeholder:text-gray-400 dark:text-zinc-200 dark:placeholder:text-zinc-500"
+        />
+        <span className="hidden shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200 sm:inline-block dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/30">Self</span>
+        <button
+          type="button"
+          disabled={!quickSelf.trim() || quickSelfAdd.isPending}
+          onClick={() => quickSelfAdd.mutate(quickSelf.trim())}
+          className="flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[#059669] px-3 text-xs font-semibold text-white transition hover:bg-[#047857] disabled:opacity-40"
+        >
+          {quickSelfAdd.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />} Add
+        </button>
+      </div>
 
       {manager && unassignedByProject.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-500/10/60 px-4 py-3">
@@ -863,11 +924,12 @@ function TasksPageInner() {
                     <input type="number" min={0} value={form.estimatedHours} onChange={(e) => setForm({ ...form, estimatedHours: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm" />
                   </div>
                 </div>
+                {manager ? (
                 <AssigneePopoverSelect
                   label="Assign to"
                   members={assigneeMembers}
                   selectedIds={form.assigneeIds}
-                  onChange={(ids) => setForm({ ...form, assigneeIds: ids })}
+                  onChange={(ids) => setForm({ ...form, assigneeIds: ids, isSelfTask: ids.length === 1 && ids[0] === user?.id ? true : form.isSelfTask })}
                   autoAssign={{
                     checked: autoAssignOn,
                     onChange: setAutoAssignOn,
@@ -879,6 +941,20 @@ function TasksPageInner() {
                       ) : undefined,
                   }}
                 />
+                ) : (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-2.5 dark:border-emerald-500/30 dark:bg-emerald-500/10/60">
+                    <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400"><UserCheck className="h-3.5 w-3.5" /> Self Assign</p>
+                    <p className="mt-1 text-[12px] font-medium text-gray-700 dark:text-zinc-300">Assigned to you — {user?.email}</p>
+                  </div>
+                )}
+                {/* One-click self-assign chip (any user) */}
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, assigneeIds: user?.id ? [user.id] : [], isSelfTask: true })}
+                  className={`flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border text-[12px] font-semibold transition ${form.isSelfTask || (form.assigneeIds.length === 1 && form.assigneeIds[0] === user?.id) ? 'border-emerald-400 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400' : 'border-slate-200 text-slate-600 hover:border-emerald-300 hover:text-emerald-700 dark:border-zinc-700 dark:text-zinc-400'}`}
+                >
+                  <UserCheck className="h-3.5 w-3.5" /> Assign to Myself (Self Assign)
+                </button>
                 {/* Task Type — drives the configurable workflow pipeline on /task-approvals */}
                 <div>
                   <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-zinc-500">Task Type</label>
