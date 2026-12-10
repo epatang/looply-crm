@@ -285,29 +285,40 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
   const subtaskDone = (task.checklists ?? []).filter((c: any) => c.completed).length;
 
   return (
-    <div className="space-y-5 animate-fade-in">
+    <div className="mx-auto w-full max-w-4xl animate-fade-in px-3 py-3 sm:my-4 sm:px-0 sm:py-6">
       <CelebrationBurst active={celebrating} />
-      <div className="flex flex-wrap items-center gap-3">
-        <Link href="/tasks" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] text-gray-500 dark:text-zinc-400 hover:text-gray-700 dark:text-zinc-300 hover:border-gray-300 hover:shadow-md hover:-translate-x-0.5 transition-all duration-200">
-          <ArrowLeft className="h-4 w-4" />
-        </Link>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-xl font-semibold text-gray-900 dark:text-zinc-100 tracking-tight">{task.title}</h1>
-            <span className="text-xs font-mono text-gray-400 dark:text-zinc-500">{task.taskNumber}</span>
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        {/* Top header bar */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-200 px-4 py-3 dark:border-zinc-800 sm:px-5">
+          <Link href="/tasks" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition hover:border-slate-300 hover:shadow-sm dark:border-zinc-700 dark:text-zinc-400">
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
+          <div className="min-w-0 flex-1 basis-40">
+            <div className="flex items-center gap-2">
+              <h1 className="truncate text-[15px] font-bold tracking-tight text-slate-900 dark:text-white">{task.title}</h1>
+              <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-500 dark:bg-zinc-800 dark:text-zinc-400">{task.taskNumber}</span>
+            </div>
+            <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-zinc-400">
+              {task.project?.name ?? 'No project'}{task.department ? ` · ${task.department.name}` : ''}{task.category ? ` · ${task.category}` : ''}
+            </p>
           </div>
-          <p className="text-xs text-gray-500 dark:text-zinc-400 mt-0.5">
-            {task.project?.name ?? 'No project'} {task.department ? `· ${task.department.name}` : ''} {task.category ? `· ${task.category}` : ''}
-          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={sendWhatsApp}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              <MessageCircle className="h-3.5 w-3.5 text-[#128C7E]" /> WhatsApp
+            </button>
+            <StatusBadge status={task.status} />
+            <PriorityBadge priority={task.priority} />
+          </div>
         </div>
-        <StatusBadge status={task.status} />
-        <PriorityBadge priority={task.priority} />
-      </div>
 
-      {error && <div className="rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-400">{error}</div>}
+        {error && <div className="mx-4 mt-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-400 sm:mx-5">{error}</div>}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_340px]">
-        <div className="min-w-0 space-y-5">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_290px]">
+        <div className="min-w-0 space-y-4 p-3 sm:p-5 lg:border-r lg:border-slate-200 lg:dark:border-zinc-800">
           {/* ============ ADMIN REVIEW — Submitted Deliverables ============ */}
           {reviewer && !closed && (
             <Card className="card-premium !border-amber-200/80 dark:!border-amber-500/30">
@@ -397,68 +408,94 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
 
           {/* ============ 3-STEP WORKFLOW ============ */}
           <Card className="card-premium !border-emerald-200/70 dark:border-emerald-500/30/70">
-            <CardHeader className="flex-col gap-2 space-y-0 pb-3 sm:flex-row sm:items-center sm:justify-between">
+            <CardHeader className="pb-3">
               <CardTitle className="text-sm font-semibold text-gray-900 dark:text-zinc-100">Submit &amp; Get Approval</CardTitle>
-              <button
-                type="button"
-                onClick={sendWhatsApp}
-                className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-[#25D366]/10 px-3 text-[11px] font-bold text-[#128C7E] ring-1 ring-[#25D366]/40 transition hover:bg-[#25D366]/20 sm:h-8 sm:w-auto"
-              >
-                <MessageCircle className="h-3.5 w-3.5" /> WhatsApp Update
-              </button>
             </CardHeader>
             <CardContent className="space-y-4 p-4 sm:p-5">
-              {/* STEP 1 — Attach work */}
+              {/* STEP 1 — Deliverables & proof (dual-panel) */}
               <div>
                 <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white">1</span>
-                  Attach your work
+                  Deliverables &amp; proof
                 </p>
-                <div
-                  onPaste={onPaste}
-                  onClick={() => canWork && fileRef.current?.click()}
-                  className={`rounded-xl border-2 border-dashed p-4 text-center transition ${canWork ? 'cursor-pointer border-emerald-300/70 dark:border-emerald-500/30/70 bg-emerald-50/40 dark:bg-emerald-500/10/40 hover:border-emerald-400 hover:bg-emerald-50/70 dark:bg-emerald-500/10/70' : 'border-gray-200 dark:border-zinc-800 bg-gray-50/50 dark:bg-[#1B1B1D]/50'}`}
-                >
-                  {uploadFile.isPending ? (
-                    <Loader2 className="mx-auto h-5 w-5 animate-spin text-emerald-600 dark:text-emerald-400" />
-                  ) : (
-                    <ClipboardPaste className="mx-auto h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-                  )}
-                  <p className="mt-1.5 text-xs font-semibold text-gray-700 dark:text-zinc-300">
-                    Paste Screenshot <span className="font-normal text-gray-400 dark:text-zinc-500">(Ctrl+V)</span> or Upload Image / Video / PDF
-                  </p>
-                  <input ref={fileRef} type="file" accept="image/*,video/*,application/pdf,.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" className="hidden" onChange={(e) => { handleFile(e.target.files?.[0]); e.target.value = ''; }} />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {/* Left — dropzone */}
+                  <div
+                    onPaste={onPaste}
+                    onClick={() => canWork && fileRef.current?.click()}
+                    className={`flex min-h-[156px] flex-col items-center justify-center rounded-xl border-2 border-dashed p-4 text-center transition ${canWork ? 'cursor-pointer border-emerald-200 bg-emerald-50/30 hover:border-emerald-300 hover:bg-emerald-50/60 dark:border-emerald-800/70 dark:bg-emerald-950/20 dark:hover:border-emerald-700/60 dark:hover:bg-emerald-950/30' : 'border-slate-200 bg-slate-50 dark:border-zinc-800 dark:bg-zinc-900/60'}`}
+                  >
+                    {uploadFile.isPending ? (
+                      <Loader2 className="mx-auto h-6 w-6 animate-spin text-emerald-600 dark:text-emerald-400" />
+                    ) : (
+                      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+                        <ClipboardPaste className="h-5 w-5" />
+                      </span>
+                    )}
+                    <p className="mt-2.5 text-[13px] font-bold text-slate-800 dark:text-zinc-100">Drop files or Paste Screenshot</p>
+                    <p className="mt-1 flex items-center justify-center gap-1 text-[11px] text-slate-500 dark:text-zinc-400">
+                      <kbd className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[11px] shadow-sm dark:border-zinc-700 dark:bg-zinc-800">Ctrl</kbd>
+                      <span>+</span>
+                      <kbd className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[11px] shadow-sm dark:border-zinc-700 dark:bg-zinc-800">V</kbd>
+                    </p>
+                    <p className="mt-1.5 text-[10.5px] text-slate-400 dark:text-zinc-500">Upload Image, Video, or PDF</p>
+                    <div className="mt-2.5 flex gap-1.5">
+                      {['PNG/JPG', 'MP4', 'PDF'].map((f) => (
+                        <span key={f} className="rounded-full bg-white px-2 py-0.5 text-[9px] font-bold text-slate-500 ring-1 ring-slate-200 dark:bg-zinc-800 dark:text-zinc-400 dark:ring-zinc-700">{f}</span>
+                      ))}
+                    </div>
+                    <input ref={fileRef} type="file" accept="image/*,video/*,application/pdf,.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" className="hidden" onChange={(e) => { handleFile(e.target.files?.[0]); e.target.value = ''; }} />
+                  </div>
+
+                  {/* Right — uncropped preview */}
+                  <div className="relative min-h-[156px] overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-zinc-800 dark:bg-zinc-950">
+                    {localPreview ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={localPreview.url} alt={localPreview.name} className="h-full min-h-[156px] w-full object-contain" />
+                    ) : imageAttachments[0] ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={`${API_BASE}${imageAttachments[0].url}`} alt={imageAttachments[0].name} className="h-full min-h-[156px] w-full object-contain" />
+                    ) : videoAttachments[0] ? (
+                      <video src={`${API_BASE}${videoAttachments[0].url}`} controls playsInline className="h-full min-h-[156px] w-full object-contain" />
+                    ) : (
+                      <div className="flex h-full min-h-[156px] flex-col items-center justify-center gap-2 text-slate-300 dark:text-zinc-700">
+                        <ImageIcon className="h-8 w-8" />
+                        <p className="text-[11px] font-medium">No deliverable attached yet</p>
+                      </div>
+                    )}
+                    {(localPreview || imageAttachments[0] || videoAttachments[0]) && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setLightbox(localPreview?.url ?? `${API_BASE}${(imageAttachments[0] ?? videoAttachments[0]).url}`)}
+                          className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-lg bg-black/50 text-white backdrop-blur-sm transition hover:bg-black/70"
+                          aria-label="Zoom"
+                        >
+                          <ImageIcon className="h-4 w-4" />
+                        </button>
+                        {localPreview && (
+                          <button type="button" onClick={() => setLocalPreview(null)} className="absolute left-2 top-2 flex h-8 w-8 items-center justify-center rounded-lg bg-black/50 text-white backdrop-blur-sm transition hover:bg-black/70" aria-label="Remove">
+                            <XCircle className="h-4 w-4" />
+                          </button>
+                        )}
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 pb-2 pt-6">
+                          <p className="truncate text-[10px] font-semibold text-white">
+                            {(localPreview?.name ?? imageAttachments[0]?.name ?? videoAttachments[0]?.name)}
+                            {localPreview ? ' · uploading…' : ''}
+                          </p>
+                        </div>
+                      </>
+                    )}
+                  </div>
                 </div>
                 {pasteFlash && <p className="mt-1.5 text-center text-[11px] font-bold text-emerald-700 dark:text-emerald-400">Pasted via Ctrl+V ✓</p>}
 
-                {/* Deliverable previews — uncropped media cards */}
-                {(localPreview || imageAttachments.length > 0 || videoAttachments.length > 0) && (
-                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
-                    {localPreview && (
-                      <div className="relative overflow-hidden rounded-xl border border-emerald-200 bg-slate-50 dark:border-emerald-500/30 dark:bg-zinc-900">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={localPreview.url} alt={localPreview.name} className="h-32 w-full object-contain sm:h-36" />
-                        <span className="absolute bottom-0 left-0 right-0 bg-emerald-600/90 px-1.5 py-1 text-center text-[9px] font-bold text-white">Uploading…</span>
-                        <button type="button" onClick={() => setLocalPreview(null)} className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/50 text-white" aria-label="Remove"><XCircle className="h-3.5 w-3.5" /></button>
-                      </div>
-                    )}
-                    {imageAttachments.map((f: any) => (
-                      <button key={f.id} type="button" onClick={() => setLightbox(`${API_BASE}${f.url}`)} className="group relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-left transition hover:border-emerald-300 hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-500/40">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={`${API_BASE}${f.url}`} alt={f.name} className="h-32 w-full object-cover transition group-hover:scale-[1.02] sm:h-36" />
-                        <span className="absolute bottom-0 left-0 right-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/70 to-transparent px-2 pb-1.5 pt-4">
-                          <span className="truncate text-[9px] font-semibold text-white">{f.name}</span>
-                          <ImageIcon className="h-3 w-3 shrink-0 text-white/80" />
-                        </span>
-                      </button>
-                    ))}
-                    {videoAttachments.map((f: any) => (
-                      <a key={f.id} href={`${API_BASE}${f.url}`} target="_blank" rel="noreferrer" className="group relative block overflow-hidden rounded-xl border border-slate-200 bg-slate-50 transition hover:border-emerald-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-500/40">
-                        <video src={`${API_BASE}${f.url}`} muted playsInline className="h-32 w-full object-cover sm:h-36" />
-                        <span className="absolute bottom-0 left-0 right-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/70 to-transparent px-2 pb-1.5 pt-4">
-                          <span className="truncate text-[9px] font-semibold text-white">{f.name}</span>
-                          <Film className="h-3 w-3 shrink-0 text-white/80" />
-                        </span>
+                {/* Extra attachments strip */}
+                {(imageAttachments.length + videoAttachments.length + otherAttachments.length) > 1 && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {[...imageAttachments.slice(1), ...videoAttachments, ...otherAttachments].map((f: any) => (
+                      <a key={f.id} href={`${API_BASE}${f.url}`} target="_blank" rel="noreferrer" className="inline-flex max-w-[180px] items-center gap-1.5 truncate rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-600 transition hover:border-emerald-300 hover:text-emerald-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-emerald-500/40">
+                        <Link2 className="h-3 w-3 shrink-0" /> <span className="truncate">{f.name}</span>
                       </a>
                     ))}
                   </div>
@@ -479,25 +516,24 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
                     type="button"
                     disabled={!deliverableLink.trim() || saveLink.isPending || deliverableLink === task.deliverableUrl}
                     onClick={() => saveLink.mutate(deliverableLink.trim())}
-                    className="h-10 w-full shrink-0 rounded-xl bg-slate-800 px-4 text-xs font-bold text-white transition hover:bg-slate-700 disabled:opacity-40 sm:w-auto"
+                    className="h-10 w-full shrink-0 rounded-xl bg-slate-900 px-4 text-xs font-bold text-white transition hover:bg-slate-800 disabled:opacity-40 dark:bg-emerald-600 dark:hover:bg-emerald-500 sm:w-auto"
                   >
                     Save
                   </button>
                 </div>
               </div>
 
-              {/* STEP 2 — Send approval to */}
-              {canWork && !closed && (
-                <div>
+              {/* STEP 2 — Approval routing & stage */}
+              <div>
                   <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                     <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white">2</span>
-                    Send approval to
+                    Approval routing &amp; stage
                   </p>
                   <div className="rounded-xl border border-gray-100 bg-gray-50/50 p-3.5 dark:bg-[#1B1B1D]/50 sm:p-4">
                     <ApproverSelector
                       value={task.approverId}
                       options={approverOptions ?? []}
-                      disabled={updateTask.isPending}
+                      disabled={updateTask.isPending || !canWork}
                       onChange={(id) => updateTask.mutate({ approverId: id })}
                     />
                     {typeKey !== 'general' && (
@@ -505,26 +541,17 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
                         <input
                           type="checkbox"
                           checked={!!task.approvalChain}
-                          disabled={updateTask.isPending}
+                          disabled={updateTask.isPending || !canWork}
                           onChange={(e) => updateTask.mutate({ approvalChain: e.target.checked })}
                           className="h-4 w-4 rounded border-gray-300 text-emerald-600 dark:text-emerald-400"
                         />
                         <span className="text-xs font-medium text-gray-600 dark:text-zinc-300">Require Strategist review before final sign-off</span>
                       </label>
                     )}
-                  </div>
-                </div>
-              )}
-
-              {/* STEP 3 — Approval tracker */}
-              <div>
-                <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white">3</span>
-                  Approval progress
-                </p>
-                <div className="rounded-xl border border-gray-100 bg-gray-50/50 dark:bg-[#1B1B1D]/50 p-4">
-                  <div className="mb-4 overflow-x-auto">
-                    <div className="flex min-w-[380px] items-start">
+                    <div className="mt-4 border-t border-slate-200 pt-4 dark:border-zinc-800">
+                      <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Workflow progress</p>
+                      <div className="mb-4 overflow-x-auto">
+                        <div className="flex min-w-[380px] items-start">
                     {steps.map((s, i) => {
                       const reached = closed || i < curIdx;
                       const current = !closed && i === curIdx;
@@ -622,8 +649,9 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
                   {!canWork && !posted && (
                     <p className="text-center text-[11px] text-gray-400 dark:text-zinc-500">Only the assignee or a manager can advance this task.</p>
                   )}
+                    </div>
+                  </div>
                 </div>
-              </div>
             </CardContent>
           </Card>
 
@@ -631,7 +659,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
           <Card className="card-premium">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-semibold text-gray-900 dark:text-zinc-100 flex items-center gap-2">
-                <ListChecks className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> Subtasks &amp; notes
+                <ListChecks className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> Subtasks &amp; Discussion
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-5">
@@ -712,7 +740,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
         </div>
 
         {/* ============ LIGHT RIGHT SIDEBAR ============ */}
-        <div className="space-y-5">
+        <div className="space-y-3 p-3 sm:p-4">
           {/* Task info */}
           <Card className="card-premium">
             <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold text-gray-900 dark:text-zinc-100">Task Info</CardTitle></CardHeader>
@@ -854,35 +882,33 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
                   </div>
                 </div>
               )}
+
+              {/* Hold / Delete actions */}
+              {manager && !['completed', 'cancelled', 'approved'].includes(task.status) && (
+                <div className="flex gap-2 border-t border-slate-100 pt-3 dark:border-zinc-800">
+                  {task.status !== 'on_hold' ? (
+                    <button onClick={() => setStatus.mutate('on_hold')} className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800">Put on Hold</button>
+                  ) : (
+                    <button onClick={() => setStatus.mutate('in_progress')} className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800">Resume</button>
+                  )}
+                  {role === 'admin' && (
+                    <button
+                      onClick={() => setShowDeleteConfirm(true)}
+                      disabled={deleteTask.isPending}
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-100 disabled:opacity-50 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-400 dark:hover:bg-rose-500/15"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Delete
+                    </button>
+                  )}
+                </div>
+              )}
             </CardContent>
           </Card>
-
-          {/* Quick actions */}
-          {manager && !['completed', 'cancelled', 'approved'].includes(task.status) && (
-            <Card className="card-premium">
-              <CardContent className="flex gap-2 p-3">
-                {task.status !== 'on_hold' ? (
-                  <button onClick={() => setStatus.mutate('on_hold')} className="flex-1 rounded-xl border border-gray-200 dark:border-zinc-800 px-3 py-2 text-xs font-semibold text-gray-600 dark:text-zinc-400 transition hover:bg-gray-50 dark:bg-[#1B1B1D]">Put on Hold</button>
-                ) : (
-                  <button onClick={() => setStatus.mutate('in_progress')} className="flex-1 rounded-xl border border-gray-200 dark:border-zinc-800 px-3 py-2 text-xs font-semibold text-gray-600 dark:text-zinc-400 transition hover:bg-gray-50 dark:bg-[#1B1B1D]">Resume</button>
-                )}
-                {role === 'admin' && (
-                  <button
-                    onClick={() => setShowDeleteConfirm(true)}
-                    disabled={deleteTask.isPending}
-                    className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 transition hover:bg-rose-100 dark:bg-rose-500/15 disabled:opacity-50"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" /> Delete Task
-                  </button>
-                )}
-              </CardContent>
-            </Card>
-          )}
 
           {/* Activity */}
           <Card className="card-premium">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-semibold text-gray-900 dark:text-zinc-100 flex items-center gap-2"><History className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> Activity</CardTitle>
+              <CardTitle className="text-sm font-semibold text-gray-900 dark:text-zinc-100 flex items-center gap-2"><History className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> Activity Timeline</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="relative space-y-3">
@@ -902,6 +928,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
               </div>
             </CardContent>
           </Card>
+        </div>
         </div>
       </div>
 
