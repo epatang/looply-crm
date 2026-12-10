@@ -46,7 +46,6 @@ const AGENCY_TEAMS = [
   'Business Development',
   'Operations',
 ];
-const normTeam = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
 
 function TaskMenu({ task, manager, canDelete, onEdit, onDelete }: { task: any; manager: boolean; canDelete: boolean; onEdit: (t: any) => void; onDelete: (t: any) => void }) {
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
@@ -187,20 +186,42 @@ function TasksPageInner() {
   });
 
   // Canonical 9 agency teams mapped onto real department records (unmatched shown disabled).
+  // Each department record may back AT MOST ONE canonical team — duplicate option values
+  // make the <select> render the first matching label (e.g. "Video Editing") regardless
+  // of what the user picked.
   const teamDepartmentOptions = useMemo(() => {
     const deps = (departments ?? []) as any[];
-    const used = new Set<string>();
-    const canonical = AGENCY_TEAMS.map((name) => {
-      const t = normTeam(name);
+    const compact = (s: string) => (s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+    const claimed = new Set<string>();
+    const assigned = new Map<string, string>();
+
+    // Pass 1 — exact normalized matches win for every team before any fuzzy claims.
+    for (const name of AGENCY_TEAMS) {
+      const t = compact(name);
+      const hit = deps.find((d) => !claimed.has(d.id) && compact(d.name ?? '') === t);
+      if (hit) { claimed.add(hit.id); assigned.set(name, hit.id); }
+    }
+    // Pass 2 — containment matches (min length 5 on the shorter side) into unclaimed depts.
+    for (const name of AGENCY_TEAMS) {
+      if (assigned.has(name)) continue;
+      const t = compact(name);
       const hit = deps.find((d) => {
-        const n = normTeam(d.name ?? '');
-        return n && (n === t || n.includes(t) || t.includes(n));
+        if (claimed.has(d.id)) return false;
+        const n = compact(d.name ?? '');
+        if (!n || Math.min(n.length, t.length) < 5) return false;
+        return n === t || n.includes(t) || t.includes(n);
       });
-      if (hit) used.add(hit.id);
-      return { key: `team-${name}`, value: hit?.id ?? '', label: name, disabled: !hit };
-    });
+      if (hit) { claimed.add(hit.id); assigned.set(name, hit.id); }
+    }
+
+    const canonical = AGENCY_TEAMS.map((name) => ({
+      key: `team-${name}`,
+      value: assigned.get(name) ?? '',
+      label: name,
+      disabled: !assigned.has(name),
+    }));
     const extras = deps
-      .filter((d) => !used.has(d.id))
+      .filter((d) => !claimed.has(d.id))
       .map((d) => ({ key: d.id, value: d.id, label: d.name, disabled: false }));
     return [...canonical, ...extras];
   }, [departments]);
@@ -506,6 +527,27 @@ function TasksPageInner() {
       ),
     [users],
   );
+
+  // Department-aware auto-assign hint: resolve a team member matching the selected department.
+  const deptAutoSuggestion = useMemo(() => {
+    if (!autoAssignOn || form.assigneeIds.length || !form.departmentId) return null;
+    const deptName: string =
+      (departments ?? []).find((d: any) => d.id === form.departmentId)?.name ??
+      teamDepartmentOptions.find((o) => o.value === form.departmentId)?.label ??
+      '';
+    const words = deptName.toLowerCase().split(/[^a-z0-9]+/).filter((w: string) => w.length > 2);
+    const hit = words.length
+      ? assigneeMembers.find((u: any) => {
+          const text = candidateText(u);
+          return words.some((w: string) => text.includes(w));
+        })
+      : undefined;
+    if (!hit) return { name: '', role: deptName };
+    return {
+      name: fullName(hit),
+      role: hit?.employeeProfile?.designation ?? hit?.roles?.[0]?.role?.name ?? deptName,
+    };
+  }, [autoAssignOn, form.assigneeIds, form.departmentId, departments, teamDepartmentOptions, assigneeMembers]);
   const GROUP_LABELS: Record<string, string> = { tasklist: 'Task List', project: 'Project-Wise', employee: 'Employee-Wise', strategist: 'Strategist-Wise', manager: 'Manager-Wise' };
 
   // Projects with unassigned tasks → one-click auto-assign to the project team
@@ -943,10 +985,22 @@ function TasksPageInner() {
                     checked: autoAssignOn,
                     onChange: setAutoAssignOn,
                     hint:
-                      autoAssignOn && autoSuggestion && !form.assigneeIds.length ? (
-                        <p className="mt-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                          Will auto-assign to <span className="font-semibold">{autoSuggestion.candidate.name}</span> ({autoSuggestion.role})
-                        </p>
+                      autoAssignOn && !form.assigneeIds.length ? (
+                        deptAutoSuggestion ? (
+                          deptAutoSuggestion.name ? (
+                            <p className="mt-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                              Will auto-assign to <span className="font-semibold">{deptAutoSuggestion.name}</span> ({deptAutoSuggestion.role})
+                            </p>
+                          ) : (
+                            <p className="mt-1.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                              No team member mapped to {deptAutoSuggestion.role} — pick an assignee manually
+                            </p>
+                          )
+                        ) : autoSuggestion ? (
+                          <p className="mt-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                            Will auto-assign to <span className="font-semibold">{autoSuggestion.candidate.name}</span> ({autoSuggestion.role})
+                          </p>
+                        ) : undefined
                       ) : undefined,
                   }}
                 />
