@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowRight, CheckCircle2, ClipboardCheck, Clock3, Eye, Globe, Search, Settings2, UserCheck, X,
+  ArrowRight, CheckCircle2, ClipboardCheck, Clock3, Eye, Globe, Paperclip, Search, Settings2, UserCheck, X,
 } from 'lucide-react';
 import api from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
@@ -17,44 +17,101 @@ import { cn } from '@/lib/utils';
 import { TASK_WORKFLOWS, TASK_TYPE_KEYS, TASK_TYPE_TONES, DONE_STATUSES, pipelineOf } from '@/lib/task-workflows';
 import { DeliverableReviewModal } from '@/components/approvals/deliverable-review-modal';
 
-function StageStepper({ task }: { task: any }) {
-  const { steps } = pipelineOf(task);
-  const current = Math.min(Math.max(task.creativeStage ?? 0, 0), steps.length - 1);
+/** Clean 3-node visual pipeline: Submitted → active review stage → Completed. */
+function MiniPipeline({ task }: { task: any }) {
+  const cur = currentStep(task);
   const closed = DONE_STATUSES.includes(task.status) || task.status === 'cancelled';
+  const activeLabel = cur?.key === 'submitted' ? 'Internal Review' : cur?.label ?? 'Review';
+  const nodes = [
+    { label: 'Submitted', state: closed ? 'done' : 'done' },
+    { label: closed ? 'Approved' : activeLabel, state: closed ? 'done' : 'active' },
+    { label: 'Completed', state: closed ? 'done' : 'pending' },
+  ] as const;
   return (
-    <div className="flex min-w-[220px] max-w-[340px] items-center gap-1 overflow-x-auto py-1">
-      {steps.map((s, i) => {
-        const doneStep = closed || i < current;
-        const active = !closed && i === current;
-        return (
-          <div key={s.key} className="flex shrink-0 items-center gap-1">
-            {i > 0 && <ArrowRight className="h-3 w-3 shrink-0 text-slate-300 dark:text-zinc-600" />}
+    <div className="flex min-w-[210px] max-w-[280px] items-center">
+      {nodes.map((n, i) => (
+        <div key={i} className={cn('flex items-center', i < nodes.length - 1 && 'flex-1')}>
+          <div className="flex flex-col items-center gap-1">
             <span
               className={cn(
-                'whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset',
-                doneStep
-                  ? 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/30'
-                  : active
-                    ? 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/30'
-                    : 'bg-slate-50 text-slate-400 ring-slate-200 dark:bg-zinc-800/60 dark:text-zinc-500 dark:ring-zinc-700',
-                s.client && !doneStep && !active && 'border-dashed',
+                'flex h-[18px] w-[18px] items-center justify-center rounded-full',
+                n.state === 'done' && 'bg-[#059669] text-white',
+                n.state === 'active' && 'bg-amber-500 text-white ring-4 ring-amber-500/20',
+                n.state === 'pending' && 'bg-slate-200 text-slate-400 dark:bg-zinc-700 dark:text-zinc-500',
               )}
             >
-              {s.label}
+              {n.state === 'done' ? <CheckCircle2 className="h-3 w-3" /> : n.state === 'active' ? <span className="h-1.5 w-1.5 rounded-full bg-white" /> : <span className="h-1 w-1 rounded-full bg-current" />}
+            </span>
+            <span className={cn('whitespace-nowrap text-[8.5px] font-semibold leading-none',
+              n.state === 'done' ? 'text-emerald-600 dark:text-emerald-400'
+              : n.state === 'active' ? 'text-amber-600 dark:text-amber-400'
+              : 'text-slate-400 dark:text-zinc-500')}>
+              {n.label}
             </span>
           </div>
-        );
-      })}
+          {i < nodes.length - 1 && <span className={cn('mx-1.5 mb-4 h-px flex-1', n.state === 'done' ? 'bg-emerald-300 dark:bg-emerald-500/40' : 'bg-slate-200 dark:bg-zinc-700')} />}
+        </div>
+      ))}
     </div>
   );
 }
 
 const KPI_CARDS = [
-  { key: 'internal', label: 'Pending Internal Review', sub: 'Awaiting first-level review', icon: ClipboardCheck, tab: 'internal' },
-  { key: 'strat', label: 'Admin Review', sub: 'Awaiting admin decision', icon: UserCheck, tab: 'strat' },
-  { key: 'client', label: 'Client Approval Optional', sub: 'Pending client sign-off', icon: Globe, tab: 'client' },
-  { key: 'done', label: 'Completed / Published', sub: 'Work fulfilled & delivered', icon: CheckCircle2, tab: 'done' },
+  { key: 'internal', label: 'In Review / Discussion', sub: 'Submitted — awaiting first review', icon: ClipboardCheck, tab: 'internal' },
+  { key: 'strat', label: 'Pending Admin Review', sub: 'Awaiting admin decision', icon: UserCheck, tab: 'strat' },
+  { key: 'client', label: 'Client Review Optional', sub: 'Pending client sign-off', icon: Globe, tab: 'client' },
+  { key: 'done', label: 'Approved This Week', sub: 'Completed in the last 7 days', icon: CheckCircle2, tab: 'done' },
 ] as const;
+
+/** Step keys that mean the employee actually submitted work for review. */
+const REVIEW_STEP_KEYS = new Set(['submitted', 'admin_review', 'strat_review']);
+
+function currentStep(t: any) {
+  const { steps } = pipelineOf(t);
+  return steps[Math.min(Math.max(t.creativeStage ?? 0, 0), steps.length - 1)];
+}
+
+/** True only when the task was actually submitted into the approval pipeline. */
+function isSubmittedForReview(t: any) {
+  if (DONE_STATUSES.includes(t.status) || t.status === 'cancelled' || t.status === 'changes_requested') return false;
+  if (t.status === 'client_review' || t.status === 'in_review') return true;
+  const cur = currentStep(t);
+  return !!cur && (REVIEW_STEP_KEYS.has(cur.key) || !!cur.client);
+}
+
+function isApprovedThisWeek(t: any) {
+  if (!DONE_STATUSES.includes(t.status) && t.status !== 'cancelled') return false;
+  const at = t.completedAt ?? t.updatedAt;
+  if (!at) return false;
+  return Date.now() - new Date(at).getTime() < 7 * 86400000;
+}
+
+function relTime(d?: string | null) {
+  if (!d) return '';
+  const diff = Date.now() - new Date(d).getTime();
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const days = Math.floor(h / 24);
+  return days < 7 ? `${days}d ago` : fmtDate(d);
+}
+
+/** Compact deliverable summary pill for the Task Name cell. */
+function deliverableBadge(t: any) {
+  const parts: string[] = [];
+  const atts: any[] = t.attachments ?? [];
+  const vids = atts.filter((a) => (a.mimeType ?? '').startsWith('video/')).length;
+  const imgs = atts.filter((a) => (a.mimeType ?? '').startsWith('image/')).length;
+  const other = atts.length - vids - imgs;
+  if (vids) parts.push(`${vids} Video${vids > 1 ? 's' : ''}`);
+  if (imgs) parts.push(`${imgs} Screenshot${imgs > 1 ? 's' : ''}`);
+  if (other > 0) parts.push(`${other} File${other > 1 ? 's' : ''}`);
+  if (t.deliverableUrl) parts.push(parts.length ? 'Deliverable Link' : 'Link Attached');
+  if (!parts.length) return t.workNote ? 'Note submitted' : 'No attachment';
+  return parts.join(' + ');
+}
 
 export default function TaskApprovalsPage() {
   const { user, role, hasRole } = useAuth();
@@ -87,27 +144,28 @@ export default function TaskApprovalsPage() {
     onError: (e: any) => setActionError(e?.response?.data?.message ?? 'Action failed'),
   });
 
-  // KPI buckets derived from each task's current pipeline step
+  // Queue = ONLY tasks actually submitted for review; KPI buckets classify them.
+  const submittedTasks = useMemo(() => tasks.filter(isSubmittedForReview), [tasks]);
+  const approvedWeek = useMemo(() => tasks.filter(isApprovedThisWeek), [tasks]);
+
   const buckets = useMemo(() => {
     const b = { internal: 0, strat: 0, client: 0, done: 0 };
-    for (const t of tasks) {
-      if (DONE_STATUSES.includes(t.status) || t.status === 'cancelled') { b.done++; continue; }
-      const { steps } = pipelineOf(t);
-      const cur = steps[Math.min(Math.max(t.creativeStage ?? 0, 0), steps.length - 1)];
+    for (const t of submittedTasks) {
+      const cur = currentStep(t);
       if (t.status === 'client_review' || cur?.client) b.client++;
-      else if (cur?.key === 'admin_review') b.strat++;
-      else if (cur?.key === 'submitted') b.internal++;
+      else if (cur?.key === 'admin_review' || cur?.key === 'strat_review') b.strat++;
+      else b.internal++;
     }
+    b.done = approvedWeek.length;
     return b;
-  }, [tasks]);
+  }, [submittedTasks, approvedWeek]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return tasks.filter((t) => {
-      // Completed/cancelled rows only appear under the Completed KPI filter
-      if (kpiFilter !== 'done' && (DONE_STATUSES.includes(t.status) || t.status === 'cancelled')) return false;
+    const pool = kpiFilter === 'done' ? approvedWeek : submittedTasks;
+    return pool.filter((t) => {
       if (typeFilter !== 'all' && (t.taskType || 'general') !== typeFilter) return false;
-      if (kpiFilter !== 'all' && !inKpi(t, kpiFilter as keyof typeof buckets)) return false;
+      if (kpiFilter !== 'all' && kpiFilter !== 'done' && !inKpi(t, kpiFilter as keyof typeof buckets)) return false;
       if (q) {
         const hay = `${t.title} ${t.taskNumber ?? ''} ${fullName(t.assignees?.[0]?.user) || ''} ${t.project?.name ?? ''} ${t.client?.name ?? ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -115,23 +173,21 @@ export default function TaskApprovalsPage() {
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks, typeFilter, kpiFilter, search, buckets]);
+  }, [submittedTasks, approvedWeek, typeFilter, kpiFilter, search]);
 
   function inKpi(t: any, k: keyof typeof buckets): boolean {
-    if (DONE_STATUSES.includes(t.status) || t.status === 'cancelled') return k === 'done';
-    const { steps } = pipelineOf(t);
-    const cur = steps[Math.min(Math.max(t.creativeStage ?? 0, 0), steps.length - 1)];
-    if (k === 'done') return false;
+    const cur = currentStep(t);
+    if (k === 'done') return true;
     if (k === 'client') return t.status === 'client_review' || !!cur?.client;
-    if (k === 'strat') return cur?.key === 'admin_review';
-    return k === 'internal' && cur?.key === 'submitted';
+    if (k === 'strat') return cur?.key === 'admin_review' || cur?.key === 'strat_review';
+    return k === 'internal' && !(t.status === 'client_review' || cur?.client) && cur?.key !== 'admin_review' && cur?.key !== 'strat_review';
   }
 
   const counts = useMemo(() => {
-    const c: Record<string, number> = { all: tasks.length };
-    for (const k of TASK_TYPE_KEYS) c[k] = tasks.filter((t) => (t.taskType || 'general') === k).length;
+    const c: Record<string, number> = { all: submittedTasks.length };
+    for (const k of TASK_TYPE_KEYS) c[k] = submittedTasks.filter((t) => (t.taskType || 'general') === k).length;
     return c;
-  }, [tasks]);
+  }, [submittedTasks]);
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -177,7 +233,7 @@ export default function TaskApprovalsPage() {
         <div className="space-y-3 border-b border-gray-100 p-4 dark:border-zinc-800">
           <div className="flex flex-wrap gap-1.5">
             <button onClick={() => setTypeFilter('all')} className={cn('whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-semibold ring-1 ring-inset transition', typeFilter === 'all' ? 'bg-emerald-600 text-white ring-emerald-600' : 'bg-slate-50 text-slate-600 ring-slate-200 hover:bg-slate-100 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700')}>
-              All Types ({counts.all})
+              Pending Approval ({counts.all})
             </button>
             {TASK_TYPE_KEYS.map((k) => (
               <button key={k} onClick={() => setTypeFilter(k)} className={cn('whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-semibold ring-1 ring-inset transition', typeFilter === k ? 'bg-emerald-600 text-white ring-emerald-600' : cn('bg-slate-50 text-slate-600 ring-slate-200 hover:bg-slate-100 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700', TASK_TYPE_TONES[k]))}>
@@ -215,8 +271,8 @@ export default function TaskApprovalsPage() {
                   <th className="whitespace-nowrap px-4 py-3">Task Name</th>
                   <th className="whitespace-nowrap px-4 py-3">Task Type</th>
                   <th className="whitespace-nowrap px-4 py-3">Workflow Pipeline</th>
-                  <th className="whitespace-nowrap px-4 py-3">Assignee</th>
-                  <th className="whitespace-nowrap px-4 py-3">Current Stage</th>
+                  <th className="whitespace-nowrap px-4 py-3">Submitted By</th>
+                  <th className="whitespace-nowrap px-4 py-3">Approver &amp; Stage</th>
                   <th className="whitespace-nowrap px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
@@ -232,11 +288,14 @@ export default function TaskApprovalsPage() {
                       <td className="max-w-[230px] px-4 py-3">
                         <Link href={`/tasks/${t.id}`} className="block truncate text-[13.5px] font-semibold text-gray-900 transition hover:text-emerald-700 hover:underline dark:text-zinc-100 dark:hover:text-emerald-400">{t.title}</Link>
                         <p className="mt-0.5 truncate whitespace-nowrap text-[11.5px] text-gray-400 dark:text-zinc-500">{t.taskNumber ?? ''}{t.project?.name ? ` · ${t.project.name}` : ''}{isOverdue(t.deadline, t.status) ? ' · overdue' : ''}</p>
+                        <span className="mt-1 inline-flex max-w-full items-center gap-1 truncate rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-zinc-800 dark:text-zinc-400">
+                          <Paperclip className="h-2.5 w-2.5 shrink-0" /> {deliverableBadge(t)}
+                        </span>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3">
                         <span className={cn('inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-medium ring-1 ring-inset', TASK_TYPE_TONES[tKey] ?? TASK_TYPE_TONES.general)}>{TASK_WORKFLOWS[tKey]?.label ?? 'General Task'}</span>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3"><StageStepper task={t} /></td>
+                      <td className="whitespace-nowrap px-4 py-3"><MiniPipeline task={t} /></td>
                       <td className="whitespace-nowrap px-4 py-3">
                         <div className="flex items-center gap-2.5 whitespace-nowrap">
                           <UserAvatar user={assignee} size="sm" />
@@ -247,12 +306,17 @@ export default function TaskApprovalsPage() {
                         </div>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3">
-                        <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11.5px] font-medium ring-1 ring-inset',
-                          closed ? 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/30'
-                          : t.status === 'changes_requested' ? 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/30'
-                          : 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-400 dark:ring-sky-500/30')}>
-                          <Clock3 className="h-3 w-3 shrink-0" /> {closed ? (steps[steps.length - 1].label) : cur?.label ?? t.status}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <Clock3 className="h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-zinc-500" />
+                          <div className="min-w-0">
+                            <p className="truncate text-[12px] font-semibold text-gray-700 dark:text-zinc-200">
+                              {closed ? 'Approved' : cur?.label ?? t.status}
+                            </p>
+                            <p className="truncate text-[10.5px] text-gray-400 dark:text-zinc-500">
+                              {closed ? `Completed ${relTime(t.completedAt ?? t.updatedAt)}` : `Submitted ${relTime(t.creativeStageAt ?? t.updatedAt)}`}
+                            </p>
+                          </div>
+                        </div>
                         {t.deadline && <p className="mt-1 whitespace-nowrap text-[11px] text-gray-400 dark:text-zinc-500">Due {fmtDate(t.deadline)}</p>}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
