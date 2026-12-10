@@ -461,6 +461,7 @@ model Task {
   approverId   String?
   organizationId String?
   isIndividual Boolean @default(false)
+  isSelfTask   Boolean @default(false)
   isOverdue    Boolean @default(false)
   carriedForwardAt DateTime?
   dayOffset    Int?

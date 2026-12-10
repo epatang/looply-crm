@@ -339,6 +339,11 @@ export class TasksService {
       if (autoId) effectiveAssigneeIds = [autoId];
     }
 
+    // Non-managers can only assign tasks to themselves
+    if (!this.isManager(user) && effectiveAssigneeIds?.length) {
+      effectiveAssigneeIds = effectiveAssigneeIds.includes(user.id) ? [user.id] : [];
+    }
+
     if (effectiveAssigneeIds?.length) {
       await this.prisma.taskAssignee.createMany({
         data: effectiveAssigneeIds.map((userId) => ({ taskId: task.id, userId })),
@@ -383,9 +388,12 @@ export class TasksService {
     await this.escalateOverdue(user);
 
     const where: any = { OR: [{ organizationId }, { project: { organizationId } }] };
-    // Employees only see their own tasks
+    // Employees see tasks assigned to them plus standalone tasks they created themselves
     if (!this.isManager(user)) {
-      where.assignees = { some: { userId: user.id } };
+      where.AND = [
+        ...(where.AND ?? []),
+        { OR: [{ assignees: { some: { userId: user.id } } }, { createdById: user.id, isIndividual: true }] },
+      ];
     }
     if (status) where.status = status;
     if (priority) where.priority = priority;
@@ -406,6 +414,7 @@ export class TasksService {
     }
     if (search) {
       where.AND = [
+        ...(where.AND ?? []),
         {
           OR: [
             { title: { contains: search, mode: 'insensitive' } },

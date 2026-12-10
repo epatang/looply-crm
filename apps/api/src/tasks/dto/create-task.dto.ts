@@ -75,6 +75,11 @@ export class CreateTaskDto {
   @IsBoolean()
   isIndividual?: boolean;
 
+  /** Self-task created by and assigned to the current user. */
+  @IsOptional()
+  @IsBoolean()
+  isSelfTask?: boolean;
+
   /** Specific user asked to approve this task/request (additive, optional). */
   @IsOptional()
   @IsUUID()
