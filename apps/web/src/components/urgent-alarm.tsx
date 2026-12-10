@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Siren, CheckCheck } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Siren, CheckCheck, X } from 'lucide-react';
 
 const DONE_STATUSES = ['completed', 'cancelled', 'approved'];
 
@@ -78,35 +77,41 @@ export function UrgentAlarm({ tasks }: { tasks: any[] }) {
 
   if (!active) return null;
 
+  const acknowledge = () => {
+    setAcknowledged((prev) => new Set([...prev, ...urgent.map((t) => t.id)]));
+    stopChime();
+  };
+
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-rose-300 dark:border-rose-500/30 bg-gradient-to-r from-rose-600 via-rose-500 to-orange-500 p-4 text-white shadow-xl shadow-rose-500/30">
-      <div className="pointer-events-none absolute inset-0 animate-pulse bg-[radial-gradient(circle_at_20%_50%,rgba(255,255,255,0.25),transparent_45%)]" />
-      <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 dark:bg-[#111113]/15 ring-1 ring-white/30">
-            <Siren className="h-5 w-5 animate-pulse" />
-          </span>
-          <div>
-            <p className="text-sm font-bold tracking-wide">
-              URGENT TASK ALERT — {urgent.length} task{urgent.length > 1 ? 's' : ''} require{urgent.length === 1 ? 's' : ''} immediate attention
-            </p>
-            <p className="mt-0.5 text-xs text-rose-100">
-              {urgent.slice(0, 3).map((t) => t.title).join(' · ')}
-              {urgent.length > 3 ? ` · +${urgent.length - 3} more` : ''}
-            </p>
-          </div>
+    <div className="fixed bottom-4 right-4 z-[80] w-[calc(100vw-2rem)] rounded-2xl border border-rose-200 border-l-4 border-l-rose-500 bg-white/95 p-4 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.16)] backdrop-blur-md dark:border-zinc-800 dark:border-l-rose-500 dark:bg-zinc-900/95 dark:shadow-black/50 sm:w-[360px]">
+      <button
+        type="button"
+        onClick={acknowledge}
+        className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-300"
+        aria-label="Dismiss"
+      >
+        <X className="h-4 w-4" />
+      </button>
+      <div className="flex items-start gap-3 pr-6">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 ring-1 ring-rose-200 dark:bg-rose-950/60 dark:text-rose-400 dark:ring-rose-500/30">
+          <Siren className="h-5 w-5 animate-pulse" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-[13.5px] font-semibold text-slate-900 dark:text-white">Urgent Task Alert</p>
+          <p className="mt-0.5 text-[12.5px] leading-snug text-slate-600 dark:text-zinc-300">
+            {urgent.length} task{urgent.length > 1 ? 's' : ''} require{urgent.length === 1 ? 's' : ''} immediate attention
+            <span className="text-slate-400 dark:text-zinc-500"> · {urgent.slice(0, 2).map((t) => t.title).join(' · ')}{urgent.length > 2 ? ` · +${urgent.length - 2} more` : ''}</span>
+          </p>
         </div>
-        <Button
-          onClick={() => {
-            setAcknowledged((prev) => new Set([...prev, ...urgent.map((t) => t.id)]));
-            stopChime();
-          }}
-          className="shrink-0 rounded-xl bg-white dark:bg-[#111113] text-rose-700 dark:text-rose-400 shadow-lg hover:bg-rose-50 dark:bg-rose-500/10"
-        >
-          <CheckCheck className="mr-2 h-4 w-4" />
-          Acknowledge / Start Task
-        </Button>
       </div>
+      <button
+        type="button"
+        onClick={acknowledge}
+        className="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 text-[12.5px] font-medium text-white transition hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+      >
+        <CheckCheck className="h-4 w-4" />
+        Acknowledge &amp; Start Task
+      </button>
     </div>
   );
 }
