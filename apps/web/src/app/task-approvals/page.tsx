@@ -1,16 +1,16 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, Download, ExternalLink, FileText, Filter, Link2, Loader2, Paperclip, RotateCcw, X,
+  Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Clock, Download, ExternalLink, FileText, Filter, Image as ImageIcon, Link2, Loader2, PlusCircle, RotateCcw, X,
 } from 'lucide-react';
 import api from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
 import { isManager } from '@/lib/roles';
 import { UserAvatar } from '@/components/ui/user-avatar';
-import { fmtDate, fmtDateTime, fullName } from '@/lib/format';
+import { fmtDate, fullName } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { DONE_STATUSES, pipelineOf } from '@/lib/task-workflows';
 
@@ -34,16 +34,9 @@ function isSubmittedForReview(t: any) {
   return !!cur && (REVIEW_STEP_KEYS.has(cur.key) || !!cur.client);
 }
 
-function relTime(d?: string | null) {
+function fmtTime(d?: string | null) {
   if (!d) return '';
-  const diff = Date.now() - new Date(d).getTime();
-  const m = Math.floor(diff / 60000);
-  if (m < 1) return 'just now';
-  if (m < 60) return `${m}m ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
-  const days = Math.floor(h / 24);
-  return days < 7 ? `${days}d ago` : fmtDate(d);
+  return new Date(d).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
 
 const TABS = [
@@ -56,17 +49,17 @@ type TabKey = (typeof TABS)[number]['key'];
 
 function priorityTone(p?: string | null) {
   switch ((p ?? 'medium').toLowerCase()) {
-    case 'high': case 'urgent': return 'bg-rose-50 text-rose-600 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:ring-rose-500/30';
-    case 'low': return 'bg-emerald-50 text-emerald-600 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/30';
-    default: return 'bg-amber-50 text-amber-600 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/30';
+    case 'high': case 'urgent': return 'bg-rose-100/80 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300';
+    case 'low': return 'bg-emerald-100/80 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300';
+    default: return 'bg-amber-100/80 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300';
   }
 }
 
 function statusTone(status?: string | null) {
-  if (DONE_STATUSES.includes(status ?? '')) return 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30';
-  if (status === 'changes_requested') return 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/30';
-  if (status === 'client_review') return 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/30';
-  return 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30';
+  if (DONE_STATUSES.includes(status ?? '')) return 'bg-emerald-100 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30';
+  if (status === 'changes_requested') return 'bg-rose-100 text-rose-700 ring-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30';
+  if (status === 'client_review') return 'bg-violet-100 text-violet-700 ring-violet-200 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/30';
+  return 'bg-amber-100 text-amber-700 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30';
 }
 
 function statusLabel(status?: string | null) {
@@ -251,29 +244,45 @@ export default function TaskApprovalsPage() {
       return n;
     });
 
-
   const kpis = [
-    { key: 'pending', label: 'Pending Approval', count: counts.pending, iconWrap: 'bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400', countTone: 'text-amber-600 dark:text-amber-400' },
-    { key: 'approved', label: 'Approved', count: counts.approved, iconWrap: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400', countTone: 'text-emerald-600 dark:text-emerald-400' },
-    { key: 'changes', label: 'Changes Required', count: counts.changes, iconWrap: 'bg-rose-100 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400', countTone: 'text-rose-600 dark:text-rose-400' },
-    { key: 'history', label: 'Completed (This Month)', count: completedThisMonth, iconWrap: 'bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400', countTone: 'text-indigo-600 dark:text-indigo-400' },
+    { key: 'pending', label: 'Pending Approval', count: counts.pending, card: 'bg-amber-50/70 border-amber-200/80 dark:bg-amber-950/20 dark:border-amber-800/40', badge: 'bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400', countTone: 'text-gray-900 dark:text-zinc-100', icon: Clock },
+    { key: 'approved', label: 'Approved', count: counts.approved, card: 'bg-white border-slate-200/80 dark:bg-zinc-900 dark:border-zinc-800', badge: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400', countTone: 'text-emerald-600 dark:text-emerald-400', icon: Check },
+    { key: 'changes', label: 'Changes Required', count: counts.changes, card: 'bg-white border-slate-200/80 dark:bg-zinc-900 dark:border-zinc-800', badge: 'bg-rose-100 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400', countTone: 'text-rose-600 dark:text-rose-400', icon: RotateCcw },
+    { key: 'history', label: 'Completed (This Month)', count: completedThisMonth, card: 'bg-white border-slate-200/80 dark:bg-zinc-900 dark:border-zinc-800', badge: 'bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400', countTone: 'text-gray-900 dark:text-zinc-100', icon: CheckCircle2 },
   ] as const;
 
   const assigneeOf = (t: any) => t?.assignees?.[0]?.user ?? t?.createdBy ?? null;
   const projectNameOf = (t: any) => t?.project?.name ?? t?.client?.name ?? '—';
   const submittedAtOf = (t: any) => t?.creativeStageAt ?? t?.updatedAt ?? t?.createdAt;
 
+  const panelProps = {
+    task: dtask,
+    loading: !dtask,
+    remarks,
+    setRemarks,
+    remarksRef,
+    canReview: canReview && tab === 'pending',
+    busy: decide.isPending,
+    error,
+    onApprove: approve,
+    onRequestChanges: requestChanges,
+    onCancel: () => { setRemarks(''); setError(''); setSelectedId(null); },
+    onOpenFull: () => dtask && window.open(`/tasks/${dtask.id}`, '_blank'),
+    onClose: () => setSelectedId(null),
+    onPreview: setPreview,
+  };
+
   return (
     <div className="space-y-4 animate-fade-in">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100/80 p-2.5 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
             <ClipboardCheck className="h-5 w-5" />
           </span>
           <div>
             <h1 className="text-[20px] font-bold tracking-tight text-gray-900 dark:text-zinc-100">Task Approvals</h1>
-            <p className="text-[12.5px] text-gray-500 dark:text-zinc-400">Review, approve or request changes for submitted tasks</p>
+            <p className="text-[12.5px] text-slate-500 dark:text-zinc-400">Review, approve or request changes for submitted tasks</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -287,43 +296,19 @@ export default function TaskApprovalsPage() {
               <option value="all">All Projects</option>
               {projectOptions.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
+            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400 dark:text-zinc-500" />
           </div>
           <Link
             href="/tasks"
-            className="flex h-9 items-center gap-1.5 rounded-xl bg-[#18181B] px-3.5 text-[12.5px] font-semibold text-white transition hover:bg-[#27272A] active:scale-[0.98] dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
+            className="flex h-9 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-[13px] font-medium text-white transition hover:bg-indigo-700 active:scale-[0.98]"
           >
-            <Check className="h-4 w-4" /> New Task
+            <PlusCircle className="h-4 w-4" /> New Task
           </Link>
         </div>
       </div>
 
-      {/* KPI cards */}
-      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-        {kpis.map((k) => {
-          const active = tab === k.key;
-          const Icon = k.key === 'pending' ? ClipboardCheck : k.key === 'approved' ? CheckCircle2 : k.key === 'changes' ? RotateCcw : CheckCircle2;
-          return (
-            <button
-              key={k.key}
-              type="button"
-              onClick={() => setTab(k.key)}
-              className={cn(
-                'flex items-center gap-3 rounded-2xl border bg-white p-3.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:bg-zinc-900',
-                active ? 'border-indigo-300 ring-2 ring-indigo-500/20 dark:border-indigo-500/50' : 'border-gray-200 dark:border-zinc-800',
-              )}
-            >
-              <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', k.iconWrap)}><Icon className="h-4 w-4" /></span>
-              <span className="min-w-0">
-                <span className={cn('block text-[22px] font-bold leading-none tabular-nums', k.countTone)}>{k.count}</span>
-                <span className="mt-1 block truncate text-[11px] font-semibold text-gray-500 dark:text-zinc-400">{k.label}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
       {/* Underline tabs */}
-      <div className="flex items-center gap-1 overflow-x-auto border-b border-gray-200 no-scrollbar dark:border-zinc-800">
+      <div className="flex items-center gap-1 overflow-x-auto border-b border-slate-200 no-scrollbar dark:border-zinc-800">
         {TABS.map((t) => {
           const active = tab === t.key;
           const badge = t.key === 'pending' ? counts.pending : t.key === 'approved' ? counts.approved : t.key === 'changes' ? counts.changes : counts.history;
@@ -333,160 +318,180 @@ export default function TaskApprovalsPage() {
               type="button"
               onClick={() => setTab(t.key)}
               className={cn(
-                'relative flex shrink-0 items-center gap-1.5 px-3.5 pb-2.5 pt-1 text-[12.5px] font-semibold transition-colors',
-                active ? 'text-indigo-600 dark:text-indigo-400' : 'text-gray-500 hover:text-gray-800 dark:text-zinc-400 dark:hover:text-zinc-200',
+                'relative flex shrink-0 items-center gap-1.5 px-3.5 pb-2.5 text-[13px] transition-colors',
+                active
+                  ? 'border-b-2 border-indigo-600 font-semibold text-indigo-600 dark:border-indigo-400 dark:text-indigo-400'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-200',
               )}
             >
               {t.label}
-              <span className={cn(
-                'rounded-full px-1.5 py-px text-[10px] font-bold tabular-nums',
-                active ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300' : 'bg-gray-100 text-gray-500 dark:bg-zinc-800 dark:text-zinc-400',
-              )}>{badge}</span>
-              {active && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-indigo-600 dark:bg-indigo-400" />}
+              {t.key === 'pending' && (
+                <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-xs font-bold text-white tabular-nums dark:bg-indigo-500">{badge}</span>
+              )}
             </button>
           );
         })}
       </div>
 
       {/* Master-detail split */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_380px] xl:grid-cols-[1fr_410px]">
-        {/* Left — tasks table */}
-        <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-          {isLoading ? (
-            <div className="flex h-56 items-center justify-center">
-              <Loader2 className="h-6 w-6 animate-spin text-indigo-500" />
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="p-12 text-center">
-              <ClipboardCheck className="mx-auto h-8 w-8 text-gray-300 dark:text-zinc-600" />
-              <p className="mt-3 text-sm font-semibold text-gray-700 dark:text-zinc-300">Nothing here</p>
-              <p className="mt-1 text-xs text-gray-400 dark:text-zinc-500">No tasks match this view right now.</p>
-            </div>
-          ) : (
-            <>
-              {tab === 'pending' && checked.size > 0 && (
-                <div className="flex items-center justify-between gap-2 border-b border-indigo-100 bg-indigo-50/60 px-4 py-2 dark:border-indigo-500/20 dark:bg-indigo-500/10">
-                  <p className="text-[12px] font-semibold text-indigo-700 dark:text-indigo-300">{checked.size} selected</p>
-                  <button
-                    type="button"
-                    disabled={bulkBusy}
-                    onClick={bulkApprove}
-                    className="flex h-7 items-center gap-1 rounded-lg bg-[#16A34A] px-2.5 text-[12px] font-semibold text-white transition hover:bg-[#15803d] disabled:opacity-50"
-                  >
-                    {bulkBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Approve selected
-                  </button>
-                </div>
-              )}
-              <div className="w-full overflow-x-auto">
-                <table className="w-full min-w-[640px] table-fixed text-left text-sm">
-                  <colgroup>
-                    {tab === 'pending' && <col className="w-[36px]" />}
-                    <col className="w-[34%]" />
-                    <col className="w-[18%]" />
-                    <col className="w-[20%]" />
-                    <col className="w-[16%]" />
-                    <col className="w-[12%]" />
-                  </colgroup>
-                  <thead>
-                    <tr className="border-b border-gray-100 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:border-zinc-800 dark:text-zinc-500">
-                      {tab === 'pending' && (
-                        <th className="px-3 py-2.5">
-                          <input type="checkbox" checked={allPageChecked} onChange={toggleAll} className="h-3.5 w-3.5 accent-indigo-600" aria-label="Select all" />
-                        </th>
-                      )}
-                      <th className="px-3 py-2.5">Task Title</th>
-                      <th className="px-3 py-2.5">Project</th>
-                      <th className="px-3 py-2.5">Submitted By</th>
-                      <th className="px-3 py-2.5">Submitted On</th>
-                      <th className="px-3 py-2.5">Priority</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pageRows.map((t) => {
-                      const active = selectedId === t.id;
-                      const assignee = assigneeOf(t);
-                      return (
-                        <tr
-                          key={t.id}
-                          onClick={() => setSelectedId(t.id)}
-                          className={cn(
-                            'cursor-pointer border-b border-gray-100 transition-colors dark:border-zinc-800/60',
-                            active ? 'bg-indigo-50/70 dark:bg-indigo-950/30' : 'hover:bg-slate-50/80 dark:hover:bg-zinc-800/40',
-                          )}
-                        >
-                          {tab === 'pending' && (
-                            <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
-                              <input type="checkbox" checked={checked.has(t.id)} onChange={() => toggleCheck(t.id)} className="h-3.5 w-3.5 accent-indigo-600" aria-label="Select task" />
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_390px] xl:grid-cols-[1fr_410px]">
+        {/* Left — KPI cards + tasks table */}
+        <div className="min-w-0 space-y-3.5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {kpis.map((k) => {
+              const Icon = k.icon;
+              const active = tab === k.key;
+              return (
+                <button
+                  key={k.key}
+                  type="button"
+                  onClick={() => setTab(k.key)}
+                  className={cn(
+                    'flex items-center gap-3 rounded-xl border p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md',
+                    k.card,
+                    active && 'ring-2 ring-indigo-500/25',
+                  )}
+                >
+                  <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-full', k.badge)}><Icon className="h-4 w-4" /></span>
+                  <span className="min-w-0">
+                    <span className="block text-xs text-slate-500 dark:text-zinc-400">{k.label}</span>
+                    <span className={cn('block text-2xl font-bold leading-tight tabular-nums', k.countTone)}>{k.count}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+            {isLoading ? (
+              <div className="flex h-56 items-center justify-center">
+                <Loader2 className="h-6 w-6 animate-spin text-indigo-500" />
+              </div>
+            ) : filtered.length === 0 ? (
+              <div className="p-12 text-center">
+                <ClipboardCheck className="mx-auto h-8 w-8 text-gray-300 dark:text-zinc-600" />
+                <p className="mt-3 text-sm font-semibold text-gray-700 dark:text-zinc-300">Nothing here</p>
+                <p className="mt-1 text-xs text-gray-400 dark:text-zinc-500">No tasks match this view right now.</p>
+              </div>
+            ) : (
+              <>
+                {tab === 'pending' && checked.size > 0 && (
+                  <div className="flex items-center justify-between gap-2 border-b border-indigo-100 bg-indigo-50/60 px-4 py-2 dark:border-indigo-500/20 dark:bg-indigo-500/10">
+                    <p className="text-[12px] font-semibold text-indigo-700 dark:text-indigo-300">{checked.size} selected</p>
+                    <button
+                      type="button"
+                      disabled={bulkBusy}
+                      onClick={bulkApprove}
+                      className="flex h-7 items-center gap-1 rounded-lg bg-[#16A34A] px-2.5 text-[12px] font-semibold text-white transition hover:bg-[#15803d] disabled:opacity-50"
+                    >
+                      {bulkBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Approve selected
+                    </button>
+                  </div>
+                )}
+                <div className="w-full overflow-x-auto">
+                  <table className="w-full min-w-[620px] table-fixed text-left text-sm">
+                    <colgroup>
+                      <col className="w-[36px]" />
+                      <col className="w-[30%]" />
+                      <col className="w-[16%]" />
+                      <col className="w-[20%]" />
+                      <col className="w-[18%]" />
+                      <col className="w-[11%]" />
+                    </colgroup>
+                    <thead>
+                      <tr className="border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:border-zinc-800 dark:text-zinc-500">
+                        <th className="px-3 py-2.5"><span className="sr-only">Select</span></th>
+                        <th className="px-3 py-2.5">Task Title</th>
+                        <th className="px-3 py-2.5">Project</th>
+                        <th className="px-3 py-2.5">Submitted By</th>
+                        <th className="px-3 py-2.5">Submitted On</th>
+                        <th className="px-3 py-2.5">Priority</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pageRows.map((t) => {
+                        const active = selectedId === t.id;
+                        const assignee = assigneeOf(t);
+                        const at = submittedAtOf(t);
+                        return (
+                          <tr
+                            key={t.id}
+                            onClick={() => setSelectedId(t.id)}
+                            className={cn(
+                              'cursor-pointer border-b border-slate-100 transition-colors dark:border-zinc-800/60',
+                              active ? 'bg-indigo-50/80 dark:bg-indigo-950/35' : 'hover:bg-slate-50/80 dark:hover:bg-zinc-800/40',
+                            )}
+                          >
+                            <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
+                              <input
+                                type="checkbox"
+                                checked={checked.has(t.id)}
+                                disabled={tab !== 'pending'}
+                                onChange={() => toggleCheck(t.id)}
+                                className="h-3.5 w-3.5 accent-indigo-600 disabled:opacity-30"
+                                aria-label="Select task"
+                              />
                             </td>
-                          )}
-                          <td className="px-3 py-3">
-                            <p className="truncate text-[13px] font-semibold text-gray-900 dark:text-zinc-100">{t.title}</p>
-                            {t.taskNumber && <p className="mt-0.5 truncate font-mono text-[10.5px] text-gray-400 dark:text-zinc-500">{t.taskNumber}</p>}
-                          </td>
-                          <td className="truncate px-3 py-3 text-[12.5px] text-gray-600 dark:text-zinc-300">{projectNameOf(t)}</td>
-                          <td className="px-3 py-3">
-                            <div className="flex min-w-0 items-center gap-2">
-                              <UserAvatar user={assignee} size="sm" />
-                              <span className="truncate text-[12.5px] font-medium text-gray-700 dark:text-zinc-200">{assignee ? fullName(assignee) : 'Unassigned'}</span>
-                            </div>
-                          </td>
-                          <td className="whitespace-nowrap px-3 py-3 text-[12px] text-gray-500 dark:text-zinc-400">{fmtDateTime(submittedAtOf(t))}</td>
-                          <td className="px-3 py-3">
-                            <span className={cn('inline-flex rounded-full px-2 py-0.5 text-[10.5px] font-semibold capitalize ring-1 ring-inset', priorityTone(t.priority))}>
-                              {(t.priority ?? 'medium')}
-                            </span>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-              {/* Footer */}
-              <div className="flex items-center justify-between gap-3 border-t border-gray-100 px-4 py-3 dark:border-zinc-800">
-                <p className="text-[11.5px] font-medium text-gray-400 dark:text-zinc-500">
-                  Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filtered.length)} of {filtered.length} tasks
-                </p>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={safePage <= 1}
-                    onClick={() => setPage(safePage - 1)}
-                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
-                    aria-label="Previous page"
-                  ><ChevronLeft className="h-4 w-4" /></button>
-                  <span className="min-w-8 text-center text-[11.5px] font-semibold tabular-nums text-gray-500 dark:text-zinc-400">{safePage} / {pageCount}</span>
-                  <button
-                    type="button"
-                    disabled={safePage >= pageCount}
-                    onClick={() => setPage(safePage + 1)}
-                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
-                    aria-label="Next page"
-                  ><ChevronRight className="h-4 w-4" /></button>
+                            <td className="px-3 py-2.5">
+                              <p className="truncate text-[13px] font-semibold text-gray-900 dark:text-zinc-100">{t.title}</p>
+                              {t.taskNumber && <p className="mt-0.5 truncate font-mono text-[10.5px] text-gray-400 dark:text-zinc-500">{t.taskNumber}</p>}
+                            </td>
+                            <td className="truncate px-3 py-2.5 text-[12.5px] text-gray-600 dark:text-zinc-300">{projectNameOf(t)}</td>
+                            <td className="px-3 py-2.5">
+                              <div className="flex min-w-0 items-center gap-2">
+                                <UserAvatar user={assignee} size="sm" />
+                                <span className="truncate text-[12.5px] font-medium text-gray-700 dark:text-zinc-200">{assignee ? fullName(assignee) : 'Unassigned'}</span>
+                              </div>
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-2.5">
+                              <p className="text-[12px] text-gray-600 dark:text-zinc-300">{at ? fmtDate(at) : '—'}</p>
+                              <p className="text-[11px] text-gray-400 dark:text-zinc-500">{at ? fmtTime(at) : ''}</p>
+                            </td>
+                            <td className="px-3 py-2.5">
+                              <span className={cn('inline-flex rounded-full px-2 py-0.5 text-[10.5px] font-semibold capitalize', priorityTone(t.priority))}>
+                                {t.priority ?? 'medium'}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
-              </div>
-            </>
-          )}
+                {/* Footer */}
+                <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-2.5 dark:border-zinc-800">
+                  <p className="text-[11.5px] font-medium text-gray-400 dark:text-zinc-500">
+                    Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filtered.length)} of {filtered.length} tasks
+                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={safePage <= 1}
+                      onClick={() => setPage(safePage - 1)}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                      aria-label="Previous page"
+                    ><ChevronLeft className="h-4 w-4" /></button>
+                    <span className="flex h-7 min-w-8 items-center justify-center rounded-lg bg-indigo-600 px-1.5 text-[11.5px] font-bold text-white tabular-nums dark:bg-indigo-500">{safePage}</span>
+                    <span className="text-[11px] font-medium text-gray-400 dark:text-zinc-500">/ {pageCount}</span>
+                    <button
+                      type="button"
+                      disabled={safePage >= pageCount}
+                      onClick={() => setPage(safePage + 1)}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                      aria-label="Next page"
+                    ><ChevronRight className="h-4 w-4" /></button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
         </div>
 
-        {/* Right — Task Details inspector (desktop inline) */}
+        {/* Right — Task Details inspector (desktop sticky) */}
         <div className="hidden lg:block">
-          <TaskDetailsPanel
-            task={dtask}
-            loading={!dtask}
-            remarks={remarks}
-            setRemarks={setRemarks}
-            remarksRef={remarksRef}
-            canReview={canReview && tab === 'pending'}
-            busy={decide.isPending}
-            error={error}
-            onApprove={approve}
-            onRequestChanges={requestChanges}
-            onCancel={() => { setRemarks(''); setError(''); setSelectedId(null); }}
-            onOpenFull={() => dtask && window.open(`/tasks/${dtask.id}`, '_blank')}
-            onClose={() => setSelectedId(null)}
-            onPreview={setPreview}
-          />
+          <div className="sticky top-4">
+            <TaskDetailsPanel {...panelProps} />
+          </div>
         </div>
       </div>
 
@@ -494,24 +499,8 @@ export default function TaskApprovalsPage() {
       {selectedId && dtask && (
         <div className="fixed inset-0 z-[70] lg:hidden">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={() => setSelectedId(null)} />
-          <div className="absolute inset-y-0 right-0 flex w-full max-w-[430px] flex-col border-l border-gray-200 bg-white shadow-2xl animate-slide-in-right dark:border-zinc-800 dark:bg-zinc-900">
-            <TaskDetailsPanel
-              task={dtask}
-              loading={false}
-              remarks={remarks}
-              setRemarks={setRemarks}
-              remarksRef={remarksRef}
-              canReview={canReview && tab === 'pending'}
-              busy={decide.isPending}
-              error={error}
-              onApprove={approve}
-              onRequestChanges={requestChanges}
-              onCancel={() => { setRemarks(''); setError(''); setSelectedId(null); }}
-              onOpenFull={() => window.open(`/tasks/${dtask.id}`, '_blank')}
-              onClose={() => setSelectedId(null)}
-              onPreview={setPreview}
-              mobile
-            />
+          <div className="absolute inset-y-0 right-0 flex w-full max-w-[430px] flex-col border-l border-slate-200 bg-white shadow-2xl animate-slide-in-right dark:border-zinc-800 dark:bg-zinc-900">
+            <TaskDetailsPanel {...panelProps} mobile />
           </div>
         </div>
       )}
@@ -559,13 +548,12 @@ function TaskDetailsPanel({
   const attachments: any[] = task?.attachments ?? [];
   const deliverableUrl = task?.deliverableUrl;
   const attCount = attachments.length + (deliverableUrl ? 1 : 0);
-  const comments: any[] = (task?.comments ?? []).slice(-6).reverse();
   const assignee = task?.assignees?.[0]?.user ?? task?.createdBy ?? null;
   const closed = DONE_STATUSES.includes(task?.status) || task?.status === 'cancelled';
 
   if (!task) {
     return (
-      <div className="flex h-full min-h-[320px] items-center justify-center rounded-2xl border border-gray-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="flex min-h-[300px] items-center justify-center rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
         {loading
           ? <Loader2 className="h-6 w-6 animate-spin text-indigo-500" />
           : <p className="text-[12.5px] text-gray-400 dark:text-zinc-500">Select a task to review</p>}
@@ -573,11 +561,23 @@ function TaskDetailsPanel({
     );
   }
 
+  const metaRows: [string, ReactNode][] = [
+    ['Project', task.project?.name ?? task.client?.name ?? '—'],
+    ['Assigned To', (
+      <span className="flex min-w-0 items-center gap-1.5">
+        <UserAvatar user={assignee} size="xs" />
+        <span className="truncate">{assignee ? fullName(assignee) : 'Unassigned'}</span>
+      </span>
+    )],
+    ['Submitted On', task.creativeStageAt || task.updatedAt ? `${fmtDate(task.creativeStageAt ?? task.updatedAt)}${task.creativeStageAt ?? task.updatedAt ? `, ${fmtTime(task.creativeStageAt ?? task.updatedAt)}` : ''}` : '—'],
+    ['Status', <span key="s" className={cn('inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset', statusTone(task.status))}>{statusLabel(task.status)}</span>],
+  ];
+
   return (
-    <div className={cn('flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-zinc-800 dark:bg-zinc-900', mobile && 'h-full rounded-none border-0')}>
-      {/* Panel header */}
-      <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3 dark:border-zinc-800">
-        <p className="text-[13px] font-bold text-gray-900 dark:text-zinc-100">Task Details</p>
+    <div className={cn('flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-zinc-900', mobile && 'h-full rounded-none border-0')}>
+      {/* Top bar */}
+      <div className="flex items-center justify-between">
+        <p className="text-[14px] font-bold text-gray-900 dark:text-zinc-100">Task Details</p>
         <div className="flex items-center gap-1">
           <button type="button" onClick={onOpenFull} className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-300" title="Open full task" aria-label="Open full task">
             <ExternalLink className="h-3.5 w-3.5" />
@@ -589,7 +589,7 @@ function TaskDetailsPanel({
       </div>
 
       {/* Scrollable body */}
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto py-3">
         {/* Task header */}
         <div className="flex items-start gap-2.5">
           <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400">
@@ -599,61 +599,48 @@ function TaskDetailsPanel({
             <p className="text-[14px] font-bold leading-snug text-gray-900 dark:text-zinc-100">{task.title}</p>
             {task.taskNumber && <p className="mt-0.5 font-mono text-[10.5px] text-gray-400 dark:text-zinc-500">{task.taskNumber}</p>}
           </div>
-          <span className={cn('mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold capitalize ring-1 ring-inset', priorityTone(task.priority))}>
+          <span className={cn('mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold capitalize', priorityTone(task.priority))}>
             {task.priority ?? 'medium'}
           </span>
         </div>
 
         {/* Key-value metadata */}
-        <div className="overflow-hidden rounded-xl border border-gray-100 dark:border-zinc-800">
-          {[
-            ['Project', task.project?.name ?? task.client?.name ?? '—'],
-            ['Submitted On', fmtDateTime(task.creativeStageAt ?? task.updatedAt)],
-          ].map(([k, v]) => (
-            <div key={k} className="flex items-center justify-between gap-3 border-b border-gray-50 px-3 py-2.5 last:border-0 dark:border-zinc-800/60">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-zinc-500">{k}</span>
-              <span className="truncate text-[12.5px] font-medium text-gray-700 dark:text-zinc-200">{v}</span>
+        <div className="my-1 space-y-1.5 text-[13px]">
+          {metaRows.map(([k, v]) => (
+            <div key={k} className="grid grid-cols-[95px_12px_1fr] items-start gap-y-1">
+              <span className="text-slate-400 dark:text-zinc-500">{k}</span>
+              <span className="text-slate-400 dark:text-zinc-500">:</span>
+              <span className="min-w-0 font-medium text-gray-700 dark:text-zinc-200">{v}</span>
             </div>
           ))}
-          <div className="flex items-center justify-between gap-3 border-b border-gray-50 px-3 py-2.5 dark:border-zinc-800/60">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-zinc-500">Assigned To</span>
-            <span className="flex min-w-0 items-center gap-1.5">
-              <UserAvatar user={assignee} size="xs" />
-              <span className="truncate text-[12.5px] font-medium text-gray-700 dark:text-zinc-200">{assignee ? fullName(assignee) : 'Unassigned'}</span>
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-3 px-3 py-2.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-zinc-500">Status</span>
-            <span className={cn('rounded-full px-2 py-0.5 text-[10.5px] font-semibold ring-1 ring-inset', statusTone(task.status))}>{statusLabel(task.status)}</span>
-          </div>
+          {task.description && (
+            <div className="grid grid-cols-[95px_12px_1fr] items-start gap-y-1">
+              <span className="text-slate-400 dark:text-zinc-500">Description</span>
+              <span className="text-slate-400 dark:text-zinc-500">:</span>
+              <span className="min-w-0 whitespace-pre-wrap text-[12.5px] leading-relaxed text-gray-600 dark:text-zinc-300">{task.description}</span>
+            </div>
+          )}
         </div>
-
-        {task.description && (
-          <div>
-            <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-zinc-500">Description</p>
-            <p className="whitespace-pre-wrap rounded-xl bg-gray-50 px-3 py-2.5 text-[12.5px] leading-relaxed text-gray-600 dark:bg-zinc-800/60 dark:text-zinc-300">{task.description}</p>
-          </div>
-        )}
 
         {/* Submission / attachments */}
         <div>
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-zinc-500">Submission / Attachments ({attCount})</p>
+          <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Submission / Attachments ({attCount})</p>
           {attCount === 0 ? (
-            <p className="rounded-xl border border-dashed border-gray-200 px-3 py-4 text-center text-[11.5px] text-gray-400 dark:border-zinc-700 dark:text-zinc-500">No attachments submitted</p>
+            <p className="rounded-lg border border-dashed border-slate-200 px-3 py-3 text-center text-[11.5px] text-gray-400 dark:border-zinc-700 dark:text-zinc-500">No attachments submitted</p>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               {deliverableUrl && (
                 <a
                   href={deliverableUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center justify-between gap-2 rounded-xl border border-indigo-100 bg-indigo-50/50 px-3 py-2 transition hover:bg-indigo-50 dark:border-indigo-500/20 dark:bg-indigo-500/10 dark:hover:bg-indigo-500/15"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200/80 px-3 py-2 text-[13px] transition hover:border-indigo-200 hover:bg-indigo-50/40 dark:border-zinc-700 dark:hover:border-indigo-500/30 dark:hover:bg-indigo-500/5"
                 >
                   <span className="flex min-w-0 items-center gap-2">
                     <Link2 className="h-3.5 w-3.5 shrink-0 text-indigo-500" />
-                    <span className="truncate text-[12px] font-semibold text-indigo-700 dark:text-indigo-300">{deliverableUrl}</span>
+                    <span className="truncate font-medium text-indigo-700 dark:text-indigo-300">{deliverableUrl}</span>
                   </span>
-                  <ExternalLink className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                 </a>
               )}
               {attachments.map((f: any) => {
@@ -665,18 +652,18 @@ function TaskDetailsPanel({
                     key={f.id}
                     type="button"
                     onClick={() => onPreview({ url, name: f.name, kind: img ? 'image' : vid ? 'video' : 'file' })}
-                    className="flex w-full items-center gap-2.5 rounded-xl border border-gray-200 px-3 py-2 text-left transition hover:border-indigo-200 hover:bg-indigo-50/40 dark:border-zinc-700 dark:hover:border-indigo-500/30 dark:hover:bg-indigo-500/5"
+                    className="flex w-full items-center gap-2.5 rounded-lg border border-slate-200/80 px-3 py-2 text-left text-[13px] transition hover:border-indigo-200 hover:bg-indigo-50/40 dark:border-zinc-700 dark:hover:border-indigo-500/30 dark:hover:bg-indigo-500/5"
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500 dark:bg-zinc-800 dark:text-zinc-400">
-                      {img ? <FileText className="h-4 w-4" /> : vid ? <FileText className="h-4 w-4" /> : <Paperclip className="h-4 w-4" />}
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-500 dark:bg-zinc-800 dark:text-zinc-400">
+                      {img ? <ImageIcon className="h-3.5 w-3.5" /> : <FileText className="h-3.5 w-3.5" />}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[12px] font-semibold text-gray-700 dark:text-zinc-200">{f.name}</span>
+                      <span className="block truncate font-medium text-gray-700 dark:text-zinc-200">{f.name}</span>
                       <span className="block text-[10.5px] text-gray-400 dark:text-zinc-500">{fmtSize(f.size) || (img ? 'Image' : vid ? 'Video' : 'File')}</span>
                     </span>
                     {img || vid
-                      ? <ExternalLink className="h-3.5 w-3.5 shrink-0 text-gray-400 dark:text-zinc-500" />
-                      : <Download className="h-3.5 w-3.5 shrink-0 text-gray-400 dark:text-zinc-500" />}
+                      ? <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                      : <Download className="h-3.5 w-3.5 shrink-0 text-slate-400" />}
                   </button>
                 );
               })}
@@ -684,36 +671,17 @@ function TaskDetailsPanel({
           )}
         </div>
 
-        {/* Approval history remarks */}
-        {comments.length > 0 && (
-          <div>
-            <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-zinc-500">Approval History</p>
-            <div className="space-y-1.5">
-              {comments.map((c: any) => (
-                <div key={c.id} className="flex items-start gap-2 rounded-lg bg-gray-50 px-2.5 py-2 dark:bg-zinc-800/50">
-                  <UserAvatar user={c.user} size="xs" />
-                  <div className="min-w-0">
-                    <p className="text-[11.5px] font-medium text-gray-700 dark:text-zinc-200">{c.user ? fullName(c.user) : 'System'}</p>
-                    <p className="truncate text-[11px] text-gray-500 dark:text-zinc-400">{c.content}</p>
-                    <p className="text-[9.5px] text-gray-400 dark:text-zinc-500">{relTime(c.createdAt)}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
         {/* Review remarks */}
         {canReview && !closed && (
           <div>
-            <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-zinc-500">Review Remarks</p>
+            <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Review Remarks</p>
             <textarea
               ref={remarksRef}
-              rows={3}
+              rows={2}
               value={remarks}
               onChange={(e) => setRemarks(e.target.value)}
               placeholder="Enter your feedback or remarks..."
-              className="w-full resize-none rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-[12.5px] outline-none transition focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-indigo-500/50"
+              className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] outline-none transition focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-indigo-500/50"
             />
           </div>
         )}
@@ -721,34 +689,34 @@ function TaskDetailsPanel({
       </div>
 
       {/* Bottom action bar */}
-      {canReview && !closed && (
-        <div className="grid grid-cols-3 gap-2 border-t border-gray-100 p-3 dark:border-zinc-800">
+      {canReview && !closed ? (
+        <div className="grid grid-cols-[1fr_1.35fr_auto] gap-2 border-t border-slate-100 pt-3 dark:border-zinc-800">
+          <button
+            type="button"
+            onClick={onApprove}
+            disabled={busy}
+            className="flex items-center justify-center gap-1.5 rounded-lg bg-[#16A34A] px-3.5 py-2 text-[13px] font-semibold text-white transition hover:bg-[#15803D] active:scale-[0.98] disabled:opacity-50"
+          >
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Approve
+          </button>
           <button
             type="button"
             onClick={onRequestChanges}
             disabled={busy}
-            className="flex h-9 items-center justify-center gap-1 rounded-xl border border-rose-200 bg-rose-50/50 text-[12px] font-semibold text-rose-600 transition hover:bg-rose-50 disabled:opacity-50 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-400 dark:hover:bg-rose-500/20"
+            className="flex items-center justify-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-2 text-[13px] font-medium text-rose-600 transition hover:bg-rose-50 disabled:opacity-50 dark:border-rose-500/40 dark:bg-zinc-900 dark:text-rose-400 dark:hover:bg-rose-500/10"
           >
-            <RotateCcw className="h-3.5 w-3.5" /> Changes
+            <RotateCcw className="h-4 w-4" /> Request Changes
           </button>
           <button
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="flex h-9 items-center justify-center rounded-xl border border-gray-200 text-[12px] font-semibold text-gray-500 transition hover:bg-gray-50 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
+            className="flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
           >
             Cancel
           </button>
-          <button
-            type="button"
-            onClick={onApprove}
-            disabled={busy}
-            className="flex h-9 items-center justify-center gap-1 rounded-xl bg-[#16A34A] text-[12px] font-semibold text-white transition hover:bg-[#15803d] active:scale-[0.98] disabled:opacity-50"
-          >
-            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Approve
-          </button>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
