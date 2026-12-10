@@ -806,8 +806,8 @@ const taskStatusLabel = (t: any) => TASK_STATUS_LABEL[statusOf(t)] ?? statusOf(t
  * (~210px), keeping >=88px between adjacent node centers.
  */
 const RINGS = [
-  { radius: 155, max: 4, ringSize: 48, offset: 0, track: 'outer', spin: 'animate-[spin_42s_linear_infinite]', counter: 'animate-[spin_42s_linear_infinite_reverse]' },
-  { radius: 96, max: 3, ringSize: 42, offset: 45, track: 'inner', spin: 'animate-[spin_32s_linear_infinite_reverse]', counter: 'animate-[spin_32s_linear_infinite]' },
+  { radius: 164, max: 4, ringSize: 48, offset: 0, track: 'outer', spin: 'animate-[spin_42s_linear_infinite]', counter: 'animate-[spin_42s_linear_infinite_reverse]' },
+  { radius: 102, max: 3, ringSize: 42, offset: 45, track: 'inner', spin: 'animate-[spin_32s_linear_infinite_reverse]', counter: 'animate-[spin_32s_linear_infinite]' },
 ];
 const ORBIT_PAUSE = 'group-hover/orbit:[animation-play-state:paused] motion-reduce:animate-none';
 
@@ -862,6 +862,12 @@ function TeamOrbit({ rows, tasks }: { rows: MemberLoad[]; tasks: any[] }) {
           <linearGradient id="orbitHubGrad" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor="#4F46E5" /><stop offset="55%" stopColor="#06B6D4" /><stop offset="100%" stopColor="#10B981" />
           </linearGradient>
+          <linearGradient id="softOuterOrbit" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="rgba(99,102,241,0.34)" /><stop offset="100%" stopColor="rgba(139,92,246,0.22)" />
+          </linearGradient>
+          <linearGradient id="softInnerOrbit" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="rgba(14,165,233,0.32)" /><stop offset="100%" stopColor="rgba(99,102,241,0.20)" />
+          </linearGradient>
         </defs>
       </svg>
       {/* Ambient blurred orbs behind the orbit */}
@@ -890,7 +896,7 @@ function TeamOrbit({ rows, tasks }: { rows: MemberLoad[]; tasks: any[] }) {
           ))}
         </div>
       </div>
-      <div className="relative mx-auto h-[410px] w-full max-w-[430px] min-h-[410px]">
+      <div className="relative mx-auto h-[440px] w-full max-w-[440px] min-h-[440px] sm:h-[450px] sm:min-h-[450px]">
         {RINGS.map((ring, ri) => {
           const members = orbit.slice(cursor, cursor + ring.max);
           cursor += members.length;
@@ -905,19 +911,20 @@ function TeamOrbit({ rows, tasks }: { rows: MemberLoad[]; tasks: any[] }) {
                 });
                 return (
                   <svg
-                    className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+                    className="absolute left-1/2 top-1/2 z-0 -translate-x-1/2 -translate-y-1/2 dark:opacity-80"
                     width={d} height={d} viewBox={`0 0 ${d} ${d}`}
                   >
                     {ring.track === 'outer' ? (
                       <>
-                        <circle cx={d / 2} cy={d / 2} r={ring.radius - 1.5} fill="none" stroke="#7C3AED" strokeWidth="2" strokeDasharray="7 7" opacity="0.85" />
-                        <circle cx={d / 2} cy={d / 2} r={ring.radius} fill="none" stroke="url(#orbitOuterGrad)" strokeWidth="2.5" opacity="0.95" style={{ filter: 'drop-shadow(0 0 8px rgba(124,58,237,0.35))' }} />
-                        {dots.map((p, k) => <circle key={k} cx={p.x} cy={p.y} r="3" fill="#8B5CF6" style={{ filter: 'drop-shadow(0 0 4px rgba(139,92,246,0.8))' }} />)}
+                        {/* Delicate 1px halo + 1.25px dashed hairline */}
+                        <circle cx={d / 2} cy={d / 2} r={ring.radius + 5} fill="none" stroke="rgba(99,102,241,0.12)" strokeWidth="1" />
+                        <circle cx={d / 2} cy={d / 2} r={ring.radius} fill="none" stroke="url(#softOuterOrbit)" strokeWidth="1.25" strokeDasharray="4 4" opacity="0.9" />
+                        {dots.map((p, k) => <circle key={k} cx={p.x} cy={p.y} r="2" fill="#8B5CF6" opacity="0.55" />)}
                       </>
                     ) : (
                       <>
-                        <circle cx={d / 2} cy={d / 2} r={ring.radius - 1} fill="none" stroke="url(#orbitInnerGrad)" strokeWidth="2" opacity="0.9" style={{ filter: 'drop-shadow(0 0 6px rgba(59,130,246,0.3))' }} />
-                        {dots.map((p, k) => <circle key={k} cx={p.x} cy={p.y} r="2.5" fill="#22D3EE" style={{ filter: 'drop-shadow(0 0 4px rgba(34,211,238,0.7))' }} />)}
+                        <circle cx={d / 2} cy={d / 2} r={ring.radius} fill="none" stroke="url(#softInnerOrbit)" strokeWidth="1.25" opacity="0.9" />
+                        {dots.map((p, k) => <circle key={k} cx={p.x} cy={p.y} r="2" fill="#38BDF8" opacity="0.5" />)}
                       </>
                     )}
                   </svg>
@@ -931,7 +938,7 @@ function TeamOrbit({ rows, tasks }: { rows: MemberLoad[]; tasks: any[] }) {
                 return (
                   <div
                     key={row.member.key}
-                    className="absolute left-1/2 top-1/2"
+                    className="absolute left-1/2 top-1/2 z-10"
                     style={{ transform: `translate(calc(-50% + ${Math.round(ring.radius * Math.cos(angle))}px), calc(-50% + ${Math.round(ring.radius * Math.sin(angle))}px))` }}
                   >
                     {/* Counter-rotation keeps every label strictly upright (0deg) */}
@@ -946,8 +953,11 @@ function TeamOrbit({ rows, tasks }: { rows: MemberLoad[]; tasks: any[] }) {
                           <Avatar m={row.member} className={cn('text-[9px] shadow-xs', ring.ringSize === 48 ? 'h-8 w-8' : 'h-7 w-7')} />
                         </LoadRing>
                       </button>
-                      <span className="max-w-[76px] truncate text-center text-[9px] font-semibold leading-tight text-slate-600 dark:text-zinc-300">{row.member.name}</span>
-                      <span className={cn('whitespace-nowrap rounded-full px-1.5 py-px text-[8.5px] font-bold ring-1', tag.cls)}>{tag.short ?? tag.label}</span>
+                      {/* Frosted pill keeps hairline rings from striking through text */}
+                      <div className="flex flex-col items-center gap-0.5 rounded-lg bg-white/90 px-2 py-0.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur-sm dark:bg-zinc-900/90">
+                        <span className="max-w-[76px] truncate text-center text-[9px] font-semibold leading-tight text-slate-600 dark:text-zinc-300">{row.member.name}</span>
+                        <span className={cn('whitespace-nowrap rounded-full px-1.5 py-px text-[8.5px] font-bold ring-1', tag.cls)}>{tag.short ?? tag.label}</span>
+                      </div>
                     </div>
                   </div>
                 );
