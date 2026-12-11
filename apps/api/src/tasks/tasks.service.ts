@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { NotificationsService } from '../notifications/notifications.service';
-import { hasAnyRole, MANAGER_ROLES } from '../common/roles';
+import { hasAnyRole, MANAGER_ROLES, PRIVILEGED_ROLES } from '../common/roles';
 import { taskProgress } from '../common/progress';
 import { smartMatch, candidateFromUser, isManagerCandidate } from '../common/auto-assign';
 
@@ -149,6 +149,10 @@ export class TasksService {
     return hasAnyRole(user, MANAGER_ROLES);
   }
 
+  private isAdmin(user: any) {
+    return hasAnyRole(user, PRIVILEGED_ROLES);
+  }
+
   private isStrategist(user: any) {
     return hasAnyRole(user, ['Strategist']);
   }
@@ -157,7 +161,23 @@ export class TasksService {
     return task.assignees?.some((a: any) => a.userId === userId);
   }
 
-  private async getTask(id: string, organizationId: string) {
+  /**
+   * Private 1-on-1 tasks (isIndividual) are visible ONLY to Admin/Super Admin,
+   * the assigned person, or the creator — never to other employees, strategists,
+   * or managers, regardless of department.
+   */
+  private canSeeIndividual(task: any, user: any) {
+    if (this.isAdmin(user) || task.createdById === user.id) return true;
+    return this.isAssignee(task, user.id);
+  }
+
+  private assertIndividualAccess(task: any, user: any) {
+    if (task.isIndividual && !this.canSeeIndividual(task, user)) {
+      throw new ForbiddenException('This is a private task — only Admin and the assigned person can access it');
+    }
+  }
+
+  private async getTask(id: string, organizationId: string, user?: any) {
     const task = await this.prisma.task.findUnique({
       where: { id },
       include: { project: true, assignees: true },
@@ -166,6 +186,7 @@ export class TasksService {
     if (task.project && task.project.organizationId !== organizationId) {
       throw new ForbiddenException('Access denied');
     }
+    if (user) this.assertIndividualAccess(task, user);
     return task;
   }
 
@@ -213,6 +234,7 @@ export class TasksService {
     if (!overdue.length) return;
 
     const managerIds = await this.notifications.userIdsWithRoles(organizationId, MANAGER_ROLES);
+    const adminIds = await this.notifications.userIdsWithRoles(organizationId, PRIVILEGED_ROLES);
     const now = new Date();
     for (const task of overdue) {
       await this.prisma.task.update({
@@ -222,8 +244,13 @@ export class TasksService {
       const who =
         task.assignees?.map((a) => `${a.user.firstName} ${a.user.lastName}`.trim()).filter(Boolean).join(', ') ||
         'unassigned';
+      // Private 1-on-1 tasks must not leak titles/links to unrelated managers —
+      // notify only Admins, the assignee(s), and the creator.
+      const recipients = task.isIndividual
+        ? [...new Set([...(adminIds ?? []), task.createdById, ...(task.assignees ?? []).map((a: any) => a.userId)].filter(Boolean))]
+        : managerIds;
       await this.notifications.notifyMany(
-        managerIds,
+        recipients,
         'task_overdue_escalated',
         'Overdue Task Escalated',
         `Overdue Task Escalated: ${task.title} assigned to ${who}`,
@@ -388,6 +415,25 @@ export class TasksService {
     await this.escalateOverdue(user);
 
     const where: any = { OR: [{ organizationId }, { project: { organizationId } }] };
+    // Private 1-on-1 tasks are restricted to Admin/Super Admin, the assignee,
+    // or the creator — even for managers/strategists (non-admin roles).
+    if (!this.isAdmin(user)) {
+      where.AND = [
+        ...(where.AND ?? []),
+        {
+          OR: [
+            { isIndividual: false },
+            {
+              isIndividual: true,
+              OR: [
+                { assignees: { some: { userId: user.id } } },
+                { createdById: user.id },
+              ],
+            },
+          ],
+        },
+      ];
+    }
     // Employees see tasks assigned to them plus standalone tasks they created themselves
     if (!this.isManager(user)) {
       where.AND = [
@@ -455,7 +501,7 @@ export class TasksService {
     return rows.map((r) => r.category).filter(Boolean);
   }
 
-  async findOne(id: string, organizationId: string) {
+  async findOne(id: string, organizationId: string, user?: any) {
     const task = await this.prisma.task.findUnique({
       where: { id },
       include: {
@@ -474,6 +520,7 @@ export class TasksService {
     });
     if (!task) throw new NotFoundException('Task not found');
     if (task.project && task.project.organizationId !== organizationId) throw new ForbiddenException('Access denied');
+    if (user) this.assertIndividualAccess(task, user);
     const approver = task.approverId
       ? await this.prisma.user.findUnique({
           where: { id: task.approverId },
@@ -505,7 +552,7 @@ export class TasksService {
   }
 
   async update(id: string, dto: UpdateTaskDto & { assigneeIds?: string[] }, user: any) {
-    const task = await this.getTask(id, user.organizationId);
+    const task = await this.getTask(id, user.organizationId, user);
     const manager = this.isManager(user);
     const assignee = this.isAssignee(task, user.id);
     const { assigneeIds, ...fields } = dto;
@@ -555,7 +602,7 @@ export class TasksService {
   }
 
   async remove(id: string, user: any) {
-    const task = await this.getTask(id, user.organizationId);
+    const task = await this.getTask(id, user.organizationId, user);
     if (!this.isManager(user)) throw new ForbiddenException('Only managers can delete tasks');
     await this.prisma.task.delete({ where: { id } });
     await this.prisma.auditLog.create({
@@ -566,7 +613,7 @@ export class TasksService {
 
   /** Employee starts work: todo/changes_requested → in_progress */
   async start(id: string, user: any) {
-    const task = await this.getTask(id, user.organizationId);
+    const task = await this.getTask(id, user.organizationId, user);
     if (!this.isAssignee(task, user.id) && !this.isManager(user)) throw new ForbiddenException('Not your task');
     if (!['todo', 'changes_requested', 'on_hold'].includes(task.status)) {
       throw new BadRequestException(`Cannot start a task in status "${task.status}"`);
@@ -581,7 +628,7 @@ export class TasksService {
    *  - default              → requiresApproval ? in_review : completed
    */
   async submit(id: string, note: string | undefined, user: any, routeTo?: 'strategist' | 'admin') {
-    const task = await this.getTask(id, user.organizationId);
+    const task = await this.getTask(id, user.organizationId, user);
     if (!this.isAssignee(task, user.id) && !this.isManager(user)) throw new ForbiddenException('Not your task');
     if (!['todo', 'in_progress', 'changes_requested', 'on_hold'].includes(task.status)) {
       throw new BadRequestException(`Cannot submit a task in status "${task.status}"`);
@@ -642,7 +689,7 @@ export class TasksService {
 
   /** Reviewer decision on submitted work. */
   async review(id: string, action: 'approve' | 'changes', feedback: string | undefined, user: any) {
-    const task = await this.getTask(id, user.organizationId);
+    const task = await this.getTask(id, user.organizationId, user);
     // Managers review anything; a Strategist may only review tasks routed to them (approverId).
     const strategistApprover = this.isStrategist(user) && task.approverId === user.id;
     if (!this.isManager(user) && !strategistApprover) throw new ForbiddenException('Only managers can review tasks');
@@ -677,7 +724,7 @@ export class TasksService {
   /** Generic status change (managers; employees on own tasks for hold/reopen). */
   async updateStatus(id: string, status: string, user: any) {
     if (!VALID_STATUSES.includes(status)) throw new BadRequestException(`Invalid status "${status}"`);
-    const task = await this.getTask(id, user.organizationId);
+    const task = await this.getTask(id, user.organizationId, user);
     const manager = this.isManager(user);
     const assignee = this.isAssignee(task, user.id);
     if (!manager && !assignee) throw new ForbiddenException('Not your task');
@@ -702,7 +749,7 @@ export class TasksService {
    * `action: 'revision'` sends the task back for rework from any stage.
    */
   async setCreativeStage(id: string, body: { stage?: number; action?: string; note?: string }, user: any) {
-    const task = await this.getTask(id, user.organizationId);
+    const task = await this.getTask(id, user.organizationId, user);
     const manager = this.isManager(user);
     const assignee = this.isAssignee(task, user.id);
     if (!manager && !assignee) throw new ForbiddenException('Not your task');
@@ -771,7 +818,7 @@ export class TasksService {
    *         'revision' sends the task back to In Progress with a note.
    */
   async workflowStep(id: string, body: { action?: string; note?: string }, user: any) {
-    const task = await this.getTask(id, user.organizationId);
+    const task = await this.getTask(id, user.organizationId, user);
     const reviewer = this.isManager(user) || this.isStrategist(user) || (!!task.approverId && task.approverId === user.id);
     const assignee = this.isAssignee(task, user.id);
     if (!reviewer && !assignee) throw new ForbiddenException('Not your task');
@@ -902,8 +949,8 @@ export class TasksService {
     return done();
   }
 
-  async addComment(taskId: string, body: { content: string; userId: string }, organizationId: string) {
-    await this.getTask(taskId, organizationId);
+  async addComment(taskId: string, body: { content: string; userId: string }, user: any) {
+    await this.getTask(taskId, user.organizationId, user);
     return this.prisma.taskComment.create({
       data: { taskId, userId: body.userId, content: body.content },
       include: { user: { select: { id: true, firstName: true, lastName: true } } },
@@ -911,26 +958,26 @@ export class TasksService {
   }
 
   async addChecklistItem(taskId: string, title: string, user: any) {
-    await this.getTask(taskId, user.organizationId);
+    await this.getTask(taskId, user.organizationId, user);
     const count = await this.prisma.taskChecklist.count({ where: { taskId } });
     return this.prisma.taskChecklist.create({ data: { taskId, title, order: count } });
   }
 
   async toggleChecklistItem(taskId: string, itemId: string, completed: boolean, user: any) {
-    await this.getTask(taskId, user.organizationId);
+    await this.getTask(taskId, user.organizationId, user);
     return this.prisma.taskChecklist.update({ where: { id: itemId }, data: { completed } });
   }
 
   async removeChecklistItem(taskId: string, itemId: string, user: any) {
-    await this.getTask(taskId, user.organizationId);
+    await this.getTask(taskId, user.organizationId, user);
     await this.prisma.taskChecklist.delete({ where: { id: itemId } });
     return { message: 'Checklist item removed' };
   }
 
-  async addAttachment(taskId: string, file: { name: string; url: string; size?: number; mimeType?: string }, userId: string, organizationId: string) {
-    await this.getTask(taskId, organizationId);
+  async addAttachment(taskId: string, file: { name: string; url: string; size?: number; mimeType?: string }, user: any) {
+    await this.getTask(taskId, user.organizationId, user);
     return this.prisma.taskAttachment.create({
-      data: { taskId, name: file.name, url: file.url, size: file.size, mimeType: file.mimeType, uploadedBy: userId },
+      data: { taskId, name: file.name, url: file.url, size: file.size, mimeType: file.mimeType, uploadedBy: user.id },
     });
   }
 }

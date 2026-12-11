@@ -45,7 +45,7 @@ export class TasksController {
 
   @Get(':id')
   findOne(@Param('id') id: string, @Request() req: any) {
-    return this.tasksService.findOne(id, req.user.organizationId);
+    return this.tasksService.findOne(id, req.user.organizationId, req.user);
   }
 
   @Put(':id')
@@ -94,7 +94,7 @@ export class TasksController {
 
   @Post(':id/comments')
   addComment(@Param('id') id: string, @Body() body: { content: string }, @Request() req: any) {
-    return this.tasksService.addComment(id, { content: body.content, userId: req.user.id }, req.user.organizationId);
+    return this.tasksService.addComment(id, { content: body.content, userId: req.user.id }, req.user);
   }
 
   @Post(':id/checklist')
@@ -118,8 +118,7 @@ export class TasksController {
     return this.tasksService.addAttachment(
       id,
       { name: file.originalname, url: `/uploads/${file.filename}`, size: file.size, mimeType: file.mimetype },
-      req.user.id,
-      req.user.organizationId,
+      req.user,
     );
   }
 }
