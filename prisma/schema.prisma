@@ -1229,7 +1229,12 @@ model Department {
   code           String?
   description    String?
   color          String   @default("#10b981")
+  icon           String?
   isArchived     Boolean  @default(false)
+  parentId       String?
+  parent         Department?  @relation("DepartmentHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children       Department[] @relation("DepartmentHierarchy")
+  sortOrder      Int      @default(0)
   headId         String?
   head           User?    @relation("DepartmentHead", fields: [headId], references: [id], onDelete: SetNull)
   organizationId String
@@ -1249,6 +1254,7 @@ model Department {
   @@unique([organizationId, name])
   @@index([organizationId])
   @@index([headId])
+  @@index([parentId])
 }
 
 model Team {
