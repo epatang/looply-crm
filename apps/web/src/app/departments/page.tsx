@@ -387,7 +387,7 @@ export default function DepartmentsPage() {
                 key={d.id}
                 type="button"
                 onClick={() => setSelectedId(d.id)}
-                className="group flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-4 text-left transition-all hover:border-emerald-400 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900"
+                className="group flex items-center gap-3.5 rounded-2xl border-[1.5px] border-emerald-500/60 bg-emerald-50/15 p-4 text-left transition-all duration-200 hover:border-emerald-600 hover:bg-emerald-50/35 hover:shadow-sm dark:border-emerald-500/40 dark:bg-emerald-950/15 dark:hover:border-emerald-400 dark:hover:bg-emerald-950/30"
               >
                 <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl', meta.badge)}><Icon className="h-5 w-5" style={meta.accent ? { color: meta.accent } : undefined} /></span>
                 <span className="min-w-0 flex-1">
@@ -535,7 +535,7 @@ function HeadsDirectory({ deps, onOpen }: { deps: any[]; onOpen: (id: string) =>
         const seen = new Set<string>();
         while (cur?.parent && !seen.has(cur.parent.id)) { seen.add(cur.parent.id); chain.unshift(cur.parent.name); cur = deps.find((x) => x.id === cur.parent.id); }
         return (
-          <button key={d.id} type="button" onClick={() => onOpen(d.id)} className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 text-left transition hover:border-emerald-400 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900">
+          <button key={d.id} type="button" onClick={() => onOpen(d.id)} className="flex items-center gap-3 rounded-2xl border-[1.5px] border-emerald-500/60 bg-emerald-50/15 p-4 text-left transition-all duration-200 hover:border-emerald-600 hover:bg-emerald-50/35 hover:shadow-sm dark:border-emerald-500/40 dark:bg-emerald-950/15 dark:hover:border-emerald-400 dark:hover:bg-emerald-950/30">
             <UserAvatar user={d.head} size="md" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13.5px] font-bold text-gray-900 dark:text-zinc-100">{fullName(d.head)}</span>
