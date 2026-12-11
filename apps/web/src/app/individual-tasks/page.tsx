@@ -6,7 +6,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import {
   Search, X, Loader2, Lock, ClipboardCheck, UserPlus, UserCheck, User,
-  CalendarDays, RotateCcw, Play, CheckCircle2, Filter,
+  CalendarDays, RotateCcw, Play, CheckCircle2, Filter, LayoutGrid, Kanban,
 } from 'lucide-react';
 import api from '@/lib/api-client';
 import { Card, CardContent } from '@/components/ui/card';
@@ -64,6 +64,15 @@ export default function IndividualTasksPage() {
   const [modal, setModal] = useState<null | 'self' | 'assign'>(null);
   const [form, setForm] = useState(emptyForm);
   const [formError, setFormError] = useState('');
+  const [view, setViewState] = useState<'grid' | 'kanban'>(() =>
+    typeof window !== 'undefined' && localStorage.getItem('individual-tasks-view') === 'kanban' ? 'kanban' : 'grid');
+  const setView = (v: 'grid' | 'kanban') => {
+    setViewState(v);
+    try { localStorage.setItem('individual-tasks-view', v); } catch {}
+  };
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [dropCol, setDropCol] = useState<string | null>(null);
+  const [quickAdd, setQuickAdd] = useState('');
 
   const params: any = { individual: 'true', limit: 100 };
   if (search.trim()) params.search = search.trim();
@@ -127,20 +136,52 @@ export default function IndividualTasksPage() {
     return { ...c, pct, total: tasks.length };
   }, [tasks]);
 
-  // Card actions: start / complete / retrieve / edit
+  // Card actions: start / complete / retrieve / status move
   const act = useMutation({
-    mutationFn: ({ id, action }: { id: string; action: 'start' | 'complete' | 'retrieve' }) => {
+    mutationFn: ({ id, action, status }: { id: string; action: 'start' | 'complete' | 'retrieve' | 'status'; status?: string }) => {
       if (action === 'start') return api.post(`/tasks/${id}/start`);
       if (action === 'complete') return api.post(`/tasks/${id}/submit`, {});
-      return api.post(`/tasks/${id}/status`, { status: 'in_progress' });
+      return api.post(`/tasks/${id}/status`, { status: action === 'retrieve' ? 'in_progress' : status });
     },
     onSuccess: (_d, vars) => {
       invalidate();
       if (vars.action === 'retrieve') toast.success('Task retrieved and moved back to active tasks');
       else if (vars.action === 'complete') toast.success('Task marked as completed');
+      else if (vars.action === 'status') toast.success('Task moved');
       else toast.success('Task started');
     },
     onError: (e: any) => toast.error('Action failed', errorMessage(e)),
+  });
+
+  // Kanban drag-and-drop: map a board column onto the correct status transition.
+  const KANBAN_COLS = useMemo(() => [
+    { key: 'todo', label: 'To Do', dot: 'bg-slate-400', cls: 'bg-slate-50/80 dark:bg-zinc-900/60', match: (s: string) => s === 'todo' },
+    { key: 'in_progress', label: 'In Progress', dot: 'bg-amber-500', cls: 'bg-amber-50/40 dark:bg-amber-950/20', match: (s: string) => s === 'in_progress' },
+    { key: 'pending', label: 'Pending', dot: 'bg-rose-500', cls: 'bg-rose-50/40 dark:bg-rose-950/20', match: (s: string) => ['in_review', 'changes_requested', 'client_review', 'on_hold', 'submitted'].includes(s) },
+    { key: 'completed', label: 'Completed', dot: 'bg-emerald-500', cls: 'bg-emerald-50/40 dark:bg-emerald-950/20', match: (s: string) => DONE.includes(s) },
+  ], []);
+  const colOf = (t: any) => KANBAN_COLS.find((c) => c.match(t.status))?.key ?? 'todo';
+
+  const moveTo = (t: any, col: string) => {
+    if (colOf(t) === col) return;
+    if (col === 'completed') act.mutate({ id: t.id, action: 'complete' });
+    else if (col === 'in_progress') act.mutate({ id: t.id, action: 'status', status: 'in_progress' });
+    else if (col === 'todo') act.mutate({ id: t.id, action: 'status', status: 'todo' });
+    else act.mutate({ id: t.id, action: 'status', status: 'on_hold' });
+  };
+
+  // Quick-add a self task from the To Do column footer
+  const quickAddMut = useMutation({
+    mutationFn: (title: string) =>
+      api.post('/tasks', {
+        title, taskType: 'general', priority: 'medium', requiresApproval: false,
+        isIndividual: true, isSelfTask: true, projectId: null,
+        assigneeIds: myId ? [myId] : [],
+        startDate: new Date().toISOString(),
+        deadline: new Date(Date.now() + 86400000).toISOString(),
+      }).then((r) => r.data),
+    onSuccess: () => { setQuickAdd(''); invalidate(); toast.success('Self task created'); },
+    onError: (e: any) => toast.error('Could not create task', errorMessage(e)),
   });
 
   const createTask = useMutation({
@@ -258,6 +299,25 @@ export default function IndividualTasksPage() {
             >
               <Filter className="h-3.5 w-3.5" /> Filters
             </button>
+            {/* Grid / Kanban view switcher */}
+            <div className="flex rounded-lg border border-slate-200 bg-white p-0.5 dark:border-zinc-700 dark:bg-zinc-900">
+              <button
+                type="button"
+                onClick={() => setView('grid')}
+                title="Grid view"
+                className={cn('flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[11.5px] font-bold transition', view === 'grid' ? 'bg-[#1E5641] text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200')}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" /> Grid
+              </button>
+              <button
+                type="button"
+                onClick={() => setView('kanban')}
+                title="Kanban board view"
+                className={cn('flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[11.5px] font-bold transition', view === 'kanban' ? 'bg-[#1E5641] text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200')}
+              >
+                <Kanban className="h-3.5 w-3.5" /> Kanban
+              </button>
+            </div>
           </div>
         </CardContent>
         {showFilters && isAdmin && (
@@ -314,6 +374,99 @@ export default function IndividualTasksPage() {
             <p className="mt-1 text-xs text-gray-400 dark:text-zinc-600">Individual tasks are visible only to Admin and the assigned person.</p>
           </CardContent>
         </Card>
+      ) : view === 'kanban' ? (
+        /* ---------- Kanban board ---------- */
+        <div className="grid grid-cols-1 gap-4 overflow-x-auto pb-2 md:grid-cols-3 lg:grid-cols-4">
+          {KANBAN_COLS.map((col) => {
+            const colTasks = tasks.filter((t: any) => col.match(t.status));
+            return (
+              <div
+                key={col.key}
+                onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setDropCol(col.key); }}
+                onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropCol((d) => (d === col.key ? null : d)); }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const id = e.dataTransfer.getData('text/plain') || dragId;
+                  const t = tasks.find((x: any) => x.id === id);
+                  setDragId(null); setDropCol(null);
+                  if (t) moveTo(t, col.key);
+                }}
+                className={cn('flex min-h-[220px] flex-col rounded-2xl border p-3 transition-colors', col.cls, dropCol === col.key ? 'border-emerald-400 ring-2 ring-emerald-300/60 dark:border-emerald-500/60' : 'border-transparent')}
+              >
+                <div className="mb-3 flex items-center gap-2 px-1">
+                  <span className={cn('h-2 w-2 rounded-full', col.dot)} />
+                  <p className="text-[12px] font-extrabold uppercase tracking-wide text-slate-600 dark:text-zinc-300">{col.label}</p>
+                  <span className="ml-auto rounded-full bg-white/80 px-2 py-0.5 text-[10.5px] font-bold tabular-nums text-slate-500 shadow-xs dark:bg-zinc-800 dark:text-zinc-400">{colTasks.length}</span>
+                </div>
+                <div className="flex-1 space-y-2.5">
+                  {colTasks.map((t: any) => {
+                    const pct = pctOf(t);
+                    const self = isSelfTask(t, viewerId);
+                    const owner = assigneeOf(t);
+                    const ownerName = owner ? fullName(owner) || owner.email : '—';
+                    return (
+                      <div
+                        key={t.id}
+                        draggable
+                        onDragStart={(e) => { e.dataTransfer.setData('text/plain', t.id); e.dataTransfer.effectAllowed = 'move'; setDragId(t.id); }}
+                        onDragEnd={() => { setDragId(null); setDropCol(null); }}
+                        className={cn('cursor-grab rounded-xl border border-slate-200/85 bg-white p-3.5 shadow-xs transition-all hover:shadow-md active:cursor-grabbing dark:border-zinc-800 dark:bg-zinc-900', dragId === t.id && 'rotate-[1deg] scale-[1.02] opacity-80 ring-2 ring-emerald-400/60')}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-violet-200/70 bg-violet-50 px-1.5 py-px text-[9px] font-bold text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300">
+                            <Lock className="h-2 w-2" /> Private
+                          </span>
+                          <PriorityBadge priority={t.priority} />
+                        </div>
+                        <Link href={`/tasks/${t.id}`} className="mt-1.5 block">
+                          <p className="text-[13px] font-bold leading-snug text-gray-900 hover:text-emerald-700 dark:text-zinc-100 dark:hover:text-emerald-400">{t.title}</p>
+                        </Link>
+                        <p className="mt-0.5 text-[10px] font-medium text-slate-400 dark:text-zinc-500">{t.taskNumber ?? '—'} · No Project (Private)</p>
+                        <div className="mt-1.5 space-y-0.5 text-[10.5px] text-slate-500 dark:text-zinc-400">
+                          <p className="flex items-center gap-1 truncate"><User className="h-2.5 w-2.5 shrink-0 text-slate-400" />{self ? 'Self Task' : `Assigned by ${userName(t.createdById)} → ${ownerName}`}</p>
+                          <p className="flex items-center gap-1"><CalendarDays className="h-2.5 w-2.5 shrink-0 text-slate-400" />Due {t.deadline ? fmtDate(t.deadline) : '—'}</p>
+                        </div>
+                        <div className="mt-2 h-[5px] overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
+                          <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${Math.max(pct > 0 ? 4 : 0, pct)}%` }} />
+                        </div>
+                        <div className="mt-2.5 flex items-center gap-1.5 border-t border-slate-100 pt-2 dark:border-zinc-800">
+                          {DONE.includes(t.status) ? (
+                            <button type="button" disabled={act.isPending} onClick={() => act.mutate({ id: t.id, action: 'retrieve' })} className="flex h-7 flex-1 items-center justify-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 text-[10.5px] font-bold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-400">
+                              <RotateCcw className="h-3 w-3" /> Retrieve
+                            </button>
+                          ) : ['todo', 'changes_requested', 'on_hold'].includes(t.status) ? (
+                            <button type="button" disabled={act.isPending} onClick={() => act.mutate({ id: t.id, action: 'start' })} className="flex h-7 flex-1 items-center justify-center gap-1 rounded-md bg-[#1E5641] text-[10.5px] font-bold text-white transition hover:bg-[#174333] disabled:opacity-50">
+                              {act.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />} Start
+                            </button>
+                          ) : t.status === 'in_progress' ? (
+                            <button type="button" disabled={act.isPending} onClick={() => act.mutate({ id: t.id, action: 'complete' })} className="flex h-7 flex-1 items-center justify-center gap-1 rounded-md bg-[#1E5641] text-[10.5px] font-bold text-white transition hover:bg-[#174333] disabled:opacity-50">
+                              {act.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3" />} Done
+                            </button>
+                          ) : null}
+                          <Link href={`/tasks/${t.id}`} className="flex h-7 items-center justify-center rounded-md border border-slate-200 px-2 text-[10.5px] font-bold text-slate-600 transition hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800">Edit</Link>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {colTasks.length === 0 && (
+                    <p className="rounded-lg border border-dashed border-slate-200/80 px-3 py-4 text-center text-[11px] text-slate-400 dark:border-zinc-700/60 dark:text-zinc-500">No tasks</p>
+                  )}
+                </div>
+                {col.key === 'todo' && (
+                  <div className="mt-3 border-t border-slate-200/60 pt-2.5 dark:border-zinc-800">
+                    <input
+                      value={quickAdd}
+                      onChange={(e) => setQuickAdd(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter' && quickAdd.trim() && !quickAddMut.isPending) quickAddMut.mutate(quickAdd.trim()); }}
+                      placeholder="+ Quick Add self task..."
+                      className="h-8 w-full rounded-lg border border-slate-200 bg-white/80 px-2.5 text-[11.5px] outline-none placeholder:text-slate-400 focus:border-emerald-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {tasks.map((t: any) => {
