@@ -441,6 +441,9 @@
   .focus-premium:focus-visible { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(0, 168, 120, 0.6); }
 
   .mask-fade-b { mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+
+  /* matte-tactile hairline shadow used across the studio shell */
+  .shadow-2xs { box-shadow: 0 1px 2px rgba(24, 20, 50, 0.07); }
 }
 
 /* ============================================================
