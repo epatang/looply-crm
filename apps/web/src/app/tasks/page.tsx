@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Plus, Search, List, LayoutGrid, X, CalendarDays, MoreVertical, Eye, Pencil, Trash2, UserPlus, UserCheck, Send, Loader2 } from 'lucide-react';
+import { Plus, Search, List, LayoutGrid, X, CalendarDays, MoreVertical, Eye, Pencil, Trash2, UserPlus, UserCheck, Send, Loader2, RotateCcw, CheckCircle2 } from 'lucide-react';
 import api from '@/lib/api-client';
 import { Card, CardContent } from '@/components/ui/card';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
@@ -230,7 +230,7 @@ function TasksPageInner() {
     title: '', description: '', priority: 'medium', category: '', status: 'todo',
     departmentId: '', projectId: '', deadline: '', estimatedHours: '',
     requiresApproval: true, clientVisible: false, assigneeIds: [] as string[], approverId: '',
-    taskType: 'general', clientApprovalRequired: false, isSelfTask: false,
+    taskType: 'general', clientApprovalRequired: false, isSelfTask: false, isIndividual: false,
   };
   const [form, setForm] = useState(emptyForm);
 
@@ -313,6 +313,7 @@ function TasksPageInner() {
       assigneeIds: (task.assignees ?? []).map((a: any) => a.userId ?? a.user?.id).filter(Boolean),
       approverId: task.approverId || adminApproverId,
       isSelfTask: !!task.isSelfTask,
+      isIndividual: !!task.isIndividual && !task.projectId && !task.project?.id,
     });
     setWorkflowChoice(task.clientVisible ? 'client' : task.requiresApproval ? 'review' : 'standard');
     const cat = task.category ?? '';
@@ -327,13 +328,32 @@ function TasksPageInner() {
     setDelTarget({ ids: [task.id], label: `"${task.title}" (${task.taskNumber ?? task.id})` });
   };
 
+  // "Assign to Me (Individual Task)" — self-assign + standalone task with no project
+  const toggleIndividual = () => {
+    if (form.isIndividual) {
+      setForm({ ...form, isIndividual: false, isSelfTask: false, assigneeIds: [] });
+    } else {
+      setForm({
+        ...form,
+        isIndividual: true,
+        isSelfTask: true,
+        assigneeIds: user?.id ? [user.id] : form.assigneeIds,
+        projectId: '',
+        requiresApproval: false,
+        clientVisible: false,
+      });
+      setWorkflowChoice('standard');
+    }
+  };
+
   const buildPayload = () => ({
     ...form,
     // Non-managers can only self-assign
     assigneeIds: manager ? form.assigneeIds : (user?.id ? [user.id] : []),
     isSelfTask: manager ? (form.isSelfTask || undefined) : true,
+    isIndividual: form.isIndividual || undefined,
     departmentId: form.departmentId || undefined,
-    projectId: form.projectId || undefined,
+    projectId: form.isIndividual ? null : (form.projectId || undefined),
     deadline: form.deadline ? new Date(form.deadline).toISOString() : undefined,
     estimatedHours: form.estimatedHours ? Number(form.estimatedHours) : undefined,
     category: (catChoice === 'Other' ? customCategory.trim() : catChoice) || undefined,
@@ -375,10 +395,52 @@ function TasksPageInner() {
     mutationFn: ({ id, status }: { id: string; status: string }) => api.post(`/tasks/${id}/status`, { status }),
     onSuccess: (_d, vars) => {
       invalidateTasks();
-      if (DONE_STATUSES.includes(vars.status)) toast.success('Task completed', 'View under Completed in status filter');
-      else if (['in_progress', 'todo'].includes(vars.status)) toast.success('Task reopened', 'Back in All Task Statuses');
+      if (DONE_STATUSES.includes(vars.status)) {
+        // Completed → offer a 6s Undo/Retrieve toast back to the previous status
+        const prev = statusPrevRef.current[vars.id];
+        const t = tasks.find((x: any) => x.id === vars.id);
+        setUndoToast({
+          id: vars.id,
+          title: t?.title ?? 'Task',
+          prevStatus: prev && !DONE_STATUSES.includes(prev) ? prev : 'in_progress',
+        });
+      } else if (['in_progress', 'todo'].includes(vars.status)) {
+        toast.success('Task reopened', 'Back in All Task Statuses');
+      }
     },
   });
+
+  // Track the status a task had before each change so completions can be undone.
+  const statusPrevRef = useRef<Record<string, string>>({});
+  const goStatus = (id: string, status: string, opts?: any) => {
+    const t = tasks.find((x: any) => x.id === id);
+    if (t) statusPrevRef.current[id] = t.status;
+    updateStatus.mutate({ id, status }, opts);
+  };
+
+  // 6-second undo toast shown whenever a task is marked completed
+  const [undoToast, setUndoToast] = useState<{ id: string; title: string; prevStatus: string } | null>(null);
+  useEffect(() => {
+    if (!undoToast) return;
+    const timer = setTimeout(() => setUndoToast(null), 6000);
+    return () => clearTimeout(timer);
+  }, [undoToast]);
+  const undoComplete = () => {
+    if (!undoToast) return;
+    const { id, prevStatus } = undoToast;
+    setUndoToast(null);
+    updateStatus.mutate(
+      { id, status: prevStatus },
+      { onSuccess: () => toast.success('Task retrieved and moved back to active tasks') },
+    );
+  };
+  // Dedicated retrieve action for accidentally completed tasks
+  const retrieveTask = (t: any) => {
+    const status = t.startDate || Number(t.actualHours) > 0 ? 'in_progress' : 'todo';
+    goStatus(t.id, status, {
+      onSuccess: () => toast.success('Task retrieved and moved back to active tasks'),
+    });
+  };
 
   // Two-tier approval routing: employee → Strategist or Admin; strategist → Admin
   const submitApproval = useMutation({
@@ -394,8 +456,16 @@ function TasksPageInner() {
       api.post(`/tasks/${id}/review`, { action }).then((r) => r.data),
     onSuccess: (_d, vars) => {
       invalidateTasks();
-      if (vars.action === 'approve') toast.success('Task completed', 'View under Completed in status filter');
-      else toast.success('Changes requested', 'Returned to the assignee');
+      if (vars.action === 'approve') {
+        if (manager) {
+          const t = tasks.find((x: any) => x.id === vars.id);
+          setUndoToast({ id: vars.id, title: t?.title ?? 'Task', prevStatus: 'in_review' });
+        } else {
+          toast.success('Task completed', 'View under Completed in status filter');
+        }
+      } else {
+        toast.success('Changes requested', 'Returned to the assignee');
+      }
     },
   });
 
@@ -607,16 +677,13 @@ function TasksPageInner() {
       return next;
     });
     if (task.status !== targetCol) {
-      updateStatus.mutate(
-        { id, status: targetCol },
-        {
-          onSuccess: () => toast.success(`Moved to ${COLUMN_LABELS[targetCol] ?? targetCol}`),
-          onError: () => {
-            queryClient.invalidateQueries({ queryKey: ['tasks'] });
-            toast.error('Could not move task', 'Status update failed — list refreshed.');
-          },
+      goStatus(id, targetCol, {
+        onSuccess: () => toast.success(`Moved to ${COLUMN_LABELS[targetCol] ?? targetCol}`),
+        onError: () => {
+          queryClient.invalidateQueries({ queryKey: ['tasks'] });
+          toast.error('Could not move task', 'Status update failed — list refreshed.');
         },
-      );
+      });
     }
   };
 
@@ -785,7 +852,8 @@ function TasksPageInner() {
           onEdit={openEdit}
           onDelete={isAdmin ? (t) => setDelTarget({ ids: [t.id], label: `"${t.title}" (${t.taskNumber ?? t.id})` }) : undefined}
           onBulkDelete={isAdmin ? (ids) => setDelTarget({ ids, label: `${ids.length} task${ids.length === 1 ? '' : 's'}` }) : undefined}
-          onStatus={(id, s) => updateStatus.mutate({ id, status: s })}
+          onStatus={(id, s) => goStatus(id, s)}
+          onRetrieve={retrieveTask}
           onCreate={(title, pid) => quickAddTask.mutate({ title, projectId: pid })}
           viewerRole={role}
           viewerId={user?.id}
@@ -870,14 +938,14 @@ function TasksPageInner() {
                         <div className="mt-2 flex gap-1.5">
                           <button
                             type="button"
-                            onClick={() => updateStatus.mutate({ id: task.id, status: 'approved' })}
+                            onClick={() => goStatus(task.id, 'approved')}
                             className="flex-1 rounded-lg bg-emerald-600 px-2 py-1 text-[10px] font-semibold text-white transition hover:bg-emerald-700"
                           >
                             Approve
                           </button>
                           <button
                             type="button"
-                            onClick={() => updateStatus.mutate({ id: task.id, status: 'changes_requested' })}
+                            onClick={() => goStatus(task.id, 'changes_requested')}
                             className="flex-1 rounded-lg border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-2 py-1 text-[10px] font-semibold text-amber-700 dark:text-amber-400 transition hover:bg-amber-100 dark:bg-amber-500/15"
                           >
                             Request changes
@@ -961,8 +1029,8 @@ function TasksPageInner() {
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Project</label>
-                    <select value={form.projectId} onChange={(e) => setForm({ ...form, projectId: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm">
-                      <option value="">None</option>
+                    <select value={form.isIndividual ? '' : form.projectId} disabled={form.isIndividual} onChange={(e) => setForm({ ...form, projectId: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400 dark:disabled:bg-zinc-800/60 dark:disabled:text-zinc-500">
+                      <option value="">{form.isIndividual ? 'None — individual task' : 'None'}</option>
                       {(projects?.projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
                     </select>
                   </div>
@@ -975,7 +1043,34 @@ function TasksPageInner() {
                     <input type="number" min={0} value={form.estimatedHours} onChange={(e) => setForm({ ...form, estimatedHours: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm" />
                   </div>
                 </div>
-                {manager ? (
+                {/* Assign to Me — individual standalone task (no project required) */}
+                <div className={`rounded-xl border p-3 transition ${form.isIndividual ? 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-500/40 dark:bg-emerald-500/10' : 'border-slate-200 bg-white dark:border-zinc-700 dark:bg-zinc-900'}`}>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={!!form.isIndividual}
+                    onClick={toggleIndividual}
+                    className="flex w-full items-center gap-3 text-left"
+                  >
+                    <span className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${form.isIndividual ? 'bg-[#059669]' : 'bg-slate-300 dark:bg-zinc-600'}`}>
+                      <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${form.isIndividual ? 'left-[18px]' : 'left-0.5'}`} />
+                    </span>
+                    <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                      <UserCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span className="text-[13px] font-semibold text-gray-800 dark:text-zinc-100">Assign to Me (Individual Task)</span>
+                      {form.isIndividual && (
+                        <span className="shrink-0 rounded-full bg-emerald-100 px-1.5 py-px text-[9px] font-extrabold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">Self Assigned</span>
+                      )}
+                    </span>
+                  </button>
+                  <p className="mt-1.5 pl-12 text-[11px] text-slate-400 dark:text-zinc-500">Personal / standalone task — no project required</p>
+                </div>
+                {form.isIndividual ? (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-2.5 dark:border-emerald-500/30 dark:bg-emerald-500/10/60">
+                    <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400"><UserCheck className="h-3.5 w-3.5" /> Self Assigned</p>
+                    <p className="mt-1 text-[12px] font-medium text-gray-700 dark:text-zinc-300">Personal task assigned to you — {user?.email}</p>
+                  </div>
+                ) : manager ? (
                 <AssigneePopoverSelect
                   label="Assign to"
                   members={assigneeMembers}
@@ -1010,14 +1105,6 @@ function TasksPageInner() {
                     <p className="mt-1 text-[12px] font-medium text-gray-700 dark:text-zinc-300">Assigned to you — {user?.email}</p>
                   </div>
                 )}
-                {/* One-click self-assign chip (any user) */}
-                <button
-                  type="button"
-                  onClick={() => setForm({ ...form, assigneeIds: user?.id ? [user.id] : [], isSelfTask: true })}
-                  className={`flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border text-[12px] font-semibold transition ${form.isSelfTask || (form.assigneeIds.length === 1 && form.assigneeIds[0] === user?.id) ? 'border-emerald-400 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400' : 'border-slate-200 text-slate-600 hover:border-emerald-300 hover:text-emerald-700 dark:border-zinc-700 dark:text-zinc-400'}`}
-                >
-                  <UserCheck className="h-3.5 w-3.5" /> Assign to Myself (Self Assign)
-                </button>
                 {/* Task Type — drives the configurable workflow pipeline on /task-approvals */}
                 <div>
                   <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-zinc-500">Task Type</label>
@@ -1100,6 +1187,28 @@ function TasksPageInner() {
               </form>
             </CardContent>
           </Card>
+        </div>,
+        document.body,
+      )}
+
+      {/* 6s undo toast — shown whenever a task is marked completed */}
+      {undoToast && typeof document !== 'undefined' && createPortal(
+        <div className="fixed bottom-6 left-1/2 z-[120] flex -translate-x-1/2 items-center gap-3 rounded-xl border border-emerald-200 bg-white py-2.5 pl-3.5 pr-2.5 shadow-2xl dark:border-emerald-500/30 dark:bg-zinc-900">
+          <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <div className="min-w-0">
+            <p className="text-[12.5px] font-semibold text-gray-900 dark:text-zinc-100">Task marked as completed</p>
+            <p className="max-w-[220px] truncate text-[11px] text-gray-500 dark:text-zinc-400">{undoToast.title}</p>
+          </div>
+          <button
+            type="button"
+            onClick={undoComplete}
+            className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-[#059669] px-3 text-[12px] font-bold text-white transition hover:bg-[#047857]"
+          >
+            <RotateCcw className="h-3.5 w-3.5" /> Undo
+          </button>
+          <button type="button" onClick={() => setUndoToast(null)} className="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-zinc-800" aria-label="Dismiss">
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>,
         document.body,
       )}

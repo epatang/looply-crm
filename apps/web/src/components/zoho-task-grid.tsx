@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   ChevronDown, ChevronRight, ArrowUpDown, Clock, Briefcase, Tag, Play, Pause,
   ListChecks, Trash2, X,
-  Check, Send, UserCheck, ShieldCheck, Loader2,
+  Check, Send, UserCheck, ShieldCheck, Loader2, RotateCcw,
 } from 'lucide-react';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
 import { EmployeeTaskProgressWidget } from '@/components/employee-task-progress';
@@ -179,7 +179,7 @@ function TimelogCell({ taskId }: { taskId: string }) {
 
 function ZohoTaskGridImpl({
   tasks, groupBy, users, onEdit, onStatus, canEdit, onDelete,
-  viewerRole, viewerId, onSubmitApproval, onReview, flat,
+  viewerRole, viewerId, onSubmitApproval, onReview, flat, onRetrieve,
 }: {
   tasks: any[];
   groupBy: string;
@@ -195,6 +195,7 @@ function ZohoTaskGridImpl({
   viewerId?: string;
   onSubmitApproval?: (ids: string[], routeTo: 'strategist' | 'admin') => void;
   onReview?: (id: string, action: 'approve' | 'changes') => void;
+  onRetrieve?: (t: any) => void;
 }) {
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [sortAsc, setSortAsc] = useState(true);
@@ -382,8 +383,8 @@ function ZohoTaskGridImpl({
                               selected={completeSel.has(t.id)}
                               onClick={() => {
                                 if (DONE.includes(t.status)) {
-                                  // Admin/Manager untick: reopen to In Progress (or Not Started if never started)
-                                  if (isManagerViewer) onStatus?.(t.id, t.startDate || Number(t.actualHours) > 0 ? 'in_progress' : 'todo');
+                                  // Untick a completed task → reopen to In Progress (or Not Started if never started)
+                                  onStatus?.(t.id, t.startDate || Number(t.actualHours) > 0 ? 'in_progress' : 'todo');
                                   return;
                                 }
                                 if (isManagerViewer) onStatus?.(t.id, 'completed');
@@ -472,9 +473,19 @@ function ZohoTaskGridImpl({
                           </td>
                           <td className={cn(tdCls, 'whitespace-nowrap text-[12.5px] text-zinc-600 dark:text-zinc-400')}>{durationLabel(t)}</td>
                           <td className={cn(tdCls, 'whitespace-nowrap')}><TimelogCell taskId={t.id} /></td>
-                          {(canEdit || onDelete || ((isManagerViewer || t.approverId === viewerId) && t.status === 'in_review' && onReview)) && (
+                          {(canEdit || onDelete || onRetrieve || ((isManagerViewer || t.approverId === viewerId) && t.status === 'in_review' && onReview)) && (
                             <td className={cn(tdCls, 'w-8 whitespace-nowrap')}>
                               <span className="flex items-center gap-0.5">
+                                {DONE.includes(t.status) && onRetrieve && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onRetrieve(t)}
+                                    title="Retrieve — reopen this completed task"
+                                    className="inline-flex items-center gap-0.5 rounded-md border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-[9.5px] font-extrabold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-400 dark:hover:bg-emerald-500/20"
+                                  >
+                                    <RotateCcw className="h-2.5 w-2.5" /> Retrieve
+                                  </button>
+                                )}
                                 {t.status === 'in_review' && onReview && (isManagerViewer || t.approverId === viewerId) && (
                                   <>
                                     <button
