@@ -35,7 +35,7 @@ export class TasksController {
 
   @Get('categories')
   categories(@Request() req: any) {
-    return this.tasksService.categories(req.user.organizationId);
+    return this.tasksService.categories(req.user.organizationId, req.user);
   }
 
   @Get('approvers')

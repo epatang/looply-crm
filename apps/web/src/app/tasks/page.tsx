@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Plus, Search, List, LayoutGrid, X, CalendarDays, MoreVertical, Eye, Pencil, Trash2, UserPlus, UserCheck, Send, Loader2, RotateCcw, CheckCircle2 } from 'lucide-react';
+import { Plus, Search, List, LayoutGrid, X, CalendarDays, MoreVertical, Eye, Pencil, Trash2, UserPlus, UserCheck, Send, Loader2, RotateCcw, CheckCircle2, Lock } from 'lucide-react';
 import api from '@/lib/api-client';
 import { Card, CardContent } from '@/components/ui/card';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
@@ -22,6 +22,8 @@ import { AssigneePopoverSelect } from '@/components/ui/assignee-popover-select';
 import { useToast, errorMessage } from '@/components/ui/toast';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { TaskSubtasksBuilder, subtaskTitles, type SubtaskDraft } from '@/components/task-subtasks-builder';
+import { PrivateTaskBadge } from '@/components/tasks/private-task-badge';
+import { UserAvatar } from '@/components/ui/user-avatar';
 import Link from 'next/link';
 
 const STATUS_COLUMNS = ['todo', 'in_progress', 'in_review', 'changes_requested', 'completed'];
@@ -131,7 +133,11 @@ function TasksPageInner() {
   const [completionMember, setCompletionMember] = useState('all');
   const [subtasks, setSubtasks] = useState<SubtaskDraft[]>([]);
   const [selfOnly, setSelfOnly] = useState(false);
+  const [individualOnly, setIndividualOnly] = useState(false);
   const [quickSelf, setQuickSelf] = useState('');
+  const [showIndividual, setShowIndividual] = useState(false);
+  const [indForm, setIndForm] = useState({ title: '', assigneeId: '', priority: 'medium', deadline: '', description: '' });
+  const [indError, setIndError] = useState('');
 
   // Deep-link: /tasks?create=1&assignee=<userId> opens the modal pre-assigned to that member
   const prefillAssignee = searchParams.get('assignee');
@@ -366,6 +372,8 @@ function TasksPageInner() {
   const isSelfTask = (t: any) =>
     !!t.isSelfTask || (t.createdById === user?.id && (t.assignees ?? []).some((a: any) => (a.userId ?? a.user?.id) === user?.id));
   const selfCount = tasks.filter(isSelfTask).length;
+  // Private 1-on-1 tasks already privacy-filtered server-side; count = visible to me
+  const individualCount = tasks.filter((t: any) => t.isIndividual).length;
 
   // Quick-add self-assigned task from the filter bar
   const quickSelfAdd = useMutation({
@@ -389,6 +397,42 @@ function TasksPageInner() {
     },
     onError: (e: any) => toast.error('Could not create task', errorMessage(e)),
   });
+
+  // Admin-only "Add Individual Task (Private 1-on-1)" — strict single assignee, no project
+  const openIndividualModal = () => {
+    setIndForm({ title: '', assigneeId: '', priority: 'medium', deadline: '', description: '' });
+    setIndError('');
+    setShowIndividual(true);
+  };
+  const closeIndividualModal = () => { setShowIndividual(false); setIndError(''); };
+  const createIndividual = useMutation({
+    mutationFn: () =>
+      api.post('/tasks', {
+        title: indForm.title.trim(),
+        description: indForm.description || undefined,
+        priority: indForm.priority,
+        taskType: 'general',
+        requiresApproval: false,
+        isIndividual: true,
+        projectId: null,
+        assigneeIds: [indForm.assigneeId],
+        startDate: new Date().toISOString(),
+        deadline: indForm.deadline ? new Date(indForm.deadline).toISOString() : undefined,
+      }).then((r) => r.data),
+    onSuccess: () => {
+      invalidateTasks();
+      closeIndividualModal();
+      toast.success('Individual task created', 'Visible only to Admin and the assigned person.');
+    },
+    onError: (e: any) => setIndError(errorMessage(e)),
+  });
+  const submitIndividual = () => {
+    setIndError('');
+    if (!indForm.title.trim()) { setIndError('Task title is required'); return; }
+    if (!indForm.assigneeId) { setIndError('Select an employee'); return; }
+    if (!indForm.deadline) { setIndError('Due date is required'); return; }
+    createIndividual.mutate();
+  };
 
   // Inline status updates from grouped views
   const updateStatus = useMutation({
@@ -475,6 +519,7 @@ function TasksPageInner() {
   const displayTasks = useMemo(() => {
     return tasks.filter((t: any) => {
       if (selfOnly && !isSelfTask(t)) return false;
+      if (individualOnly && !t.isIndividual) return false;
       // Default "All Task Statuses" auto-hides completed/approved; explicit "Completed" shows the archive
       if (status === 'all' && DONE_STATUSES.includes(t.status)) return false;
       if (status === 'completed' && !DONE_STATUSES.includes(t.status)) return false;
@@ -509,7 +554,7 @@ function TasksPageInner() {
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks, effectiveQuick, ownerId, groupTab, completionMember, status, selfOnly]);
+  }, [tasks, effectiveQuick, ownerId, groupTab, completionMember, status, selfOnly, individualOnly]);
 
   // Owner filter options — every assignee across the loaded task set
   const ownerOptions = useMemo(() => {
@@ -694,6 +739,9 @@ function TasksPageInner() {
     onSuccess: invalidateTasks,
   });
 
+  const indAssignee = assigneeMembers.find((u: any) => u.id === indForm.assigneeId);
+  const indAssigneeName = indAssignee ? (fullName(indAssignee) !== '—' ? fullName(indAssignee) : (indAssignee.email ?? 'the selected person')) : 'the selected person';
+
   return (
     <div className="w-full max-w-full space-y-5 overflow-x-hidden animate-fade-in-blur">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -709,6 +757,16 @@ function TasksPageInner() {
           >
             <Plus className="mr-1 h-4 w-4" /> Task Approval
           </Button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={openIndividualModal}
+              title="Create a private 1-on-1 task visible only to Admin and one employee"
+              className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-emerald-600/70 bg-white px-3.5 py-2 text-sm font-medium text-emerald-700 transition hover:bg-emerald-50 dark:bg-zinc-900 dark:text-emerald-300 dark:hover:bg-emerald-950/30"
+            >
+              <Lock className="h-4 w-4" /> Individual Task
+            </button>
+          )}
           <div className="flex rounded-xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-0.5 shadow-sm smooth-transition hover:shadow-md">
             <button onClick={() => setView('list')} className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 active:scale-95 btn-micro sm:px-3 ${view === 'list' ? 'bg-gray-900 text-white shadow-md' : 'text-gray-500 dark:text-zinc-400 hover:text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:bg-[#1B1B1D]'}`}>
               <List className="h-3.5 w-3.5" /> List
@@ -776,6 +834,14 @@ function TasksPageInner() {
             className={`ml-auto flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition ${selfOnly ? 'border-[#059669] bg-[#059669] text-white shadow-sm' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'}`}
           >
             <UserCheck className="h-3.5 w-3.5" /> Self Assigned ({selfCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setIndividualOnly((v) => !v)}
+            title="Show only private 1-on-1 individual tasks visible to you"
+            className={`flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition ${individualOnly ? 'border-violet-500 bg-violet-600 text-white shadow-sm' : 'border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-100 dark:border-violet-500/40 dark:bg-violet-950/40 dark:text-violet-300 dark:hover:bg-violet-950/60'}`}
+          >
+            <Lock className="h-3.5 w-3.5" /> Individual Tasks ({individualCount})
           </button>
           <span className="hidden items-center gap-3 text-[10.5px] font-bold text-slate-400 lg:flex">
             <button type="button" className="transition hover:text-emerald-600 dark:text-emerald-400">Automation</button>
@@ -908,6 +974,7 @@ function TasksPageInner() {
                     >
                       <Link href={`/tasks/${task.id}`} className="block">
                         <p className="text-[13px] font-semibold text-gray-900 dark:text-zinc-100 leading-snug pr-6">{task.title}</p>
+                        {task.isIndividual && <PrivateTaskBadge task={task} className="mt-1" />}
                         <p className="text-[11px] text-gray-400 dark:text-zinc-500 mt-1">{task.taskNumber}</p>
                         <div className="mt-2.5 flex items-center justify-between">
                           <PriorityBadge priority={task.priority} />
@@ -1209,6 +1276,131 @@ function TasksPageInner() {
           <button type="button" onClick={() => setUndoToast(null)} className="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-zinc-800" aria-label="Dismiss">
             <X className="h-3.5 w-3.5" />
           </button>
+        </div>,
+        document.body,
+      )}
+
+      {/* Add Individual Task (Private 1-on-1) modal — Admin only */}
+      {showIndividual && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/50 p-3 backdrop-blur-[2px] animate-fade-in sm:p-6" onClick={closeIndividualModal}>
+          <Card className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[560px] flex-col animate-scale-in shadow-2xl sm:max-h-[calc(100dvh-3rem)]" onClick={(e: any) => e.stopPropagation()}>
+            <div className="flex shrink-0 items-center justify-between px-6 pb-3 pt-5">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 dark:bg-violet-950/40">
+                  <Lock className="h-4.5 w-4.5 text-violet-600 dark:text-violet-400" />
+                </span>
+                <div>
+                  <h2 className="text-lg font-semibold text-gray-900 dark:text-zinc-100">Add Individual Task (Private 1-on-1)</h2>
+                  <p className="text-[11.5px] text-gray-500 dark:text-zinc-400">Create a standalone task outside of any project.</p>
+                </div>
+              </div>
+              <button onClick={closeIndividualModal} className="rounded-lg p-1.5 text-gray-400 dark:text-zinc-500 hover:bg-gray-100 dark:bg-zinc-800 hover:text-gray-600 dark:text-zinc-400 transition-all duration-150 hover:rotate-90"><X className="h-5 w-5" /></button>
+            </div>
+            <CardContent className="flex min-h-0 flex-1 flex-col overflow-hidden p-6 pt-2">
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-1">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Task Title</label>
+                  <input
+                    required
+                    value={indForm.title}
+                    onChange={(e) => setIndForm({ ...indForm, title: e.target.value })}
+                    placeholder="e.g. Prepare weekly report"
+                    className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                  />
+                </div>
+
+                {/* Assign To — single person only */}
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Assign To (Single Person Only)</label>
+                  <div className="max-h-44 space-y-1 overflow-y-auto rounded-xl border border-gray-200 p-1 dark:border-zinc-700">
+                    {assigneeMembers.length === 0 && <p className="px-2 py-3 text-center text-[11px] text-gray-400 dark:text-zinc-500">No members found</p>}
+                    {assigneeMembers.map((u: any) => {
+                      const sel = indForm.assigneeId === u.id;
+                      return (
+                        <button
+                          key={u.id}
+                          type="button"
+                          onClick={() => setIndForm({ ...indForm, assigneeId: u.id })}
+                          className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition ${sel ? 'bg-emerald-50 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:ring-emerald-500/30' : 'hover:bg-slate-50 dark:hover:bg-zinc-800'}`}
+                        >
+                          <UserAvatar user={u} size="sm" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[12.5px] font-semibold text-gray-800 dark:text-zinc-200">{fullName(u) || u.email}</span>
+                            <span className="block truncate text-[10px] text-gray-400 dark:text-zinc-500">{u.employeeProfile?.designation ?? u.email}</span>
+                          </span>
+                          {sel && <UserCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Locked project */}
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Project</label>
+                  <div className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 text-[13px] text-slate-500 dark:border-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-400">
+                    <Lock className="h-3.5 w-3.5" /> None (Individual Standalone Task)
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Priority</label>
+                    <div className="flex gap-1.5">
+                      {(['low', 'medium', 'high', 'urgent'] as const).map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() => setIndForm({ ...indForm, priority: p })}
+                          className={`flex-1 rounded-lg border px-1 py-2 text-[11px] font-bold capitalize transition ${indForm.priority === p ? 'border-emerald-400 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400' : 'border-gray-200 text-gray-500 hover:border-gray-300 dark:border-zinc-700 dark:text-zinc-400'}`}
+                        >
+                          {p}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Due Date</label>
+                    <DateTimePicker mode="datetime" value={indForm.deadline} onChange={(v) => setIndForm({ ...indForm, deadline: v })} />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Description / Brief</label>
+                  <textarea
+                    value={indForm.description}
+                    onChange={(e) => setIndForm({ ...indForm, description: e.target.value })}
+                    rows={2}
+                    placeholder="Optional details..."
+                    className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-800 dark:bg-[#111113]"
+                  />
+                </div>
+
+                {/* Highlighted emerald privacy confirmation */}
+                <div className="flex items-start gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/80 px-3.5 py-2.5 text-[12.5px] text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-200">
+                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <span>
+                    <span className="font-bold">Strict 1-on-1 Privacy:</span>{' '}
+                    Only Admin and {indAssigneeName} will see this task. Completely hidden from all other employees.
+                  </span>
+                </div>
+              </div>
+              <div className="shrink-0 space-y-2 border-t border-gray-100 pt-3 dark:border-zinc-800">
+                {indError && <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{indError}</p>}
+                <div className="flex gap-3">
+                  <Button type="button" variant="outline" className="flex-1 rounded-xl" onClick={closeIndividualModal}>Cancel</Button>
+                  <Button
+                    type="button"
+                    disabled={createIndividual.isPending}
+                    onClick={submitIndividual}
+                    className="flex-1 rounded-xl bg-[#059669] text-white hover:bg-[#047857]"
+                  >
+                    {createIndividual.isPending ? 'Creating...' : 'Create Individual Task'}
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </div>,
         document.body,
       )}

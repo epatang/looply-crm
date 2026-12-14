@@ -492,13 +492,16 @@ export class TasksService {
     return this.findAll({ ...query, assigneeId: user.id }, { ...user, roles: [{ role: { name: 'Super Admin' } }] });
   }
 
-  async categories(organizationId: string) {
+  async categories(organizationId: string, user?: any) {
     const rows = await this.prisma.task.findMany({
       where: { category: { not: null }, project: { organizationId } },
-      select: { category: true },
-      distinct: ['category'],
+      select: { category: true, isIndividual: true, createdById: true, assignees: { select: { userId: true } } },
     });
-    return rows.map((r) => r.category).filter(Boolean);
+    // Never leak categories that only exist on private 1-on-1 tasks
+    const visible = user && !this.isAdmin(user)
+      ? rows.filter((t) => !t.isIndividual || t.createdById === user.id || t.assignees.some((a) => a.userId === user.id))
+      : rows;
+    return [...new Set(visible.map((r) => r.category).filter(Boolean))];
   }
 
   async findOne(id: string, organizationId: string, user?: any) {
