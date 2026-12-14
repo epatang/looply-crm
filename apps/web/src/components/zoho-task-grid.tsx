@@ -6,9 +6,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   ChevronDown, ChevronRight, ArrowUpDown, Clock, Briefcase, Tag, Play, Pause,
   ListChecks, Trash2, X,
-  Check, Send, UserCheck, ShieldCheck, Loader2, RotateCcw, Lock,
+  Check, Send, UserCheck, ShieldCheck, Loader2, RotateCcw,
 } from 'lucide-react';
-import { PrivateTaskBadge } from '@/components/tasks/private-task-badge';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
 import { EmployeeTaskProgressWidget } from '@/components/employee-task-progress';
 import { fmtDate, fullName } from '@/lib/format';
@@ -407,9 +406,6 @@ function ZohoTaskGridImpl({
                                 );
                               })()}
                             </span>
-                            {t.isIndividual && (
-                              <PrivateTaskBadge task={t} className="mt-0.5" />
-                            )}
                             {(t.isSelfTask || (t.createdById === viewerId && (t.assignees ?? []).some((a: any) => (a.userId ?? a.user?.id) === viewerId))) && (
                               <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-1.5 py-px text-[9px] font-bold text-[#047857] ring-1 ring-inset ring-[#A7F3D0] dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/30">Self Assigned</span>
                             )}
@@ -418,8 +414,6 @@ function ZohoTaskGridImpl({
                           <td className={cn(tdCls, 'min-w-[140px]')}>
                             {t.project?.name ? (
                               <span className="inline-block max-w-[150px] truncate rounded-md border border-[#E4E4E7] bg-[#F4F4F5] px-2.5 py-0.5 text-[12px] font-medium text-[#18181B] dark:border-[#27272A] dark:bg-[#18181B] dark:text-zinc-200">{t.project.name}</span>
-                            ) : t.isIndividual ? (
-                              <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-violet-600 dark:text-violet-400"><Lock className="h-3 w-3" /> None (Individual Task)</span>
                             ) : <span className="text-zinc-400 dark:text-zinc-500">—</span>}
                           </td>
                           <td className={cn(tdCls, 'min-w-[155px]')}>

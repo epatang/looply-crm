@@ -406,7 +406,7 @@ export default function IndividualTasksPage() {
                       >
                         <div className="flex items-start justify-between gap-2">
                           <span className="inline-flex items-center gap-1 rounded-full border border-violet-200/70 bg-violet-50 px-1.5 py-px text-[9px] font-bold text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300">
-                            <Lock className="h-2 w-2" /> Private
+                            <Lock className="h-2 w-2" /> Individual Task
                           </span>
                           <PriorityBadge priority={t.priority} />
                         </div>
@@ -469,8 +469,13 @@ export default function IndividualTasksPage() {
             return (
               <div key={t.id} className="flex flex-col rounded-2xl border border-slate-200/85 bg-white p-4 shadow-xs transition hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
                 <div className="flex items-start justify-between gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full border border-violet-200/70 bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300">
-                    <Lock className="h-2.5 w-2.5" /> Private · Only You &amp; Admin
+                  <span className="flex flex-wrap items-center gap-1">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-violet-200/70 bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300">
+                      <Lock className="h-2.5 w-2.5" /> Individual Task
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full border border-violet-200/70 bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300">
+                      <UserCheck className="h-2.5 w-2.5" /> Private · Only Admin &amp; {ownerName}
+                    </span>
                   </span>
                   <span className="flex items-center gap-1.5">
                     <StatusBadge status={t.status} />
