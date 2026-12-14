@@ -862,12 +862,6 @@ function TeamOrbit({ rows, tasks }: { rows: MemberLoad[]; tasks: any[] }) {
           <linearGradient id="orbitHubGrad" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor="#4F46E5" /><stop offset="55%" stopColor="#06B6D4" /><stop offset="100%" stopColor="#10B981" />
           </linearGradient>
-          <linearGradient id="softOuterOrbit" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="rgba(99,102,241,0.34)" /><stop offset="100%" stopColor="rgba(139,92,246,0.22)" />
-          </linearGradient>
-          <linearGradient id="softInnerOrbit" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="rgba(14,165,233,0.32)" /><stop offset="100%" stopColor="rgba(99,102,241,0.20)" />
-          </linearGradient>
         </defs>
       </svg>
       {/* Ambient blurred orbs behind the orbit */}
@@ -911,19 +905,21 @@ function TeamOrbit({ rows, tasks }: { rows: MemberLoad[]; tasks: any[] }) {
                 });
                 return (
                   <svg
-                    className="absolute left-1/2 top-1/2 z-0 -translate-x-1/2 -translate-y-1/2 dark:opacity-80"
+                    className="absolute left-1/2 top-1/2 z-0 -translate-x-1/2 -translate-y-1/2"
                     width={d} height={d} viewBox={`0 0 ${d} ${d}`}
                   >
                     {ring.track === 'outer' ? (
                       <>
-                        {/* Delicate 1px halo + 1.25px dashed hairline */}
-                        <circle cx={d / 2} cy={d / 2} r={ring.radius + 5} fill="none" stroke="rgba(99,102,241,0.12)" strokeWidth="1" />
-                        <circle cx={d / 2} cy={d / 2} r={ring.radius} fill="none" stroke="url(#softOuterOrbit)" strokeWidth="1.25" strokeDasharray="4 4" opacity="0.9" />
-                        {dots.map((p, k) => <circle key={k} cx={p.x} cy={p.y} r="2" fill="#8B5CF6" opacity="0.55" />)}
+                        {/* Outer orbit ring — slate hairline halo */}
+                        <circle cx={d / 2} cy={d / 2} r={ring.radius + 5} fill="none" strokeWidth="1.25" className="stroke-[rgba(100,116,139,0.32)] dark:stroke-[rgba(148,163,184,0.32)]" />
+                        {/* Middle dashed orbit ring — indigo 4 4 */}
+                        <circle cx={d / 2} cy={d / 2} r={ring.radius} fill="none" strokeWidth="1.5" strokeDasharray="4 4" className="stroke-[rgba(99,102,241,0.42)] dark:stroke-[rgba(165,180,252,0.42)]" />
+                        {dots.map((p, k) => <circle key={k} cx={p.x} cy={p.y} r="3" className="fill-indigo-500/70 dark:fill-indigo-400/75" />)}
                       </>
                     ) : (
                       <>
-                        <circle cx={d / 2} cy={d / 2} r={ring.radius} fill="none" stroke="url(#softInnerOrbit)" strokeWidth="1.25" opacity="0.9" />
+                        {/* Inner orbit ring — soft indigo */}
+                        <circle cx={d / 2} cy={d / 2} r={ring.radius} fill="none" strokeWidth="1.5" className="stroke-[rgba(99,102,241,0.34)] dark:stroke-[rgba(129,140,248,0.38)]" />
                         {dots.map((p, k) => <circle key={k} cx={p.x} cy={p.y} r="2" fill="#38BDF8" opacity="0.5" />)}
                       </>
                     )}
