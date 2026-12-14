@@ -386,7 +386,7 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
             }}
             placeholder="Search tasks..."
             aria-label="Search tasks"
-            className="h-9 w-full rounded-full border border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#111113] pl-9 pr-11 text-[12.5px] text-gray-700 dark:text-zinc-300 shadow-xs placeholder:text-gray-400 dark:text-zinc-500 focus:border-[#10b981]/50 focus:outline-none focus:ring-2 focus:ring-[#10b981]/15"
+            className="h-9 w-full rounded-full border border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#111113] pl-9 pr-11 text-[12.5px] text-gray-700 dark:text-zinc-300 shadow-xs placeholder:text-gray-400 dark:placeholder:text-zinc-500 focus:border-[#10b981]/50 focus:outline-none focus:ring-2 focus:ring-[#10b981]/15"
           />
           <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md border border-[#e4e4e7] dark:border-[#27272a] bg-[#fafafa] dark:bg-[#1b1b1d] px-1.5 py-px font-sans text-[10px] font-semibold text-gray-400 dark:text-zinc-500">
             ⌘K

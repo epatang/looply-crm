@@ -253,12 +253,12 @@ function WaveTooltip({ active, payload, label, scopeName }: any) {
           <span className="flex items-center gap-1.5 font-semibold text-slate-500"><span className="h-2 w-2 rounded-full bg-emerald-400" />Planned Pace</span>
           <b className="tabular-nums text-emerald-500">{p.target}%</b>
         </p>
-        <div className="my-1.5 border-t border-slate-100" />
+        <div className="my-1.5 border-t border-slate-100 dark:border-zinc-800" />
         <p className="flex items-center justify-between text-[10.5px] text-slate-500">
-          <span>✓ Tasks Completed</span><b className="tabular-nums text-slate-700">{p.done}</b>
+          <span>✓ Tasks Completed</span><b className="tabular-nums text-slate-700 dark:text-zinc-200">{p.done}</b>
         </p>
         <p className="flex items-center justify-between text-[10.5px] text-slate-500">
-          <span>📋 Deliverables Due</span><b className="tabular-nums text-slate-700">{p.deliverables}</b>
+          <span>📋 Deliverables Due</span><b className="tabular-nums text-slate-700 dark:text-zinc-200">{p.deliverables}</b>
         </p>
       </div>
     </div>
@@ -430,7 +430,7 @@ export function TeamProgressOverview({ tasks, projects, users }: { tasks?: any[]
             <span className="inline-flex items-center rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-200">
               Team Avg: {teamAvg}%
             </span>
-            <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200">
+            <span className="inline-flex items-center rounded-full bg-slate-100 dark:bg-zinc-800 px-2.5 py-1 text-[10px] font-semibold text-slate-600 dark:text-zinc-300 ring-1 ring-slate-200 dark:ring-zinc-700">
               Tasks Done: {totals.done}/{totals.total}
             </span>
             <span className="inline-flex items-center rounded-full border border-emerald-300 dark:border-emerald-500/30 bg-white dark:bg-[#111113] px-2.5 py-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
@@ -455,17 +455,17 @@ export function TeamProgressOverview({ tasks, projects, users }: { tasks?: any[]
                         {initials(e.name.split(' ')[0] ?? '', e.name.split(' ').slice(1).join(' '))}
                       </span>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-slate-800">{e.name}</p>
+                        <p className="truncate text-sm font-medium text-slate-800 dark:text-zinc-100">{e.name}</p>
                         <p className="text-[10px] text-slate-400 tabular-nums">{e.done}/{e.total} tasks</p>
                       </div>
                     </div>
-                    <div className="h-3 rounded-full bg-slate-100 overflow-hidden">
+                    <div className="h-3 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden">
                       <div
                         className="h-full rounded-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-500"
                         style={{ width: `${e.pct}%` }}
                       />
                     </div>
-                    <span className="text-sm font-semibold text-slate-800 text-right tabular-nums">{e.pct}%</span>
+                    <span className="text-sm font-semibold text-slate-800 dark:text-zinc-100 text-right tabular-nums">{e.pct}%</span>
                   </div>
                 ))}
                 {employees.length > 5 && (
@@ -481,9 +481,9 @@ export function TeamProgressOverview({ tasks, projects, users }: { tasks?: any[]
             )}
 
             {/* Task status breakdown footer */}
-            <div className="mt-4 border-t border-slate-100 pt-3">
+            <div className="mt-4 border-t border-slate-100 dark:border-zinc-800 pt-3">
               <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-zinc-500">Task Status Breakdown</p>
-              <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-100">
+              <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
                 {STATUS_SEGMENTS.map((s) => {
                   const count = totals.seg[s.key as keyof typeof totals.seg];
                   const w = totals.total ? (count / totals.total) * 100 : 0;
@@ -502,7 +502,7 @@ export function TeamProgressOverview({ tasks, projects, users }: { tasks?: any[]
                 {STATUS_SEGMENTS.map((s) => (
                   <span key={s.key} className="inline-flex items-center gap-1 text-[10px] text-slate-500">
                     <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />
-                    {s.label} <span className="font-semibold text-slate-700 tabular-nums">{totals.seg[s.key as keyof typeof totals.seg]}</span>
+                    {s.label} <span className="font-semibold text-slate-700 dark:text-zinc-300 tabular-nums">{totals.seg[s.key as keyof typeof totals.seg]}</span>
                   </span>
                 ))}
               </div>
@@ -544,7 +544,7 @@ export function TeamProgressOverview({ tasks, projects, users }: { tasks?: any[]
                   ))}
                 </div>
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="truncate text-sm font-semibold text-slate-800">{scopeName}</span>
+                  <span className="truncate text-sm font-semibold text-slate-800 dark:text-zinc-100">{scopeName}</span>
                   <span className="shrink-0 text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{scopePct}%</span>
                 </div>
                 <ProjectWaveChart data={waveData} scopeName={scopeName} />
@@ -569,7 +569,7 @@ export function SlimProgressBar({ percent, done, total, className = '' }: { perc
           <span className="text-gray-400 dark:text-zinc-500">• {done}/{total} Tasks</span>
         )}
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
         <div
           className="h-full rounded-full bg-emerald-600 progress-fill transition-all duration-500"
           style={{ width: `${pct}%` }}

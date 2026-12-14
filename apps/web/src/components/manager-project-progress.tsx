@@ -118,7 +118,7 @@ function ManagerProjectProgressWidgetImpl({
       {show && pos && typeof document !== 'undefined' && createPortal(
         <div className="fixed z-[9999] w-[260px] rounded-2xl border border-slate-100 bg-white dark:bg-[#111113] p-3 shadow-xl" style={{ top: pos.top, left: pos.left }}>
           <div className="rounded-xl bg-[#eff2f7] p-4">
-            <p className="mb-3 text-[12px] font-extrabold text-slate-800">Team project status report</p>
+            <p className="mb-3 text-[12px] font-extrabold text-slate-800 dark:text-zinc-100">Team project status report</p>
             <div className="flex items-center gap-3">
               {/* 5-segment donut */}
               <div className="relative h-16 w-16 shrink-0">
@@ -135,7 +135,7 @@ function ManagerProjectProgressWidgetImpl({
                   ))}
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-[12px] font-extrabold tabular-nums text-slate-800">{stats.pct}%</span>
+                  <span className="text-[12px] font-extrabold tabular-nums text-slate-800 dark:text-zinc-100">{stats.pct}%</span>
                   <span className="text-[7.5px] font-bold uppercase text-slate-400">done</span>
                 </div>
               </div>
@@ -150,7 +150,7 @@ function ManagerProjectProgressWidgetImpl({
                   >
                     <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: s.color }} />
                     <span className="flex-1 truncate text-[9.5px] font-semibold text-slate-600">{s.label}</span>
-                    <span className="text-[10px] font-extrabold tabular-nums text-slate-800">{s.n}</span>
+                    <span className="text-[10px] font-extrabold tabular-nums text-slate-800 dark:text-zinc-100">{s.n}</span>
                   </div>
                 ))}
               </div>

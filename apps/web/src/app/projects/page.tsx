@@ -107,7 +107,7 @@ const TASK_PILL: Record<string, { label: string; cls: string }> = {
   in_review: { label: 'Internal Review', cls: 'bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-400' },
   changes_requested: { label: 'Revisions Required', cls: 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400' },
 };
-const taskPillOf = (s: string) => TASK_PILL[s] ?? { label: 'Not Started', cls: 'bg-slate-100 text-slate-600' };
+const taskPillOf = (s: string) => TASK_PILL[s] ?? { label: 'Not Started', cls: 'bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300' };
 
 const SECTIONS = [
   { value: 'all', label: 'All Sections' },
@@ -687,7 +687,7 @@ export default function ProjectsPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <h3 className="truncate text-[15px] font-extrabold tracking-tight text-slate-900">{project.name}</h3>
+                        <h3 className="truncate text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-zinc-100">{project.name}</h3>
                         <span className={cn('h-2 w-2 shrink-0 rounded-full', project.status === 'active' ? 'bg-emerald-500' : project.status === 'completed' ? 'bg-slate-400' : 'bg-amber-500')} />
                       </div>
                       <p className="mt-0.5 truncate text-[10.5px] font-semibold text-slate-400">
@@ -776,10 +776,10 @@ export default function ProjectsPage() {
                         : { label: 'On Track', cls: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 ring-emerald-200' };
                     const ringR = 17, ringC = 2 * Math.PI * ringR;
                     const counters = [
-                      { label: 'Total', value: total, cls: 'text-slate-800' },
+                      { label: 'Total', value: total, cls: 'text-slate-800 dark:text-zinc-100' },
                       { label: 'Done', value: doneCount, cls: 'text-emerald-600 dark:text-emerald-400' },
                       { label: 'Active', value: activeCount, cls: 'text-blue-600 dark:text-blue-400' },
-                      { label: 'Not Started', value: todoCount, cls: 'text-slate-500' },
+                      { label: 'Not Started', value: todoCount, cls: 'text-slate-500 dark:text-zinc-400' },
                     ];
                     const segTotal = Math.max(1, doneCount + activeCount + todoCount);
                     return (
@@ -793,12 +793,12 @@ export default function ProjectsPage() {
                                 strokeDasharray={ringC} strokeDashoffset={ringC * (1 - pct / 100)}
                                 style={{ filter: `drop-shadow(0 0 3px ${isLate ? '#f43f5e' : '#10b981'}66)`, transition: 'stroke-dashoffset .7s' }} />
                             </svg>
-                            <span className="absolute inset-0 flex items-center justify-center text-[10px] font-extrabold tabular-nums text-slate-800">{pct}%</span>
+                            <span className="absolute inset-0 flex items-center justify-center text-[10px] font-extrabold tabular-nums text-slate-800 dark:text-zinc-100">{pct}%</span>
                           </div>
                           {/* counters */}
                           <div className="grid flex-1 grid-cols-4 gap-1.5">
                             {counters.map((c) => (
-                              <div key={c.label} className="rounded-lg bg-slate-50 px-1 py-1.5 text-center ring-1 ring-slate-100">
+                              <div key={c.label} className="rounded-lg bg-slate-50 dark:bg-zinc-800 px-1 py-1.5 text-center ring-1 ring-slate-100 dark:ring-zinc-700">
                                 <p className={cn('text-sm font-extrabold tabular-nums leading-none', c.cls)}>{c.value}</p>
                                 <p className="mt-0.5 text-[8px] font-bold uppercase tracking-wide text-slate-400">{c.label}</p>
                               </div>
@@ -806,7 +806,7 @@ export default function ProjectsPage() {
                           </div>
                         </div>
                         {/* segmented progress bar */}
-                        <div className="mt-2.5 flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-slate-100">
+                        <div className="mt-2.5 flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
                           {[
                             { n: doneCount, c: '#10b981' },
                             { n: activeCount, c: '#3b82f6' },
@@ -825,7 +825,7 @@ export default function ProjectsPage() {
 
                   {/* NEXT UP TASKS preview */}
                   {cardTasks.length > 0 && (
-                    <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50/70 p-2.5">
+                    <div className="mt-4 rounded-xl border border-slate-100 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-800/50 p-2.5">
                       <p className="mb-1.5 px-1 text-[9.5px] font-extrabold uppercase tracking-wider text-slate-400">Next Up Tasks</p>
                       <div className="space-y-0.5">
                         {previewTasks.map((t: any) => {

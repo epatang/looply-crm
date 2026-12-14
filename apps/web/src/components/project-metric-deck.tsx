@@ -183,7 +183,7 @@ function ProjectMetricDeckImpl({ projects, tasks }: { projects: any[]; tasks: an
                 const toneCls = d.tone === 'good' ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 ring-emerald-200'
                   : d.tone === 'bad' ? 'bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 ring-rose-200'
                   : d.tone === 'warn' ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 ring-amber-200'
-                  : 'bg-slate-50 text-slate-500 ring-slate-200';
+                  : 'bg-slate-50 text-slate-500 ring-slate-200 dark:bg-zinc-800 dark:text-zinc-400 dark:ring-zinc-700';
                 return (
                   <span className={cn('shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[8.5px] font-extrabold ring-1', toneCls)}>
                     {d.label}
@@ -301,9 +301,9 @@ export function MetricFullscreen({ kind, clients, projects, activeTasks, dueTask
             >
               ← Back to Projects
             </button>
-            <div className="h-6 w-px bg-slate-200" />
+            <div className="h-6 w-px bg-slate-200 dark:bg-zinc-700" />
             <div>
-              <h2 className="text-lg font-bold text-slate-900">{titles[kind]}</h2>
+              <h2 className="text-lg font-bold text-slate-900 dark:text-zinc-100">{titles[kind]}</h2>
             <p className="text-xs text-slate-400">
               {kind === 'clients' && `${filteredClients.length} client${filteredClients.length === 1 ? '' : 's'}`}
               {kind === 'projects' && `${filteredProjects.length} project${filteredProjects.length === 1 ? '' : 's'}`}
@@ -313,13 +313,13 @@ export function MetricFullscreen({ kind, clients, projects, activeTasks, dueTask
             </p>
             </div>
           </div>
-          <button onClick={onClose} aria-label="Close" className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800">
+          <button onClick={onClose} aria-label="Close" className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 dark:border-zinc-700 text-slate-500 dark:text-zinc-400 transition hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-800 dark:hover:text-zinc-200">
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Filters */}
-        <div className="flex flex-wrap items-center gap-2.5 border-b border-slate-200 bg-slate-50/30 px-6 py-4">
+        <div className="flex flex-wrap items-center gap-2.5 border-b border-slate-200 dark:border-zinc-800 bg-slate-50/30 dark:bg-zinc-800/30 px-6 py-4">
           <div className="relative min-w-[160px] flex-1">
             <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search..." className={cn(inputCls, 'w-full pl-8')} />
@@ -364,9 +364,9 @@ export function MetricFullscreen({ kind, clients, projects, activeTasks, dueTask
                 <motion.div
                   key={c.name}
                   initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-                  className="rounded-xl border border-slate-100 bg-slate-50/50 p-3"
+                  className="rounded-xl border border-slate-100 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-800/50 p-3"
                 >
-                  <p className="text-sm font-bold text-slate-800">{c.name}</p>
+                  <p className="text-sm font-bold text-slate-800 dark:text-zinc-100">{c.name}</p>
                   <p className="mt-0.5 text-[11px] text-slate-400">{c.projects.length} project{c.projects.length === 1 ? '' : 's'} · {c.projects.map((p: any) => p.name).slice(0, 2).join(', ')}{c.projects.length > 2 ? '…' : ''}</p>
                 </motion.div>
               ))}
@@ -377,9 +377,9 @@ export function MetricFullscreen({ kind, clients, projects, activeTasks, dueTask
           {kind === 'projects' && (
             <div className="space-y-2">
               {filteredProjects.map((p: any) => (
-                <div key={p.id} className="flex items-center justify-between rounded-xl border border-slate-100 px-4 py-3 transition hover:bg-slate-50">
+                <div key={p.id} className="flex items-center justify-between rounded-xl border border-slate-100 dark:border-zinc-800 px-4 py-3 transition hover:bg-slate-50 dark:hover:bg-zinc-800/50">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-slate-800">{p.name}</p>
+                    <p className="truncate text-sm font-semibold text-slate-800 dark:text-zinc-100">{p.name}</p>
                     <p className="text-[11px] text-slate-400">{p.client?.name ?? 'No client'} · due {fmtDate(p.deadline)}</p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -395,9 +395,9 @@ export function MetricFullscreen({ kind, clients, projects, activeTasks, dueTask
           {['active', 'due', 'done'].includes(kind) && (
             <div className="space-y-2">
               {taskList.map((t: any) => (
-                <div key={t.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 px-4 py-3 transition hover:bg-slate-50">
+                <div key={t.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 dark:border-zinc-800 px-4 py-3 transition hover:bg-slate-50 dark:hover:bg-zinc-800/50">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-slate-800">{t.title} <span className="font-normal text-slate-400">{t.taskNumber}</span></p>
+                    <p className="truncate text-sm font-semibold text-slate-800 dark:text-zinc-100">{t.title} <span className="font-normal text-slate-400">{t.taskNumber}</span></p>
                     <p className="text-[11px] text-slate-400">
                       {t.project?.name ?? 'General'} · {t.assignees?.map((a: any) => fullName(a.user)).join(', ') || 'Unassigned'} · due {fmtDate(t.deadline)}
                     </p>

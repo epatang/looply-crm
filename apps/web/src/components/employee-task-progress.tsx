@@ -112,7 +112,7 @@ function EmployeeTaskProgressWidgetImpl({
           className="fixed z-[9999] w-60 rounded-2xl border border-slate-100 bg-white dark:bg-[#111113] p-4 shadow-xl"
           style={{ top: pos.top, left: pos.left }}
         >
-          <p className="mb-3 text-[12px] font-extrabold text-slate-800">Task progress</p>
+          <p className="mb-3 text-[12px] font-extrabold text-slate-800 dark:text-zinc-100">Task progress</p>
           <div className="flex items-center gap-3">
             {/* donut ring */}
             <div className="relative h-14 w-14 shrink-0">

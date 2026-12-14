@@ -122,7 +122,7 @@ function GroupCard({
 
   return (
     <div className={cn('overflow-hidden rounded-2xl border bg-white dark:bg-[#111113] shadow-sm transition', focused ? 'border-emerald-400 ring-2 ring-emerald-200' : 'border-slate-200')}>
-      <button type="button" onClick={onToggle} className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-slate-50/70">
+      <button type="button" onClick={onToggle} className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-slate-50/70 dark:hover:bg-zinc-800/50">
         <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm', meta.color)}>
           {g.user ? <span className="text-[11px] font-extrabold">{initials(g.user.firstName, g.user.lastName)}</span> : <Icon className="h-4.5 w-4.5" />}
         </span>
@@ -155,7 +155,7 @@ function GroupCard({
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25 }} className="overflow-hidden border-t border-slate-100">
             <div className="max-h-72 divide-y divide-slate-50 overflow-y-auto">
               {g.tasks.map((t) => (
-                <div key={t.id} className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-slate-50/60">
+                <div key={t.id} className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-slate-50/60 dark:hover:bg-zinc-800/40">
                   <div className="min-w-0 flex-1">
                     <Link href={`/tasks/${t.id}`} className="block truncate text-[12px] font-semibold text-slate-800 hover:text-emerald-700 dark:text-emerald-400">{t.title}</Link>
                     <p className="truncate text-[10px] text-slate-400">{t.taskNumber} · {fmtDate(t.deadline)}{t.project?.name && mode !== 'project' ? ` · ${t.project.name}` : ''}</p>

@@ -49,17 +49,17 @@ function TrendTip({ active, payload, label, meta }: any) {
   const done = vals.find((p: any) => p.dataKey === 'done')?.value ?? 0;
   const velocity = total ? Math.round((done / total) * 100) : 0;
   return (
-    <div className="w-52 rounded-xl border border-slate-200 bg-white dark:bg-[#111113] p-3 text-slate-800 shadow-xl">
+    <div className="w-52 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-[#111113] p-3 text-slate-800 dark:text-zinc-100 shadow-xl">
       <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
       {vals.map((p: any) => (
         <p key={p.dataKey} className="flex items-center justify-between py-0.5 text-[11px]">
           <span className="flex items-center gap-1.5 text-slate-500">
             <span className="h-2 w-2 rounded-full" style={{ background: p.color ?? p.fill }} />{p.name}
           </span>
-          <b className="tabular-nums text-slate-800">{p.value}</b>
+          <b className="tabular-nums text-slate-800 dark:text-zinc-100">{p.value}</b>
         </p>
       ))}
-      <div className="mt-2 border-t border-slate-100 pt-2">
+      <div className="mt-2 border-t border-slate-100 dark:border-zinc-800 pt-2">
         <div className="flex items-center justify-between text-[10px]">
           <span className="text-slate-400">Completion velocity</span>
           <b className="text-emerald-600 dark:text-emerald-400">{velocity}%</b>
@@ -255,7 +255,7 @@ function ProjectAnalyticsImpl({ tasks, onStatusClick }: { tasks: any[]; onStatus
         transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
         className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white/80 dark:bg-[#111113]/80 shadow-sm backdrop-blur-sm xl:col-span-3"
       >
-        <div className="border-b border-slate-100 px-4 py-3 sm:px-5">
+        <div className="border-b border-slate-100 dark:border-zinc-800 px-4 py-3 sm:px-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
@@ -265,28 +265,28 @@ function ProjectAnalyticsImpl({ tasks, onStatusClick }: { tasks: any[]; onStatus
             </div>
             <div className="flex items-center gap-2">
               {/* timeframe pills */}
-              <div className="flex rounded-lg bg-slate-100 p-0.5">
+              <div className="flex rounded-lg bg-slate-100 dark:bg-zinc-800 p-0.5">
                 {([['7D', 'This Week'], ['4W', 'Last 4W'], ['ALL', 'All Time']] as const).map(([r, lbl]) => (
                   <button
                     key={r}
                     onClick={() => setRange(r)}
                     className={cn(
                       'relative rounded-md px-2 py-1 text-[10px] font-extrabold transition-colors',
-                      range === r ? 'text-white' : 'text-slate-500 hover:text-slate-700',
+                      range === r ? 'text-white dark:text-zinc-900' : 'text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200',
                     )}
                   >
-                    {range === r && <motion.span layoutId="rng-pill" className="absolute inset-0 rounded-md bg-slate-800" transition={{ type: 'spring', damping: 30, stiffness: 400 }} />}
+                    {range === r && <motion.span layoutId="rng-pill" className="absolute inset-0 rounded-md bg-slate-800 dark:bg-zinc-100" transition={{ type: 'spring', damping: 30, stiffness: 400 }} />}
                     <span className="relative">{lbl}</span>
                   </button>
                 ))}
               </div>
               {/* chart type toggle */}
-              <div className="flex rounded-lg bg-slate-100 p-0.5">
+              <div className="flex rounded-lg bg-slate-100 dark:bg-zinc-800 p-0.5">
                 {(['bar', 'area'] as const).map((t) => (
                   <button
                     key={t}
                     onClick={() => setChartType(t)}
-                    className={cn('relative rounded-md px-2 py-1 text-[10px] font-extrabold capitalize transition-colors', chartType === t ? 'text-white' : 'text-slate-500 hover:text-slate-700')}
+                    className={cn('relative rounded-md px-2 py-1 text-[10px] font-extrabold capitalize transition-colors', chartType === t ? 'text-white' : 'text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200')}
                   >
                     {chartType === t && <motion.span layoutId="ct-pill" className="absolute inset-0 rounded-md bg-emerald-600" transition={{ type: 'spring', damping: 30, stiffness: 400 }} />}
                     <span className="relative">{t === 'area' ? 'Area' : 'Bar'}</span>
@@ -367,10 +367,10 @@ function ProjectAnalyticsImpl({ tasks, onStatusClick }: { tasks: any[]; onStatus
         </div>
 
         {/* bottom summary strip */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-2.5 text-[11px] sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 dark:border-zinc-800 px-4 py-2.5 text-[11px] sm:px-5">
           <span className="font-semibold text-slate-500">
-            Total Tasks: <b className="text-slate-800">{donutTotal}</b>
-            <span className="mx-1.5 text-slate-300">•</span>
+            Total Tasks: <b className="text-slate-800 dark:text-zinc-100">{donutTotal}</b>
+            <span className="mx-1.5 text-slate-300 dark:text-zinc-600">•</span>
             Completed: <b className="text-emerald-600 dark:text-emerald-400">{counts.done}</b>
             <span className="mx-1.5 text-slate-300">•</span>
             Pending: <b className="text-emerald-600 dark:text-emerald-400">{Math.max(0, donutTotal - counts.done)}</b>
@@ -424,7 +424,7 @@ function ProjectAnalyticsImpl({ tasks, onStatusClick }: { tasks: any[]; onStatus
               <motion.span
                 key={center?.key ?? 'all'}
                 initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
-                className="text-2xl font-extrabold tabular-nums text-slate-900"
+                className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-zinc-100"
               >
                 {centerPct}%
               </motion.span>
@@ -446,11 +446,11 @@ function ProjectAnalyticsImpl({ tasks, onStatusClick }: { tasks: any[]; onStatus
                   onClick={() => onStatusClick?.(s.key)}
                   onMouseEnter={() => setHoverSeg(s.key)}
                   onMouseLeave={() => setHoverSeg(null)}
-                  className="group flex w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left transition hover:bg-slate-50"
+                  className="group flex w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left transition hover:bg-slate-50 dark:hover:bg-zinc-800/50"
                 >
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: s.color, boxShadow: `0 0 6px ${s.color}88` }} />
                   <span className="w-16 shrink-0 truncate text-[10.5px] font-bold text-slate-600">{s.name}</span>
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
                     <motion.div
                       className="h-full rounded-full"
                       style={{ background: `linear-gradient(90deg, ${s.color}99, ${s.color})` }}
@@ -459,7 +459,7 @@ function ProjectAnalyticsImpl({ tasks, onStatusClick }: { tasks: any[]; onStatus
                       transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
                     />
                   </div>
-                  <span className="w-8 shrink-0 text-right text-[10px] font-extrabold tabular-nums text-slate-700">{pct}%</span>
+                  <span className="w-8 shrink-0 text-right text-[10px] font-extrabold tabular-nums text-slate-700 dark:text-zinc-300">{pct}%</span>
                   <span className="w-6 shrink-0 text-right text-[9.5px] font-bold tabular-nums text-slate-400">{n}</span>
                 </button>
               );
@@ -480,7 +480,7 @@ function ProjectAnalyticsImpl({ tasks, onStatusClick }: { tasks: any[]; onStatus
           </p>
           <span className="text-[10px] font-semibold text-slate-400">{dist.total} total tasks</span>
         </div>
-        <div className="flex h-4 w-full overflow-hidden rounded-full bg-slate-100">
+        <div className="flex h-4 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
           {distRows.map((r) => {
             const n = dist[r.key];
             const pct = dist.total ? (n / dist.total) * 100 : 0;
@@ -503,10 +503,10 @@ function ProjectAnalyticsImpl({ tasks, onStatusClick }: { tasks: any[]; onStatus
             const n = dist[r.key];
             const pct = dist.total ? Math.round((n / dist.total) * 100) : 0;
             return (
-              <div key={r.key} className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2">
+              <div key={r.key} className="flex items-center gap-2 rounded-xl border border-slate-100 dark:border-zinc-800 bg-slate-50/60 dark:bg-zinc-800/50 px-3 py-2">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: r.color }} />
                 <div className="min-w-0">
-                  <p className="truncate text-[10px] font-bold text-slate-600">{r.name}</p>
+                  <p className="truncate text-[10px] font-bold text-slate-600 dark:text-zinc-300">{r.name}</p>
                   <p className="text-[9px] font-semibold tabular-nums text-slate-400">{n} · {pct}%</p>
                 </div>
               </div>

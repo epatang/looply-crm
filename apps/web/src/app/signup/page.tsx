@@ -357,7 +357,7 @@ export default function SignupPage() {
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-1 text-[10px] font-bold tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
               ✨ ENTERPRISE WORKSPACE
             </span>
-            <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900">Create your account</h1>
+            <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-zinc-100">Create your account</h1>
             <p className="mt-1 text-sm text-slate-500">Join the LOOPLY workspace — instant SSO &amp; role-based onboarding</p>
           </div>
           <div className="mb-6 lg:hidden">
@@ -498,7 +498,7 @@ export default function SignupPage() {
 
               <div className="sm:col-span-2">
                 <label className="text-[13px] font-medium text-slate-700">Profile photo <span className="font-normal text-slate-400">(optional)</span></label>
-                <div className="mt-1.5 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2.5">
+                <div className="mt-1.5 flex items-center gap-3 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-800/60 px-3 py-2.5">
                   {photoPreview ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={photoPreview} alt="Preview" className="h-11 w-11 rounded-full object-cover ring-2 ring-emerald-200" />

@@ -249,7 +249,7 @@ export function AssigneePopoverSelect({
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => e.stopPropagation()}
                 placeholder="Search member..."
-                className="w-full border-0 bg-transparent text-[13px] text-[#18181B] dark:text-[#FAFAFA] shadow-none outline-none ring-0 placeholder:text-gray-400 dark:text-zinc-500 focus:border-0 focus:outline-none focus:ring-0 focus:shadow-none focus-visible:border-0 focus-visible:outline-none focus-visible:ring-0 focus-visible:shadow-none"
+                className="w-full border-0 bg-transparent text-[13px] text-[#18181B] dark:text-[#FAFAFA] shadow-none outline-none ring-0 placeholder:text-gray-400 dark:placeholder:text-zinc-500 focus:border-0 focus:outline-none focus:ring-0 focus:shadow-none focus-visible:border-0 focus-visible:outline-none focus-visible:ring-0 focus-visible:shadow-none"
               />
             </div>
 

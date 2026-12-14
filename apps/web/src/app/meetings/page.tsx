@@ -56,7 +56,7 @@ export default function MeetingsPage() {
     <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-slate-900 dark:text-zinc-100">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-lg shadow-emerald-600/25"><Video className="h-4.5 w-4.5" /></span>
             Meetings
           </h1>
@@ -116,10 +116,10 @@ function MeetingCard({ m, live, copied, onCopy, onJoin }: { m: MeetingRoom; live
     <div className={cn('rounded-2xl border bg-white dark:bg-[#111113] p-4 shadow-sm transition hover:shadow-md', live ? 'border-emerald-300 dark:border-emerald-500/30 ring-1 ring-emerald-200' : 'border-slate-200')}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold text-slate-900">{m.title}</p>
+          <p className="truncate text-sm font-bold text-slate-900 dark:text-zinc-100">{m.title}</p>
           <p className="mt-0.5 truncate text-xs text-slate-500">{m.projectName ?? 'General meeting'} • hosted by {m.hostName}</p>
         </div>
-        <span className={cn('shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide', live ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400' : 'bg-slate-100 text-slate-500')}>
+        <span className={cn('shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide', live ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400' : 'bg-slate-100 text-slate-500 dark:bg-zinc-800 dark:text-zinc-400')}>
           {live ? 'Live' : m.durationSec ? `${Math.floor(m.durationSec / 60)}m ${m.durationSec % 60}s` : 'Ended'}
         </span>
       </div>

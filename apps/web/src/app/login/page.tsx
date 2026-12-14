@@ -615,7 +615,7 @@ export default function LoginPage() {
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-1 text-[10px] font-bold tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
               ✨ ENTERPRISE WORKSPACE
             </span>
-            <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-zinc-100">
               {authMode === 'login' ? 'Welcome back' : authMode === 'signup' ? 'Create your account' : 'Reset password'}
             </h1>
             <p className="mt-1.5 text-sm text-gray-500 dark:text-zinc-400">

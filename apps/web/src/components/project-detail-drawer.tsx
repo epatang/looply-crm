@@ -405,7 +405,7 @@ export function ProjectDetailDrawer({
                 <button
                   type="button"
                   onClick={() => { setAssignOverride((o) => ({ ...o, [menuTask.id]: [] })); setAssignee.mutate({ taskId: menuTask.id, userIds: [] }); }}
-                  className="flex w-full items-center gap-2 border-b border-slate-100 px-3 py-2.5 text-left text-[12px] font-semibold text-slate-500 hover:bg-slate-50"
+                  className="flex w-full items-center gap-2 border-b border-slate-100 dark:border-zinc-800 px-3 py-2.5 text-left text-[12px] font-semibold text-slate-500 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800/50"
                 >
                   Unassigned
                 </button>

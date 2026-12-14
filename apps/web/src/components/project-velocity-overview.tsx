@@ -22,7 +22,7 @@ const STAGE_TILES = [
   { key: 'completed', label: 'Completed', color: '#10b981', tint: 'bg-emerald-50 dark:bg-emerald-500/10', text: 'text-emerald-600 dark:text-emerald-400', match: (s: string) => DONE_STATUSES.includes(s) },
   { key: 'in_progress', label: 'In Progress', color: '#3b82f6', tint: 'bg-sky-50 dark:bg-sky-500/10', text: 'text-sky-600 dark:text-sky-400', match: (s: string) => s === 'in_progress' || s === 'changes_requested' },
   { key: 'review', label: 'Client Review', color: '#71717a', tint: 'bg-emerald-50 dark:bg-emerald-500/10', text: 'text-emerald-600 dark:text-emerald-400', match: (s: string) => s === 'in_review' || s === 'client_review' },
-  { key: 'todo', label: 'To Do', color: '#64748b', tint: 'bg-slate-50', text: 'text-slate-500', match: (s: string) => s === 'todo' || s === 'on_hold' },
+  { key: 'todo', label: 'To Do', color: '#64748b', tint: 'bg-slate-50 dark:bg-zinc-800', text: 'text-slate-500 dark:text-zinc-400', match: (s: string) => s === 'todo' || s === 'on_hold' },
 ] as const;
 
 function taskPid(t: any): string | null {
@@ -47,7 +47,7 @@ function MiniGauge({ pct, late }: { pct: number; late?: boolean }) {
           strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(100, pct) / 100)}
           style={{ filter: `drop-shadow(0 0 3px ${color}66)`, transition: 'stroke-dashoffset .6s' }} />
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-[9px] font-extrabold tabular-nums text-slate-700">{pct}%</span>
+      <span className="absolute inset-0 flex items-center justify-center text-[9px] font-extrabold tabular-nums text-slate-700 dark:text-zinc-300">{pct}%</span>
     </div>
   );
 }
@@ -73,15 +73,15 @@ function WeekTip({ active, payload, label }: any) {
           <span className="flex items-center gap-1.5 font-semibold text-slate-500"><span className="h-2 w-2 rounded-full bg-emerald-500" />Pending</span>
           <b className="tabular-nums text-emerald-600 dark:text-emerald-400">{d.pending}</b>
         </p>
-        <div className="my-1.5 border-t border-slate-100" />
+        <div className="my-1.5 border-t border-slate-100 dark:border-zinc-800" />
         <p className="flex items-center justify-between text-[10.5px] text-slate-500">
-          <span>�️ Creatives</span><b className="tabular-nums text-slate-700">{d.creatives}</b>
+          <span>�️ Creatives</span><b className="tabular-nums text-slate-700 dark:text-zinc-200">{d.creatives}</b>
         </p>
         <p className="flex items-center justify-between text-[10.5px] text-slate-500">
-          <span>🎥 Videos</span><b className="tabular-nums text-slate-700">{d.videos}</b>
+          <span>🎥 Videos</span><b className="tabular-nums text-slate-700 dark:text-zinc-200">{d.videos}</b>
         </p>
         <p className="flex items-center justify-between text-[10.5px] text-slate-500">
-          <span>📋 Tasks</span><b className="tabular-nums text-slate-700">{d.dayTotal}</b>
+          <span>📋 Tasks</span><b className="tabular-nums text-slate-700 dark:text-zinc-200">{d.dayTotal}</b>
         </p>
         <p className="flex items-center justify-between text-[10.5px] text-slate-500">
           <span>Momentum</span><b className="tabular-nums text-emerald-600 dark:text-emerald-400">{d.momentum}</b>
@@ -210,7 +210,7 @@ export function ProjectVelocityOverview() {
           <span className="inline-flex items-center rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-200">
             {projectStats.length} Active Projects
           </span>
-          <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200">
+          <span className="inline-flex items-center rounded-full bg-slate-100 dark:bg-zinc-800 px-2.5 py-1 text-[10px] font-semibold text-slate-600 dark:text-zinc-300 ring-1 ring-slate-200 dark:ring-zinc-700">
             Avg Progress: {avgProgress}%
           </span>
           <span className="inline-flex items-center rounded-full border border-emerald-300 dark:border-emerald-500/30 bg-white dark:bg-[#111113] px-2.5 py-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
@@ -244,10 +244,10 @@ export function ProjectVelocityOverview() {
                       <MiniGauge pct={p.progress} late={!!isLate} />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
-                          <span className="truncate text-[12.5px] font-bold text-slate-800">{p.name}</span>
-                          {cat && <span className="shrink-0 truncate rounded-full bg-slate-100 px-1.5 py-px text-[8.5px] font-bold text-slate-500">{cat}</span>}
+                          <span className="truncate text-[12.5px] font-bold text-slate-800 dark:text-zinc-100">{p.name}</span>
+                          {cat && <span className="shrink-0 truncate rounded-full bg-slate-100 dark:bg-zinc-800 px-1.5 py-px text-[8.5px] font-bold text-slate-500 dark:text-zinc-400">{cat}</span>}
                         </div>
-                        <div className="mt-1.5 flex h-1.5 w-full gap-px overflow-hidden rounded-full bg-slate-100">
+                        <div className="mt-1.5 flex h-1.5 w-full gap-px overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
                           {([
                             { n: p.seg.completed, c: '#10b981' },
                             { n: p.seg.in_progress, c: '#3b82f6' },
@@ -259,7 +259,7 @@ export function ProjectVelocityOverview() {
                         </div>
                       </div>
                       <div className="shrink-0 text-right">
-                        <p className="text-[12px] font-extrabold tabular-nums text-slate-800">{p.done}/{p.total} Tasks</p>
+                        <p className="text-[12px] font-extrabold tabular-nums text-slate-800 dark:text-zinc-100">{p.done}/{p.total} Tasks</p>
                         <p className="text-[9px] font-bold tabular-nums text-slate-400">{p.progress}%</p>
                         <span className={cn('mt-0.5 inline-block rounded-full px-1.5 py-px text-[8px] font-extrabold ring-1', isLate ? 'bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 ring-rose-200' : 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 ring-emerald-200')}>
                           {daysLeft != null && daysLeft >= 0 ? `Due ${new Date(p.deadline!).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} • ${daysLeft}d left` : isLate ? 'Overdue' : 'On Track'}
@@ -285,7 +285,7 @@ export function ProjectVelocityOverview() {
                     type="button"
                     initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
                     onClick={() => setStageScope(active ? null : s.key)}
-                    className={cn('rounded-xl border p-2 text-center transition-all', s.tint, active ? 'ring-2' : 'border-slate-100 hover:shadow-sm')}
+                    className={cn('rounded-xl border p-2 text-center transition-all', s.tint, active ? 'ring-2' : 'border-slate-100 dark:border-zinc-800 hover:shadow-sm')}
                     style={active ? { borderColor: s.color, boxShadow: `0 0 0 2px ${s.color}33` } : undefined}
                   >
                     <span className="mx-auto mb-1 block h-1 w-6 rounded-full" style={{ background: s.color }} />
@@ -356,20 +356,20 @@ export function ProjectVelocityOverview() {
             </div>
             <div className="flex-1 space-y-2.5">
               {deptStats.map((d) => (
-                <div key={d.name} className="rounded-xl border border-slate-100 bg-slate-50/60 p-2.5">
+                <div key={d.name} className="rounded-xl border border-slate-100 dark:border-zinc-800 bg-slate-50/60 dark:bg-zinc-800/50 p-2.5">
                   <div className="flex items-center gap-2">
                     {d.owner ? (
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-[7.5px] font-extrabold text-white ring-2 ring-white" title={fullName(d.owner)}>
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-[7.5px] font-extrabold text-white ring-2 ring-white dark:ring-zinc-800" title={fullName(d.owner)}>
                         {initials(d.owner.firstName, d.owner.lastName)}
                       </span>
-                    ) : <span className="h-6 w-6 shrink-0 rounded-full bg-slate-200 ring-2 ring-white" />}
-                    <span className="min-w-0 flex-1 truncate text-[11.5px] font-bold text-slate-700">{d.name}</span>
+                    ) : <span className="h-6 w-6 shrink-0 rounded-full bg-slate-200 dark:bg-zinc-700 ring-2 ring-white dark:ring-zinc-800" />}
+                    <span className="min-w-0 flex-1 truncate text-[11.5px] font-bold text-slate-700 dark:text-zinc-200">{d.name}</span>
                     <span className="shrink-0 text-[10px] font-extrabold tabular-nums text-slate-500">{d.done}/{d.total}</span>
                     {d === bottleneck && d.overdue > 0 && (
                       <span className="shrink-0 rounded-full bg-rose-100 dark:bg-rose-500/15 px-1.5 py-px text-[8px] font-extrabold text-rose-600 dark:text-rose-400">Bottleneck</span>
                     )}
                   </div>
-                  <div className="mt-1.5 flex h-1.5 w-full gap-px overflow-hidden rounded-full bg-slate-200/70">
+                  <div className="mt-1.5 flex h-1.5 w-full gap-px overflow-hidden rounded-full bg-slate-200/70 dark:bg-zinc-800">
                     <div className="h-full rounded-full bg-emerald-500 transition-all duration-700" style={{ width: `${(d.done / Math.max(1, d.total)) * 100}%` }} />
                     <div className="h-full flex-1 rounded-full bg-sky-400/60" />
                   </div>

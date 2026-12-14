@@ -171,24 +171,24 @@ export function ProjectAllotment({
                 </button>
                 <div className="hidden h-6 w-px bg-slate-200 sm:block" />
                 <div>
-                  <h2 className="text-base font-bold text-slate-900">Project Allotment</h2>
+                  <h2 className="text-base font-bold text-slate-900 dark:text-zinc-100">Project Allotment</h2>
                   <p className="text-[10px] text-slate-400">Templates · Team assignment · Calendar sync</p>
                 </div>
               </div>
-              <button onClick={onClose} className="flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-[11px] font-bold text-slate-500 transition hover:bg-slate-50">
-                Close <kbd className="rounded bg-slate-100 px-1 text-[9px]">Esc</kbd>
+              <button onClick={onClose} className="flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-zinc-700 px-3 text-[11px] font-bold text-slate-500 dark:text-zinc-400 transition hover:bg-slate-50 dark:hover:bg-zinc-800">
+                Close <kbd className="rounded bg-slate-100 dark:bg-zinc-800 px-1 text-[9px] dark:text-zinc-300">Esc</kbd>
               </button>
             </div>
 
             {/* Tabs */}
-            <div className="flex gap-1 border-b border-slate-100 bg-slate-50/60 px-4 py-2">
+            <div className="flex gap-1 border-b border-slate-100 dark:border-zinc-800 bg-slate-50/60 dark:bg-zinc-800/40 px-4 py-2">
               {tabs.map((t) => (
                 <button
                   key={t.key}
                   onClick={() => setTab(t.key)}
                   className={cn(
                     'relative flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[11px] font-bold transition-colors',
-                    tab === t.key ? 'text-white' : 'text-slate-500 hover:text-slate-700',
+                    tab === t.key ? 'text-white' : 'text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200',
                   )}
                 >
                   {tab === t.key && <motion.span layoutId="pa-tab-pill" className="absolute inset-0 rounded-lg bg-emerald-600" transition={{ type: 'spring', damping: 30, stiffness: 400 }} />}
@@ -311,16 +311,16 @@ function TemplatesTab({
         <motion.div key={t.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-xl border border-slate-200 bg-white dark:bg-[#111113] p-3.5 shadow-sm">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="truncate text-[13px] font-bold text-slate-800">{t.name}</p>
+              <p className="truncate text-[13px] font-bold text-slate-800 dark:text-zinc-100">{t.name}</p>
               <p className="text-[10px] text-slate-400">{t.durationDays} days · {t.priority} priority · {t.tasks.length} deliverables</p>
             </div>
             <button onClick={() => setTemplates((prev: ProjectTemplate[]) => prev.filter((x) => x.id !== t.id))} className="rounded-lg p-1.5 text-slate-300 hover:bg-rose-50 dark:bg-rose-500/10 hover:text-rose-600 dark:text-rose-400"><Trash2 className="h-3.5 w-3.5" /></button>
           </div>
           <div className="mt-2 flex flex-wrap gap-1">
             {t.tasks.slice(0, 4).map((x, i) => (
-              <span key={i} className="rounded-full bg-slate-50 px-2 py-0.5 text-[9px] font-semibold text-slate-500 ring-1 ring-slate-100">D{x.dayOffset} · {x.title.length > 24 ? x.title.slice(0, 24) + '…' : x.title}</span>
+              <span key={i} className="rounded-full bg-slate-50 dark:bg-zinc-800 px-2 py-0.5 text-[9px] font-semibold text-slate-500 dark:text-zinc-300 ring-1 ring-slate-100 dark:ring-zinc-700">D{x.dayOffset} · {x.title.length > 24 ? x.title.slice(0, 24) + '…' : x.title}</span>
             ))}
-            {t.tasks.length > 4 && <span className="rounded-full bg-slate-50 px-2 py-0.5 text-[9px] font-bold text-slate-400 ring-1 ring-slate-100">+{t.tasks.length - 4} more</span>}
+            {t.tasks.length > 4 && <span className="rounded-full bg-slate-50 dark:bg-zinc-800 px-2 py-0.5 text-[9px] font-bold text-slate-400 dark:text-zinc-400 ring-1 ring-slate-100 dark:ring-zinc-700">+{t.tasks.length - 4} more</span>}
           </div>
           <button onClick={() => onAllot(t)} className="mt-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 text-xs font-bold text-white transition hover:bg-emerald-600">
             <Zap className="h-3.5 w-3.5" /> Allot to Client / Project
@@ -365,12 +365,12 @@ function AllotModal({ tpl, clients, employees, onClose, onDone, toast }: any) {
   return (
     <motion.div className="fixed inset-0 z-[105] flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
       <motion.div className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white dark:bg-[#111113] shadow-2xl sm:rounded-2xl" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} transition={{ type: 'spring', damping: 28, stiffness: 320 }} onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800 px-5 py-4">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">Allot “{tpl.name}”</h3>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-zinc-100">Allot “{tpl.name}”</h3>
             <p className="text-[11px] text-slate-400">{tpl.tasks.length} deliverables · {tpl.durationDays} days</p>
           </div>
-          <button onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100"><X className="h-4 w-4" /></button>
+          <button onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-zinc-800"><X className="h-4 w-4" /></button>
         </div>
         <div className="flex-1 overflow-y-auto p-5">
           <div className="grid grid-cols-2 gap-3">
@@ -389,7 +389,7 @@ function AllotModal({ tpl, clients, employees, onClose, onDone, toast }: any) {
             </div>
           </div>
           <p className="mb-1.5 mt-4 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400"><Users className="h-3 w-3" /> Assign employees ({form.assignees.length} selected)</p>
-          <div className="grid max-h-40 grid-cols-1 gap-1 overflow-y-auto rounded-xl border border-slate-100 p-2">
+          <div className="grid max-h-40 grid-cols-1 gap-1 overflow-y-auto rounded-xl border border-slate-100 dark:border-zinc-800 p-2">
             {employees.map((u: any) => (
               <button key={u.id} type="button" onClick={() => toggle(u.id)} className={cn('flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[11px] font-semibold transition', form.assignees.includes(u.id) ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-200' : 'text-slate-600 hover:bg-slate-50')}>
                 <span className="truncate">{fullName(u)}</span>
@@ -402,8 +402,8 @@ function AllotModal({ tpl, clients, employees, onClose, onDone, toast }: any) {
             Tasks are auto-dated from the start date and will appear on the Content Calendar with assignee &amp; status tracking.
           </p>
         </div>
-        <div className="flex gap-2 border-t border-slate-100 p-4">
-          <button onClick={onClose} className="h-10 flex-1 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+        <div className="flex gap-2 border-t border-slate-100 dark:border-zinc-800 p-4">
+          <button onClick={onClose} className="h-10 flex-1 rounded-xl border border-slate-200 dark:border-zinc-700 text-sm font-semibold text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800">Cancel</button>
           <button onClick={() => mutation.mutate()} disabled={mutation.isPending || !form.name.trim()} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-40">
             {mutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />} Allot Project
           </button>
@@ -473,7 +473,7 @@ function AssignTab({ projects, tasks, users, allUsers, onDone, toast }: any) {
             })}
             {!memberIds.size && <p className="text-[11px] text-slate-400">No members yet</p>}
           </div>
-          <div className="mt-2.5 grid max-h-44 grid-cols-1 gap-1 overflow-y-auto rounded-lg border border-slate-100 p-1.5">
+          <div className="mt-2.5 grid max-h-44 grid-cols-1 gap-1 overflow-y-auto rounded-lg border border-slate-100 dark:border-zinc-800 p-1.5">
             {users.filter((u: any) => !memberIds.has(u.id)).map((u: any) => (
               <button key={u.id} onClick={() => addMut.mutate(u.id)} className="flex items-center justify-between rounded-md px-2 py-1.5 text-left text-[11px] font-semibold text-slate-600 transition hover:bg-emerald-50 dark:bg-emerald-500/10 hover:text-emerald-700 dark:text-emerald-400">
                 <span className="truncate">{fullName(u)}</span>
@@ -490,10 +490,10 @@ function AssignTab({ projects, tasks, users, allUsers, onDone, toast }: any) {
           {workload.sort((a, b) => b.open - a.open).map((w) => (
             <div key={w.id}>
               <div className="flex items-center justify-between text-[11px]">
-                <span className="truncate font-semibold text-slate-700">{w.name}</span>
-                <span className="font-bold tabular-nums text-slate-500">{w.open} open</span>
+                <span className="truncate font-semibold text-slate-700 dark:text-zinc-200">{w.name}</span>
+                <span className="font-bold tabular-nums text-slate-500 dark:text-zinc-400">{w.open} open</span>
               </div>
-              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
                 <motion.div
                   className={cn('h-full rounded-full', w.open > 8 ? 'bg-rose-500' : w.open > 4 ? 'bg-amber-500' : 'bg-emerald-500')}
                   initial={{ width: 0 }} animate={{ width: `${w.pct}%` }}
@@ -530,10 +530,10 @@ function CalendarSyncTab({ tasks }: { tasks: any[] }) {
   }, [tasks]);
 
   const statusPill: Record<string, string> = {
-    todo: 'bg-slate-100 text-slate-600', pending: 'bg-slate-100 text-slate-600',
+    todo: 'bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300', pending: 'bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300',
     in_progress: 'bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-400', in_review: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
     client_review: 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400', changes_requested: 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400',
-    on_hold: 'bg-slate-100 text-slate-500',
+    on_hold: 'bg-slate-100 text-slate-500 dark:bg-zinc-800 dark:text-zinc-400',
   };
 
   return (
@@ -544,12 +544,12 @@ function CalendarSyncTab({ tasks }: { tasks: any[] }) {
       <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Next 21 days · {upcoming.length} scheduled</p>
       <div className="grid gap-1.5 sm:grid-cols-2">
         {upcoming.map((e) => (
-          <motion.div key={e.id} layout initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} className={cn('flex items-center gap-2.5 rounded-xl border px-3 py-2', e.overdue ? 'border-rose-100 bg-rose-50/50 dark:bg-rose-500/10/50' : 'border-slate-100 bg-white dark:bg-[#111113]')}>
+          <motion.div key={e.id} layout initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} className={cn('flex items-center gap-2.5 rounded-xl border px-3 py-2', e.overdue ? 'border-rose-100 bg-rose-50/50 dark:border-rose-500/30 dark:bg-rose-500/10' : 'border-slate-100 bg-white dark:border-zinc-800 dark:bg-[#111113]')}>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[12px] font-semibold text-slate-800">{e.title}</p>
+              <p className="truncate text-[12px] font-semibold text-slate-800 dark:text-zinc-100">{e.title}</p>
               <p className="truncate text-[10px] text-slate-400">{e.project} · {e.assignee}</p>
             </div>
-            <span className="shrink-0 text-[10px] font-bold text-slate-500">{e.date}</span>
+            <span className="shrink-0 text-[10px] font-bold text-slate-500 dark:text-zinc-400">{e.date}</span>
             <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold ring-1 ring-slate-200', statusPill[e.status] ?? statusPill.todo)}>{e.status.replace(/_/g, ' ')}</span>
           </motion.div>
         ))}

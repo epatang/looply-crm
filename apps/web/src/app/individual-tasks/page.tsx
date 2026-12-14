@@ -459,7 +459,7 @@ export default function IndividualTasksPage() {
                       onChange={(e) => setQuickAdd(e.target.value)}
                       onKeyDown={(e) => { if (e.key === 'Enter' && quickAdd.trim() && !quickAddMut.isPending) quickAddMut.mutate(quickAdd.trim()); }}
                       placeholder="+ Quick Add self task..."
-                      className="h-8 w-full rounded-lg border border-slate-200 bg-white/80 px-2.5 text-[11.5px] outline-none placeholder:text-slate-400 focus:border-emerald-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                      className="h-8 w-full rounded-lg border border-slate-200 bg-white/80 px-2.5 text-[11.5px] outline-none placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:border-emerald-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
                     />
                   </div>
                 )}

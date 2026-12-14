@@ -1546,7 +1546,7 @@ function CommandPalette({ open, onClose, nav }: Props) {
                 onChange={(e) => setQ(e.target.value)}
                 onKeyDown={onKeyDown}
                 placeholder="Search pages, tasks and people…"
-                className="w-full bg-transparent text-[15px] text-[#18181B] dark:text-[#FAFAFA] outline-none placeholder:text-gray-400 dark:text-zinc-500"
+                className="w-full bg-transparent text-[15px] text-[#18181B] dark:text-[#FAFAFA] outline-none placeholder:text-gray-400 dark:placeholder:text-zinc-500"
               />
               <Kbd>esc</Kbd>
             </div>
@@ -1570,7 +1570,7 @@ function CommandPalette({ open, onClose, nav }: Props) {
                       onClick={() => go(it)}
                       className="relative flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left"
                     >
-                      {active && <motion.span layoutId="cmd-active" className="absolute inset-0 rounded-xl bg-[#e4e4e7]" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+                      {active && <motion.span layoutId="cmd-active" className="absolute inset-0 rounded-xl bg-[#e4e4e7] dark:bg-[#27272a]" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
                       <span className={cn('relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', active ? 'bg-white dark:bg-[#111113] text-[#10b981] shadow-sm' : 'bg-[#fafafa] dark:bg-[#1b1b1d] text-gray-500 dark:text-zinc-400')}>
                         <it.icon className="h-4 w-4" />
                       </span>
@@ -2242,7 +2242,7 @@ function Sidebar({ user, role, onLogout, onSearch }: { user: any; role?: string;
             onSearch?.();
           }}
           placeholder="Search tasks..."
-          className="w-full cursor-pointer bg-transparent text-gray-700 dark:text-zinc-300 outline-none placeholder:text-gray-400 dark:text-zinc-500"
+          className="w-full cursor-pointer bg-transparent text-gray-700 dark:text-zinc-300 outline-none placeholder:text-gray-400 dark:placeholder:text-zinc-500"
         />
         <kbd className="shrink-0 text-[11px] text-gray-400 dark:text-zinc-500">⌘K</kbd>
       </label>
@@ -2341,12 +2341,12 @@ function Tabs({ range, onRange }: { range: WeekRange; onRange: (r: WeekRange) =>
             const active = t.id === 'overview';
             const inner = (
               <>
-                {active && <motion.span layoutId="tab-active" className="absolute inset-0 rounded-xl bg-[#e4e4e7]" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
-                <t.icon className={cn('relative z-10 h-4 w-4', active && 'text-[#10b981]')} />
+                {active && <motion.span layoutId="tab-active" className="absolute inset-0 rounded-xl bg-[#e4e4e7] dark:bg-[#27272a]" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
+                <t.icon className={cn('relative z-10 h-4 w-4', active && 'text-[#10b981] dark:text-emerald-400')} />
                 <span className="relative z-10">{t.label}</span>
               </>
             );
-            const cls = cn('relative flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-[13px] font-medium transition-colors', active ? 'text-[#10b981]' : 'text-gray-500 dark:text-zinc-400 hover:bg-[#fafafa] dark:bg-[#1b1b1d] hover:text-[#18181B] dark:text-[#FAFAFA]');
+            const cls = cn('relative flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-[13px] font-medium transition-colors', active ? 'text-[#10b981] dark:text-[#FAFAFA]' : 'text-gray-500 dark:text-zinc-400 hover:bg-[#fafafa] dark:bg-[#1b1b1d] hover:text-[#18181B] dark:text-[#FAFAFA]');
             return t.href ? <Link key={t.id} href={t.href} className={cls}>{inner}</Link> : <button key={t.id} className={cls}>{inner}</button>;
           })}
         </div>
@@ -2380,11 +2380,11 @@ function Header({ range, onRange, user, onSearch }: { range: WeekRange; onRange:
           <div>
             <p className="flex items-center gap-2 text-[11.5px] font-medium uppercase tracking-wide text-gray-400 dark:text-zinc-500">
               Workspace <span>/</span> {title}
-              <span className="rounded-full bg-[#DCFCEE] px-2 py-0.5 text-[10.5px] font-semibold normal-case tracking-normal text-[#059669]">Active cycle</span>
+              <span className="rounded-full bg-[#DCFCEE] px-2 py-0.5 text-[10.5px] font-semibold normal-case tracking-normal text-[#059669] dark:bg-emerald-500/10 dark:text-emerald-400">Active cycle</span>
             </p>
             <div className="flex items-center gap-2.5">
               <h1 className="text-[26px] font-bold leading-tight tracking-tight text-[#18181B] dark:text-[#FAFAFA]">{title}</h1>
-              <span className="flex items-center gap-1.5 rounded-full bg-[#DCFCEE] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#059669]">
+              <span className="flex items-center gap-1.5 rounded-full bg-[#DCFCEE] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#059669] dark:bg-emerald-500/10 dark:text-emerald-400">
                 <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#10B981] opacity-70" /><span className="relative h-1.5 w-1.5 rounded-full bg-[#10B981]" /></span>
                 On track
               </span>

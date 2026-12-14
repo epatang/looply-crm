@@ -21,9 +21,9 @@ export function getTaskDeliverableCategory(t: any): DeliverableKind | null {
 }
 
 const KINDS: { key: DeliverableKind; label: string; plural: string; icon: any; cls: string; ring: string }[] = [
-  { key: 'creative', label: 'Creatives', plural: 'Creative Count', icon: Palette, cls: 'from-emerald-500/10 to-white', ring: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 ring-emerald-200' },
-  { key: 'video', label: 'Videos', plural: 'Video Count', icon: Clapperboard, cls: 'from-sky-500/10 to-white', ring: 'text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-500/10 ring-sky-200' },
-  { key: 'website', label: 'Websites', plural: 'Website Count', icon: Globe, cls: 'from-emerald-500/10 to-white', ring: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 ring-emerald-200' },
+  { key: 'creative', label: 'Creatives', plural: 'Creative Count', icon: Palette, cls: 'from-emerald-500/10 to-white dark:to-[#111113]', ring: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 ring-emerald-200' },
+  { key: 'video', label: 'Videos', plural: 'Video Count', icon: Clapperboard, cls: 'from-sky-500/10 to-white dark:to-[#111113]', ring: 'text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-500/10 ring-sky-200' },
+  { key: 'website', label: 'Websites', plural: 'Website Count', icon: Globe, cls: 'from-emerald-500/10 to-white dark:to-[#111113]', ring: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 ring-emerald-200' },
 ];
 
 /** Per-kind animated micro-illustration floated in the card corner. */
@@ -160,7 +160,7 @@ function DeliverableZoneImpl({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: i * 0.07, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -3 }}
-              className={cn('group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br p-4 shadow-sm backdrop-blur-sm transition-shadow hover:shadow-lg sm:p-5', k.cls)}
+              className={cn('group relative overflow-hidden rounded-2xl border border-slate-200/80 dark:border-zinc-800 bg-gradient-to-br p-4 shadow-sm backdrop-blur-sm transition-shadow hover:shadow-lg sm:p-5', k.cls)}
             >
               {/* ambient glow */}
               <div className={cn('pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-gradient-to-br to-transparent opacity-70 blur-2xl transition-opacity group-hover:opacity-100', k.ring.split(' ')[0].replace('text-', 'from-').replace('bg-', '').replace('ring-', '') + '/20')} />
@@ -172,7 +172,7 @@ function DeliverableZoneImpl({
               </div>
               <p className="relative mt-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">{personal ? `My ${k.label.toLowerCase()}` : k.plural}</p>
               <div className="relative flex items-baseline gap-2">
-                <p className="text-3xl font-extrabold tabular-nums tracking-tight text-slate-900"><AnimatedNumber value={n.total} /></p>
+                <p className="text-3xl font-extrabold tabular-nums tracking-tight text-slate-900 dark:text-zinc-100"><AnimatedNumber value={n.total} /></p>
                 <span className="text-[11px] font-semibold text-slate-400">{n.done}/{n.total} done</span>
               </div>
               {/* animated progress + ring */}
@@ -187,7 +187,7 @@ function DeliverableZoneImpl({
                 </div>
                 <div className="relative flex h-10 w-10 shrink-0 items-center justify-center" title={`${pct}% done`}>
                   <ProgressRing pct={pct} size={40} stroke={4} />
-                  <span className="absolute text-[8px] font-extrabold tabular-nums text-slate-700">{pct}%</span>
+                  <span className="absolute text-[8px] font-extrabold tabular-nums text-slate-700 dark:text-zinc-300">{pct}%</span>
                 </div>
               </div>
             </motion.div>
@@ -197,15 +197,15 @@ function DeliverableZoneImpl({
 
       {projectWise && (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:bg-[#111113] shadow-sm">
-          <div className="flex flex-col gap-2 border-b border-slate-100 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-            <p className="text-[12px] font-bold text-slate-800">Project-Wise Deliverable Breakdown</p>
+          <div className="flex flex-col gap-2 border-b border-slate-100 dark:border-zinc-800 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+            <p className="text-[12px] font-bold text-slate-800 dark:text-zinc-100">Project-Wise Deliverable Breakdown</p>
             <div className="relative w-full sm:w-56">
               <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search projects..."
-                className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+                className="h-9 w-full rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-[#111113] pl-8 pr-3 text-xs text-slate-800 dark:text-zinc-100 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
               />
             </div>
           </div>
@@ -214,7 +214,7 @@ function DeliverableZoneImpl({
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[640px] text-left">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/60 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <tr className="border-b border-slate-100 dark:border-zinc-800 bg-slate-50/60 dark:bg-zinc-800/40 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   <th className="px-4 py-2.5">Project</th>
                   {KINDS.map((k) => (
                     <th key={k.key} className="px-3 py-2.5 text-center">{k.label}</th>
@@ -224,9 +224,9 @@ function DeliverableZoneImpl({
               </thead>
               <tbody>
                 {filteredProjects.map((p) => (
-                  <tr key={p.id} className="border-b border-slate-50 last:border-0 hover:bg-slate-50/50">
+                  <tr key={p.id} className="border-b border-slate-50 dark:border-zinc-800/60 last:border-0 hover:bg-slate-50/50 dark:hover:bg-zinc-800/40">
                     <td className="px-4 py-3">
-                      <p className="text-[13px] font-semibold text-slate-800">{p.name}</p>
+                      <p className="text-[13px] font-semibold text-slate-800 dark:text-zinc-100">{p.name}</p>
                       <p className="text-[10px] text-slate-400">{p.total} task{p.total === 1 ? '' : 's'}</p>
                     </td>
                     {KINDS.map((k) => {
@@ -234,7 +234,7 @@ function DeliverableZoneImpl({
                       return (
                         <td key={k.key} className="px-3 py-3 text-center">
                           <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ring-1',
-                            c.done === c.total && c.total > 0 ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-200' : 'bg-slate-50 text-slate-600 ring-slate-200')}>
+                            c.done === c.total && c.total > 0 ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-200' : 'bg-slate-50 text-slate-600 ring-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700')}>
                             <CheckCircle2 className="h-3 w-3" />{c.done}/{c.total}
                           </span>
                         </td>
@@ -255,17 +255,17 @@ function DeliverableZoneImpl({
           {/* Mobile stacked cards */}
           <div className="space-y-2 p-3 md:hidden">
             {filteredProjects.map((p) => (
-              <div key={p.id} className="rounded-xl border border-slate-100 bg-slate-50/50 p-3">
+              <div key={p.id} className="rounded-xl border border-slate-100 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-800/50 p-3">
                 <div className="flex items-center justify-between">
-                  <p className="text-[13px] font-semibold text-slate-800">{p.name}</p>
+                  <p className="text-[13px] font-semibold text-slate-800 dark:text-zinc-100">{p.name}</p>
                   <span className="text-[11px] font-bold tabular-nums text-emerald-600 dark:text-emerald-400">{p.progress}%</span>
                 </div>
                 <div className="mt-2 grid grid-cols-3 gap-1.5">
                   {KINDS.map((k) => {
                     const c = p.counts[k.key];
                     return (
-                      <div key={k.key} className="rounded-lg bg-white dark:bg-[#111113] px-2 py-1.5 text-center ring-1 ring-slate-100">
-                        <p className="text-[13px] font-bold tabular-nums text-slate-800">{c.done}/{c.total}</p>
+                      <div key={k.key} className="rounded-lg bg-white dark:bg-[#111113] px-2 py-1.5 text-center ring-1 ring-slate-100 dark:ring-zinc-800">
+                        <p className="text-[13px] font-bold tabular-nums text-slate-800 dark:text-zinc-100">{c.done}/{c.total}</p>
                         <p className="text-[9px] font-semibold uppercase text-slate-400">{k.label.replace('s', '')}</p>
                       </div>
                     );
