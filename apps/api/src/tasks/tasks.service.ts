@@ -351,7 +351,7 @@ export class TasksService {
         deadline,
         dayOffset: dayOffset ?? null,
         progress: taskProgress(fields.status ?? 'todo'),
-        isIndividual: dto.isIndividual || !dto.projectId,
+        isIndividual: dto.isIndividual === true,
         organizationId,
         taskNumber: await this.generateTaskNumber(),
         createdById: user.id,

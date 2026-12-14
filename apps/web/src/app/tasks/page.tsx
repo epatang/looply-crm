@@ -133,7 +133,6 @@ function TasksPageInner() {
   const [completionMember, setCompletionMember] = useState('all');
   const [subtasks, setSubtasks] = useState<SubtaskDraft[]>([]);
   const [selfOnly, setSelfOnly] = useState(false);
-  const [individualOnly, setIndividualOnly] = useState(false);
   const [quickSelf, setQuickSelf] = useState('');
   const [showIndividual, setShowIndividual] = useState(false);
   const [indForm, setIndForm] = useState({ title: '', assigneeId: '', priority: 'medium', deadline: '', description: '' });
@@ -164,6 +163,8 @@ function TasksPageInner() {
   if (departmentId !== 'all') params.departmentId = departmentId;
   if (projectId !== 'all') params.projectId = projectId;
   if (searchParams.get('overdue') === 'true') params.overdue = 'true';
+  // All Tasks = regular/project tasks only — private 1-on-1 tasks live exclusively in /individual-tasks
+  params.individual = 'false';
   if (approvalView === 'toApprove') {
     // Strategist queue = tasks routed to them; Admin/Manager queue = all in-review tasks
     if (role === 'strategist') params.approverId = 'me';
@@ -372,8 +373,6 @@ function TasksPageInner() {
   const isSelfTask = (t: any) =>
     !!t.isSelfTask || (t.createdById === user?.id && (t.assignees ?? []).some((a: any) => (a.userId ?? a.user?.id) === user?.id));
   const selfCount = tasks.filter(isSelfTask).length;
-  // Private 1-on-1 tasks already privacy-filtered server-side; count = visible to me
-  const individualCount = tasks.filter((t: any) => t.isIndividual).length;
 
   // Quick-add self-assigned task from the filter bar
   const quickSelfAdd = useMutation({
@@ -422,7 +421,8 @@ function TasksPageInner() {
     onSuccess: () => {
       invalidateTasks();
       closeIndividualModal();
-      toast.success('Individual task created', 'Visible only to Admin and the assigned person.');
+      toast.success('Individual task created', 'It lives in the Individual Tasks workspace — visible only to Admin and the assigned person.');
+      router.push('/individual-tasks');
     },
     onError: (e: any) => setIndError(errorMessage(e)),
   });
@@ -519,7 +519,6 @@ function TasksPageInner() {
   const displayTasks = useMemo(() => {
     return tasks.filter((t: any) => {
       if (selfOnly && !isSelfTask(t)) return false;
-      if (individualOnly && !t.isIndividual) return false;
       // Default "All Task Statuses" auto-hides completed/approved; explicit "Completed" shows the archive
       if (status === 'all' && DONE_STATUSES.includes(t.status)) return false;
       if (status === 'completed' && !DONE_STATUSES.includes(t.status)) return false;
@@ -554,7 +553,7 @@ function TasksPageInner() {
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks, effectiveQuick, ownerId, groupTab, completionMember, status, selfOnly, individualOnly]);
+  }, [tasks, effectiveQuick, ownerId, groupTab, completionMember, status, selfOnly]);
 
   // Owner filter options — every assignee across the loaded task set
   const ownerOptions = useMemo(() => {
@@ -834,14 +833,6 @@ function TasksPageInner() {
             className={`ml-auto flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition ${selfOnly ? 'border-[#059669] bg-[#059669] text-white shadow-sm' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'}`}
           >
             <UserCheck className="h-3.5 w-3.5" /> Self Assigned ({selfCount})
-          </button>
-          <button
-            type="button"
-            onClick={() => setIndividualOnly((v) => !v)}
-            title="Show only private 1-on-1 individual tasks visible to you"
-            className={`flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition ${individualOnly ? 'border-violet-500 bg-violet-600 text-white shadow-sm' : 'border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-100 dark:border-violet-500/40 dark:bg-violet-950/40 dark:text-violet-300 dark:hover:bg-violet-950/60'}`}
-          >
-            <Lock className="h-3.5 w-3.5" /> Individual Tasks ({individualCount})
           </button>
           <span className="hidden items-center gap-3 text-[10.5px] font-bold text-slate-400 lg:flex">
             <button type="button" className="transition hover:text-emerald-600 dark:text-emerald-400">Automation</button>

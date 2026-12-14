@@ -6,7 +6,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import {
   Search, X, Loader2, Lock, ClipboardCheck, UserPlus, UserCheck, User,
-  CalendarDays, RotateCcw, Play, CheckCircle2, Filter, LayoutGrid, Kanban,
+  CalendarDays, RotateCcw, Play, CheckCircle2, LayoutGrid, Kanban,
 } from 'lucide-react';
 import api from '@/lib/api-client';
 import { Card, CardContent } from '@/components/ui/card';
@@ -60,7 +60,6 @@ export default function IndividualTasksPage() {
   const [tab, setTab] = useState<Tab>('all');
   const [search, setSearch] = useState('');
   const [memberFilter, setMemberFilter] = useState('all');
-  const [showFilters, setShowFilters] = useState(false);
   const [modal, setModal] = useState<null | 'self' | 'assign'>(null);
   const [form, setForm] = useState(emptyForm);
   const [formError, setFormError] = useState('');
@@ -292,13 +291,6 @@ export default function IndividualTasksPage() {
                 className="h-9 w-full rounded-lg border border-slate-200 bg-gray-50/60 pl-8 pr-3 text-[13px] outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
               />
             </div>
-            <button
-              type="button"
-              onClick={() => setShowFilters((v) => !v)}
-              className={cn('flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[12.5px] font-semibold transition', showFilters ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-400' : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800')}
-            >
-              <Filter className="h-3.5 w-3.5" /> Filters
-            </button>
             {/* Grid / Kanban view switcher */}
             <div className="flex rounded-lg border border-slate-200 bg-white p-0.5 dark:border-zinc-700 dark:bg-zinc-900">
               <button
@@ -320,11 +312,11 @@ export default function IndividualTasksPage() {
             </div>
           </div>
         </CardContent>
-        {showFilters && isAdmin && (
+        {isAdmin && (
           <CardContent className="border-t border-slate-100 pt-3 dark:border-zinc-800">
             <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-zinc-500">Inspect tasks of employee</label>
             <select value={memberFilter} onChange={(e) => setMemberFilter(e.target.value)} className="h-9 w-full max-w-xs rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] outline-none focus:border-emerald-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
-              <option value="all">All employees</option>
+              <option value="all">All Employees</option>
               {members.map((u: any) => <option key={u.id} value={u.id}>{fullName(u) || u.email}</option>)}
             </select>
           </CardContent>
