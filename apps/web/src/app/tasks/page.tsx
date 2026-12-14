@@ -22,6 +22,7 @@ import { AssigneePopoverSelect } from '@/components/ui/assignee-popover-select';
 import { useToast, errorMessage } from '@/components/ui/toast';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { TaskSubtasksBuilder, subtaskTitles, type SubtaskDraft } from '@/components/task-subtasks-builder';
+import { PrivateTaskBadge } from '@/components/tasks/private-task-badge';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import Link from 'next/link';
 
@@ -132,6 +133,7 @@ function TasksPageInner() {
   const [completionMember, setCompletionMember] = useState('all');
   const [subtasks, setSubtasks] = useState<SubtaskDraft[]>([]);
   const [selfOnly, setSelfOnly] = useState(false);
+  const [indOnly, setIndOnly] = useState(false);
   const [quickSelf, setQuickSelf] = useState('');
   const [showIndividual, setShowIndividual] = useState(false);
   const [indForm, setIndForm] = useState({ title: '', assigneeId: '', priority: 'medium', deadline: '', description: '' });
@@ -370,6 +372,8 @@ function TasksPageInner() {
   const isSelfTask = (t: any) =>
     !!t.isSelfTask || (t.createdById === user?.id && (t.assignees ?? []).some((a: any) => (a.userId ?? a.user?.id) === user?.id));
   const selfCount = tasks.filter(isSelfTask).length;
+  // Live count of private 1-on-1 tasks visible to the current user (backend already scopes this)
+  const indCount = tasks.filter((t: any) => t.isIndividual).length;
 
   // Quick-add self-assigned task from the filter bar
   const quickSelfAdd = useMutation({
@@ -516,6 +520,7 @@ function TasksPageInner() {
   const displayTasks = useMemo(() => {
     return tasks.filter((t: any) => {
       if (selfOnly && !isSelfTask(t)) return false;
+      if (indOnly && !t.isIndividual) return false;
       // Default "All Task Statuses" auto-hides completed/approved; explicit "Completed" shows the archive
       if (status === 'all' && DONE_STATUSES.includes(t.status)) return false;
       if (status === 'completed' && !DONE_STATUSES.includes(t.status)) return false;
@@ -550,7 +555,7 @@ function TasksPageInner() {
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks, effectiveQuick, ownerId, groupTab, completionMember, status, selfOnly]);
+  }, [tasks, effectiveQuick, ownerId, groupTab, completionMember, status, selfOnly, indOnly]);
 
   // Owner filter options — every assignee across the loaded task set
   const ownerOptions = useMemo(() => {
@@ -826,6 +831,14 @@ function TasksPageInner() {
           )}
           <button
             type="button"
+            onClick={() => setIndOnly((v) => !v)}
+            title="Show only private 1-on-1 individual tasks visible to you"
+            className={`flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition ${indOnly ? 'border-violet-500 bg-violet-600 text-white shadow-sm' : 'border-violet-200 bg-violet-50/70 text-violet-700 hover:bg-violet-50 dark:border-violet-500/40 dark:bg-violet-500/10 dark:text-violet-300 dark:hover:bg-violet-500/20'}`}
+          >
+            <Lock className="h-3.5 w-3.5" /> Individual Tasks ({indCount})
+          </button>
+          <button
+            type="button"
             onClick={() => setSelfOnly((v) => !v)}
             className={`ml-auto flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition ${selfOnly ? 'border-[#059669] bg-[#059669] text-white shadow-sm' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'}`}
           >
@@ -962,6 +975,7 @@ function TasksPageInner() {
                     >
                       <Link href={`/tasks/${task.id}`} className="block">
                         <p className="text-[13px] font-semibold text-gray-900 dark:text-zinc-100 leading-snug pr-6">{task.title}</p>
+                        {task.isIndividual && <PrivateTaskBadge task={task} className="mt-1" />}
                         <p className="text-[11px] text-gray-400 dark:text-zinc-500 mt-1">{task.taskNumber}</p>
                         <div className="mt-2.5 flex items-center justify-between">
                           <PriorityBadge priority={task.priority} />
