@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Plus, Search, List, LayoutGrid, X, CalendarDays, MoreVertical, Eye, Pencil, Trash2, UserPlus, UserCheck, Send, Loader2, RotateCcw, CheckCircle2, Lock } from 'lucide-react';
+import { Plus, Search, List, LayoutGrid, X, CalendarDays, MoreVertical, Eye, Pencil, Trash2, UserPlus, UserCheck, Send, Loader2, RotateCcw, CheckCircle2, Lock, Layers, ChevronDown, ListChecks, Globe } from 'lucide-react';
 import api from '@/lib/api-client';
 import { Card, CardContent } from '@/components/ui/card';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
@@ -22,6 +22,7 @@ import { AssigneePopoverSelect } from '@/components/ui/assignee-popover-select';
 import { useToast, errorMessage } from '@/components/ui/toast';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { TaskSubtasksBuilder, subtaskTitles, type SubtaskDraft } from '@/components/task-subtasks-builder';
+import { TASK_WORKFLOWS } from '@/lib/task-workflows';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import Link from 'next/link';
 
@@ -152,6 +153,10 @@ function TasksPageInner() {
     searchParams.get('approval') === 'toApprove' ? 'toApprove' : searchParams.get('approval') === 'raised' ? 'raised' : 'all';
   const [formError, setFormError] = useState('');
   const [catChoice, setCatChoice] = useState('');
+  const [advOpen, setAdvOpen] = useState(true);
+  const [advTab, setAdvTab] = useState<'workflow' | 'details' | 'subtasks' | 'visibility'>('workflow');
+  const [approvalFlow, setApprovalFlow] = useState<'none' | 'admin' | 'custom' | 'multi'>('admin');
+  const approverTouched = useRef(false);
   const [customCategory, setCustomCategory] = useState('');
   const [autoAssignOn, setAutoAssignOn] = useState(true);
   const queryClient = useQueryClient();
@@ -240,7 +245,7 @@ function TasksPageInner() {
   const emptyForm = {
     title: '', description: '', priority: 'medium', category: '', status: 'todo',
     departmentId: '', projectId: '', deadline: '', estimatedHours: '',
-    requiresApproval: true, clientVisible: false, assigneeIds: [] as string[], approverId: '',
+    requiresApproval: true, clientVisible: false, assigneeIds: [] as string[], approverId: '', approvalChain: false,
     taskType: 'general', clientApprovalRequired: false, isSelfTask: false, isIndividual: false,
   };
   const [form, setForm] = useState(emptyForm);
@@ -263,6 +268,15 @@ function TasksPageInner() {
     );
     return (admins.find((u: any) => u.id !== user?.id) ?? admins[0])?.id ?? '';
   }, [users, assigneeOptions, user?.id]);
+
+  // Auto-default the approver to Admin once the member directory resolves —
+  // skipped as soon as the user picks or clears an approver themselves.
+  useEffect(() => {
+    if (!showCreate || editing || approverTouched.current) return;
+    if (adminApproverId) {
+      setForm((f) => (f.approverId ? f : { ...f, approverId: adminApproverId }));
+    }
+  }, [adminApproverId, showCreate, editing]);
 
   const invalidateTasks = () => {
     queryClient.invalidateQueries({ queryKey: ['tasks'] });
@@ -307,7 +321,11 @@ function TasksPageInner() {
   const closeModal = () => {
     setShowCreate(false);
     setEditing(null);
-    setForm({ ...emptyForm, assigneeIds: [], approverId: '' });
+    setForm({ ...emptyForm, assigneeIds: [], approverId: '', approvalChain: false });
+    setApprovalFlow('admin');
+    approverTouched.current = false;
+    setAdvOpen(true);
+    setAdvTab('workflow');
     setCatChoice(''); setCustomCategory(''); setFormError('');
     setAutoAssignOn(true);
     setSubtasks([]);
@@ -326,9 +344,14 @@ function TasksPageInner() {
       taskType: task.taskType ?? 'general', clientApprovalRequired: task.clientApprovalRequired ?? false,
       assigneeIds: (task.assignees ?? []).map((a: any) => a.userId ?? a.user?.id).filter(Boolean),
       approverId: task.approverId || adminApproverId,
+      approvalChain: !!task.approvalChain,
       isSelfTask: !!task.isSelfTask,
       isIndividual: !!task.isIndividual && !task.projectId && !task.project?.id,
     });
+    setApprovalFlow(task.approvalChain ? 'multi' : task.requiresApproval ? 'admin' : 'none');
+    approverTouched.current = true;
+    setAdvOpen(true);
+    setAdvTab('workflow');
     setWorkflowChoice(task.clientVisible ? 'client' : task.requiresApproval ? 'review' : 'standard');
     const cat = task.category ?? '';
     setCatChoice(TASK_CATEGORIES.includes(cat) ? cat : cat ? 'Other' : '');
@@ -352,7 +375,9 @@ function TasksPageInner() {
         isSelfTask: form.assigneeIds.length === 1 && form.assigneeIds[0] === user?.id,
       });
     } else {
-      const nextAssignees = form.assigneeIds.length ? form.assigneeIds : (user?.id ? [user.id] : []);
+      // Keep whatever assignees are already picked (possibly none) — never
+      // auto-fill, so Assign To always starts empty until the user chooses.
+      const nextAssignees = form.assigneeIds;
       setForm({
         ...form,
         isIndividual: true,
@@ -378,8 +403,15 @@ function TasksPageInner() {
     deadline: form.deadline ? new Date(form.deadline).toISOString() : undefined,
     estimatedHours: form.estimatedHours ? Number(form.estimatedHours) : undefined,
     category: (catChoice === 'Other' ? customCategory.trim() : catChoice) || undefined,
-    approverId: form.isIndividual ? undefined : (form.approverId || undefined),
+    approverId: form.isIndividual || approvalFlow === 'none' ? undefined : (form.approverId || adminApproverId || undefined),
+    approvalChain: approvalFlow === 'multi' || undefined,
+    requiresApproval: approvalFlow !== 'none',
   });
+
+  const applyApprovalFlow = (v: 'none' | 'admin' | 'custom' | 'multi') => {
+    setApprovalFlow(v);
+    setForm((f) => ({ ...f, requiresApproval: v !== 'none', approvalChain: v === 'multi' }));
+  };
 
   const tasks: any[] = data?.tasks ?? [];
 
@@ -798,7 +830,7 @@ function TasksPageInner() {
               <LayoutGrid className="h-3.5 w-3.5" /> Kanban
             </button>
           </div>
-          <Button onClick={() => { setEditing(null); setForm({ ...emptyForm, assigneeIds: [], isSelfTask: false, approverId: adminApproverId }); setWorkflowChoice('standard'); setCatChoice(''); setCustomCategory(''); setFormError(''); saveTask.reset(); setShowCreate(true); }} className="gradient-brand-btn h-8 whitespace-nowrap rounded-xl border-0 px-2.5 text-xs text-white shadow-md shadow-brand-500/25 btn-micro sm:px-4">
+          <Button onClick={() => { setEditing(null); setForm({ ...emptyForm, assigneeIds: [], isSelfTask: false, approverId: '', approvalChain: false }); setApprovalFlow('admin'); approverTouched.current = false; setAdvOpen(true); setAdvTab('workflow'); setWorkflowChoice('standard'); setCatChoice(''); setCustomCategory(''); setFormError(''); saveTask.reset(); setShowCreate(true); }} className="gradient-brand-btn h-8 whitespace-nowrap rounded-xl border-0 px-2.5 text-xs text-white shadow-md shadow-brand-500/25 btn-micro sm:px-4">
             <Plus className="mr-1 h-4 w-4" /> New Task
           </Button>
         </div>
@@ -1060,7 +1092,7 @@ function TasksPageInner() {
       {/* Create/Edit modal — portaled to body so page transforms can't clip it */}
       {showCreate && typeof document !== 'undefined' && createPortal(
         <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/50 p-3 backdrop-blur-[2px] animate-fade-in sm:p-6" onClick={closeModal}>
-          <Card className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[650px] flex-col animate-scale-in shadow-2xl sm:max-h-[calc(100dvh-3rem)]" onClick={(e: any) => e.stopPropagation()}>
+          <Card className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[650px] flex-col animate-scale-in shadow-2xl sm:max-h-[calc(100dvh-3rem)] lg:max-w-3xl" onClick={(e: any) => e.stopPropagation()}>
             <div className="flex shrink-0 items-center justify-between px-6 pb-3 pt-5">
               <h2 className="text-lg font-semibold text-gray-900 dark:text-zinc-100">{editing ? `Edit task — ${editing.taskNumber}` : 'Create task'}</h2>
               <button onClick={closeModal} className="rounded-lg p-1.5 text-gray-400 dark:text-zinc-500 hover:bg-gray-100 dark:bg-zinc-800 hover:text-gray-600 dark:text-zinc-400 transition-all duration-150 hover:rotate-90"><X className="h-5 w-5" /></button>
@@ -1077,125 +1109,128 @@ function TasksPageInner() {
                 className="flex min-h-0 flex-1 flex-col"
               >
                 <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-1">
-                <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Task title" className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
-                <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Description / brief" rows={3} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Priority</label>
-                    <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm">
-                      <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option>
-                    </select>
+                {/* Mode selector — Project/Team vs Individual/Private */}
+                {!editing && (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={() => form.isIndividual && toggleIndividual()}
+                      className={`flex items-start gap-3 rounded-2xl border p-3.5 text-left transition ${!form.isIndividual ? 'border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500/40 dark:bg-emerald-500/10' : 'border-slate-200 bg-white hover:border-emerald-300 dark:border-zinc-800 dark:bg-zinc-900'}`}
+                    >
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${!form.isIndividual ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400' : 'bg-slate-100 text-slate-400 dark:bg-zinc-800 dark:text-zinc-500'}`}>
+                        <Layers className="h-[18px] w-[18px]" />
+                      </span>
+                      <span>
+                        <span className={`block text-[13px] font-bold ${!form.isIndividual ? 'text-emerald-800 dark:text-emerald-300' : 'text-gray-800 dark:text-zinc-200'}`}>Project / Team Task</span>
+                        <span className="mt-0.5 block text-[11px] leading-snug text-slate-500 dark:text-zinc-400">Linked to a project, visible to team as per access</span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => !form.isIndividual && toggleIndividual()}
+                      className={`flex items-start gap-3 rounded-2xl border p-3.5 text-left transition ${form.isIndividual ? 'border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500/40 dark:bg-emerald-500/10' : 'border-slate-200 bg-white hover:border-emerald-300 dark:border-zinc-800 dark:bg-zinc-900'}`}
+                    >
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${form.isIndividual ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400' : 'bg-slate-100 text-slate-400 dark:bg-zinc-800 dark:text-zinc-500'}`}>
+                        <Lock className="h-[18px] w-[18px]" />
+                      </span>
+                      <span>
+                        <span className={`block text-[13px] font-bold ${form.isIndividual ? 'text-emerald-800 dark:text-emerald-300' : 'text-gray-800 dark:text-zinc-200'}`}>Individual / Private Task</span>
+                        <span className="mt-0.5 block text-[11px] leading-snug text-slate-500 dark:text-zinc-400">Standalone task, only you and the assignee can see</span>
+                      </span>
+                    </button>
                   </div>
+                )}
+
+                {/* Core fields */}
+                <div>
+                  <label className="mb-1 block text-[13px] font-medium text-gray-700 dark:text-zinc-300">Task Title <span className="text-rose-500">*</span></label>
+                  <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Create Instagram carousel for product launch" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-gray-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100 dark:placeholder:text-zinc-500" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[13px] font-medium text-gray-700 dark:text-zinc-300">Description (Optional)</label>
+                  <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Add brief details, references, or links..." rows={2} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-gray-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100 dark:placeholder:text-zinc-500" />
+                </div>
+
+                {/* 3-column compact grid */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Category</label>
-                    <select value={catChoice} onChange={(e) => setCatChoice(e.target.value)} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm">
-                      <option value="">Select category…</option>
-                      {TASK_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                    </select>
-                    {catChoice === 'Other' && (
-                      <input value={customCategory} onChange={(e) => setCustomCategory(e.target.value)} placeholder="Custom category" className="mt-1.5 w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm" />
-                    )}
-                  </div>
-                  {editing && (
-                    <div>
-                      <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Status</label>
-                      <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm">
-                        {Object.entries(COLUMN_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                        <option value="on_hold">On Hold</option>
-                        <option value="approved">Approved</option>
-                        <option value="cancelled">Cancelled</option>
-                      </select>
-                    </div>
-                  )}
-                  <div>
-                    <label className="mb-1 flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">
+                    <label className="mb-1 flex items-center gap-1.5 text-[13px] font-medium text-gray-700 dark:text-zinc-300">
                       Department
                       {form.isIndividual && <Lock className="h-3 w-3 text-gray-400 dark:text-zinc-500" />}
                     </label>
-                    <select value={form.isIndividual ? '' : form.departmentId} disabled={form.isIndividual} onChange={(e) => setForm({ ...form, departmentId: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400 dark:disabled:bg-zinc-800/60 dark:disabled:text-zinc-500">
-                      <option value="">{form.isIndividual ? 'None — locked' : 'None'}</option>
+                    <select value={form.isIndividual ? '' : form.departmentId} disabled={form.isIndividual} onChange={(e) => setForm({ ...form, departmentId: e.target.value })} className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100 dark:disabled:bg-zinc-800/60 dark:disabled:text-zinc-500">
+                      <option value="">{form.isIndividual ? 'None' : 'None'}</option>
                       {teamDepartmentOptions.map((o) => (
                         <option key={o.key} value={o.value} disabled={o.disabled}>{o.label}</option>
                       ))}
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">
+                    <label className="mb-1 flex items-center gap-1.5 text-[13px] font-medium text-gray-700 dark:text-zinc-300">
                       Project
                       {form.isIndividual && <Lock className="h-3 w-3 text-gray-400 dark:text-zinc-500" />}
                     </label>
-                    <select value={form.isIndividual ? '' : form.projectId} disabled={form.isIndividual} onChange={(e) => setForm({ ...form, projectId: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400 dark:disabled:bg-zinc-800/60 dark:disabled:text-zinc-500">
-                      <option value="">{form.isIndividual ? 'None — locked' : 'None'}</option>
+                    <select value={form.isIndividual ? '' : form.projectId} disabled={form.isIndividual} onChange={(e) => setForm({ ...form, projectId: e.target.value })} className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100 dark:disabled:bg-zinc-800/60 dark:disabled:text-zinc-500">
+                      <option value="">{form.isIndividual ? 'None' : 'None'}</option>
                       {(projects?.projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Deadline <span className="text-rose-500">*</span></label>
-                    <DateTimePicker mode="datetime" value={form.deadline} onChange={(v) => setForm({ ...form, deadline: v })} />
+                    <label className="mb-1 block text-[13px] font-medium text-gray-700 dark:text-zinc-300">Priority</label>
+                    <div className="relative">
+                      <span className={`pointer-events-none absolute left-3 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full ${form.priority === 'low' ? 'bg-emerald-500' : form.priority === 'medium' ? 'bg-amber-500' : form.priority === 'high' ? 'bg-orange-500' : 'bg-rose-500'}`} />
+                      <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2 pl-8 pr-8 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100">
+                        <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option>
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-zinc-500" />
+                    </div>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Est. hours</label>
-                    <input type="number" min={0} value={form.estimatedHours} onChange={(e) => setForm({ ...form, estimatedHours: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm" />
+                    <label className="mb-1 block text-[13px] font-medium text-gray-700 dark:text-zinc-300">Deadline <span className="text-rose-500">*</span></label>
+                    <DateTimePicker mode="datetime" value={form.deadline} onChange={(v) => setForm({ ...form, deadline: v })} />
+                  </div>
+                  <div className="sm:col-span-1">
+                    <AssigneePopoverSelect
+                      label={editing ? 'Assign To' : 'Assign To *'}
+                      members={assigneeMembers}
+                      selectedIds={form.assigneeIds}
+                      onChange={(ids) => setForm({ ...form, assigneeIds: ids, isSelfTask: ids.length === 1 && ids[0] === user?.id })}
+                      multiple={!form.isIndividual}
+                      meId={user?.id}
+                      autoAssign={
+                        form.isIndividual
+                          ? undefined
+                          : {
+                              checked: autoAssignOn,
+                              onChange: setAutoAssignOn,
+                              hint:
+                                autoAssignOn && !form.assigneeIds.length ? (
+                                  deptAutoSuggestion ? (
+                                    deptAutoSuggestion.name ? (
+                                      <p className="mt-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                                        Will auto-assign to <span className="font-semibold">{deptAutoSuggestion.name}</span> ({deptAutoSuggestion.role})
+                                      </p>
+                                    ) : (
+                                      <p className="mt-1.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                                        No team member mapped to {deptAutoSuggestion.role} — pick an assignee manually
+                                      </p>
+                                    )
+                                  ) : autoSuggestion ? (
+                                    <p className="mt-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                                      Will auto-assign to <span className="font-semibold">{autoSuggestion.candidate.name}</span> ({autoSuggestion.role})
+                                    </p>
+                                  ) : undefined
+                                ) : undefined,
+                            }
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[13px] font-medium text-gray-700 dark:text-zinc-300">Est. Hours</label>
+                    <input type="number" min={0} value={form.estimatedHours} onChange={(e) => setForm({ ...form, estimatedHours: e.target.value })} placeholder="0" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100 dark:placeholder:text-zinc-500" />
                   </div>
                 </div>
-                {/* Individual / Private Task toggle — locks project & department */}
-                <div className={`rounded-xl border p-3 transition ${form.isIndividual ? 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-500/40 dark:bg-emerald-500/10' : 'border-slate-200 bg-white dark:border-zinc-700 dark:bg-zinc-900'}`}>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={!!form.isIndividual}
-                    onClick={toggleIndividual}
-                    className="flex w-full items-center gap-3 text-left"
-                  >
-                    <span className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${form.isIndividual ? 'bg-[#059669]' : 'bg-slate-300 dark:bg-zinc-600'}`}>
-                      <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${form.isIndividual ? 'left-[18px]' : 'left-0.5'}`} />
-                    </span>
-                    <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                      <UserCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                      <span className="text-[13px] font-semibold text-gray-800 dark:text-zinc-100">Individual / Private Task (No Project)</span>
-                      {form.isIndividual && (
-                        <span className="shrink-0 rounded-full bg-emerald-100 px-1.5 py-px text-[9px] font-extrabold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">Private</span>
-                      )}
-                    </span>
-                  </button>
-                  <p className="mt-1.5 pl-12 text-[11px] text-slate-400 dark:text-zinc-500">Standalone 1-on-1 task — no project required, visible only to assignor &amp; assignee</p>
-                </div>
-                {/* Assign To — every role can pick themselves or any colleague.
-                    Individual tasks are single-assignee only (strict 2-party privacy). */}
-                <AssigneePopoverSelect
-                  label="Assign To"
-                  members={assigneeMembers}
-                  selectedIds={form.assigneeIds}
-                  onChange={(ids) => setForm({ ...form, assigneeIds: ids, isSelfTask: ids.length === 1 && ids[0] === user?.id })}
-                  multiple={!form.isIndividual}
-                  meId={user?.id}
-                  autoAssign={
-                    form.isIndividual
-                      ? undefined
-                      : {
-                          checked: autoAssignOn,
-                          onChange: setAutoAssignOn,
-                          hint:
-                            autoAssignOn && !form.assigneeIds.length ? (
-                              deptAutoSuggestion ? (
-                                deptAutoSuggestion.name ? (
-                                  <p className="mt-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                                    Will auto-assign to <span className="font-semibold">{deptAutoSuggestion.name}</span> ({deptAutoSuggestion.role})
-                                  </p>
-                                ) : (
-                                  <p className="mt-1.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
-                                    No team member mapped to {deptAutoSuggestion.role} — pick an assignee manually
-                                  </p>
-                                )
-                              ) : autoSuggestion ? (
-                                <p className="mt-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                                  Will auto-assign to <span className="font-semibold">{autoSuggestion.candidate.name}</span> ({autoSuggestion.role})
-                                </p>
-                              ) : undefined
-                            ) : undefined,
-                        }
-                  }
-                />
+
                 {form.isIndividual && (() => {
                   const selId = form.assigneeIds[0];
                   const isSelf = !!selId && selId === user?.id;
@@ -1214,81 +1249,243 @@ function TasksPageInner() {
                     </div>
                   );
                 })()}
-                {/* Task Type — drives the configurable workflow pipeline on /task-approvals */}
-                <div>
-                  <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-zinc-500">Task Type</label>
-                  <select
-                    value={form.taskType}
-                    onChange={(e) => setForm({ ...form, taskType: e.target.value })}
-                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+
+                {/* Advanced Options — collapsible tabbed section */}
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-zinc-800 dark:bg-[#111113]">
+                  <button
+                    type="button"
+                    onClick={() => setAdvOpen((o) => !o)}
+                    className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50 dark:hover:bg-zinc-900/60"
                   >
-                    <option value="general">General Task — In Progress → Completed</option>
-                    <option value="manager_reviewed">Manager-Reviewed — + Submitted → Manager Review</option>
-                    <option value="creative">Creative Task — + Strategist Review → Client (optional)</option>
-                    <option value="social">Social Media Posting — + Strategist Review → Published</option>
-                    <option value="research">Research Task — + Submitted → Reviewer Review</option>
-                    <option value="sales">Sales Task — In Progress → Completed</option>
-                    <option value="operations">Operations Task — + Submitted → Ops Manager Review</option>
-                    <option value="client_deliverable">Client Deliverable — + Internal Review → Client Approval → Delivered</option>
-                  </select>
+                    <span className="flex items-center gap-2 text-[13px] font-bold text-emerald-700 dark:text-emerald-400">
+                      <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${advOpen ? '' : '-rotate-90'}`} />
+                      Advanced Options
+                    </span>
+                    <span className="hidden text-[11px] font-medium text-slate-400 dark:text-zinc-500 sm:block">Workflow &amp; Approval · Details · Subtasks · Visibility</span>
+                  </button>
+                  {advOpen && (
+                    <div className="border-t border-slate-100 dark:border-zinc-800">
+                      <div className="flex gap-1 overflow-x-auto border-b border-slate-100 px-3 pt-2 dark:border-zinc-800">
+                        {([
+                          ['workflow', 'Workflow & Approval'],
+                          ['details', 'Details'],
+                          ['subtasks', `Subtasks (${subtasks.length})`],
+                          ['visibility', 'Visibility & Access'],
+                        ] as const).map(([key, label]) => (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => setAdvTab(key)}
+                            className={`whitespace-nowrap rounded-t-lg px-3 py-2 text-[12px] font-semibold transition ${advTab === key ? 'border-b-2 border-emerald-500 text-emerald-700 dark:text-emerald-400' : 'text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200'}`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="space-y-4 p-4">
+                        {advTab === 'workflow' && (
+                          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                            {/* Left — workflow type + stage preview */}
+                            <div className="space-y-3">
+                              <div>
+                                <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-zinc-500">Workflow Type *</label>
+                                <select
+                                  value={form.taskType}
+                                  onChange={(e) => setForm({ ...form, taskType: e.target.value })}
+                                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                                >
+                                  <option value="general">General Task</option>
+                                  <option value="manager_reviewed">Manager-Reviewed</option>
+                                  <option value="creative">Creative Task</option>
+                                  <option value="social">Social Media Posting</option>
+                                  <option value="research">Research Task</option>
+                                  <option value="sales">Sales Task</option>
+                                  <option value="operations">Operations Task</option>
+                                  <option value="client_deliverable">Client Deliverable</option>
+                                </select>
+                              </div>
+                              {['creative', 'social', 'client_deliverable'].includes(form.taskType) && (
+                                <label className="flex items-center gap-2.5 cursor-pointer">
+                                  <input type="checkbox" checked={form.clientApprovalRequired} onChange={(e) => setForm({ ...form, clientApprovalRequired: e.target.checked })} className="h-4 w-4 rounded border-gray-300 text-emerald-600 dark:text-emerald-400" />
+                                  <span className="text-sm text-gray-700 dark:text-zinc-300">Client Approval Required</span>
+                                </label>
+                              )}
+                              <div>
+                                <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-zinc-500">Workflow Stages (Preview)</label>
+                                <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-zinc-700 dark:text-zinc-300">To Do</span>
+                                    {(TASK_WORKFLOWS[form.taskType] ?? TASK_WORKFLOWS.general).steps.map((s) => (
+                                      <span key={s.key} className="flex items-center gap-1.5">
+                                        <span className="text-slate-300 dark:text-zinc-600">→</span>
+                                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${s.client ? 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300' : s.final ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300'}`}>{s.label}</span>
+                                      </span>
+                                    ))}
+                                    {approvalFlow === 'multi' && !((TASK_WORKFLOWS[form.taskType] ?? TASK_WORKFLOWS.general).steps.some((s) => s.key === 'admin_review')) && (
+                                      <span className="flex items-center gap-1.5">
+                                        <span className="text-slate-300 dark:text-zinc-600">→</span>
+                                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">Admin Review</span>
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                            {/* Right — approval flow + stages */}
+                            <div className="space-y-3">
+                              <div>
+                                <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-zinc-500">Approval Flow *</label>
+                                <select
+                                  value={approvalFlow}
+                                  onChange={(e) => applyApprovalFlow(e.target.value as typeof approvalFlow)}
+                                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                                >
+                                  <option value="none">No Approval Required</option>
+                                  <option value="admin">Admin Approval (Default)</option>
+                                  <option value="custom">Custom (Specific Approver)</option>
+                                  <option value="multi">Multi-Stage Approval</option>
+                                </select>
+                              </div>
+                              {approvalFlow === 'none' ? (
+                                <p className="rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2.5 text-[12px] text-slate-500 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-400">No approval required — the task moves straight to completion.</p>
+                              ) : (
+                                <div className="space-y-2">
+                                  <div className="flex items-start gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-3 dark:border-emerald-500/25 dark:bg-emerald-500/5">
+                                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-[11px] font-extrabold text-white">1</span>
+                                    <div className="min-w-0 flex-1">
+                                      <p className="text-[12px] font-bold text-gray-800 dark:text-zinc-200">
+                                        {approvalFlow === 'admin' ? 'Admin Approval' : approvalFlow === 'custom' ? 'Custom Approval' : 'Stage 1 · Approval'}
+                                      </p>
+                                      <div className="mt-1.5">
+                                        <AssigneePopoverSelect
+                                          label=""
+                                          placeholder={approvalFlow === 'admin' ? 'Admin (default)' : 'Select approver...'}
+                                          members={memberDirectory.filter((u: any) => u.isActive !== false)}
+                                          selectedIds={form.approverId ? [form.approverId] : []}
+                                          onChange={(ids) => { approverTouched.current = true; setForm({ ...form, approverId: ids[0] ?? '' }); }}
+                                          multiple={false}
+                                        />
+                                      </div>
+                                    </div>
+                                  </div>
+                                  {approvalFlow === 'multi' && (
+                                    <div className="flex items-start gap-3 rounded-xl border border-amber-200/80 bg-amber-50/50 p-3 dark:border-amber-500/25 dark:bg-amber-500/5">
+                                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-500 text-[11px] font-extrabold text-white">2</span>
+                                      <div className="min-w-0 flex-1">
+                                        <p className="text-[12px] font-bold text-gray-800 dark:text-zinc-200">Sequential Admin Review</p>
+                                        <p className="mt-0.5 text-[11px] text-slate-500 dark:text-zinc-400">Adds an Admin Review step to the workflow pipeline after stage 1.</p>
+                                      </div>
+                                      <button type="button" onClick={() => applyApprovalFlow('admin')} className="rounded-md p-1 text-slate-400 transition hover:bg-white hover:text-rose-500 dark:hover:bg-zinc-800" aria-label="Remove stage">
+                                        <X className="h-3.5 w-3.5" />
+                                      </button>
+                                    </div>
+                                  )}
+                                  {approvalFlow !== 'multi' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => applyApprovalFlow('multi')}
+                                      className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-emerald-600 transition hover:bg-emerald-500/10 dark:text-emerald-400"
+                                    >
+                                      <Plus className="h-3.5 w-3.5" /> Add Approval Stage
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        {advTab === 'details' && (
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                              <label className="mb-1 block text-[13px] font-medium text-gray-700 dark:text-zinc-300">Category</label>
+                              <select value={catChoice} onChange={(e) => setCatChoice(e.target.value)} className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+                                <option value="">Select category…</option>
+                                {TASK_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                              </select>
+                              {catChoice === 'Other' && (
+                                <input value={customCategory} onChange={(e) => setCustomCategory(e.target.value)} placeholder="Custom category" className="mt-1.5 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200" />
+                              )}
+                            </div>
+                            {editing && (
+                              <div>
+                                <label className="mb-1 block text-[13px] font-medium text-gray-700 dark:text-zinc-300">Status</label>
+                                <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+                                  {Object.entries(COLUMN_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                                  <option value="on_hold">On Hold</option>
+                                  <option value="approved">Approved</option>
+                                  <option value="cancelled">Cancelled</option>
+                                </select>
+                              </div>
+                            )}
+                            <div className="sm:col-span-2">
+                              <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-zinc-500">Workflow template</label>
+                              <select
+                                value={workflowChoice}
+                                onChange={(e) => {
+                                  const v = e.target.value as 'standard' | 'review' | 'client';
+                                  setWorkflowChoice(v);
+                                  setForm({
+                                    ...form,
+                                    requiresApproval: v !== 'standard',
+                                    clientVisible: v === 'client',
+                                  });
+                                  if (v === 'standard') applyApprovalFlow('none');
+                                  else if (approvalFlow === 'none') applyApprovalFlow('admin');
+                                }}
+                                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                              >
+                                <option value="standard">General / Standard — In Progress → Completed</option>
+                                <option value="review">Review Required — In Progress → Submitted → Under Review → Completed</option>
+                                <option value="client">Multi-Stage / Client Deliverable — + Client Approval → Completed</option>
+                              </select>
+                            </div>
+                          </div>
+                        )}
+
+                        {advTab === 'subtasks' && (
+                          <div>
+                            <div className="mb-2 flex items-center justify-between">
+                              <p className="flex items-center gap-1.5 text-[12px] font-bold text-gray-700 dark:text-zinc-300"><ListChecks className="h-3.5 w-3.5 text-emerald-500" /> Subtasks ({subtasks.length})</p>
+                            </div>
+                            <TaskSubtasksBuilder items={subtasks} onChange={setSubtasks} />
+                            {subtasks.length === 0 && <p className="mt-1 text-[10px] text-slate-400 dark:text-zinc-500">Optional — checklist items saved with the task</p>}
+                          </div>
+                        )}
+
+                        {advTab === 'visibility' && (
+                          <div className="space-y-3">
+                            {!form.isIndividual && (
+                              <label className="flex items-center gap-2.5 cursor-pointer">
+                                <input type="checkbox" checked={form.clientVisible} onChange={(e) => setForm({ ...form, clientVisible: e.target.checked })} className="h-4 w-4 rounded border-gray-300 text-emerald-600 dark:text-emerald-400" />
+                                <span className="text-sm text-gray-700 dark:text-zinc-300">Show task updates in the client portal</span>
+                              </label>
+                            )}
+                            <div className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-[12px] ${form.isIndividual ? 'border-emerald-200 bg-emerald-50/60 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300' : 'border-slate-200 bg-slate-50/60 text-slate-600 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-400'}`}>
+                              {form.isIndividual ? <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" /> : <Globe className="mt-0.5 h-3.5 w-3.5 shrink-0" />}
+                              <span>
+                                {form.isIndividual
+                                  ? 'Strictly private — visible only to you, the assignee, and Admin.'
+                                  : `Visible to team members with access${form.projectId ? ' to the selected project' : form.departmentId ? ' to the selected department' : ' across the workspace'}.`}
+                              </span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
-                {['creative', 'social', 'client_deliverable'].includes(form.taskType) && (
-                  <label className="flex items-center gap-2.5 cursor-pointer">
-                    <input type="checkbox" checked={form.clientApprovalRequired} onChange={(e) => setForm({ ...form, clientApprovalRequired: e.target.checked })} className="h-4 w-4 rounded border-gray-300 text-emerald-600 dark:text-emerald-400" />
-                    <span className="text-sm text-gray-700 dark:text-zinc-300">Client Approval Required</span>
-                  </label>
-                )}
-                {/* Universal 6-stage workflow template — maps onto requiresApproval/clientVisible flags */}
-                <div>
-                  <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-zinc-500">Workflow template</label>
-                  <select
-                    value={workflowChoice}
-                    onChange={(e) => {
-                      const v = e.target.value as 'standard' | 'review' | 'client';
-                      setWorkflowChoice(v);
-                      setForm({
-                        ...form,
-                        requiresApproval: v !== 'standard',
-                        clientVisible: v === 'client',
-                      });
-                    }}
-                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
-                  >
-                    <option value="standard">General / Standard — In Progress → Completed</option>
-                    <option value="review">Review Required — In Progress → Submitted → Under Review → Completed</option>
-                    <option value="client">Multi-Stage / Client Deliverable — + Client Approval → Completed</option>
-                  </select>
                 </div>
-                <AssigneePopoverSelect
-                  label="Send for Approval to"
-                  placeholder="No specific approver"
-                  clearLabel="No specific approver"
-                  multiple={false}
-                  members={memberDirectory.filter((u: any) => u.isActive !== false)}
-                  selectedIds={form.approverId ? [form.approverId] : []}
-                  onChange={(ids) => setForm({ ...form, approverId: ids[0] ?? '' })}
-                />
-                <label className="flex items-center gap-2.5 cursor-pointer">
-                  <input type="checkbox" checked={form.requiresApproval} onChange={(e) => setForm({ ...form, requiresApproval: e.target.checked })} className="h-4 w-4 rounded border-gray-300 text-brand-600 dark:text-brand-400" />
-                  <span className="text-sm text-gray-700 dark:text-zinc-300">Requires manager approval before completion</span>
-                </label>
-                <label className="flex items-center gap-2.5 cursor-pointer">
-                  <input type="checkbox" checked={form.clientVisible} onChange={(e) => setForm({ ...form, clientVisible: e.target.checked })} className="h-4 w-4 rounded border-gray-300 text-brand-600 dark:text-brand-400" />
-                  <span className="text-sm text-gray-700 dark:text-zinc-300">Show task updates in the client portal</span>
-                </label>
-                {!editing && (
-                  <div>
-                    <TaskSubtasksBuilder items={subtasks} onChange={setSubtasks} />
-                    {subtasks.length === 0 && <p className="mt-1 text-[10px] text-slate-400 dark:text-zinc-500">Optional — checklist items saved with the task</p>}
-                  </div>
-                )}
-                </div>
-                <div className="shrink-0 space-y-2 border-t border-gray-100 pt-3">
+                <div className="shrink-0 space-y-2 border-t border-gray-100 pt-3 dark:border-zinc-800">
                   <div className="flex gap-3">
                     <Button type="button" variant="outline" className="flex-1 rounded-xl" onClick={closeModal}>Cancel</Button>
-                    <Button type="submit" disabled={saveTask.isPending} className="flex-1 gradient-brand-btn text-white border-0 rounded-xl">
-                      {saveTask.isPending ? (editing ? 'Saving...' : 'Creating...') : (editing ? 'Save changes' : 'Create task')}
-                    </Button>
+                    <button
+                      type="submit"
+                      disabled={saveTask.isPending}
+                      className="flex-1 rounded-xl bg-[#0D9468] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0B854F] disabled:opacity-60"
+                    >
+                      {saveTask.isPending ? (editing ? 'Saving...' : 'Creating...') : (editing ? 'Save changes' : 'Create Task')}
+                    </button>
                   </div>
                   {formError && <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{formError}</p>}
                   {saveTask.isError && <p className="text-xs text-rose-600 dark:text-rose-400">{(saveTask.error as any)?.response?.data?.message || `Failed to ${editing ? 'update' : 'create'} task`}</p>}
