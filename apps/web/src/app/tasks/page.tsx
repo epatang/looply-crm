@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Plus, Search, List, LayoutGrid, X, CalendarDays, MoreVertical, Eye, Pencil, Trash2, UserPlus, UserCheck, Send, Loader2, RotateCcw, CheckCircle2, Lock, Layers, ChevronDown, ListChecks, Globe, Play, Activity, ClipboardList, Clock } from 'lucide-react';
+import { Plus, Search, List, LayoutGrid, X, CalendarDays, MoreVertical, Eye, Pencil, Trash2, UserPlus, UserCheck, Send, Loader2, RotateCcw, CheckCircle2, Lock, Layers, ChevronDown, ListChecks, Globe, Play, Activity, ClipboardList, Clock, Zap } from 'lucide-react';
 import api from '@/lib/api-client';
 import { Card, CardContent } from '@/components/ui/card';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
@@ -623,6 +623,22 @@ function TasksPageInner() {
       byMe: list.filter((t) => (t.createdById ?? t.creator?.id ?? t.createdBy?.id) === user?.id).length,
       approval: list.filter((t) => ['in_review', 'client_review'].includes(t.status)).length,
       today: list.filter((t) => t.deadline && new Date(t.deadline).toDateString() === new Date().toDateString()).length,
+      // Last-7-day completion sparkline + week-over-week delta for KPI cards
+      spark: (() => {
+        const out: number[] = [];
+        const now = new Date(); now.setHours(0, 0, 0, 0);
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(now); d.setDate(d.getDate() - i);
+          out.push(list.filter((t) => DONE_STATUSES.includes(t.status) && t.completedAt && new Date(t.completedAt).toDateString() === d.toDateString()).length);
+        }
+        return out;
+      })(),
+      doneDelta: (() => {
+        const now = Date.now();
+        const wk = (daysBack: number) => list.filter((t) => DONE_STATUSES.includes(t.status) && t.completedAt && now - new Date(t.completedAt).getTime() < daysBack * 86400000).length;
+        const cur = wk(7), prev = Math.max(1, wk(14) - cur);
+        return Math.round(((cur - prev) / prev) * 100);
+      })(),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tasks, user?.id]);
@@ -805,7 +821,10 @@ function TasksPageInner() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="animate-fade-in-up">
           <h1 className="text-2xl font-bold text-gray-900 dark:text-zinc-100 tracking-tight">Tasks</h1>
-          <p className="text-sm text-slate-500 dark:text-zinc-400 mt-1">Manage and monitor work across the organization</p>
+          <p className="mt-1 flex items-center gap-2 text-sm text-slate-500 dark:text-zinc-400">
+            Manage and monitor work across the organization
+            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-500 dark:bg-slate-800 dark:text-zinc-400"><Zap className="h-3 w-3 text-emerald-500" /> Real-time Sync</span>
+          </p>
         </div>
         <div className="flex w-full flex-wrap items-center gap-1.5 animate-slide-in-right sm:w-auto sm:gap-2">
           {/* Date-range filter pill */}
@@ -838,31 +857,43 @@ function TasksPageInner() {
         </div>
       </div>
 
-      {/* 6 pastel KPI summary cards */}
+      {/* 6 dense pastel KPI summary cards */}
       <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">
         {([
-          { label: 'Total Tasks', value: kpiStats.total, sub: 'All active scope', icon: Layers, cls: 'bg-emerald-50/70 border-emerald-100 dark:bg-emerald-500/10 dark:border-emerald-500/20', iconCls: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400', valCls: 'text-slate-900 dark:text-zinc-100' },
-          { label: 'To Do', value: kpiStats.todo, sub: 'Not started', icon: Play, cls: 'bg-slate-50 border-slate-200/70 dark:bg-zinc-900 dark:border-zinc-800', iconCls: 'bg-slate-200/70 text-slate-500 dark:bg-zinc-800 dark:text-zinc-400', valCls: 'text-slate-900 dark:text-zinc-100' },
-          { label: 'In Progress', value: kpiStats.progress, sub: 'Being worked on', icon: Activity, cls: 'bg-sky-50/70 border-sky-100 dark:bg-sky-500/10 dark:border-sky-500/20', iconCls: 'bg-sky-100 text-sky-600 dark:bg-sky-500/20 dark:text-sky-400', valCls: 'text-blue-600 dark:text-blue-400' },
-          { label: 'Pending Review', value: kpiStats.review, sub: 'Awaiting approval', icon: ClipboardList, cls: 'bg-purple-50/70 border-purple-100 dark:bg-purple-500/10 dark:border-purple-500/20', iconCls: 'bg-purple-100 text-purple-600 dark:bg-purple-500/20 dark:text-purple-400', valCls: 'text-slate-900 dark:text-zinc-100' },
-          { label: 'Overdue', value: kpiStats.overdue, sub: 'Past deadline', icon: Clock, cls: 'bg-rose-50/70 border-rose-100 dark:bg-rose-500/10 dark:border-rose-500/20', iconCls: 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400', valCls: 'text-rose-600 dark:text-rose-400' },
-          { label: 'Completed', value: kpiStats.done, sub: 'Delivered', icon: CheckCircle2, cls: 'bg-emerald-50/70 border-emerald-100 dark:bg-emerald-500/10 dark:border-emerald-500/20', iconCls: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400', valCls: 'text-emerald-600 dark:text-emerald-400' },
-        ] as const).map((k) => (
-          <div key={k.label} className={`rounded-2xl border p-3.5 sm:p-4 ${k.cls}`}>
-            <div className="flex items-center justify-between">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">{k.label}</p>
-              <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${k.iconCls}`}><k.icon className="h-3.5 w-3.5" /></span>
+          { label: 'Total Tasks', value: kpiStats.total, sub: 'All active scope', pill: `+${kpiStats.spark.reduce((a, b) => a + b, 0)} this week`, pillCls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', icon: Layers, cls: 'bg-emerald-50/70 border-emerald-100 dark:bg-emerald-500/10 dark:border-emerald-500/20', iconCls: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400', valCls: 'text-slate-900 dark:text-zinc-100', spark: '#10B981' },
+          { label: 'To Do', value: kpiStats.todo, sub: 'Not started yet', pill: `${kpiStats.total ? Math.round((kpiStats.todo / kpiStats.total) * 100) : 0}% of total`, pillCls: 'bg-slate-200/70 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300', icon: Play, cls: 'bg-slate-50 border-slate-200/70 dark:bg-zinc-900 dark:border-zinc-800', iconCls: 'bg-slate-200/70 text-slate-500 dark:bg-zinc-800 dark:text-zinc-400', valCls: 'text-slate-900 dark:text-zinc-100', spark: '#64748B' },
+          { label: 'In Progress', value: kpiStats.progress, sub: 'Being worked on', pill: 'Active tracking', pillCls: 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300', icon: Activity, cls: 'bg-sky-50/70 border-sky-100 dark:bg-sky-500/10 dark:border-sky-500/20', iconCls: 'bg-sky-100 text-sky-600 dark:bg-sky-500/20 dark:text-sky-400', valCls: 'text-blue-600 dark:text-blue-400', spark: '#0EA5E9' },
+          { label: 'Pending Review', value: kpiStats.review, sub: 'Awaiting approval', pill: 'Awaiting action', pillCls: 'bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300', icon: ClipboardList, cls: 'bg-purple-50/70 border-purple-100 dark:bg-purple-500/10 dark:border-purple-500/20', iconCls: 'bg-purple-100 text-purple-600 dark:bg-purple-500/20 dark:text-purple-400', valCls: 'text-slate-900 dark:text-zinc-100', spark: '#8B5CF6' },
+          { label: 'Overdue', value: kpiStats.overdue, sub: 'Past deadline', pill: 'Critical priority', pillCls: 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300', icon: Clock, cls: 'bg-rose-50/70 border-rose-100 dark:bg-rose-500/10 dark:border-rose-500/20', iconCls: 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400', valCls: 'text-rose-600 dark:text-rose-400', spark: '#F43F5E' },
+          { label: 'Completed', value: kpiStats.done, sub: 'Successfully delivered', pill: `${kpiStats.doneDelta >= 0 ? '↑' : '↓'} ${Math.abs(kpiStats.doneDelta)}% completed`, pillCls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', icon: CheckCircle2, cls: 'bg-emerald-50/70 border-emerald-100 dark:bg-emerald-500/10 dark:border-emerald-500/20', iconCls: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400', valCls: 'text-emerald-600 dark:text-emerald-400', spark: '#059669' },
+        ] as const).map((k, ki) => {
+          const max = Math.max(1, ...kpiStats.spark);
+          const pts = kpiStats.spark.map((v, i) => `${(i / 6) * 56 + 2},${14 - (v / max) * 12}`).join(' ');
+          return (
+            <div key={k.label} className={`relative overflow-hidden rounded-2xl border p-3.5 sm:p-4 ${k.cls}`}>
+              <div className="flex items-center justify-between">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">{k.label}</p>
+                <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${k.iconCls}`}><k.icon className="h-3.5 w-3.5" /></span>
+              </div>
+              <div className="mt-1.5 flex items-end justify-between gap-2">
+                <div className="min-w-0">
+                  <p className={`text-2xl font-bold tabular-nums ${k.valCls}`}>{k.value}</p>
+                  <p className="mt-0.5 truncate text-[10.5px] font-medium text-slate-400 dark:text-zinc-500">{k.sub}</p>
+                </div>
+                <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold ${k.pillCls}`}>{k.pill}</span>
+              </div>
+              <svg viewBox="0 0 60 16" className="pointer-events-none absolute bottom-1.5 right-1.5 h-4 w-14 opacity-60" aria-hidden>
+                <polyline points={pts} fill="none" stroke={k.spark} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </div>
-            <p className={`mt-1.5 text-2xl font-bold tabular-nums ${k.valCls}`}>{k.value}</p>
-            <p className="mt-0.5 text-[10.5px] font-medium text-slate-400 dark:text-zinc-500">{k.sub}</p>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Graphical task progress & delivery overview — recalculates per tab/filter/group focus */}
       {!isLoading && analyticsTasks.length > 0 && (
         <TaskProgressOverview
-          tasks={analyticsTasks}
+          tasks={tasks}
           onSelectStage={(s) => setStatus(s ?? 'all')}
           onQuickFilter={(k) => setQuick((q) => (q === k ? null : k))}
           quickActive={effectiveQuick}

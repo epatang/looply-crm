@@ -83,6 +83,7 @@ export function TaskProgressOverview({
   completionAllTasks?: any[];
 }) {
   const [selected, setSelected] = useState<StageKey | null>(null);
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const { role } = useAuth();
   const normalizedRole = String(role ?? '').toUpperCase();
   const isAdmin = role === 'admin' || ['SUPER_ADMIN', 'ADMIN', 'OWNER'].includes(normalizedRole);
@@ -156,19 +157,25 @@ export function TaskProgressOverview({
       if (['in_review', 'client_review'].includes(t.status) || (t.creativeStage ?? 0) >= 2) review++;
       else inProg++;
     }
+    // Real cumulative completion curve: actual completedAt counts per day
+    let cumDone = 0;
+    const trend = days.map((d) => {
+      cumDone += d.completed;
+      return { date: d.date, done: cumDone, pct: total ? Math.round((cumDone / total) * 100) : 0 };
+    });
     // Donut distribution: completed / in-progress / pending review / to-do / overdue / others
     const dTodo = Math.max(0, counts.todo - overdueTodo);
     const dOthers = Math.max(0, total - counts.done - inProg - review - dTodo - overdue);
     const dist = [
       { key: 'done', label: 'Completed', color: '#10B981', value: counts.done },
       { key: 'progress', label: 'In Progress', color: '#3B82F6', value: inProg },
-      { key: 'review', label: 'Pending Review', color: '#F59E0B', value: review },
+      { key: 'review', label: 'Pending Review', color: '#8B5CF6', value: review },
       { key: 'todo', label: 'To Do', color: '#94A3B8', value: dTodo },
       { key: 'overdue', label: 'Overdue', color: '#F43F5E', value: overdue },
-      { key: 'others', label: 'Others', color: '#A78BFA', value: dOthers },
+      { key: 'others', label: 'Others', color: '#6B7280', value: dOthers },
     ];
     return {
-      counts, series, dist,
+      counts, series, dist, trend,
       seg: { done: counts.done, active: inProg, review, overdue },
       weightedPct: total ? Math.round(weighted / total) : 0,
       slaPct: total ? Math.round(((total - overdue) / total) * 100) : 100,
@@ -286,29 +293,55 @@ export function TaskProgressOverview({
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#059669] opacity-70 dark:bg-emerald-400" />
               <span className="relative h-1.5 w-1.5 rounded-full bg-[#059669] dark:bg-emerald-400" />
             </span>
-            {velocityDelta > 0 ? `+${velocityDelta}% Velocity` : 'On pace'}
+            {velocityDelta > 0 ? `↑ ${pctDone}% Completion Rate · +${velocityDelta}% this week` : `↑ ${pctDone}% Completion Rate`}
           </span>
         </div>
 
         {!compact ? (
-          /* Clean emerald completion-trend area chart (dashboard) */
+          /* Animated cubic-bezier completion curve with hover tooltip (dashboard) */
           (() => {
-            const CW = 600, CH = 170, CLEFT = 44, CRIGHT = 584, CTOP = 16, CBOT = 142, CPLOT = CBOT - CTOP;
+            const CW = 600, CH = 190, CLEFT = 44, CRIGHT = 584, CTOP = 30, CBOT = 158, CPLOT = CBOT - CTOP;
             const cx = (i: number, n: number) => CLEFT + (i / Math.max(1, n - 1)) * (CRIGHT - CLEFT);
             const cy = (pct: number) => CBOT - (Math.max(0, Math.min(100, pct)) / 100) * CPLOT;
-            const trend = stats.series.map((s) => (s.value / paceDenom) * 100);
-            const pts = trend.map((v, i) => [cx(i, trend.length), cy(v)] as [number, number]);
-            const line = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
-            const area = `${line} L${pts[pts.length - 1][0].toFixed(1)},${CBOT} L${pts[0][0].toFixed(1)},${CBOT} Z`;
-            const [lx, ly] = pts[pts.length - 1];
-            const badge = `${pctDone}%`;
-            const bw = badge.length * 6 + 14;
+            const tr = stats.trend;
+            const pts = tr.map((p, i) => [cx(i, tr.length), cy(p.pct)] as [number, number]);
+            // Catmull-Rom → cubic Bezier smoothing
+            const bez = (() => {
+              if (pts.length < 2) return '';
+              let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+              for (let i = 0; i < pts.length - 1; i++) {
+                const p0 = pts[i - 1] ?? pts[i];
+                const p1 = pts[i];
+                const p2 = pts[i + 1];
+                const p3 = pts[i + 2] ?? p2;
+                d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+              }
+              return d;
+            })();
+            const area = `${bez} L${pts[pts.length - 1][0].toFixed(1)},${CBOT} L${pts[0][0].toFixed(1)},${CBOT} Z`;
+            const hi = hoverIdx != null ? Math.min(Math.max(hoverIdx, 0), tr.length - 1) : tr.length - 1;
+            const [hx, hy] = pts[hi];
+            const hov = tr[hi];
+            const tipLeft = Math.min(Math.max((hx / CW) * 100, 8), 78);
+            const tipTop = Math.max(4, (hy / CH) * 100 - 14);
             return (
-              <div className="flex min-h-[150px] flex-1 flex-col justify-end">
-                <svg viewBox={`0 0 ${CW} ${CH}`} className="h-auto w-full" role="img" aria-label={`Task completion trend: ${pctDone}%`}>
+              <div className="relative flex min-h-[170px] flex-1 flex-col justify-end">
+                <svg
+                  viewBox={`0 0 ${CW} ${CH}`}
+                  className="h-auto w-full cursor-crosshair"
+                  role="img"
+                  aria-label={`Task completion trend: ${pctDone}%`}
+                  onMouseMove={(e) => {
+                    const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
+                    const fx = ((e.clientX - r.left) / r.width) * CW;
+                    const i = Math.round(((fx - CLEFT) / (CRIGHT - CLEFT)) * (tr.length - 1));
+                    setHoverIdx(Math.min(Math.max(i, 0), tr.length - 1));
+                  }}
+                  onMouseLeave={() => setHoverIdx(null)}
+                >
                   <defs>
                     <linearGradient id="tcGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#10B981" stopOpacity="0.28" />
+                      <stop offset="0%" stopColor="#10B981" stopOpacity="0.22" />
                       <stop offset="100%" stopColor="#10B981" stopOpacity="0" />
                     </linearGradient>
                   </defs>
@@ -318,20 +351,56 @@ export function TaskProgressOverview({
                       <text x={CLEFT - 6} y={cy(t) + 3} textAnchor="end" fontSize="9" fontWeight="600" className="fill-slate-400 dark:fill-zinc-500">{t}%</text>
                     </g>
                   ))}
-                  <path d={area} fill="url(#tcGrad)" />
-                  <path d={line} fill="none" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                  <circle cx={lx} cy={ly} r="8" fill="#059669" opacity="0.18" />
-                  <circle cx={lx} cy={ly} r="4" fill="#059669" stroke="#fff" strokeWidth="1.5" />
-                  <g>
-                    <rect x={Math.min(Math.max(lx - bw / 2, CLEFT), CRIGHT - bw)} y={Math.max(2, ly - 24)} width={bw} height="16" rx="8" fill="#059669" />
-                    <text x={Math.min(Math.max(lx, CLEFT + bw / 2), CRIGHT - bw / 2)} y={Math.max(2, ly - 24) + 11.5} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#fff">{badge}</text>
-                  </g>
-                  {stats.series.map((s, i) => (i % 3 === 0 || i === stats.series.length - 1) && (
-                    <text key={i} x={cx(i, stats.series.length)} y={CH - 8} textAnchor="middle" fontSize="8.5" fontWeight="500" className="fill-slate-400 dark:fill-zinc-500">
-                      {s.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                  <motion.path d={area} fill="url(#tcGrad)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 0.5 }} />
+                  <motion.path
+                    d={bez}
+                    fill="none"
+                    stroke="#059669"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    initial={{ pathLength: 0 }}
+                    animate={{ pathLength: 1 }}
+                    transition={{ duration: 1.4, ease: 'easeInOut' }}
+                  />
+                  {/* hover crosshair + active node */}
+                  {hoverIdx != null && (
+                    <g>
+                      <line x1={hx} x2={hx} y1={CTOP} y2={CBOT} stroke="#059669" strokeWidth="1" strokeDasharray="3 3" opacity="0.5" />
+                      <circle cx={hx} cy={hy} r="10" fill="#059669" opacity="0.15" />
+                      <circle cx={hx} cy={hy} r="4.5" fill="#059669" stroke="#fff" strokeWidth="1.5" />
+                    </g>
+                  )}
+                  {/* pulsing terminal ring dot */}
+                  <motion.circle
+                    cx={pts[pts.length - 1][0]}
+                    cy={pts[pts.length - 1][1]}
+                    r="7"
+                    fill="#059669"
+                    initial={{ opacity: 0.5, scale: 1 }}
+                    animate={{ opacity: [0.4, 0.05, 0.4], scale: [1, 2.1, 1] }}
+                    transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                    style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+                  />
+                  <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r="4" fill="#059669" stroke="#fff" strokeWidth="1.5" />
+                  {tr.map((p, i) => (i % 3 === 0 || i === tr.length - 1) && (
+                    <text key={i} x={cx(i, tr.length)} y={CH - 6} textAnchor="middle" fontSize="8.5" fontWeight="500" className="fill-slate-400 dark:fill-zinc-500">
+                      {p.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                     </text>
                   ))}
                 </svg>
+                {/* hover tooltip */}
+                {hoverIdx != null && (
+                  <div
+                    className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white shadow-lg"
+                    style={{ left: `${tipLeft}%`, top: `${tipTop}%` }}
+                  >
+                    {hov.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}: {hov.pct}% Done · {hov.done} Completed
+                  </div>
+                )}
+                {/* bottom-right velocity stat */}
+                <div className="pointer-events-none absolute bottom-6 right-2 rounded-lg border border-slate-200 bg-white/90 px-2 py-1 text-[9px] font-semibold text-slate-500 shadow-sm backdrop-blur dark:border-zinc-700 dark:bg-zinc-900/90 dark:text-zinc-400">
+                  Avg velocity: {avgPace} tasks/day
+                </div>
               </div>
             );
           })()
@@ -552,30 +621,33 @@ export function TaskProgressOverview({
           acc += frac;
           return seg;
         });
-        const pct = (n: number) => (stats.total ? Math.round((n / stats.total) * 100) : 0);
+        const pct = (n: number) => (stats.total ? (n / stats.total) * 100 : 0);
         return (
           <div className={cn(WHITE_CARD, 'order-2')} style={{ width: '100%', minWidth: 0 }}>
-            <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 sm:text-[11px]">Task Status Distribution</p>
-            <div className="mt-2 flex flex-1 items-center gap-5">
-              <div className="relative h-32 w-32 shrink-0">
+            <div>
+              <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 sm:text-[11px]">Task Status Distribution</p>
+              <p className="mt-0.5 text-[10px] font-medium text-slate-400 dark:text-zinc-500">Breakdown of {stats.total} total tasks</p>
+            </div>
+            <div className="mt-3 grid flex-1 grid-cols-1 items-center gap-5 sm:grid-cols-[200px_1fr] sm:gap-6">
+              <div className="relative mx-auto h-40 w-40 shrink-0">
                 <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" role="img" aria-label="Task status distribution">
-                  <circle cx="60" cy="60" r={R} fill="none" strokeWidth="16" className="stroke-slate-100 dark:stroke-zinc-800" />
+                  <circle cx="60" cy="60" r={R} fill="none" strokeWidth="17" className="stroke-slate-100 dark:stroke-zinc-800" />
                   {segs.map((s) => (
                     <circle
                       key={s.key}
                       cx="60" cy="60" r={R} fill="none"
-                      stroke={s.color} strokeWidth="16" strokeLinecap="butt"
-                      strokeDasharray={`${Math.max(0, s.dash - 2)} ${CIRC - Math.max(0, s.dash - 2)}`}
+                      stroke={s.color} strokeWidth="17" strokeLinecap="butt"
+                      strokeDasharray={`${Math.max(0, s.dash - 2.5)} ${CIRC - Math.max(0, s.dash - 2.5)}`}
                       strokeDashoffset={s.offset}
                     />
                   ))}
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-xl font-extrabold tabular-nums text-slate-900 dark:text-white">{stats.total}</span>
+                  <span className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">{stats.total}</span>
                   <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Tasks</span>
                 </div>
               </div>
-              <ul className="min-w-0 flex-1 space-y-1">
+              <ul className="min-w-0 flex-1 space-y-2">
                 {stats.dist.map((d) => (
                   <li key={d.key}>
                     <button
@@ -585,12 +657,20 @@ export function TaskProgressOverview({
                         else if (d.key === 'others') { setSelected(null); onSelectStage?.(null); }
                         else pickStage(d.key as StageKey);
                       }}
-                      className="flex w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-[11px] font-medium text-slate-600 transition hover:bg-slate-50 dark:text-zinc-300 dark:hover:bg-zinc-800/60"
+                      className="group flex w-full items-center gap-2 rounded-md px-1 py-0.5 text-left transition hover:bg-slate-50 dark:hover:bg-zinc-800/60"
                     >
-                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: d.color }} />
-                      <span className="min-w-0 flex-1 truncate">{d.label}</span>
-                      <span className="font-bold tabular-nums text-slate-800 dark:text-zinc-100">{d.value}</span>
-                      <span className="w-8 text-right text-[10px] tabular-nums text-slate-400 dark:text-zinc-500">{pct(d.value)}%</span>
+                      <span className="flex min-w-[118px] shrink-0 items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-zinc-300">
+                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: d.color }} />
+                        <span className="truncate">{d.label}</span>
+                      </span>
+                      <span className="w-11 shrink-0 text-right text-[11px] font-bold tabular-nums" style={{ color: d.color }}>{pct(d.value).toFixed(1)}%</span>
+                      <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                        <span className="block h-full rounded-full transition-all duration-500" style={{ width: `${Math.min(100, pct(d.value))}%`, background: d.color }} />
+                      </span>
+                      <span className="flex w-[52px] shrink-0 items-baseline justify-end gap-1">
+                        <span className="text-[11px] font-bold tabular-nums text-slate-800 dark:text-zinc-100">{d.value}</span>
+                        <span className="text-[9px] tabular-nums text-slate-400 dark:text-zinc-500">{pct(d.value).toFixed(1)}%</span>
+                      </span>
                     </button>
                   </li>
                 ))}
