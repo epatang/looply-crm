@@ -1104,6 +1104,7 @@ function TasksPageInner() {
           viewerRole={role}
           viewerId={user?.id}
           onSubmitApproval={(ids, routeTo) => submitApproval.mutate({ ids, routeTo })}
+          onBulkDelete={isAdmin ? (ids) => setDelTarget({ ids, label: `${ids.length} task${ids.length === 1 ? '' : 's'}` }) : undefined}
           onReview={(id, action, feedback) => reviewTask.mutate({ id, action, feedback })}
           hideCols={hideCols}
         />

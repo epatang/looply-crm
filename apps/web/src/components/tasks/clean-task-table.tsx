@@ -4,7 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
-  Check, ChevronDown, ChevronRight, Loader2, Lock, MoreHorizontal, Pencil, RotateCcw, ShieldCheck, Trash2, UserCheck, X,
+  Check, ChevronDown, ChevronRight, Loader2, Lock, MoreHorizontal, Pencil, RotateCcw, Trash2, X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { fullName } from '@/lib/format';
@@ -100,7 +100,7 @@ const tdCls = 'border-b border-slate-100 px-3 py-2.5 align-middle dark:border-sl
 
 export function CleanTaskTable({
   tasks, groupBy = 'tasklist', flat = true, users = [], canEdit,
-  viewerRole, viewerId, onEdit, onDelete, onStatus, onRetrieve, onReview, onSubmitApproval, hideCols,
+  viewerRole, viewerId, onEdit, onDelete, onStatus, onRetrieve, onReview, onSubmitApproval, onBulkDelete, hideCols,
 }: {
   tasks: any[];
   groupBy?: string;
@@ -115,24 +115,28 @@ export function CleanTaskTable({
   onRetrieve?: (t: any) => void;
   onReview?: (id: string, action: 'approve' | 'changes', feedback?: string) => void;
   onSubmitApproval?: (ids: string[], routeTo: 'strategist' | 'admin') => void;
+  onBulkDelete?: (ids: string[]) => void;
   hideCols?: Set<string>;
 }) {
   const isManagerViewer = isManagerRole(viewerRole);
-  const isStrategistViewer = viewerRole === 'strategist';
   const hidden = (c: string) => !!hideCols?.has(c);
   const colSpan = 8 - (['assignee', 'approval', 'priority', 'progress'] as const).filter(hidden).length;
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
-  const [completeSel, setCompleteSel] = useState<Set<string>>(new Set());
-  const [submitting, setSubmitting] = useState(false);
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
 
-  const toggleSel = (id: string) => setCompleteSel((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const sendForApproval = (routeTo: 'strategist' | 'admin') => {
-    const ids = [...completeSel];
-    if (!ids.length || !onSubmitApproval) return;
-    setSubmitting(true);
-    onSubmitApproval(ids, routeTo);
-    setCompleteSel(new Set());
-    setTimeout(() => setSubmitting(false), 800);
+  const allIds = useMemo(() => tasks.map((t) => t.id), [tasks]);
+  const allSelected = allIds.length > 0 && allIds.every((id) => sel.has(id));
+  const toggleSel = (id: string) => setSel((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const toggleAll = () => setSel(allSelected ? new Set() : new Set(allIds));
+  const clearSel = () => setSel(new Set());
+  const runBulk = (fn: (id: string) => void) => {
+    const ids = [...sel];
+    if (!ids.length) return;
+    setBusy(true);
+    ids.forEach(fn);
+    setSel(new Set());
+    setTimeout(() => setBusy(false), 800);
   };
 
   const groups = useMemo<ZGroup[]>(() => {
@@ -143,22 +147,16 @@ export function CleanTaskTable({
   const isOpen = (k: string) => openGroups[k] ?? true;
 
   const circleFor = (t: any) => {
-    if (isDone(t)) {
-      return (
-        <button type="button" title="Reopen task" onClick={() => onStatus?.(t.id, t.startDate || Number(t.actualHours) > 0 ? 'in_progress' : 'todo')}
-          className="flex h-[18px] w-[18px] items-center justify-center rounded-full border-2 border-emerald-600 bg-emerald-600 text-white transition hover:ring-2 hover:ring-emerald-400/70">
-          <Check className="h-2.5 w-2.5" strokeWidth={3} />
-        </button>
-      );
-    }
-    const selected = completeSel.has(t.id);
+    const selected = sel.has(t.id);
     return (
       <button
         type="button"
-        title={isManagerViewer ? 'Mark completed' : 'Select for approval'}
-        onClick={() => { if (isManagerViewer) onStatus?.(t.id, 'completed'); else toggleSel(t.id); }}
-        className={cn('h-[18px] w-[18px] rounded-full border-2 transition', selected ? 'border-emerald-600 bg-emerald-600' : 'border-slate-300 bg-white hover:border-emerald-500 dark:border-zinc-600 dark:bg-zinc-900', selected && 'ring-2 ring-emerald-400/60')}
-      />
+        title={selected ? 'Deselect task' : 'Select task'}
+        onClick={() => toggleSel(t.id)}
+        className={cn('flex h-[18px] w-[18px] items-center justify-center rounded-full border-2 transition', selected ? 'border-emerald-600 bg-emerald-600 text-white ring-2 ring-emerald-400/60' : 'border-slate-300 bg-transparent hover:border-emerald-500 dark:border-slate-600 dark:bg-transparent')}
+      >
+        {selected && <Check className="h-2.5 w-2.5" strokeWidth={3.5} />}
+      </button>
     );
   };
 
@@ -170,7 +168,7 @@ export function CleanTaskTable({
     const assignees: any[] = t.assignees ?? [];
     const owner = assignees[0]?.user ?? assignees[0];
     return (
-      <tr key={t.id} className="group/row transition-colors hover:bg-slate-50/70 dark:hover:bg-zinc-900/40">
+      <tr key={t.id} className={cn('group/row transition-colors hover:bg-slate-50/70 dark:hover:bg-zinc-900/40', sel.has(t.id) && 'bg-emerald-50/50 dark:bg-emerald-950/20')}>
         <td className={cn(tdCls, 'w-[150px] min-w-[150px]')}>
           <div className="flex items-center gap-2">
             {circleFor(t)}
@@ -230,29 +228,44 @@ export function CleanTaskTable({
 
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      {(completeSel.size > 0 && (isStrategistViewer || !isManagerViewer)) && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-500/25 dark:bg-amber-500/10">
-          <span className="text-[11px] font-bold tabular-nums text-amber-800 dark:text-amber-300">{completeSel.size} task{completeSel.size === 1 ? '' : 's'} selected · Send for Approval</span>
-          {viewerRole !== 'admin' && viewerRole !== 'manager' && (
-            <>
-              {!isStrategistViewer && (
-                <button type="button" disabled={submitting} onClick={() => sendForApproval('strategist')} className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-emerald-700 disabled:opacity-50">
-                  {submitting ? <Loader2 className="h-3 w-3 animate-spin" /> : <UserCheck className="h-3 w-3" />} Send to Strategist
-                </button>
-              )}
-              <button type="button" disabled={submitting} onClick={() => sendForApproval('admin')} className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-slate-700 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white">
-                {submitting ? <Loader2 className="h-3 w-3 animate-spin" /> : <ShieldCheck className="h-3 w-3" />} Send to Admin
+      {sel.size > 0 && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-emerald-200 bg-emerald-50/70 px-3 py-2 dark:border-emerald-500/25 dark:bg-emerald-500/10">
+          <span className="flex items-center gap-1.5 text-[11px] font-bold tabular-nums text-emerald-800 dark:text-emerald-300">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" /> {sel.size} Selected
+          </span>
+          <div className="ml-auto flex items-center gap-1.5">
+            <button type="button" disabled={busy || !onStatus} onClick={() => runBulk((id) => onStatus?.(id, 'completed'))} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50">
+              {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />} Complete
+            </button>
+            <button type="button" disabled={busy || !onStatus} onClick={() => runBulk((id) => onStatus?.(id, 'changes_requested'))} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-100 disabled:opacity-50 dark:border-rose-800 dark:bg-rose-950/30 dark:text-rose-400 dark:hover:bg-rose-950/50">
+              <X className="h-3 w-3" /> Reject
+            </button>
+            {onBulkDelete && (
+              <button type="button" disabled={busy} onClick={() => { const ids = [...sel]; setSel(new Set()); onBulkDelete(ids); }} className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50 dark:border-red-800 dark:bg-slate-900 dark:text-red-400 dark:hover:bg-red-950/30">
+                <Trash2 className="h-3 w-3" /> Delete
               </button>
-            </>
-          )}
-          <button type="button" onClick={() => setCompleteSel(new Set())} className="ml-auto inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-bold text-slate-500 hover:bg-white/70 dark:text-zinc-400"><X className="h-3 w-3" /> Cancel</button>
+            )}
+            <button type="button" onClick={clearSel} className="p-1 text-slate-400 transition hover:text-slate-600 dark:hover:text-zinc-200" aria-label="Clear selection"><X className="h-4 w-4" /></button>
+          </div>
         </div>
       )}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[960px] border-collapse text-[12px]">
           <thead>
             <tr>
-              <th className={cn(thCls, 'w-[150px] min-w-[150px]')}><span className="flex items-center gap-1">Task <ChevronDown className="h-3 w-3 rotate-180" /></span></th>
+              <th className={cn(thCls, 'w-[150px] min-w-[150px]')}>
+                <span className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    title={allSelected ? 'Deselect all' : 'Select all'}
+                    onClick={toggleAll}
+                    className={cn('flex h-[15px] w-[15px] items-center justify-center rounded-full border-2 transition', allSelected ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300 bg-transparent hover:border-emerald-500 dark:border-slate-600')}
+                  >
+                    {allSelected && <Check className="h-2 w-2" strokeWidth={4} />}
+                  </button>
+                  Task <ChevronDown className="h-3 w-3 rotate-180" />
+                </span>
+              </th>
               {!hidden('assignee') && <th className={cn(thCls, 'w-[150px] min-w-[150px]')}>Assignee</th>}
               <th className={cn(thCls, 'w-[130px] min-w-[130px]')}>Status</th>
               {!hidden('approval') && <th className={cn(thCls, 'w-[130px] min-w-[130px]')}>Approval</th>}
