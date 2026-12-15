@@ -23,6 +23,7 @@ import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { TaskSubtasksBuilder, subtaskTitles, type SubtaskDraft } from '@/components/task-subtasks-builder';
 import { TASK_WORKFLOWS } from '@/lib/task-workflows';
 import { UserAvatar } from '@/components/ui/user-avatar';
+import { cn } from '@/lib/utils';
 import Link from 'next/link';
 
 const STATUS_COLUMNS = ['todo', 'in_progress', 'in_review', 'changes_requested', 'completed'];
@@ -151,6 +152,9 @@ function TasksPageInner() {
   const [dueFrom, setDueFrom] = useState('');
   const [dueTo, setDueTo] = useState('');
   const [showDateFilter, setShowDateFilter] = useState(false);
+  const [showCols, setShowCols] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const [hideCols, setHideCols] = useState<Set<string>>(new Set());
   const [workflowChoice, setWorkflowChoice] = useState<'standard' | 'review' | 'client'>('review');
   const approvalView: 'all' | 'toApprove' | 'raised' =
     searchParams.get('approval') === 'toApprove' ? 'toApprove' : searchParams.get('approval') === 'raised' ? 'raised' : 'all';
@@ -804,31 +808,6 @@ function TasksPageInner() {
           <p className="text-sm text-slate-500 dark:text-zinc-400 mt-1">Manage and monitor work across the organization</p>
         </div>
         <div className="flex w-full flex-wrap items-center gap-1.5 animate-slide-in-right sm:w-auto sm:gap-2">
-          <Button
-            onClick={() => router.push('/creative?new=1')}
-            className="gradient-brand-btn h-8 whitespace-nowrap rounded-xl border-0 px-2.5 text-xs text-white shadow-md shadow-brand-500/25 btn-micro sm:px-4"
-            title="Submit a deliverable for Admin approval (paste screenshots, upload video/PDF/Excel)"
-          >
-            <Plus className="mr-1 h-4 w-4" /> Task Approval
-          </Button>
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={openIndividualModal}
-              title="Create a private 1-on-1 task visible only to Admin and one employee"
-              className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-emerald-600/70 bg-white px-3.5 py-2 text-sm font-medium text-emerald-700 transition hover:bg-emerald-50 dark:bg-zinc-900 dark:text-emerald-300 dark:hover:bg-emerald-950/30"
-            >
-              <Lock className="h-4 w-4" /> Individual Task
-            </button>
-          )}
-          <div className="flex rounded-xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-0.5 shadow-sm smooth-transition hover:shadow-md">
-            <button onClick={() => setView('list')} className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 active:scale-95 btn-micro sm:px-3 ${view === 'list' ? 'bg-gray-900 text-white shadow-md' : 'text-gray-500 dark:text-zinc-400 hover:text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:bg-[#1B1B1D]'}`}>
-              <List className="h-3.5 w-3.5" /> List
-            </button>
-            <button onClick={() => setView('kanban')} className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 active:scale-95 btn-micro sm:px-3 ${view === 'kanban' ? 'bg-gray-900 text-white shadow-md' : 'text-gray-500 dark:text-zinc-400 hover:text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:bg-[#1B1B1D]'}`}>
-              <LayoutGrid className="h-3.5 w-3.5" /> Kanban
-            </button>
-          </div>
           {/* Date-range filter pill */}
           <div className="relative">
             <button
@@ -959,38 +938,56 @@ function TasksPageInner() {
             <option value="cancelled">Cancelled</option>
           </select>
           {/* Status filter is the single source of truth: All hides completed; Completed shows the archive */}
-          <select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
-            <option value="all">All Teams</option>
-            {teamDepartmentOptions.map((o) => (
-              <option key={o.key} value={o.value} disabled={o.disabled}>{o.label}</option>
-            ))}
-          </select>
-          {groupTab !== 'project' && (
-            <select value={projectId} onChange={(e) => setProjectId(e.target.value)} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
-              <option value="all">All Clients / Projects</option>
-              {(projects?.projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-          )}
-          <button
-            type="button"
-            onClick={() => setIndOnly((v) => !v)}
-            title="Show only private 1-on-1 individual tasks visible to you"
-            className={`flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition ${indOnly ? 'border-violet-500 bg-violet-600 text-white shadow-sm' : 'border-violet-200 bg-violet-50/70 text-violet-700 hover:bg-violet-50 dark:border-violet-500/40 dark:bg-violet-500/10 dark:text-violet-300 dark:hover:bg-violet-500/20'}`}
-          >
-            <Lock className="h-3.5 w-3.5" /> Individual Tasks ({indCount})
-          </button>
-          <button
-            type="button"
-            onClick={() => setSelfOnly((v) => !v)}
-            className={`ml-auto flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition ${selfOnly ? 'border-[#059669] bg-[#059669] text-white shadow-sm' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'}`}
-          >
-            <UserCheck className="h-3.5 w-3.5" /> Self Assigned ({selfCount})
-          </button>
-          <span className="hidden items-center gap-3 text-[10.5px] font-bold text-slate-400 lg:flex">
-            <button type="button" className="transition hover:text-emerald-600 dark:text-emerald-400">Automation</button>
-            <span className="text-slate-200">|</span>
-            <button type="button" className="transition hover:text-emerald-600 dark:text-emerald-400">Web Form</button>
-          </span>
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
+            <div className="relative">
+              <button type="button" onClick={() => { setShowCols((v) => !v); setShowFilters(false); }} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 shadow-sm transition hover:border-emerald-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+                Columns <ChevronDown className="h-3 w-3 text-slate-400" />
+              </button>
+              {showCols && (
+                <div className="absolute right-0 top-full z-40 mt-1.5 w-44 rounded-xl border border-slate-200 bg-white p-2 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
+                  <p className="px-1 pb-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">Toggle columns</p>
+                  {(['assignee', 'approval', 'priority', 'progress'] as const).map((c) => (
+                    <label key={c} className="flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:text-zinc-300 dark:hover:bg-zinc-800">
+                      <input
+                        type="checkbox"
+                        checked={!hideCols.has(c)}
+                        onChange={() => setHideCols((s) => { const n = new Set(s); n.has(c) ? n.delete(c) : n.add(c); return n; })}
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600"
+                      />
+                      {c === 'assignee' ? 'Assignee' : c === 'approval' ? 'Approval' : c === 'priority' ? 'Priority' : 'Progress'}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="relative">
+              <button type="button" onClick={() => { setShowFilters((v) => !v); setShowCols(false); }} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 shadow-sm transition hover:border-emerald-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+                Filters <ChevronDown className="h-3 w-3 text-slate-400" />
+              </button>
+              {showFilters && (
+                <div className="absolute right-0 top-full z-40 mt-1.5 w-52 rounded-xl border border-slate-200 bg-white p-2 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
+                  <p className="px-1 pb-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">Quick filters</p>
+                  {([
+                    ['all', 'All statuses'],
+                    ['active', 'Active only'],
+                    ['done', 'Completed'],
+                    ['overdue', 'Overdue'],
+                  ] as const).map(([k, label]) => (
+                    <button key={k} type="button" onClick={() => { setQuick(k === 'all' ? null : k); setShowFilters(false); }} className={cn('flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-medium transition', (k === 'all' ? !quick : effectiveQuick === k) ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'text-slate-600 hover:bg-slate-50 dark:text-zinc-300 dark:hover:bg-zinc-800')}>
+                      {label}{(k === 'all' ? !quick : effectiveQuick === k) && <CheckCircle2 className="h-3.5 w-3.5" />}
+                    </button>
+                  ))}
+                  <div className="my-1.5 border-t border-slate-100 dark:border-zinc-800" />
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:text-zinc-300 dark:hover:bg-zinc-800">
+                    <input type="checkbox" checked={selfOnly} onChange={(e) => setSelfOnly(e.target.checked)} className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600" /> Self Assigned
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:text-zinc-300 dark:hover:bg-zinc-800">
+                    <input type="checkbox" checked={indOnly} onChange={(e) => setIndOnly(e.target.checked)} className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600" /> Individual Tasks
+                  </label>
+                </div>
+              )}
+            </div>
+          </div>
         </CardContent>
       </Card>
 
@@ -1055,6 +1052,7 @@ function TasksPageInner() {
           viewerId={user?.id}
           onSubmitApproval={(ids, routeTo) => submitApproval.mutate({ ids, routeTo })}
           onReview={(id, action, feedback) => reviewTask.mutate({ id, action, feedback })}
+          hideCols={hideCols}
         />
       ) : (
         <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 stagger-fade-in">

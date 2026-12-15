@@ -290,6 +290,52 @@ export function TaskProgressOverview({
           </span>
         </div>
 
+        {!compact ? (
+          /* Clean emerald completion-trend area chart (dashboard) */
+          (() => {
+            const CW = 600, CH = 170, CLEFT = 44, CRIGHT = 584, CTOP = 16, CBOT = 142, CPLOT = CBOT - CTOP;
+            const cx = (i: number, n: number) => CLEFT + (i / Math.max(1, n - 1)) * (CRIGHT - CLEFT);
+            const cy = (pct: number) => CBOT - (Math.max(0, Math.min(100, pct)) / 100) * CPLOT;
+            const trend = stats.series.map((s) => (s.value / paceDenom) * 100);
+            const pts = trend.map((v, i) => [cx(i, trend.length), cy(v)] as [number, number]);
+            const line = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+            const area = `${line} L${pts[pts.length - 1][0].toFixed(1)},${CBOT} L${pts[0][0].toFixed(1)},${CBOT} Z`;
+            const [lx, ly] = pts[pts.length - 1];
+            const badge = `${pctDone}%`;
+            const bw = badge.length * 6 + 14;
+            return (
+              <div className="flex min-h-[150px] flex-1 flex-col justify-end">
+                <svg viewBox={`0 0 ${CW} ${CH}`} className="h-auto w-full" role="img" aria-label={`Task completion trend: ${pctDone}%`}>
+                  <defs>
+                    <linearGradient id="tcGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#10B981" stopOpacity="0.28" />
+                      <stop offset="100%" stopColor="#10B981" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  {[0, 25, 50, 75, 100].map((t) => (
+                    <g key={t}>
+                      <line x1={CLEFT} x2={CRIGHT} y1={cy(t)} y2={cy(t)} strokeWidth="0.75" strokeDasharray="3 3" className="stroke-slate-200 dark:stroke-zinc-700" />
+                      <text x={CLEFT - 6} y={cy(t) + 3} textAnchor="end" fontSize="9" fontWeight="600" className="fill-slate-400 dark:fill-zinc-500">{t}%</text>
+                    </g>
+                  ))}
+                  <path d={area} fill="url(#tcGrad)" />
+                  <path d={line} fill="none" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx={lx} cy={ly} r="8" fill="#059669" opacity="0.18" />
+                  <circle cx={lx} cy={ly} r="4" fill="#059669" stroke="#fff" strokeWidth="1.5" />
+                  <g>
+                    <rect x={Math.min(Math.max(lx - bw / 2, CLEFT), CRIGHT - bw)} y={Math.max(2, ly - 24)} width={bw} height="16" rx="8" fill="#059669" />
+                    <text x={Math.min(Math.max(lx, CLEFT + bw / 2), CRIGHT - bw / 2)} y={Math.max(2, ly - 24) + 11.5} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#fff">{badge}</text>
+                  </g>
+                  {stats.series.map((s, i) => (i % 3 === 0 || i === stats.series.length - 1) && (
+                    <text key={i} x={cx(i, stats.series.length)} y={CH - 8} textAnchor="middle" fontSize="8.5" fontWeight="500" className="fill-slate-400 dark:fill-zinc-500">
+                      {s.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                    </text>
+                  ))}
+                </svg>
+              </div>
+            );
+          })()
+        ) : (<>
         {/* 3-column mini-metric strip */}
         <div className="my-2 grid grid-cols-3 gap-1.5">
           <div className="min-w-0 rounded-lg bg-[#F4F4F5] px-2 py-1.5 dark:bg-[#18181B] sm:px-3">
@@ -403,6 +449,7 @@ export function TaskProgressOverview({
           <span className="flex items-center gap-1"><span className="h-0 w-2.5 border-t border-dashed" style={{ borderColor: 'var(--chart-target)' }} /> Target</span>
           <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-[2px]" style={{ background: 'var(--chart-bar)' }} /> Daily Output</span>
         </div>
+        </>)}
       </div>
       )}
 
@@ -497,7 +544,7 @@ export function TaskProgressOverview({
 
       {/* Task Status Distribution — donut + legend (dashboard 2-card layout) */}
       {!compact && showVelocity && (() => {
-        const R = 52, CIRC = 2 * Math.PI * R;
+        const R = 50, CIRC = 2 * Math.PI * R;
         let acc = 0;
         const segs = stats.dist.filter((d) => d.value > 0).map((d) => {
           const frac = stats.total ? d.value / stats.total : 0;
@@ -509,19 +556,25 @@ export function TaskProgressOverview({
         return (
           <div className={cn(WHITE_CARD, 'order-2')} style={{ width: '100%', minWidth: 0 }}>
             <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 sm:text-[11px]">Task Status Distribution</p>
-            <div className="mt-2 flex flex-1 items-center gap-4">
-              <svg viewBox="0 0 120 120" className="h-28 w-28 shrink-0 -rotate-90" role="img" aria-label="Task status distribution">
-                <circle cx="60" cy="60" r={R} fill="none" strokeWidth="14" className="stroke-slate-100 dark:stroke-zinc-800" />
-                {segs.map((s) => (
-                  <circle
-                    key={s.key}
-                    cx="60" cy="60" r={R} fill="none"
-                    stroke={s.color} strokeWidth="14" strokeLinecap="butt"
-                    strokeDasharray={`${Math.max(0, s.dash - 1.5)} ${CIRC - Math.max(0, s.dash - 1.5)}`}
-                    strokeDashoffset={s.offset}
-                  />
-                ))}
-              </svg>
+            <div className="mt-2 flex flex-1 items-center gap-5">
+              <div className="relative h-32 w-32 shrink-0">
+                <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" role="img" aria-label="Task status distribution">
+                  <circle cx="60" cy="60" r={R} fill="none" strokeWidth="16" className="stroke-slate-100 dark:stroke-zinc-800" />
+                  {segs.map((s) => (
+                    <circle
+                      key={s.key}
+                      cx="60" cy="60" r={R} fill="none"
+                      stroke={s.color} strokeWidth="16" strokeLinecap="butt"
+                      strokeDasharray={`${Math.max(0, s.dash - 2)} ${CIRC - Math.max(0, s.dash - 2)}`}
+                      strokeDashoffset={s.offset}
+                    />
+                  ))}
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-xl font-extrabold tabular-nums text-slate-900 dark:text-white">{stats.total}</span>
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Tasks</span>
+                </div>
+              </div>
               <ul className="min-w-0 flex-1 space-y-1">
                 {stats.dist.map((d) => (
                   <li key={d.key}>

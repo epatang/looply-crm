@@ -100,7 +100,7 @@ const tdCls = 'border-b border-slate-100 px-3 py-2.5 align-middle dark:border-sl
 
 export function CleanTaskTable({
   tasks, groupBy = 'tasklist', flat = true, users = [], canEdit,
-  viewerRole, viewerId, onEdit, onDelete, onStatus, onRetrieve, onReview, onSubmitApproval,
+  viewerRole, viewerId, onEdit, onDelete, onStatus, onRetrieve, onReview, onSubmitApproval, hideCols,
 }: {
   tasks: any[];
   groupBy?: string;
@@ -115,9 +115,12 @@ export function CleanTaskTable({
   onRetrieve?: (t: any) => void;
   onReview?: (id: string, action: 'approve' | 'changes', feedback?: string) => void;
   onSubmitApproval?: (ids: string[], routeTo: 'strategist' | 'admin') => void;
+  hideCols?: Set<string>;
 }) {
   const isManagerViewer = isManagerRole(viewerRole);
   const isStrategistViewer = viewerRole === 'strategist';
+  const hidden = (c: string) => !!hideCols?.has(c);
+  const colSpan = 8 - (['assignee', 'approval', 'priority', 'progress'] as const).filter(hidden).length;
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [completeSel, setCompleteSel] = useState<Set<string>>(new Set());
   const [submitting, setSubmitting] = useState(false);
@@ -183,7 +186,7 @@ export function CleanTaskTable({
             </div>
           </div>
         </td>
-        <td className={cn(tdCls, 'w-[150px] min-w-[150px]')}>
+        {!hidden('assignee') && <td className={cn(tdCls, 'w-[150px] min-w-[150px]')}>
           {owner ? (
             <span className="flex items-center gap-1.5">
               <UserAvatar name={fullName(owner)} src={owner.avatar ?? owner.avatarUrl ?? owner.image ?? owner.profilePicture} className="h-6 w-6 text-[8px]" />
@@ -193,31 +196,31 @@ export function CleanTaskTable({
               </span>
             </span>
           ) : <span className="text-xs text-zinc-400 dark:text-zinc-500">Unassigned</span>}
-        </td>
+        </td>}
         <td className={cn(tdCls, 'w-[130px] min-w-[130px]')}>
           <StatusBadgePopover task={t} isManagerViewer={isManagerViewer} viewerRole={viewerRole} viewerId={viewerId} onStatus={onStatus} onReview={onReview} />
         </td>
-        <td className={cn(tdCls, 'w-[130px] min-w-[130px]')}>
+        {!hidden('approval') && <td className={cn(tdCls, 'w-[130px] min-w-[130px]')}>
           <span className={cn('inline-flex rounded-md px-2 py-0.5 text-[10.5px] font-bold ring-1 ring-inset', appr.cls)}>{appr.label}</span>
-        </td>
-        <td className={cn(tdCls, 'w-[100px] min-w-[100px]')}>
+        </td>}
+        {!hidden('priority') && <td className={cn(tdCls, 'w-[100px] min-w-[100px]')}>
           <span className={cn('inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10.5px] font-bold', pri.cls)}>
             <span className="flex items-end gap-px"><span className="h-1.5 w-0.5 rounded bg-current" /><span className="h-2.5 w-0.5 rounded bg-current" /><span className="h-3.5 w-0.5 rounded bg-current" /></span>
             {pri.label}
           </span>
-        </td>
+        </td>}
         <td className={cn(tdCls, 'w-[130px] min-w-[130px] whitespace-nowrap')}>
           <span className="text-[12px] font-medium text-slate-600 dark:text-zinc-300">{due.date}</span>
           {due.sub && <span className={cn('block text-[10px]', due.subCls)}>{due.sub}</span>}
         </td>
-        <td className={cn(tdCls, 'w-[130px] min-w-[130px]')}>
+        {!hidden('progress') && <td className={cn(tdCls, 'w-[130px] min-w-[130px]')}>
           <div className="flex items-center gap-2">
             <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-200 dark:bg-zinc-700">
               <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${Math.max(pct > 0 ? 4 : 0, pct)}%` }} />
             </div>
             <span className="text-[11px] font-bold tabular-nums text-slate-600 dark:text-zinc-300">{pct}%</span>
           </div>
-        </td>
+        </td>}
         <td className={cn(tdCls, 'w-[44px] min-w-[44px] text-right')}>
           <RowMenu task={t} canEdit={canEdit} onEdit={onEdit} onDelete={onDelete} onRetrieve={onRetrieve} />
         </td>
@@ -250,12 +253,12 @@ export function CleanTaskTable({
           <thead>
             <tr>
               <th className={cn(thCls, 'w-[150px] min-w-[150px]')}><span className="flex items-center gap-1">Task <ChevronDown className="h-3 w-3 rotate-180" /></span></th>
-              <th className={cn(thCls, 'w-[150px] min-w-[150px]')}>Assignee</th>
+              {!hidden('assignee') && <th className={cn(thCls, 'w-[150px] min-w-[150px]')}>Assignee</th>}
               <th className={cn(thCls, 'w-[130px] min-w-[130px]')}>Status</th>
-              <th className={cn(thCls, 'w-[130px] min-w-[130px]')}>Approval</th>
-              <th className={cn(thCls, 'w-[100px] min-w-[100px]')}>Priority</th>
+              {!hidden('approval') && <th className={cn(thCls, 'w-[130px] min-w-[130px]')}>Approval</th>}
+              {!hidden('priority') && <th className={cn(thCls, 'w-[100px] min-w-[100px]')}>Priority</th>}
               <th className={cn(thCls, 'w-[130px] min-w-[130px]')}>Due Date</th>
-              <th className={cn(thCls, 'w-[130px] min-w-[130px]')}>Progress</th>
+              {!hidden('progress') && <th className={cn(thCls, 'w-[130px] min-w-[130px]')}>Progress</th>}
               <th className={cn(thCls, 'w-[44px] min-w-[44px]')}></th>
             </tr>
           </thead>
@@ -266,7 +269,7 @@ export function CleanTaskTable({
                 <Fragment key={g.key}>
                   {showGroupChrome && (
                     <tr className="bg-slate-50/80 dark:bg-slate-900/60">
-                      <td className={tdCls} colSpan={8}>
+                      <td className={tdCls} colSpan={colSpan}>
                         <button type="button" onClick={() => setOpenGroups((m) => ({ ...m, [g.key]: !open }))} className="flex items-center gap-1.5 text-[12px] font-extrabold text-slate-800 hover:text-emerald-700 dark:text-zinc-100">
                           {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
                           {g.label} <span className="font-semibold text-slate-500 dark:text-zinc-400">({g.tasks.length})</span>
@@ -279,7 +282,7 @@ export function CleanTaskTable({
               );
             })}
             {tasks.length === 0 && (
-              <tr><td colSpan={8} className="px-4 py-10 text-center text-sm text-slate-400 dark:text-zinc-500">No tasks match the current filters.</td></tr>
+              <tr><td colSpan={colSpan} className="px-4 py-10 text-center text-sm text-slate-400 dark:text-zinc-500">No tasks match the current filters.</td></tr>
             )}
           </tbody>
         </table>

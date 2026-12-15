@@ -121,7 +121,7 @@ export function StatusBadgePopover({
                 onClick={approve}
                 className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold text-emerald-600 transition hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
               >
-                <CheckCircle2 className="h-4 w-4" /> Approve
+                <CheckCircle2 className="h-4 w-4" /> Approve Task
               </button>
               {rejecting ? (
                 <div className="px-1 pb-1">
@@ -149,7 +149,7 @@ export function StatusBadgePopover({
             </>
           )}
           <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
-          <p className="px-3 pb-1 pt-1 text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Move to</p>
+          <p className="px-3 pb-1 pt-1 text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Change Status:</p>
           {QUICK_STATUSES.map((s) => (
             <button
               key={s.key}
