@@ -96,7 +96,7 @@ export function WorkspaceHeader({ onOpenMenu, compact = false, range = 'this', o
     const item = findNavItem(role, pathname);
     const Icon = item?.icon ?? LayoutGrid;
     return (
-      <header className="relative z-20 flex items-center gap-3 border-b border-[#E5E1F2] px-4 py-3 sm:px-6">
+      <header className="relative z-20 flex min-h-[60px] touch-manipulation items-center gap-3 border-b border-[#E5E1F2] px-3 pb-3 pt-[max(env(safe-area-inset-top),10px)] sm:px-6">
         <MenuButton onClick={onOpenMenu} />
         <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F3F1FA] text-[#6D5DF6] sm:flex">
           <Icon className="h-[18px] w-[18px]" />
@@ -180,9 +180,10 @@ function FullHeader({
 
   return (
     <header className="relative z-20 border-b border-[#E5E1F2]">
-      {/* Mobile (<lg): compact top bar + dashboard strip */}
-      <div className="px-4 pt-4 sm:px-6 lg:hidden">
-        <div className="flex items-center justify-between gap-3">
+      {/* Mobile (<lg): compact top bar + dashboard strip — clears the iOS
+          status bar/notch via env(safe-area-inset-top) with 40px tap targets */}
+      <div className="px-3 pt-[max(env(safe-area-inset-top),10px)] sm:px-6 lg:hidden">
+        <div className="flex min-h-[60px] touch-manipulation items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
             <MenuButton onClick={onOpenMenu} />
             <Link href={home} className="flex items-center" aria-label="Looply home">

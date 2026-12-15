@@ -185,7 +185,7 @@ export function NotificationsMenu() {
           <motion.div
             {...popover}
             style={{ transformOrigin: 'top right' }}
-            className="absolute right-0 mt-2 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-white/70 bg-white/95 dark:bg-[#111113]/95 shadow-[0_30px_70px_-25px_rgba(17,24,39,0.45)] ring-1 ring-gray-900/5 backdrop-blur-xl"
+            className="fixed inset-x-3 top-[calc(max(env(safe-area-inset-top),10px)+76px)] z-50 max-h-[75vh] touch-manipulation overflow-hidden rounded-2xl border border-white/70 bg-white/95 shadow-[0_30px_70px_-25px_rgba(17,24,39,0.45)] ring-1 ring-gray-900/5 backdrop-blur-xl dark:bg-[#111113]/95 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[400px] sm:max-h-none"
           >
             <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
               <div>
@@ -250,7 +250,7 @@ export function NotificationsMenu() {
                 </motion.div>
               )}
             </div>
-            <div className="flex items-center justify-between border-t border-gray-100 px-4 py-2.5">
+            <div className="flex max-h-[45vh] flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-gray-100 px-4 py-2.5 sm:max-h-none">
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => setSoundMuted(toggleNotifyMuted())}
