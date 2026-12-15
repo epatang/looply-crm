@@ -473,9 +473,6 @@ export default function IndividualTasksPage() {
                     <span className="inline-flex items-center gap-1 rounded-full border border-violet-200/70 bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300">
                       <Lock className="h-2.5 w-2.5" /> Individual Task
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-full border border-violet-200/70 bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300">
-                      <UserCheck className="h-2.5 w-2.5" /> Private · Only Admin &amp; {ownerName}
-                    </span>
                   </span>
                   <span className="flex items-center gap-1.5">
                     <StatusBadge status={t.status} />

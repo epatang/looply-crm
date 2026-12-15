@@ -8,7 +8,6 @@ import {
   ListChecks, Trash2, X,
   Check, Send, UserCheck, ShieldCheck, Loader2, RotateCcw, Lock,
 } from 'lucide-react';
-import { PrivateTaskBadge } from '@/components/tasks/private-task-badge';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
 import { EmployeeTaskProgressWidget } from '@/components/employee-task-progress';
 import { fmtDate, fullName } from '@/lib/format';
@@ -407,9 +406,6 @@ function ZohoTaskGridImpl({
                                 );
                               })()}
                             </span>
-                            {t.isIndividual && (
-                              <PrivateTaskBadge task={t} className="mt-0.5" />
-                            )}
                             {(t.isSelfTask || (t.createdById === viewerId && (t.assignees ?? []).some((a: any) => (a.userId ?? a.user?.id) === viewerId))) && (
                               <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-1.5 py-px text-[9px] font-bold text-[#047857] ring-1 ring-inset ring-[#A7F3D0] dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/30">Self Assigned</span>
                             )}

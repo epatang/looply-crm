@@ -22,7 +22,6 @@ import { AssigneePopoverSelect } from '@/components/ui/assignee-popover-select';
 import { useToast, errorMessage } from '@/components/ui/toast';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { TaskSubtasksBuilder, subtaskTitles, type SubtaskDraft } from '@/components/task-subtasks-builder';
-import { PrivateTaskBadge } from '@/components/tasks/private-task-badge';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import Link from 'next/link';
 
@@ -995,7 +994,6 @@ function TasksPageInner() {
                     >
                       <Link href={`/tasks/${task.id}`} className="block">
                         <p className="text-[13px] font-semibold text-gray-900 dark:text-zinc-100 leading-snug pr-6">{task.title}</p>
-                        {task.isIndividual && <PrivateTaskBadge task={task} className="mt-1" />}
                         <p className="text-[11px] text-gray-400 dark:text-zinc-500 mt-1">{task.taskNumber}</p>
                         <div className="mt-2.5 flex items-center justify-between">
                           <PriorityBadge priority={task.priority} />
