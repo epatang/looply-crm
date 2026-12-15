@@ -93,6 +93,7 @@ export function TaskProgressOverview({
     const counts: Record<StageKey, number> = { todo: 0, progress: 0, review: 0, done: 0 };
     let weighted = 0;
     let overdue = 0;
+    let overdueTodo = 0;
     let active = 0;
     let closedSprint = 0;
     let dueWeek = 0;
@@ -113,7 +114,7 @@ export function TaskProgressOverview({
     for (const t of tasks) {
       counts[bucket(t)]++;
       weighted += pctOf(t);
-      if (isOverdueTask(t)) overdue++;
+      if (isOverdueTask(t)) { overdue++; if (bucket(t) === 'todo') overdueTodo++; }
       if (!DONE.includes(t.status)) {
         active++;
         if (t.deadline) {
@@ -155,8 +156,19 @@ export function TaskProgressOverview({
       if (['in_review', 'client_review'].includes(t.status) || (t.creativeStage ?? 0) >= 2) review++;
       else inProg++;
     }
+    // Donut distribution: completed / in-progress / pending review / to-do / overdue / others
+    const dTodo = Math.max(0, counts.todo - overdueTodo);
+    const dOthers = Math.max(0, total - counts.done - inProg - review - dTodo - overdue);
+    const dist = [
+      { key: 'done', label: 'Completed', color: '#10B981', value: counts.done },
+      { key: 'progress', label: 'In Progress', color: '#3B82F6', value: inProg },
+      { key: 'review', label: 'Pending Review', color: '#F59E0B', value: review },
+      { key: 'todo', label: 'To Do', color: '#94A3B8', value: dTodo },
+      { key: 'overdue', label: 'Overdue', color: '#F43F5E', value: overdue },
+      { key: 'others', label: 'Others', color: '#A78BFA', value: dOthers },
+    ];
     return {
-      counts, series,
+      counts, series, dist,
       seg: { done: counts.done, active: inProg, review, overdue },
       weightedPct: total ? Math.round(weighted / total) : 0,
       slaPct: total ? Math.round(((total - overdue) / total) * 100) : 100,
@@ -260,14 +272,14 @@ export function TaskProgressOverview({
   ];
 
   return (
-    <div className={cn('grid w-full min-w-0 grid-cols-1 items-stretch gap-4', compact ? 'gap-3 lg:grid-cols-2' : showVelocity ? 'md:grid-cols-12' : 'lg:grid-cols-[minmax(0,1fr)_210px]')}>
-      {/* Task Velocity & Pace (white + obsidian + emerald) — right column */}
+    <div className={cn('grid w-full min-w-0 grid-cols-1 items-stretch gap-4', compact ? 'gap-3 lg:grid-cols-2' : showVelocity ? 'lg:grid-cols-2' : 'lg:grid-cols-[minmax(0,1fr)_210px]')}>
+      {/* Task Completion trend — left card */}
       {showVelocity && (
-      <div className={cn('relative order-3 flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-3 text-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:text-[#FAFAFA] sm:p-4 md:col-span-5')} style={{ width: '100%', minWidth: 0 }}>
+      <div className={cn('relative order-1 flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-3 text-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:text-[#FAFAFA] sm:p-4')} style={{ width: '100%', minWidth: 0 }}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-baseline gap-2">
-            <h3 className="shrink-0 text-[13px] font-bold text-[#09090B] dark:text-[#FAFAFA]">Task Velocity &amp; Pace</h3>
-            <p className="hidden truncate text-[10px] text-zinc-500 dark:text-zinc-400 sm:inline">Real-time sprint momentum &amp; output</p>
+            <h3 className="shrink-0 text-[13px] font-bold text-[#09090B] dark:text-[#FAFAFA]">Task Completion</h3>
+            <p className="hidden truncate text-[10px] text-zinc-500 dark:text-zinc-400 sm:inline">Completion trend over time</p>
           </div>
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#059669] dark:bg-emerald-500/15 dark:text-emerald-400">
             <span className="relative flex h-1.5 w-1.5">
@@ -394,7 +406,8 @@ export function TaskProgressOverview({
       </div>
       )}
 
-      {/* Stage Distribution — border-only, no colored strips */}
+      {/* Stage Distribution — border-only, no colored strips (hidden in the 2-card dashboard layout) */}
+      {(compact || !showVelocity) && (
       <div className={cn(WHITE_CARD, 'order-1', !compact && showVelocity && 'md:col-span-4')} style={{ width: '100%', minWidth: 0 }}>
         <div className="mb-2 flex items-center justify-between gap-1">
           <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 sm:text-[11px]">Stage Distribution</p>
@@ -480,9 +493,62 @@ export function TaskProgressOverview({
           </span>
         </div>
       </div>
+      )}
+
+      {/* Task Status Distribution — donut + legend (dashboard 2-card layout) */}
+      {!compact && showVelocity && (() => {
+        const R = 52, CIRC = 2 * Math.PI * R;
+        let acc = 0;
+        const segs = stats.dist.filter((d) => d.value > 0).map((d) => {
+          const frac = stats.total ? d.value / stats.total : 0;
+          const seg = { ...d, dash: frac * CIRC, offset: -acc * CIRC };
+          acc += frac;
+          return seg;
+        });
+        const pct = (n: number) => (stats.total ? Math.round((n / stats.total) * 100) : 0);
+        return (
+          <div className={cn(WHITE_CARD, 'order-2')} style={{ width: '100%', minWidth: 0 }}>
+            <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 sm:text-[11px]">Task Status Distribution</p>
+            <div className="mt-2 flex flex-1 items-center gap-4">
+              <svg viewBox="0 0 120 120" className="h-28 w-28 shrink-0 -rotate-90" role="img" aria-label="Task status distribution">
+                <circle cx="60" cy="60" r={R} fill="none" strokeWidth="14" className="stroke-slate-100 dark:stroke-zinc-800" />
+                {segs.map((s) => (
+                  <circle
+                    key={s.key}
+                    cx="60" cy="60" r={R} fill="none"
+                    stroke={s.color} strokeWidth="14" strokeLinecap="butt"
+                    strokeDasharray={`${Math.max(0, s.dash - 1.5)} ${CIRC - Math.max(0, s.dash - 1.5)}`}
+                    strokeDashoffset={s.offset}
+                  />
+                ))}
+              </svg>
+              <ul className="min-w-0 flex-1 space-y-1">
+                {stats.dist.map((d) => (
+                  <li key={d.key}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (d.key === 'overdue') { setSelected(null); onQuickFilter?.(quickActive === 'overdue' ? null : 'overdue'); }
+                        else if (d.key === 'others') { setSelected(null); onSelectStage?.(null); }
+                        else pickStage(d.key as StageKey);
+                      }}
+                      className="flex w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-[11px] font-medium text-slate-600 transition hover:bg-slate-50 dark:text-zinc-300 dark:hover:bg-zinc-800/60"
+                    >
+                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: d.color }} />
+                      <span className="min-w-0 flex-1 truncate">{d.label}</span>
+                      <span className="font-bold tabular-nums text-slate-800 dark:text-zinc-100">{d.value}</span>
+                      <span className="w-8 text-right text-[10px] tabular-nums text-slate-400 dark:text-zinc-500">{pct(d.value)}%</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Task Completion donut — centered column (hidden in compact/project-drawer mode) */}
-      {!compact && (
+      {!compact && !showVelocity && (
         <TaskCompletionDonut
           tasks={tasks}
           allTasks={completionAllTasks}
