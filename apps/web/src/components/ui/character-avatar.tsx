@@ -2,6 +2,7 @@
 
 import { useId } from 'react';
 import { cn } from '@/lib/utils';
+import { UserAvatar } from '@/components/ui/user-avatar';
 
 /**
  * Deterministic illustrated character avatar, used whenever a person has no
@@ -121,5 +122,28 @@ export function CharacterAvatar({ name, gender, className }: CharacterAvatarProp
         )}
       </g>
     </svg>
+  );
+}
+
+interface MemberAvatarProps {
+  name: string;
+  /** Uploaded photo URL/path — when present the real photo is shown. */
+  src?: string | null;
+  gender?: string | null;
+  className?: string;
+}
+
+/**
+ * Profile photo when the member has uploaded one, otherwise the deterministic
+ * illustrated character — used across the dashboard avatar stacks.
+ */
+export function MemberAvatar({ name, src, gender, className }: MemberAvatarProps) {
+  if (src) {
+    return <UserAvatar name={name} src={src} className={className} />;
+  }
+  return (
+    <span className={cn('relative flex h-full w-full items-center justify-center overflow-hidden rounded-full', className)}>
+      <CharacterAvatar name={name} gender={gender} className="h-full w-full" />
+    </span>
   );
 }

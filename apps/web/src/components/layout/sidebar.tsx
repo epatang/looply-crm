@@ -244,7 +244,7 @@ export function findNavItem(role: string, pathname: string): NavItem | undefined
   return items.find((i) => pathOf(i.href) === pathname) ?? items.find((i) => isNavActive(i.href, pathname));
 }
 
-const PROJECT_PALETTE = ['#10B981', '#3B82F6', '#71717a', '#F59E0B', '#F97316', '#EC4899'];
+const PROJECT_PALETTE = ['#10B981', '#3B82F6', '#8B5CF6', '#F59E0B', '#F97316', '#EC4899'];
 
 function useSidebarProjects() {
   const { projects } = useWorkspaceProjects(6);
@@ -386,9 +386,9 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
             }}
             placeholder="Search tasks..."
             aria-label="Search tasks"
-            className="h-9 w-full rounded-full border border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#111113] pl-9 pr-11 text-[12.5px] text-gray-700 dark:text-zinc-300 shadow-xs placeholder:text-gray-400 dark:placeholder:text-zinc-500 focus:border-[#10b981]/50 focus:outline-none focus:ring-2 focus:ring-[#10b981]/15"
+            className="h-9 w-full rounded-full border border-[#E4E0F0] bg-white pl-9 pr-11 text-[12.5px] text-gray-700 shadow-xs placeholder:text-gray-400 focus:border-[#6D5DF6]/50 focus:outline-none focus:ring-2 focus:ring-[#6D5DF6]/15"
           />
-          <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md border border-[#e4e4e7] dark:border-[#27272a] bg-[#fafafa] dark:bg-[#1b1b1d] px-1.5 py-px font-sans text-[10px] font-semibold text-gray-400 dark:text-zinc-500">
+          <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md border border-[#E4E0F0] bg-[#fafafa] px-1.5 py-px font-sans text-[10px] font-semibold text-gray-400">
             ⌘K
           </kbd>
         </label>
@@ -433,11 +433,11 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
                               className={cn(
                                 'flex min-h-9 items-center gap-2.5 rounded-xl border px-3 py-2 text-[13px] transition-colors',
                                 active
-                                  ? 'border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#111113] font-semibold text-[#18181B] dark:text-[#FAFAFA] shadow-2xs'
-                                  : 'border-transparent font-medium text-gray-500 dark:text-zinc-400 hover:bg-white/70 dark:bg-[#111113]/70 hover:text-gray-800 dark:text-zinc-200',
+                                  ? 'border-[#E6E2F3] bg-white font-semibold text-[#18181B] shadow-2xs rounded-xl'
+                                  : 'border-transparent font-medium text-gray-500 hover:bg-white/70 hover:text-gray-800',
                               )}
                             >
-                              <Icon className={cn('h-[17px] w-[17px] shrink-0', active ? 'text-[#10b981]' : 'text-gray-400 dark:text-zinc-500')} />
+                              <Icon className={cn('h-[17px] w-[17px] shrink-0', active ? 'text-[#6D5DF6]' : 'text-gray-400')} />
                               <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate">
                                 {item.name}
                                 {item.href === '/meetings' && activeMeetings > 0 && (
@@ -445,11 +445,11 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
                                 )}
                               </span>
                               {!!badge && badge > 0 && (
-                                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#10b981] px-1.5 text-[10px] font-bold tabular-nums text-white">
+                                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#6D5DF6] px-1.5 text-[10px] font-bold tabular-nums text-white">
                                   {badge}
                                 </span>
                               )}
-                              {active && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#10b981]" aria-hidden />}
+                              {active && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#6D5DF6]" aria-hidden />}
                             </Link>
                           </li>
                         );
@@ -467,7 +467,7 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
 
         {/* PROJECTS */}
         {projectRows.length > 0 && (
-          <section className="border-t border-[#e4e4e7] dark:border-[#27272a] pt-3">
+          <section className="border-t border-[#EAE6F5] pt-3">
             <p className="px-3 pb-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-gray-400 dark:text-zinc-500">Projects</p>
             <ul className="space-y-1">
               {projectRows.map((p) => (
@@ -520,8 +520,8 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
       </div>
 
       {/* Pinned bottom: user */}
-      <div className="shrink-0 border-t border-[#e4e4e7] dark:border-[#27272a] p-3">
-        <div className="flex items-center gap-3 rounded-2xl bg-white dark:bg-[#111113] p-2.5 shadow-xs ring-1 ring-[#e4e4e7] dark:ring-[#27272a]">
+      <div className="shrink-0 border-t border-[#EAE6F5] p-3">
+        <div className="flex items-center gap-3 rounded-2xl bg-white p-2.5 shadow-xs ring-1 ring-[#EAE6F5]">
           <button
             type="button"
             onClick={() => setAvatarOpen(true)}
@@ -529,7 +529,7 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
             title="Update profile photo"
           >
             <UserAvatar user={user} className="h-full w-full text-xs" />
-            <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#059669] text-white ring-2 ring-white dark:ring-[#111113]">
+            <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#6D5DF6] text-white ring-2 ring-white">
               <Camera className="h-2.5 w-2.5" />
             </span>
           </button>
@@ -558,7 +558,7 @@ export function DesktopSidebar() {
   return (
     <aside
       id="primary-navigation"
-      className="fixed bottom-4 left-4 top-4 z-30 hidden w-[250px] flex-col overflow-hidden rounded-[24px] border border-[#e4e4e7] dark:border-[#27272a] bg-[#fafafa] dark:bg-[#1b1b1d] lg:flex"
+      className="fixed bottom-4 left-4 top-4 z-30 hidden w-[250px] flex-col overflow-hidden rounded-[24px] border border-[#E5E1F2] bg-[#F6F5FB] lg:flex"
     >
       <SidebarContent />
     </aside>
@@ -586,7 +586,7 @@ export function MobileSidebar({ open, onClose }: { open: boolean; onClose: () =>
             role="dialog"
             aria-modal="true"
             aria-label="Navigation"
-            className="fixed inset-y-0 left-0 z-50 w-[275px] max-w-[88vw] bg-[#fafafa] dark:bg-[#1b1b1d] shadow-2xl lg:hidden"
+            className="fixed inset-y-0 left-0 z-50 w-[275px] max-w-[88vw] border-r border-[#E5E1F2] bg-[#F6F5FB] shadow-2xl lg:hidden"
             initial={{ x: '-100%' }}
             animate={{ x: 0 }}
             exit={{ x: '-100%' }}
