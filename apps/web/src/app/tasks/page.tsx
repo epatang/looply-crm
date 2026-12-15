@@ -254,12 +254,15 @@ function TasksPageInner() {
     return smartAutoAssignTask({ title: form.title, description: form.description, category: form.category }, cands);
   }, [form.assigneeIds, form.title, form.description, form.category, users]);
 
-  // Default "Send for Approval to" → first active Admin/Super Admin user
+  // Default "Send for Approval to" → first active Admin/Super Admin user.
+  // Uses the full member directory so it works for every role (not just managers).
   const adminApproverId = useMemo(() => {
-    const list: any[] = users?.users ?? users ?? [];
-    const admin = list.find((u: any) => u.isActive && [u.role, u.roleName, ...(u.roleNames ?? [])].filter(Boolean).join(' ').match(/admin/i));
-    return admin?.id ?? '';
-  }, [users]);
+    const list: any[] = users?.users ?? users ?? assigneeOptions ?? [];
+    const admins = list.filter(
+      (u: any) => u.isActive !== false && /admin/i.test([u.role, u.roleName, ...(u.roleNames ?? [])].filter(Boolean).join(' ')),
+    );
+    return (admins.find((u: any) => u.id !== user?.id) ?? admins[0])?.id ?? '';
+  }, [users, assigneeOptions, user?.id]);
 
   const invalidateTasks = () => {
     queryClient.invalidateQueries({ queryKey: ['tasks'] });
@@ -795,7 +798,7 @@ function TasksPageInner() {
               <LayoutGrid className="h-3.5 w-3.5" /> Kanban
             </button>
           </div>
-          <Button onClick={() => { setEditing(null); setForm({ ...emptyForm, assigneeIds: user?.id ? [user.id] : [], isSelfTask: true, approverId: adminApproverId }); setWorkflowChoice('standard'); setCatChoice(''); setCustomCategory(''); setFormError(''); saveTask.reset(); setShowCreate(true); }} className="gradient-brand-btn h-8 whitespace-nowrap rounded-xl border-0 px-2.5 text-xs text-white shadow-md shadow-brand-500/25 btn-micro sm:px-4">
+          <Button onClick={() => { setEditing(null); setForm({ ...emptyForm, assigneeIds: [], isSelfTask: false, approverId: adminApproverId }); setWorkflowChoice('standard'); setCatChoice(''); setCustomCategory(''); setFormError(''); saveTask.reset(); setShowCreate(true); }} className="gradient-brand-btn h-8 whitespace-nowrap rounded-xl border-0 px-2.5 text-xs text-white shadow-md shadow-brand-500/25 btn-micro sm:px-4">
             <Plus className="mr-1 h-4 w-4" /> New Task
           </Button>
         </div>
@@ -1261,7 +1264,7 @@ function TasksPageInner() {
                   placeholder="No specific approver"
                   clearLabel="No specific approver"
                   multiple={false}
-                  members={(users?.users ?? users ?? []).filter((u: any) => u.isActive && u.id !== user?.id)}
+                  members={memberDirectory.filter((u: any) => u.isActive !== false)}
                   selectedIds={form.approverId ? [form.approverId] : []}
                   onChange={(ids) => setForm({ ...form, approverId: ids[0] ?? '' })}
                 />
