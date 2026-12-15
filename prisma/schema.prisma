@@ -46,6 +46,7 @@ model User {
   firstName         String
   lastName          String
   avatar            String?
+  gender            String?
   isActive          Boolean      @default(true)
   emailVerified     DateTime?
   approvedAt        DateTime?

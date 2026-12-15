@@ -10,6 +10,7 @@ export interface AuthUser {
   firstName: string;
   lastName: string;
   avatar?: string | null;
+  gender?: string | null;
   organizationId: string;
   clientId?: string | null;
   departmentId?: string | null;
@@ -45,6 +46,7 @@ function toAuthUser(raw: any): AuthUser {
     firstName: raw.firstName,
     lastName: raw.lastName,
     avatar: raw.avatar ?? null,
+    gender: raw.gender ?? null,
     organizationId: raw.organizationId,
     clientId: raw.clientId ?? null,
     departmentId: raw.departmentId ?? null,

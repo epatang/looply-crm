@@ -59,8 +59,8 @@ export function RemoteTaskControls({ task, readOnly = false }: { task: any; read
       invalidate();
       const data: any = r?.data;
       if (data && 'playCompletionSound' in data) {
-        if (data.completed && data.playCompletionSound) celebrate('completed');
-        else if (!data.completed) celebrate('submitted');
+        if (data.completed && data.playCompletionSound) celebrate('completed', task.id);
+        else if (!data.completed) celebrate('submitted', task.id);
       }
     },
     onError,

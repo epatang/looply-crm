@@ -7,6 +7,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import api from '@/lib/api-client';
 import { playNotificationChime, isNotifyMuted } from '@/lib/sound';
 import { connectSocket, getSocket, isSocketReady } from '@/lib/socket';
+import { speakHindiAlert, unlockHindiVoice } from '@/lib/hindi-voice';
+import { useAuth } from '@/lib/auth-context';
 import { BellRing, Volume2, VolumeX, X } from 'lucide-react';
 
 interface AlarmToast {
@@ -26,6 +28,9 @@ const MAX_TOASTS = 3;
 export function NotificationAlarms() {
   const queryClient = useQueryClient();
   const router = useRouter();
+  const { user } = useAuth();
+  const genderRef = useRef(user?.gender);
+  genderRef.current = user?.gender;
   const [toasts, setToasts] = useState<AlarmToast[]>([]);
   const [muted, setMuted] = useState(false);
   const seenRef = useRef<Set<string> | null>(null);
@@ -60,6 +65,7 @@ export function NotificationAlarms() {
         const Ctx = window.AudioContext || (window as any).webkitAudioContext;
         if (Ctx) { const ctx = new Ctx(); void ctx.resume().catch(() => {}); void ctx.close().catch(() => {}); }
       } catch { /* ignore */ }
+      unlockHindiVoice();
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
     };
@@ -82,6 +88,9 @@ export function NotificationAlarms() {
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       if (payload?.title) {
         if (!mutedRef.current) playNotificationChime(0.45);
+        if (payload?.type === 'task_assigned' || /assign/i.test(payload?.title ?? '')) {
+          speakHindiAlert('task_assigned', { id: `task_assigned:${payload?.id ?? payload?.notificationId ?? Date.now()}`, gender: genderRef.current });
+        }
         setToasts((prev) => [{
           id: `rt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           title: payload.title,
@@ -120,6 +129,12 @@ export function NotificationAlarms() {
 
     // Toast every new arrival (task, message, project, approval, etc.)
     if (!mutedRef.current) playNotificationChime(0.45);
+    // Hindi voice alert when a task is newly assigned to this user
+    for (const n of arrivals) {
+      if (n.type === 'task_assigned' || /assign/i.test(n.title ?? '')) {
+        speakHindiAlert('task_assigned', { id: `task_assigned:${n.id}`, gender: genderRef.current });
+      }
+    }
     setToasts((prev) => [
       ...arrivals.slice(0, MAX_TOASTS).map((n) => ({
         id: n.id,

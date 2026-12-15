@@ -13,7 +13,7 @@ import { ClientAccess } from '../common/client-access';
 
 const USER_SELECT = {
   id: true, email: true, firstName: true, lastName: true, isActive: true,
-  avatar: true, lastLoginAt: true, createdAt: true, departmentId: true, teamId: true,
+  avatar: true, gender: true, lastLoginAt: true, createdAt: true, departmentId: true, teamId: true,
   approvedAt: true, emailVerified: true,
   hrApprovedAt: true, adminApprovedAt: true, rejectedAt: true, rejectionReason: true,
   projectAccessStatus: true, projectAccessReason: true, projectAccessRequestedAt: true, projectAccessDecidedAt: true,
@@ -515,6 +515,25 @@ export class UsersService {
     return this.prisma.role.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true, description: true } });
   }
 
+  /** Self-service profile update: display name + gender (drives Hindi voice salutation). */
+  async updateMe(userId: string, body: any) {
+    const data: { firstName?: string; lastName?: string; gender?: string } = {};
+    if (body?.firstName !== undefined) {
+      const v = String(body.firstName).trim();
+      if (!v) throw new BadRequestException('First name is required');
+      data.firstName = v;
+    }
+    if (body?.lastName !== undefined) data.lastName = String(body.lastName ?? '').trim();
+    if (body?.gender !== undefined) {
+      const g = String(body.gender ?? '').trim().toUpperCase();
+      if (!['MALE', 'FEMALE'].includes(g)) throw new BadRequestException('Gender must be Male or Female');
+      data.gender = g;
+    }
+    if (!Object.keys(data).length) throw new BadRequestException('Nothing to update');
+    await this.prisma.user.update({ where: { id: userId }, data });
+    return this.me(userId);
+  }
+
   async me(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -571,6 +590,12 @@ export class UsersController {
   @ClientAccess()
   me(@Request() req: any) {
     return this.users.me(req.user.id);
+  }
+
+  @Patch('me')
+  @ClientAccess()
+  updateMe(@Body() body: any, @Request() req: any) {
+    return this.users.updateMe(req.user.id, body);
   }
 
   @Get('roles')

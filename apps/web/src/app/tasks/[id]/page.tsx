@@ -8,7 +8,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
 import { CelebrationBurst } from '@/components/ui/celebration';
-import { useCompletionCelebration } from '@/lib/use-sound-prefs';
+import { useCompletionCelebration, useSoundPrefs } from '@/lib/use-sound-prefs';
+import { shouldPlay } from '@/lib/sound';
+import { speakHindiAlert } from '@/lib/hindi-voice';
 import { fmtDate, fmtDateTime, fullName, initials, isOverdue, statusLabel, timeAgo } from '@/lib/format';
 import { useAuth } from '@/lib/auth-context';
 import { isManager } from '@/lib/roles';
@@ -31,6 +33,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
   const manager = isManager(role);
   const reviewer = manager || hasRole('Strategist');
   const { celebrating } = useCompletionCelebration();
+  const { data: soundPrefs } = useSoundPrefs();
   const queryClient = useQueryClient();
   const [comment, setComment] = useState('');
   const [newItem, setNewItem] = useState('');
@@ -95,7 +98,16 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
   // Configurable task-type workflow engine — advances creativeStage through the pipeline
   const workflowStep = useMutation({
     mutationFn: (body: { action?: string; note?: string }) => api.post(`/tasks/${id}/workflow-step`, body).then((r) => r.data),
-    onSuccess: () => { invalidate(); setRevisionOpen(false); setRevisionNote(''); },
+    onSuccess: (data: any) => {
+      invalidate(); setRevisionOpen(false); setRevisionNote('');
+      if (shouldPlay(soundPrefs) && data?.status) {
+        if (['completed', 'approved'].includes(data.status)) {
+          speakHindiAlert('task_completed', { id: `task_completed:${id}`, gender: user?.gender });
+        } else if (['in_review', 'submitted'].includes(data.status)) {
+          speakHindiAlert('task_submitted', { id: `task_submitted:${id}`, gender: user?.gender });
+        }
+      }
+    },
     onError: (e: any) => setError(e.response?.data?.message || 'Stage update failed'),
   });
 

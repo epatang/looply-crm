@@ -7,16 +7,44 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useCompletionCelebration, useUpdatePrefs } from '@/lib/use-sound-prefs';
 import { useAuth } from '@/lib/auth-context';
-import { Volume2, VolumeX, PartyPopper, Save, Send, Camera } from 'lucide-react';
+import { Volume2, VolumeX, PartyPopper, Save, Send, Camera, User as UserIcon } from 'lucide-react';
 import { volumeOf, type CelebrationKind } from '@/lib/sound';
+import { previewHindiVoice } from '@/lib/hindi-voice';
+import { useToast } from '@/components/ui/toast';
 import { MyVoiceRecorder } from '@/components/my-voice-recorder';
 import { ProfileAvatarModal } from '@/components/profile-avatar-modal';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { fullName } from '@/lib/format';
 
 export default function SettingsPage() {
-  const { role, user } = useAuth();
+  const { role, user, updateUser, refreshUser } = useAuth();
+  const toast = useToast();
   const [avatarOpen, setAvatarOpen] = useState(false);
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [gender, setGender] = useState<'MALE' | 'FEMALE'>('MALE');
+
+  useEffect(() => {
+    if (user) {
+      setFirstName(user.firstName ?? '');
+      setLastName(user.lastName ?? '');
+      setGender((user.gender ?? 'MALE').toUpperCase() === 'FEMALE' ? 'FEMALE' : 'MALE');
+    }
+  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const saveProfile = useMutation({
+    mutationFn: () =>
+      api.patch('/users/me', { firstName: firstName.trim(), lastName: lastName.trim(), gender }).then((r) => r.data),
+    onSuccess: async (data) => {
+      updateUser({ firstName: data?.firstName ?? firstName.trim(), lastName: data?.lastName ?? lastName.trim(), gender: data?.gender ?? gender });
+      await refreshUser();
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-assignee-options'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks', 'peer-assignments'] });
+      toast.success('Profile updated successfully');
+    },
+    onError: (e: any) => toast.error('Could not save profile', e?.response?.data?.message || 'Please try again.'),
+  });
   const queryClient = useQueryClient();
   const { prefs, preview, customVoice } = useCompletionCelebration();
   const updatePrefs = useUpdatePrefs();
@@ -60,17 +88,79 @@ export default function SettingsPage() {
         <p className="text-sm text-gray-500 dark:text-zinc-400 mt-1">Your preferences {role === 'admin' && '& organization settings'}</p>
       </div>
 
-      {/* Profile & Avatar — all roles */}
+      {/* Profile — name & gender editing for every role */}
       <Card className="card-premium">
-        <CardContent className="flex items-center gap-4 p-5">
-          <UserAvatar user={user} size="lg" className="ring-2 ring-slate-100 dark:ring-zinc-800" />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-gray-900 dark:text-zinc-100">{fullName(user)}</p>
-            <p className="text-xs text-gray-500 dark:text-zinc-400">{user?.email} · Profile photo is visible across the workspace</p>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base font-semibold flex items-center gap-2">
+            <UserIcon className="h-4 w-4 text-brand-600 dark:text-brand-400" /> Profile
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center gap-4">
+            <UserAvatar user={user} size="lg" className="ring-2 ring-slate-100 dark:ring-zinc-800" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold text-gray-900 dark:text-zinc-100">{fullName(user)}</p>
+              <p className="text-xs text-gray-500 dark:text-zinc-400">{user?.email} · Profile photo is visible across the workspace</p>
+            </div>
+            <Button variant="outline" onClick={() => setAvatarOpen(true)} className="rounded-xl shrink-0">
+              <Camera className="h-4 w-4 mr-1.5" /> Avatar
+            </Button>
           </div>
-          <Button variant="outline" onClick={() => setAvatarOpen(true)} className="rounded-xl shrink-0">
-            <Camera className="h-4 w-4 mr-1.5" /> Profile &amp; Avatar
-          </Button>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">First name</label>
+              <input
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2.5 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Last name</label>
+              <input
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 py-2.5 text-sm"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-gray-600 dark:text-zinc-400">Gender — drives the Hindi voice salutation (Bhai / Behen)</label>
+            <div className="inline-flex rounded-xl bg-gray-100 p-1 dark:bg-zinc-800" role="group" aria-label="Gender">
+              {(['MALE', 'FEMALE'] as const).map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => setGender(g)}
+                  className={`rounded-lg px-5 py-1.5 text-[13px] font-semibold transition active:scale-[0.98] ${
+                    gender === g
+                      ? 'bg-white text-gray-900 shadow-sm dark:bg-[#111113] dark:text-zinc-100'
+                      : 'text-gray-500 hover:text-gray-700 dark:text-zinc-400 dark:hover:text-zinc-300'
+                  }`}
+                >
+                  {g === 'MALE' ? 'Male' : 'Female'}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1.5 text-[11px] text-gray-400 dark:text-zinc-500">
+              {gender === 'FEMALE' ? 'Voice alerts will address you as "Behen".' : 'Voice alerts will address you as "Bhai".'}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              onClick={() => saveProfile.mutate()}
+              disabled={saveProfile.isPending || !firstName.trim()}
+              className="gradient-brand-btn text-white border-0 rounded-xl"
+            >
+              <Save className="h-4 w-4 mr-1.5" /> {saveProfile.isPending ? 'Saving…' : 'Save profile'}
+            </Button>
+            <Button variant="outline" onClick={() => previewHindiVoice(gender)} className="rounded-xl">
+              <Volume2 className="h-4 w-4 mr-1.5 text-brand-600 dark:text-brand-400" /> Test voice
+            </Button>
+          </div>
         </CardContent>
       </Card>
       <ProfileAvatarModal open={avatarOpen} onClose={() => setAvatarOpen(false)} />

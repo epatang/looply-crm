@@ -9,6 +9,9 @@ import { CelebrationBurst } from '@/components/ui/celebration';
 import { Play, Send, Loader2, UserCheck } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { isManager } from '@/lib/roles';
+import { speakHindiAlert } from '@/lib/hindi-voice';
+import { shouldPlay } from '@/lib/sound';
+import { useSoundPrefs } from '@/lib/use-sound-prefs';
 
 /** Start / progress / submit actions for an assigned task. */
 export function TaskActions({ task, compact = false }: { task: any; compact?: boolean }) {
@@ -48,8 +51,8 @@ export function TaskActions({ task, compact = false }: { task: any; compact?: bo
       invalidate();
       setNote('');
       // The completion voice only plays when the backend confirms true completion
-      if (data.completed && data.playCompletionSound) celebrate('completed');
-      else if (!data.completed) celebrate('submitted');
+      if (data.completed && data.playCompletionSound) celebrate('completed', task.id);
+      else if (!data.completed) celebrate('submitted', task.id);
     },
     onError: (e: any) => setError(e.response?.data?.message || 'Submit failed'),
   });
@@ -131,18 +134,22 @@ export function TaskActions({ task, compact = false }: { task: any; compact?: bo
 /** Reviewer actions (approve / request changes) for managers on in_review tasks. */
 export function ReviewActions({ task }: { task: any }) {
   const queryClient = useQueryClient();
-  const { role } = useAuth();
+  const { role, user } = useAuth();
+  const { data: soundPrefs } = useSoundPrefs();
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
 
   const review = useMutation({
     mutationFn: (action: 'approve' | 'changes') =>
       api.post(`/tasks/${task.id}/review`, { action, feedback }).then((r) => r.data),
-    onSuccess: () => {
+    onSuccess: (_data, action) => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['task', task.id] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       setFeedback('');
+      if (action === 'approve' && shouldPlay(soundPrefs)) {
+        speakHindiAlert('task_completed', { id: `task_completed:${task.id}`, gender: user?.gender });
+      }
     },
     onError: (e: any) => setError(e.response?.data?.message || 'Review failed'),
   });

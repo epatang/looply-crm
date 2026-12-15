@@ -22,6 +22,7 @@ import { LooplyLogo } from '@/components/LooplyLogo';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { ProfileAvatarModal } from '@/components/profile-avatar-modal';
 import { isNotifyMuted, toggleNotifyMuted } from '@/lib/sound';
+import { previewHindiVoice } from '@/lib/hindi-voice';
 
 interface HeaderProps {
   setIsMobileSidebarOpen?: (open: boolean) => void;
@@ -45,6 +46,7 @@ const popover = {
 
 export function NotificationsMenu() {
   const [open, setOpen] = useState(false);
+  const { user } = useAuth();
   const [tab, setTab] = useState<'all' | 'unread'>('all');
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -277,6 +279,13 @@ export function NotificationsMenu() {
                     <BellRing className="h-3.5 w-3.5" /> Test push
                   </button>
                 )}
+                <button
+                  onClick={() => previewHindiVoice(user?.gender)}
+                  className="flex items-center gap-1.5 text-xs font-semibold text-gray-500 dark:text-zinc-400 transition hover:text-gray-700 dark:text-zinc-300"
+                  title="Play a sample Hindi voice alert (Bhai / Behen)"
+                >
+                  <Volume2 className="h-3.5 w-3.5" /> Test voice
+                </button>
               </div>
               <Link href="/notifications" onClick={() => setOpen(false)} className="text-xs font-semibold text-gray-600 dark:text-zinc-400 hover:text-gray-900 dark:text-zinc-100">
                 View all →
