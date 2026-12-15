@@ -9,7 +9,9 @@ import { MemberAvatar } from '@/components/ui/character-avatar';
 import { LooplyLogo } from '@/components/LooplyLogo';
 import { cn } from '@/lib/utils';
 import { useCycleCompletion, useTeamMembers } from '@/lib/hooks/workspace';
-import { Plus, LayoutGrid, ListChecks, GanttChart, ShieldCheck, Inbox, Menu } from 'lucide-react';
+import { Plus, LayoutGrid, ListChecks, GanttChart, ShieldCheck, Inbox, Menu, ArrowLeftRight, UserCheck } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import api from '@/lib/api-client';
 import { NotificationsMenu, UserMenu } from './header';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { TimeTrackerButton } from '@/components/time-tracker';
@@ -133,11 +135,24 @@ function FullHeader({
   const members = useTeamMembers(role);
   const home = homeFor(role as any);
   const title = ROLE_TITLE[role] ?? 'Dashboard';
-  const tabs = [
+  // Live count for the peer-assignment tab
+  const { data: peerData } = useQuery({
+    queryKey: ['tasks', 'peer-assignments'],
+    queryFn: () => api.get('/tasks/assignments').then((r) => r.data),
+    staleTime: 60_000,
+  });
+  const assignmentCount =
+    role === 'admin'
+      ? (peerData?.items?.length ?? 0)
+      : (peerData?.createdByMe?.length ?? 0) + (peerData?.assignedToMe?.length ?? 0);
+  const tabs: { name: string; href: string; icon: any; count?: number }[] = [
     { name: 'Overview', href: home, icon: LayoutGrid },
     { name: 'Board', href: '/tasks', icon: ListChecks },
     { name: 'Timeline', href: '/projects', icon: GanttChart },
     { name: 'Approvals', href: '/tasks?approval=toApprove', icon: ShieldCheck },
+    role === 'admin'
+      ? { name: 'Team Assignments', href: '/assignments', icon: ArrowLeftRight, count: assignmentCount }
+      : { name: 'Assigned Tasks', href: '/assignments', icon: UserCheck, count: assignmentCount },
     { name: 'Inbox', href: '/chat', icon: Inbox },
   ];
   const stack = members.slice(0, 4);
@@ -261,6 +276,11 @@ function FullHeader({
                 )}
                 <t.icon className={cn('relative z-10 h-3.5 w-3.5', active ? 'text-[#6D5DF6]' : 'text-gray-400')} />
                 <span className="relative z-10">{t.name}</span>
+                {!!t.count && (
+                  <span className="relative z-10 rounded-full bg-[#6D5DF6] px-1.5 py-px text-[9.5px] font-bold tabular-nums text-white">
+                    {t.count > 99 ? '99+' : t.count}
+                  </span>
+                )}
               </Link>
             );
           })}

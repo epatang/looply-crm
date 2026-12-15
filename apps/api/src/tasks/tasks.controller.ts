@@ -43,6 +43,11 @@ export class TasksController {
     return this.tasksService.assigneeOptions(req.user.organizationId);
   }
 
+  @Get('assignments')
+  peerAssignments(@Request() req: any) {
+    return this.tasksService.peerAssignments(req.user);
+  }
+
   @Get('approvers')
   approverOptions(@Request() req: any) {
     return this.tasksService.approverOptions(req.user.organizationId);

@@ -10,10 +10,10 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import {
-  AlertCircle, AlertTriangle, AlignLeft, ArrowDown, ArrowRight, ArrowUp, Bell, CalendarCheck2, CalendarClock,
+  AlertCircle, AlertTriangle, AlignLeft, ArrowDown, ArrowLeftRight, ArrowRight, ArrowUp, Bell, CalendarCheck2, CalendarClock,
   CheckCheck, CheckCircle2, CheckSquare, ChevronDown, ChevronLeft, Circle, CircleCheck, ClipboardList, Clock,
   Compass, CornerDownLeft, Eye, FileText, Folder, Hash, Inbox, KanbanSquare, LayoutDashboard, LayoutGrid,
   LogOut, MessageCircle, MessageSquare, PartyPopper, Plus, Scale, Search, ShieldCheck, Sparkles, Timer, X,
@@ -1181,6 +1181,63 @@ function VelocityChart({ trend, open, done, total }: { trend: TrendPoint[]; open
 }
 
 /* ------------------------------------------------------------------ */
+/* Direct & Peer Assignments summary card                               */
+/* ------------------------------------------------------------------ */
+
+function PeerAssignmentsCard({ isAdmin }: { isAdmin: boolean }) {
+  const { data } = useQuery({
+    queryKey: ['tasks', 'peer-assignments'],
+    queryFn: () => api.get('/tasks/assignments').then((r) => r.data),
+    staleTime: 60_000,
+  });
+  const created = isAdmin ? (data?.items?.length ?? 0) : (data?.createdByMe?.length ?? 0);
+  const received = isAdmin ? 0 : (data?.assignedToMe?.length ?? 0);
+  const total = isAdmin ? created : created + received;
+
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.55, ease: EASE }}
+      className="rounded-2xl border border-[#ECEAF4] bg-white p-5 shadow-[0_1px_2px_rgba(24,20,50,0.03)] dark:border-[#27272a] dark:bg-[#111113]"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-[13.5px] font-bold text-[#18181B] dark:text-[#FAFAFA]">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#F3F1FA] text-[#6D5DF6]">
+            <ArrowLeftRight className="h-3.5 w-3.5" />
+          </span>
+          {isAdmin ? 'Team Assignments' : 'Direct & Peer Assignments'}
+        </h3>
+        <Link href="/assignments" className="text-[11.5px] font-semibold text-[#6D5DF6] transition hover:text-[#5B4DF5]">
+          View all →
+        </Link>
+      </div>
+      {isAdmin ? (
+        <p className="mt-3 text-[26px] font-bold leading-none tabular-nums text-[#18181B] dark:text-[#FAFAFA]">
+          <AnimatedNumber value={total} duration={0.6} />
+          <span className="ml-2 text-[11.5px] font-medium text-gray-400 dark:text-zinc-500">peer assignments</span>
+        </p>
+      ) : (
+        <div className="mt-3 grid grid-cols-2 gap-2.5">
+          <div className="rounded-xl bg-[#F6F5FB] px-3 py-2.5 dark:bg-[#1B1B1D]">
+            <p className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-zinc-500">
+              <UserCheck className="h-3 w-3" /> By me
+            </p>
+            <p className="mt-1 text-[20px] font-bold tabular-nums text-[#18181B] dark:text-[#FAFAFA]"><AnimatedNumber value={created} duration={0.6} /></p>
+          </div>
+          <div className="rounded-xl bg-[#F6F5FB] px-3 py-2.5 dark:bg-[#1B1B1D]">
+            <p className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-zinc-500">
+              <Users className="h-3 w-3" /> To me
+            </p>
+            <p className="mt-1 text-[20px] font-bold tabular-nums text-[#18181B] dark:text-[#FAFAFA]"><AnimatedNumber value={received} duration={0.6} /></p>
+          </div>
+        </div>
+      )}
+    </motion.section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Root                                                                 */
 /* ------------------------------------------------------------------ */
 
@@ -1220,6 +1277,7 @@ export function WorkspaceOverview({ range = 'this' }: { range?: WeekRange }) {
         <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-4">
           {isAdmin && <TeamOrbit rows={rows} tasks={tasks} />}
           {isAdmin && <VelocityChart trend={trend} open={cycle.open} done={cycle.done} total={cycle.total} />}
+          <PeerAssignmentsCard isAdmin={isAdmin} />
           <SmartInsights rows={rows} overdue={cycle.overdue} pendingApprovals={pendingApprovals} cyclePct={cycle.pct} />
           <ActivityFeed tasks={tasks} />
         </div>

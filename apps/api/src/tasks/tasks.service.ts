@@ -28,6 +28,35 @@ const ASSIGNEE_INCLUDE = {
 
 const VALID_STATUSES = ['todo', 'in_progress', 'on_hold', 'in_review', 'changes_requested', 'approved', 'completed', 'cancelled'];
 
+/** Compact user payload for peer-assignment rows (real avatars + role badges). */
+const PEER_USER_SELECT = {
+  id: true,
+  email: true,
+  firstName: true,
+  lastName: true,
+  avatar: true,
+  roles: { include: { role: { select: { name: true } } } },
+};
+
+function peerUser(u: any) {
+  if (!u) return null;
+  const roleNames = (u.roles ?? []).map((r: any) => r.role?.name).filter(Boolean);
+  return {
+    id: u.id,
+    email: u.email,
+    firstName: u.firstName,
+    lastName: u.lastName,
+    name: [u.firstName, u.lastName].filter(Boolean).join(' ') || u.email,
+    avatar: u.avatar ?? null,
+    roleNames,
+    role: roleNames.find((r: string) => r !== 'Client') ?? roleNames[0] ?? 'Member',
+  };
+}
+
+function isAdminRoleNames(roleNames: string[]) {
+  return roleNames.includes('Admin') || roleNames.includes('Super Admin');
+}
+
 /**
  * Configurable task-type workflow engine.
  * `creativeStage` on the task stores the index of the CURRENT pipeline step.
@@ -577,6 +606,90 @@ export class TasksService {
       }));
   }
 
+  /**
+   * Peer-to-peer assignment tracking.
+   * - Admin/Super Admin: every task pair where a non-admin member assigned to
+   *   another member (Team Assignments tab).
+   * - Everyone else: strictly the pairs they are a party to — tasks they created
+   *   (`createdByMe`) or tasks assigned to them (`assignedToMe`).
+   */
+  async peerAssignments(user: any) {
+    const organizationId = user.organizationId;
+    const admin = this.isAdmin(user);
+    const tasks = await this.prisma.task.findMany({
+      where: {
+        organizationId,
+        createdById: { not: null },
+        assignees: { some: {} },
+        ...(admin
+          ? {}
+          : { OR: [{ createdById: user.id }, { assignees: { some: { userId: user.id } } }] }),
+      },
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        priority: true,
+        deadline: true,
+        progress: true,
+        isIndividual: true,
+        isSelfTask: true,
+        createdAt: true,
+        createdById: true,
+        project: { select: { id: true, name: true } },
+        assignees: { select: { userId: true, user: { select: PEER_USER_SELECT } } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 300,
+    });
+
+    const creatorIds = [...new Set(tasks.map((t) => t.createdById).filter(Boolean))] as string[];
+    const creators = await this.prisma.user.findMany({
+      where: { id: { in: creatorIds } },
+      select: PEER_USER_SELECT,
+    });
+    const creatorMap = new Map(creators.map((c) => [c.id, c]));
+
+    const items: any[] = [];
+    for (const t of tasks) {
+      const creator = creatorMap.get(t.createdById!);
+      if (!creator) continue;
+      const creatorPeer = peerUser(creator);
+      if (!creatorPeer) continue;
+      for (const a of t.assignees) {
+        const assigneePeer = peerUser(a.user);
+        if (!assigneePeer || a.userId === t.createdById) continue;
+        // Admin view tracks assignments made BY non-admin members only.
+        if (admin && isAdminRoleNames(creatorPeer.roleNames)) continue;
+        items.push({
+          id: `${t.id}:${a.userId}`,
+          taskId: t.id,
+          title: t.title,
+          status: t.status,
+          priority: t.priority,
+          deadline: t.deadline,
+          progress: t.progress,
+          isIndividual: t.isIndividual,
+          isSelfTask: t.isSelfTask,
+          createdAt: t.createdAt,
+          project: t.project,
+          creator: creatorPeer,
+          assignee: assigneePeer,
+        });
+      }
+    }
+
+    if (admin) return { scope: 'all', items };
+
+    // Strict 2-party rule: a pair is visible only to its creator and assignee.
+    const mine = items.filter((i) => i.creator.id === user.id || i.assignee.id === user.id);
+    return {
+      scope: 'mine',
+      createdByMe: mine.filter((i) => i.creator.id === user.id),
+      assignedToMe: mine.filter((i) => i.assignee.id === user.id),
+    };
+  }
+
   /** Minimal approver directory (Admin / Strategist / Manager) for the Send Approval To selector. */
   async approverOptions(organizationId: string) {
     const users = await this.prisma.user.findMany({
@@ -770,7 +883,10 @@ export class TasksService {
     const task = await this.getTask(id, user.organizationId, user);
     const manager = this.isManager(user);
     const assignee = this.isAssignee(task, user.id);
-    if (!manager && !assignee) throw new ForbiddenException('Not your task');
+    // The member who delegated a task may pull it back (Retrieve) while it is
+    // still open — used by the peer-assignment dashboards.
+    const creatorRetrieve = task.createdById === user.id && ['todo', 'in_progress', 'on_hold'].includes(status);
+    if (!manager && !assignee && !creatorRetrieve) throw new ForbiddenException('Not your task');
 
     // Approval-gated tasks can only reach completed via the review flow
     if (task.requiresApproval && status === 'completed' && !manager) {
