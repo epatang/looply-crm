@@ -14,7 +14,6 @@ import { fmtDate, fullName, initials, isOverdue } from '@/lib/format';
 import { useAuth } from '@/lib/auth-context';
 import { isManager } from '@/lib/roles';
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value';
-import { smartAutoAssignTask, candidateText } from '@/lib/autoAssign';
 import { TaskProgressBar } from '@/components/task-progress-bar';
 import { TaskProgressOverview } from '@/components/task-progress-overview';
 import { ZohoTaskGrid } from '@/components/zoho-task-grid';
@@ -158,7 +157,6 @@ function TasksPageInner() {
   const [approvalFlow, setApprovalFlow] = useState<'none' | 'admin' | 'custom' | 'multi'>('admin');
   const approverTouched = useRef(false);
   const [customCategory, setCustomCategory] = useState('');
-  const [autoAssignOn, setAutoAssignOn] = useState(true);
   const queryClient = useQueryClient();
 
   const params: any = { limit: 100 };
@@ -250,15 +248,6 @@ function TasksPageInner() {
   };
   const [form, setForm] = useState(emptyForm);
 
-  // Live preview of the backend's smart role auto-assign when nothing is picked manually
-  const autoSuggestion = useMemo(() => {
-    if (form.assigneeIds.length) return null;
-    const cands = (users ?? [])
-      .filter((u: any) => u.isActive)
-      .map((u: any) => ({ id: u.id, name: fullName(u), text: candidateText(u) }));
-    return smartAutoAssignTask({ title: form.title, description: form.description, category: form.category }, cands);
-  }, [form.assigneeIds, form.title, form.description, form.category, users]);
-
   // Default "Send for Approval to" → first active Admin/Super Admin user.
   // Uses the full member directory so it works for every role (not just managers).
   const adminApproverId = useMemo(() => {
@@ -327,7 +316,6 @@ function TasksPageInner() {
     setAdvOpen(true);
     setAdvTab('workflow');
     setCatChoice(''); setCustomCategory(''); setFormError('');
-    setAutoAssignOn(true);
     setSubtasks([]);
     saveTask.reset();
   };
@@ -698,26 +686,6 @@ function TasksPageInner() {
     [memberDirectory],
   );
 
-  // Department-aware auto-assign hint: resolve a team member matching the selected department.
-  const deptAutoSuggestion = useMemo(() => {
-    if (!autoAssignOn || form.assigneeIds.length || !form.departmentId) return null;
-    const deptName: string =
-      (departments ?? []).find((d: any) => d.id === form.departmentId)?.name ??
-      teamDepartmentOptions.find((o) => o.value === form.departmentId)?.label ??
-      '';
-    const words = deptName.toLowerCase().split(/[^a-z0-9]+/).filter((w: string) => w.length > 2);
-    const hit = words.length
-      ? assigneeMembers.find((u: any) => {
-          const text = candidateText(u);
-          return words.some((w: string) => text.includes(w));
-        })
-      : undefined;
-    if (!hit) return { name: '', role: deptName };
-    return {
-      name: fullName(hit),
-      role: hit?.employeeProfile?.designation ?? hit?.roles?.[0]?.role?.name ?? deptName,
-    };
-  }, [autoAssignOn, form.assigneeIds, form.departmentId, departments, teamDepartmentOptions, assigneeMembers]);
   const GROUP_LABELS: Record<string, string> = { tasklist: 'Task List', project: 'Project-Wise', employee: 'Employee-Wise', strategist: 'Strategist-Wise', manager: 'Manager-Wise' };
 
   // Projects with unassigned tasks → one-click auto-assign to the project team
@@ -1108,7 +1076,7 @@ function TasksPageInner() {
                 }}
                 className="flex min-h-0 flex-1 flex-col"
               >
-                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
+                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:max-h-[78vh] sm:px-6 sm:py-5">
                 {/* Mode selector — Project/Team vs Individual/Private */}
                 {!editing && (
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1154,7 +1122,7 @@ function TasksPageInner() {
                 {/* 3-column compact grid */}
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
                   <div>
-                    <label className="mb-1 flex items-center gap-1.5 text-[13px] font-medium text-gray-700 dark:text-zinc-300">
+                    <label className="mb-1.5 flex h-5 items-center gap-1.5 text-sm font-medium text-gray-700 dark:text-zinc-300">
                       Department
                       {form.isIndividual && <Lock className="h-3 w-3 text-gray-400 dark:text-zinc-500" />}
                     </label>
@@ -1166,7 +1134,7 @@ function TasksPageInner() {
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 flex items-center gap-1.5 text-[13px] font-medium text-gray-700 dark:text-zinc-300">
+                    <label className="mb-1.5 flex h-5 items-center gap-1.5 text-sm font-medium text-gray-700 dark:text-zinc-300">
                       Project
                       {form.isIndividual && <Lock className="h-3 w-3 text-gray-400 dark:text-zinc-500" />}
                     </label>
@@ -1176,7 +1144,7 @@ function TasksPageInner() {
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-[13px] font-medium text-gray-700 dark:text-zinc-300">Priority</label>
+                    <label className="mb-1.5 flex h-5 items-center text-sm font-medium text-gray-700 dark:text-zinc-300">Priority</label>
                     <div className="relative">
                       <span className={`pointer-events-none absolute left-3 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full ${form.priority === 'low' ? 'bg-emerald-500' : form.priority === 'medium' ? 'bg-amber-500' : form.priority === 'high' ? 'bg-orange-500' : 'bg-rose-500'}`} />
                       <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="h-[42px] w-full appearance-none rounded-xl border border-slate-200 bg-white py-2 pl-8 pr-8 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100">
@@ -1186,7 +1154,7 @@ function TasksPageInner() {
                     </div>
                   </div>
                   <div>
-                    <label className="mb-1 block text-[13px] font-medium text-gray-700 dark:text-zinc-300">Deadline <span className="text-rose-500">*</span></label>
+                    <label className="mb-1.5 flex h-5 items-center text-sm font-medium text-gray-700 dark:text-zinc-300">Deadline <span className="text-rose-500">*</span></label>
                     <DateTimePicker mode="datetime" value={form.deadline} onChange={(v) => setForm({ ...form, deadline: v })} className="h-[42px]" />
                   </div>
                   <div className="sm:col-span-1">
@@ -1197,36 +1165,11 @@ function TasksPageInner() {
                       onChange={(ids) => setForm({ ...form, assigneeIds: ids, isSelfTask: ids.length === 1 && ids[0] === user?.id })}
                       multiple={!form.isIndividual}
                       meId={user?.id}
-                      autoAssign={
-                        form.isIndividual
-                          ? undefined
-                          : {
-                              checked: autoAssignOn,
-                              onChange: setAutoAssignOn,
-                              hint:
-                                autoAssignOn && !form.assigneeIds.length ? (
-                                  deptAutoSuggestion ? (
-                                    deptAutoSuggestion.name ? (
-                                      <p className="mt-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                                        Will auto-assign to <span className="font-semibold">{deptAutoSuggestion.name}</span> ({deptAutoSuggestion.role})
-                                      </p>
-                                    ) : (
-                                      <p className="mt-1.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
-                                        No team member mapped to {deptAutoSuggestion.role} — pick an assignee manually
-                                      </p>
-                                    )
-                                  ) : autoSuggestion ? (
-                                    <p className="mt-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                                      Will auto-assign to <span className="font-semibold">{autoSuggestion.candidate.name}</span> ({autoSuggestion.role})
-                                    </p>
-                                  ) : undefined
-                                ) : undefined,
-                            }
-                      }
+                      triggerClassName="h-[42px] min-h-[42px]"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[13px] font-medium text-gray-700 dark:text-zinc-300">Est. Hours</label>
+                    <label className="mb-1.5 flex h-5 items-center text-sm font-medium text-gray-700 dark:text-zinc-300">Est. Hours</label>
                     <input type="number" min={0} value={form.estimatedHours} onChange={(e) => setForm({ ...form, estimatedHours: e.target.value })} placeholder="0" className="h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100 dark:placeholder:text-zinc-500" />
                   </div>
                 </div>
@@ -1364,6 +1307,7 @@ function TasksPageInner() {
                                           selectedIds={form.approverId ? [form.approverId] : []}
                                           onChange={(ids) => { approverTouched.current = true; setForm({ ...form, approverId: ids[0] ?? '' }); }}
                                           multiple={false}
+                                          triggerClassName="h-[42px] min-h-[42px]"
                                         />
                                       </div>
                                     </div>

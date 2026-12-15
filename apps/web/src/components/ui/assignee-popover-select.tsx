@@ -59,6 +59,8 @@ export interface AssigneePopoverSelectProps {
   clearLabel?: string;
   /** Current user's id — pinned to the top of the list and labelled "Me — email". */
   meId?: string;
+  /** Extra classes merged onto the trigger box (e.g. height alignment). */
+  triggerClassName?: string;
 }
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
@@ -74,6 +76,7 @@ export function AssigneePopoverSelect({
   autoAssign,
   clearLabel,
   meId,
+  triggerClassName,
 }: AssigneePopoverSelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -205,6 +208,7 @@ export function AssigneePopoverSelect({
           className={cn(
             'flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#111113] px-3 py-1.5 transition hover:border-[#6ee7b7] focus:border-[#10b981] focus:outline-none focus:ring-2 focus:ring-[#10b981]/15',
             disabled && 'cursor-not-allowed opacity-60',
+            triggerClassName,
           )}
         >
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
