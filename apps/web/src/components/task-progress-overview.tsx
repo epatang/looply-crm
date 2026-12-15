@@ -285,16 +285,19 @@ export function TaskProgressOverview({
       <div className={cn('relative order-1 flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-3 text-[#09090B] dark:border-zinc-800 dark:bg-[#111113] dark:text-[#FAFAFA] sm:p-4')} style={{ width: '100%', minWidth: 0 }}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-baseline gap-2">
-            <h3 className="shrink-0 text-[13px] font-bold text-[#09090B] dark:text-[#FAFAFA]">Task Completion</h3>
-            <p className="hidden truncate text-[10px] text-zinc-500 dark:text-zinc-400 sm:inline">Completion trend over time</p>
+            <h3 className="shrink-0 text-base font-semibold text-slate-900 dark:text-white">Task Completion</h3>
+            <p className="hidden truncate text-xs text-slate-500 dark:text-zinc-400 sm:inline">Completion trend over time · Live updates</p>
           </div>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#059669] dark:bg-emerald-500/15 dark:text-emerald-400">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#059669] opacity-70 dark:bg-emerald-400" />
-              <span className="relative h-1.5 w-1.5 rounded-full bg-[#059669] dark:bg-emerald-400" />
+          <div className="flex shrink-0 items-center gap-1.5">
+            <span className="hidden rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-bold text-slate-500 dark:bg-zinc-800 dark:text-zinc-400 sm:inline-flex">Avg velocity: {avgPace} tasks/day</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#059669] dark:bg-emerald-500/15 dark:text-emerald-400">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#059669] opacity-70 dark:bg-emerald-400" />
+                <span className="relative h-1.5 w-1.5 rounded-full bg-[#059669] dark:bg-emerald-400" />
+              </span>
+              {velocityDelta > 0 ? `↑ ${pctDone}% Completion Rate · +${velocityDelta}% this week` : `↑ ${pctDone}% Completion Rate`}
             </span>
-            {velocityDelta > 0 ? `↑ ${pctDone}% Completion Rate · +${velocityDelta}% this week` : `↑ ${pctDone}% Completion Rate`}
-          </span>
+          </div>
         </div>
 
         {!compact ? (
@@ -351,6 +354,9 @@ export function TaskProgressOverview({
                       <text x={CLEFT - 6} y={cy(t) + 3} textAnchor="end" fontSize="9" fontWeight="600" className="fill-slate-400 dark:fill-zinc-500">{t}%</text>
                     </g>
                   ))}
+                  {tr.map((_, i) => (
+                    <line key={`v${i}`} x1={cx(i, tr.length)} x2={cx(i, tr.length)} y1={CTOP} y2={CBOT} strokeWidth="0.5" strokeDasharray="2 4" className="stroke-slate-200/80 dark:stroke-zinc-800" />
+                  ))}
                   <motion.path d={area} fill="url(#tcGrad)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 0.5 }} />
                   <motion.path
                     d={bez}
@@ -362,6 +368,14 @@ export function TaskProgressOverview({
                     animate={{ pathLength: 1 }}
                     transition={{ duration: 1.4, ease: 'easeInOut' }}
                   />
+                  {/* data node dots along the curve */}
+                  {pts.map((p, i) => (
+                    <circle
+                      key={`n${i}`}
+                      cx={p[0]} cy={p[1]} r={i === hi ? 4 : 2.4}
+                      fill="#fff" stroke="#059669" strokeWidth={i === hi ? 2 : 1.4}
+                    />
+                  ))}
                   {/* hover crosshair + active node */}
                   {hoverIdx != null && (
                     <g>
@@ -388,18 +402,12 @@ export function TaskProgressOverview({
                     </text>
                   ))}
                 </svg>
-                {/* hover tooltip */}
-                {hoverIdx != null && (
-                  <div
-                    className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white shadow-lg"
-                    style={{ left: `${tipLeft}%`, top: `${tipTop}%` }}
-                  >
-                    {hov.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}: {hov.pct}% Done · {hov.done} Completed
-                  </div>
-                )}
-                {/* bottom-right velocity stat */}
-                <div className="pointer-events-none absolute bottom-6 right-2 rounded-lg border border-slate-200 bg-white/90 px-2 py-1 text-[9px] font-semibold text-slate-500 shadow-sm backdrop-blur dark:border-zinc-700 dark:bg-zinc-900/90 dark:text-zinc-400">
-                  Avg velocity: {avgPace} tasks/day
+                {/* hover/pinned tooltip — defaults to the latest node */}
+                <div
+                  className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white shadow-lg"
+                  style={{ left: `${tipLeft}%`, top: `${tipTop}%` }}
+                >
+                  {hov.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}: {hov.pct}% Done · {hov.done} Completed Tasks
                 </div>
               </div>
             );
@@ -625,8 +633,8 @@ export function TaskProgressOverview({
         return (
           <div className={cn(WHITE_CARD, 'order-2')} style={{ width: '100%', minWidth: 0 }}>
             <div>
-              <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 sm:text-[11px]">Task Status Distribution</p>
-              <p className="mt-0.5 text-[10px] font-medium text-slate-400 dark:text-zinc-500">Breakdown of {stats.total} total tasks</p>
+              <h3 className="text-base font-semibold text-slate-900 dark:text-white">Task Status Distribution</h3>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400">Breakdown of {stats.total} total tasks</p>
             </div>
             <div className="mt-3 grid flex-1 grid-cols-1 items-center gap-5 sm:grid-cols-[200px_1fr] sm:gap-6">
               <div className="relative mx-auto h-40 w-40 shrink-0">
