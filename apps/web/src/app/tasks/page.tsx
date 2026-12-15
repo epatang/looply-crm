@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Plus, Search, List, LayoutGrid, X, CalendarDays, MoreVertical, Eye, Pencil, Trash2, UserPlus, UserCheck, Send, Loader2, RotateCcw, CheckCircle2, Lock, Layers, ChevronDown, ListChecks, Globe } from 'lucide-react';
+import { Plus, Search, List, LayoutGrid, X, CalendarDays, MoreVertical, Eye, Pencil, Trash2, UserPlus, UserCheck, Send, Loader2, RotateCcw, CheckCircle2, Lock, Layers, ChevronDown, ListChecks, Globe, Play, Activity, ClipboardList, Clock } from 'lucide-react';
 import api from '@/lib/api-client';
 import { Card, CardContent } from '@/components/ui/card';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
@@ -16,7 +16,7 @@ import { isManager } from '@/lib/roles';
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value';
 import { TaskProgressBar } from '@/components/task-progress-bar';
 import { TaskProgressOverview } from '@/components/task-progress-overview';
-import { ZohoTaskGrid } from '@/components/zoho-task-grid';
+import { CleanTaskTable } from '@/components/tasks/clean-task-table';
 import { AssigneePopoverSelect } from '@/components/ui/assignee-popover-select';
 import { useToast, errorMessage } from '@/components/ui/toast';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
@@ -147,6 +147,10 @@ function TasksPageInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showCreate, editing, prefillAssignee]);
   const [quick, setQuick] = useState<'active' | 'done' | 'overdue' | null>(null);
+  const [viewTab, setViewTab] = useState<'all' | 'mine' | 'byMe' | 'today'>('all');
+  const [dueFrom, setDueFrom] = useState('');
+  const [dueTo, setDueTo] = useState('');
+  const [showDateFilter, setShowDateFilter] = useState(false);
   const [workflowChoice, setWorkflowChoice] = useState<'standard' | 'review' | 'client'>('review');
   const approvalView: 'all' | 'toApprove' | 'raised' =
     searchParams.get('approval') === 'toApprove' ? 'toApprove' : searchParams.get('approval') === 'raised' ? 'raised' : 'all';
@@ -583,6 +587,13 @@ function TasksPageInner() {
           if (ownerId !== '__none' && !(t.assignees ?? []).some((a: any) => (a.userId ?? a.user?.id) === ownerId)) return false;
         }
       }
+      // View tabs: My Tasks / Assigned by Me / Due Today
+      if (viewTab === 'mine' && !(t.assignees ?? []).some((a: any) => (a.userId ?? a.user?.id) === user?.id)) return false;
+      if (viewTab === 'byMe' && (t.createdById ?? t.creator?.id ?? t.createdBy?.id) !== user?.id) return false;
+      if (viewTab === 'today' && !(t.deadline && new Date(t.deadline).toDateString() === new Date().toDateString())) return false;
+      // Header date-range filter (client-side deadline window)
+      if (dueFrom && (!t.deadline || new Date(t.deadline) < new Date(`${dueFrom}T00:00:00`))) return false;
+      if (dueTo && (!t.deadline || new Date(t.deadline) > new Date(`${dueTo}T23:59:59`))) return false;
       // Task Completion donut member selector (admin): scopes list + ring to one member
       if (completionMember === '__unassigned__') {
         if ((t.assignees ?? []).length > 0) return false;
@@ -590,7 +601,27 @@ function TasksPageInner() {
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks, effectiveQuick, ownerId, groupTab, completionMember, status, selfOnly, indOnly]);
+  }, [tasks, effectiveQuick, ownerId, groupTab, completionMember, status, selfOnly, indOnly, viewTab, dueFrom, dueTo, user?.id]);
+
+  // 6 pastel KPI cards + view-tab counts — computed over the full fetched set
+  const kpiStats = useMemo(() => {
+    const list: any[] = tasks ?? [];
+    const now = Date.now();
+    const open = (t: any) => !DONE_STATUSES.includes(t.status);
+    return {
+      total: list.length,
+      todo: list.filter((t) => t.status === 'todo').length,
+      progress: list.filter((t) => t.status === 'in_progress').length,
+      review: list.filter((t) => ['in_review', 'client_review'].includes(t.status)).length,
+      overdue: list.filter((t) => open(t) && t.deadline && new Date(t.deadline).getTime() < now).length,
+      done: list.filter((t) => DONE_STATUSES.includes(t.status)).length,
+      mine: list.filter((t) => (t.assignees ?? []).some((a: any) => (a.userId ?? a.user?.id) === user?.id)).length,
+      byMe: list.filter((t) => (t.createdById ?? t.creator?.id ?? t.createdBy?.id) === user?.id).length,
+      approval: list.filter((t) => ['in_review', 'client_review'].includes(t.status)).length,
+      today: list.filter((t) => t.deadline && new Date(t.deadline).toDateString() === new Date().toDateString()).length,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tasks, user?.id]);
 
   // Owner filter options — every assignee across the loaded task set
   const ownerOptions = useMemo(() => {
@@ -769,8 +800,8 @@ function TasksPageInner() {
     <div className="w-full max-w-full space-y-5 overflow-x-hidden animate-fade-in-blur">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="animate-fade-in-up">
-          <h1 className="text-[26px] font-semibold text-gray-900 dark:text-zinc-100 tracking-tight">{manager ? 'All Tasks' : 'My Tasks'}</h1>
-          <p className="text-sm text-gray-500 dark:text-zinc-400 mt-1">{data?.pagination?.total ?? 0} tasks</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-zinc-100 tracking-tight">Tasks</h1>
+          <p className="text-sm text-slate-500 dark:text-zinc-400 mt-1">Manage and monitor work across the organization</p>
         </div>
         <div className="flex w-full flex-wrap items-center gap-1.5 animate-slide-in-right sm:w-auto sm:gap-2">
           <Button
@@ -798,10 +829,99 @@ function TasksPageInner() {
               <LayoutGrid className="h-3.5 w-3.5" /> Kanban
             </button>
           </div>
-          <Button onClick={() => { setEditing(null); setForm({ ...emptyForm, assigneeIds: [], isSelfTask: false, approverId: '', approvalChain: false }); setApprovalFlow('admin'); approverTouched.current = false; setAdvOpen(true); setAdvTab('workflow'); setWorkflowChoice('standard'); setCatChoice(''); setCustomCategory(''); setFormError(''); saveTask.reset(); setShowCreate(true); }} className="gradient-brand-btn h-8 whitespace-nowrap rounded-xl border-0 px-2.5 text-xs text-white shadow-md shadow-brand-500/25 btn-micro sm:px-4">
-            <Plus className="mr-1 h-4 w-4" /> New Task
+          {/* Date-range filter pill */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowDateFilter((v) => !v)}
+              className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 shadow-sm transition hover:border-emerald-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+            >
+              <CalendarDays className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              {dueFrom || dueTo ? `${dueFrom || '…'} – ${dueTo || '…'}` : 'All time'}
+              <ChevronDown className="h-3 w-3 text-slate-400" />
+            </button>
+            {showDateFilter && (
+              <div className="absolute right-0 top-full z-40 mt-1.5 w-64 rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
+                <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-400">Due date range</p>
+                <div className="space-y-2">
+                  <label className="block text-[11px] font-medium text-slate-500 dark:text-zinc-400">From<input type="date" value={dueFrom} onChange={(e) => setDueFrom(e.target.value)} className="mt-0.5 h-8 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200" /></label>
+                  <label className="block text-[11px] font-medium text-slate-500 dark:text-zinc-400">To<input type="date" value={dueTo} onChange={(e) => setDueTo(e.target.value)} className="mt-0.5 h-8 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200" /></label>
+                </div>
+                {(dueFrom || dueTo) && (
+                  <button type="button" onClick={() => { setDueFrom(''); setDueTo(''); }} className="mt-2 text-[11px] font-semibold text-rose-500 hover:underline">Clear</button>
+                )}
+              </div>
+            )}
+          </div>
+          <Button onClick={() => { setEditing(null); setForm({ ...emptyForm, assigneeIds: [], isSelfTask: false, approverId: '', approvalChain: false }); setApprovalFlow('admin'); approverTouched.current = false; setAdvOpen(true); setAdvTab('workflow'); setWorkflowChoice('standard'); setCatChoice(''); setCustomCategory(''); setFormError(''); saveTask.reset(); setShowCreate(true); }} className="h-8 whitespace-nowrap rounded-xl border-0 bg-emerald-600 px-2.5 text-xs font-semibold text-white shadow-md shadow-emerald-600/25 transition hover:bg-emerald-700 btn-micro sm:px-4">
+            <Plus className="mr-1 h-4 w-4" /> Create Task
           </Button>
         </div>
+      </div>
+
+      {/* 6 pastel KPI summary cards */}
+      <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">
+        {([
+          { label: 'Total Tasks', value: kpiStats.total, sub: 'All active scope', icon: Layers, cls: 'bg-emerald-50/70 border-emerald-100 dark:bg-emerald-500/10 dark:border-emerald-500/20', iconCls: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400', valCls: 'text-slate-900 dark:text-zinc-100' },
+          { label: 'To Do', value: kpiStats.todo, sub: 'Not started', icon: Play, cls: 'bg-slate-50 border-slate-200/70 dark:bg-zinc-900 dark:border-zinc-800', iconCls: 'bg-slate-200/70 text-slate-500 dark:bg-zinc-800 dark:text-zinc-400', valCls: 'text-slate-900 dark:text-zinc-100' },
+          { label: 'In Progress', value: kpiStats.progress, sub: 'Being worked on', icon: Activity, cls: 'bg-sky-50/70 border-sky-100 dark:bg-sky-500/10 dark:border-sky-500/20', iconCls: 'bg-sky-100 text-sky-600 dark:bg-sky-500/20 dark:text-sky-400', valCls: 'text-blue-600 dark:text-blue-400' },
+          { label: 'Pending Review', value: kpiStats.review, sub: 'Awaiting approval', icon: ClipboardList, cls: 'bg-purple-50/70 border-purple-100 dark:bg-purple-500/10 dark:border-purple-500/20', iconCls: 'bg-purple-100 text-purple-600 dark:bg-purple-500/20 dark:text-purple-400', valCls: 'text-slate-900 dark:text-zinc-100' },
+          { label: 'Overdue', value: kpiStats.overdue, sub: 'Past deadline', icon: Clock, cls: 'bg-rose-50/70 border-rose-100 dark:bg-rose-500/10 dark:border-rose-500/20', iconCls: 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400', valCls: 'text-rose-600 dark:text-rose-400' },
+          { label: 'Completed', value: kpiStats.done, sub: 'Delivered', icon: CheckCircle2, cls: 'bg-emerald-50/70 border-emerald-100 dark:bg-emerald-500/10 dark:border-emerald-500/20', iconCls: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400', valCls: 'text-emerald-600 dark:text-emerald-400' },
+        ] as const).map((k) => (
+          <div key={k.label} className={`rounded-2xl border p-3.5 sm:p-4 ${k.cls}`}>
+            <div className="flex items-center justify-between">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">{k.label}</p>
+              <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${k.iconCls}`}><k.icon className="h-3.5 w-3.5" /></span>
+            </div>
+            <p className={`mt-1.5 text-2xl font-bold tabular-nums ${k.valCls}`}>{k.value}</p>
+            <p className="mt-0.5 text-[10.5px] font-medium text-slate-400 dark:text-zinc-500">{k.sub}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Graphical task progress & delivery overview — recalculates per tab/filter/group focus */}
+      {!isLoading && analyticsTasks.length > 0 && (
+        <TaskProgressOverview
+          tasks={analyticsTasks}
+          onSelectStage={(s) => setStatus(s ?? 'all')}
+          onQuickFilter={(k) => setQuick((q) => (q === k ? null : k))}
+          quickActive={effectiveQuick}
+          scopeLabel={groupTab !== 'tasklist' ? GROUP_LABELS[groupTab] : undefined}
+          velocityForAllRoles
+          completionMembers={assigneeMembers}
+          completionMemberId={completionMember}
+          onCompletionMemberChange={setCompletionMember}
+          completionAllTasks={tasks}
+        />
+      )}
+
+      {/* Horizontal view tabs */}
+      <div className="flex items-center gap-1 overflow-x-auto border-b border-slate-200 dark:border-slate-800 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {([
+          { key: 'all', label: 'All Tasks', count: kpiStats.total, active: viewTab === 'all' && !quick && !selfOnly && !indOnly && approvalView === 'all', onClick: () => { setViewTab('all'); setQuick(null); setSelfOnly(false); setIndOnly(false); setStatus('all'); router.replace('/tasks'); } },
+          { key: 'mine', label: 'My Tasks', count: kpiStats.mine, active: viewTab === 'mine', onClick: () => { setViewTab('mine'); setQuick(null); setSelfOnly(false); setIndOnly(false); } },
+          { key: 'byMe', label: 'Assigned by Me', count: kpiStats.byMe, active: viewTab === 'byMe', onClick: () => { setViewTab('byMe'); setQuick(null); setSelfOnly(false); setIndOnly(false); } },
+          { key: 'approval', label: 'Needs My Approval', count: kpiStats.approval, active: approvalView !== 'all', onClick: () => { setViewTab('all'); setQuick(null); setSelfOnly(false); setIndOnly(false); router.replace('/tasks?approval=toApprove'); } },
+          { key: 'overdue', label: 'Overdue', count: kpiStats.overdue, active: effectiveQuick === 'overdue' && viewTab === 'all' && !selfOnly && !indOnly, onClick: () => { setViewTab('all'); setQuick('overdue'); setSelfOnly(false); setIndOnly(false); } },
+          { key: 'today', label: 'Due Today', count: kpiStats.today, active: viewTab === 'today', onClick: () => { setViewTab('today'); setQuick(null); setSelfOnly(false); setIndOnly(false); } },
+        ] as const).map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            onClick={tab.onClick}
+            className={`flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-[13px] font-semibold transition ${tab.active ? 'border-emerald-600 text-emerald-600 dark:text-emerald-400' : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200'}`}
+          >
+            {tab.label} <span className={`rounded-full px-1.5 py-px text-[10px] font-bold tabular-nums ${tab.active ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-zinc-800 dark:text-zinc-400'}`}>{tab.count}</span>
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => setIndOnly((v) => !v)}
+          className={`ml-auto flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-semibold transition ${indOnly ? 'border-violet-500 bg-violet-600 text-white shadow-sm' : 'border-violet-200 bg-violet-50/70 text-violet-700 hover:bg-violet-50 dark:border-violet-500/40 dark:bg-violet-500/10 dark:text-violet-300 dark:hover:bg-violet-500/20'}`}
+        >
+          <Lock className="h-3 w-3" /> Individual Tasks ({indCount})
+        </button>
       </div>
 
       {/* Unified filter toolbar */}
@@ -893,22 +1013,6 @@ function TasksPageInner() {
         </div>
       )}
 
-      {/* Graphical task progress & delivery overview — recalculates per tab/filter/group focus */}
-      {!isLoading && analyticsTasks.length > 0 && (
-        <TaskProgressOverview
-          tasks={analyticsTasks}
-          onSelectStage={(s) => setStatus(s ?? 'all')}
-          onQuickFilter={(k) => setQuick((q) => (q === k ? null : k))}
-          quickActive={effectiveQuick}
-          scopeLabel={groupTab !== 'tasklist' ? GROUP_LABELS[groupTab] : undefined}
-          velocityForAllRoles
-          completionMembers={assigneeMembers}
-          completionMemberId={completionMember}
-          onCompletionMemberChange={setCompletionMember}
-          completionAllTasks={tasks}
-        />
-      )}
-
       {/* Quick-add bar — sits directly above the task table */}
       <div className="mb-2 flex h-[42px] items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -937,7 +1041,7 @@ function TasksPageInner() {
       {isLoading ? (
         <div className="flex h-48 items-center justify-center"><div className="h-5 w-5 rounded-full border-2 border-gray-300 border-t-brand-500 animate-spin" /></div>
       ) : view === 'list' ? (
-        <ZohoTaskGrid
+        <CleanTaskTable
           tasks={displayTasks}
           groupBy={groupTab}
           flat={!groupTouched}
@@ -945,10 +1049,8 @@ function TasksPageInner() {
           canEdit={manager}
           onEdit={openEdit}
           onDelete={isAdmin ? (t) => setDelTarget({ ids: [t.id], label: `"${t.title}" (${t.taskNumber ?? t.id})` }) : undefined}
-          onBulkDelete={isAdmin ? (ids) => setDelTarget({ ids, label: `${ids.length} task${ids.length === 1 ? '' : 's'}` }) : undefined}
           onStatus={(id, s) => goStatus(id, s)}
           onRetrieve={retrieveTask}
-          onCreate={(title, pid) => quickAddTask.mutate({ title, projectId: pid })}
           viewerRole={role}
           viewerId={user?.id}
           onSubmitApproval={(ids, routeTo) => submitApproval.mutate({ ids, routeTo })}
