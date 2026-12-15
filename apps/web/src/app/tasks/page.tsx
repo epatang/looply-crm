@@ -1091,13 +1091,13 @@ function TasksPageInner() {
 
       {/* Create/Edit modal — portaled to body so page transforms can't clip it */}
       {showCreate && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/50 p-3 backdrop-blur-[2px] animate-fade-in sm:p-6" onClick={closeModal}>
-          <Card className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[650px] flex-col animate-scale-in shadow-2xl sm:max-h-[calc(100dvh-3rem)] lg:max-w-3xl" onClick={(e: any) => e.stopPropagation()}>
-            <div className="flex shrink-0 items-center justify-between px-6 pb-3 pt-5">
+        <div className="fixed inset-0 z-[9999] flex bg-black/50 backdrop-blur-[2px] animate-fade-in sm:items-center sm:justify-center sm:p-6" onClick={closeModal}>
+          <Card className="flex h-[100dvh] w-full max-w-[820px] flex-col animate-scale-in rounded-none border-0 bg-white shadow-2xl dark:bg-slate-900 sm:h-auto sm:max-h-[90vh] sm:rounded-2xl sm:border sm:border-slate-200 dark:sm:border-slate-800" onClick={(e: any) => e.stopPropagation()}>
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 pb-3 pt-[max(env(safe-area-inset-top),16px)] dark:border-slate-800 sm:px-6 sm:py-4">
               <h2 className="text-lg font-semibold text-gray-900 dark:text-zinc-100">{editing ? `Edit task — ${editing.taskNumber}` : 'Create task'}</h2>
-              <button onClick={closeModal} className="rounded-lg p-1.5 text-gray-400 dark:text-zinc-500 hover:bg-gray-100 dark:bg-zinc-800 hover:text-gray-600 dark:text-zinc-400 transition-all duration-150 hover:rotate-90"><X className="h-5 w-5" /></button>
+              <button onClick={closeModal} className="rounded-lg p-2 text-gray-400 dark:text-zinc-500 hover:bg-gray-100 dark:hover:bg-zinc-800 hover:text-gray-600 dark:hover:text-zinc-400 transition-all duration-150 hover:rotate-90"><X className="h-5 w-5" /></button>
             </div>
-            <CardContent className="flex min-h-0 flex-1 flex-col overflow-hidden p-6 pt-2">
+            <CardContent className="flex min-h-0 flex-1 flex-col overflow-hidden p-0">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -1108,14 +1108,14 @@ function TasksPageInner() {
                 }}
                 className="flex min-h-0 flex-1 flex-col"
               >
-                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-1">
+                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
                 {/* Mode selector — Project/Team vs Individual/Private */}
                 {!editing && (
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <button
                       type="button"
                       onClick={() => form.isIndividual && toggleIndividual()}
-                      className={`flex items-start gap-3 rounded-2xl border p-3.5 text-left transition ${!form.isIndividual ? 'border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500/40 dark:bg-emerald-500/10' : 'border-slate-200 bg-white hover:border-emerald-300 dark:border-zinc-800 dark:bg-zinc-900'}`}
+                      className={`flex items-start gap-3 rounded-2xl border p-3.5 text-left transition ${!form.isIndividual ? 'border-emerald-500 bg-emerald-50/60 ring-1 ring-emerald-500/40 dark:border-emerald-500 dark:bg-emerald-950/25' : 'border-slate-200 bg-white hover:border-emerald-300 dark:border-slate-700 dark:bg-slate-900'}`}
                     >
                       <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${!form.isIndividual ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400' : 'bg-slate-100 text-slate-400 dark:bg-zinc-800 dark:text-zinc-500'}`}>
                         <Layers className="h-[18px] w-[18px]" />
@@ -1128,7 +1128,7 @@ function TasksPageInner() {
                     <button
                       type="button"
                       onClick={() => !form.isIndividual && toggleIndividual()}
-                      className={`flex items-start gap-3 rounded-2xl border p-3.5 text-left transition ${form.isIndividual ? 'border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500/40 dark:bg-emerald-500/10' : 'border-slate-200 bg-white hover:border-emerald-300 dark:border-zinc-800 dark:bg-zinc-900'}`}
+                      className={`flex items-start gap-3 rounded-2xl border p-3.5 text-left transition ${form.isIndividual ? 'border-emerald-500 bg-emerald-50/60 ring-1 ring-emerald-500/40 dark:border-emerald-500 dark:bg-emerald-950/25' : 'border-slate-200 bg-white hover:border-emerald-300 dark:border-slate-700 dark:bg-slate-900'}`}
                     >
                       <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${form.isIndividual ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400' : 'bg-slate-100 text-slate-400 dark:bg-zinc-800 dark:text-zinc-500'}`}>
                         <Lock className="h-[18px] w-[18px]" />
@@ -1144,21 +1144,21 @@ function TasksPageInner() {
                 {/* Core fields */}
                 <div>
                   <label className="mb-1 block text-[13px] font-medium text-gray-700 dark:text-zinc-300">Task Title <span className="text-rose-500">*</span></label>
-                  <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Create Instagram carousel for product launch" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-gray-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100 dark:placeholder:text-zinc-500" />
+                  <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Create Instagram carousel for product launch" className="h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-gray-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100 dark:placeholder:text-zinc-500" />
                 </div>
                 <div>
                   <label className="mb-1 block text-[13px] font-medium text-gray-700 dark:text-zinc-300">Description (Optional)</label>
-                  <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Add brief details, references, or links..." rows={2} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-gray-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100 dark:placeholder:text-zinc-500" />
+                  <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Add brief details, references, or links..." rows={3} className="min-h-[84px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-gray-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100 dark:placeholder:text-zinc-500" />
                 </div>
 
                 {/* 3-column compact grid */}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
                   <div>
                     <label className="mb-1 flex items-center gap-1.5 text-[13px] font-medium text-gray-700 dark:text-zinc-300">
                       Department
                       {form.isIndividual && <Lock className="h-3 w-3 text-gray-400 dark:text-zinc-500" />}
                     </label>
-                    <select value={form.isIndividual ? '' : form.departmentId} disabled={form.isIndividual} onChange={(e) => setForm({ ...form, departmentId: e.target.value })} className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100 dark:disabled:bg-zinc-800/60 dark:disabled:text-zinc-500">
+                    <select value={form.isIndividual ? '' : form.departmentId} disabled={form.isIndividual} onChange={(e) => setForm({ ...form, departmentId: e.target.value })} className="h-[42px] w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100 dark:disabled:bg-zinc-800/60 dark:disabled:text-zinc-500">
                       <option value="">{form.isIndividual ? 'None' : 'None'}</option>
                       {teamDepartmentOptions.map((o) => (
                         <option key={o.key} value={o.value} disabled={o.disabled}>{o.label}</option>
@@ -1170,7 +1170,7 @@ function TasksPageInner() {
                       Project
                       {form.isIndividual && <Lock className="h-3 w-3 text-gray-400 dark:text-zinc-500" />}
                     </label>
-                    <select value={form.isIndividual ? '' : form.projectId} disabled={form.isIndividual} onChange={(e) => setForm({ ...form, projectId: e.target.value })} className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100 dark:disabled:bg-zinc-800/60 dark:disabled:text-zinc-500">
+                    <select value={form.isIndividual ? '' : form.projectId} disabled={form.isIndividual} onChange={(e) => setForm({ ...form, projectId: e.target.value })} className="h-[42px] w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100 dark:disabled:bg-zinc-800/60 dark:disabled:text-zinc-500">
                       <option value="">{form.isIndividual ? 'None' : 'None'}</option>
                       {(projects?.projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
                     </select>
@@ -1179,7 +1179,7 @@ function TasksPageInner() {
                     <label className="mb-1 block text-[13px] font-medium text-gray-700 dark:text-zinc-300">Priority</label>
                     <div className="relative">
                       <span className={`pointer-events-none absolute left-3 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full ${form.priority === 'low' ? 'bg-emerald-500' : form.priority === 'medium' ? 'bg-amber-500' : form.priority === 'high' ? 'bg-orange-500' : 'bg-rose-500'}`} />
-                      <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2 pl-8 pr-8 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100">
+                      <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="h-[42px] w-full appearance-none rounded-xl border border-slate-200 bg-white py-2 pl-8 pr-8 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100">
                         <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option>
                       </select>
                       <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-zinc-500" />
@@ -1187,7 +1187,7 @@ function TasksPageInner() {
                   </div>
                   <div>
                     <label className="mb-1 block text-[13px] font-medium text-gray-700 dark:text-zinc-300">Deadline <span className="text-rose-500">*</span></label>
-                    <DateTimePicker mode="datetime" value={form.deadline} onChange={(v) => setForm({ ...form, deadline: v })} />
+                    <DateTimePicker mode="datetime" value={form.deadline} onChange={(v) => setForm({ ...form, deadline: v })} className="h-[42px]" />
                   </div>
                   <div className="sm:col-span-1">
                     <AssigneePopoverSelect
@@ -1227,7 +1227,7 @@ function TasksPageInner() {
                   </div>
                   <div>
                     <label className="mb-1 block text-[13px] font-medium text-gray-700 dark:text-zinc-300">Est. Hours</label>
-                    <input type="number" min={0} value={form.estimatedHours} onChange={(e) => setForm({ ...form, estimatedHours: e.target.value })} placeholder="0" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100 dark:placeholder:text-zinc-500" />
+                    <input type="number" min={0} value={form.estimatedHours} onChange={(e) => setForm({ ...form, estimatedHours: e.target.value })} placeholder="0" className="h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100 dark:placeholder:text-zinc-500" />
                   </div>
                 </div>
 
@@ -1265,7 +1265,7 @@ function TasksPageInner() {
                   </button>
                   {advOpen && (
                     <div className="border-t border-slate-100 dark:border-zinc-800">
-                      <div className="flex gap-1 overflow-x-auto border-b border-slate-100 px-3 pt-2 dark:border-zinc-800">
+                      <div className="flex gap-1 overflow-x-auto border-b border-slate-100 px-3 pt-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:border-slate-800">
                         {([
                           ['workflow', 'Workflow & Approval'],
                           ['details', 'Details'],
@@ -1476,13 +1476,13 @@ function TasksPageInner() {
                   )}
                 </div>
                 </div>
-                <div className="shrink-0 space-y-2 border-t border-gray-100 pt-3 dark:border-zinc-800">
+                <div className="shrink-0 space-y-2 border-t border-slate-100 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 dark:border-slate-800 sm:px-6 sm:py-4">
                   <div className="flex gap-3">
-                    <Button type="button" variant="outline" className="flex-1 rounded-xl" onClick={closeModal}>Cancel</Button>
+                    <button type="button" onClick={closeModal} className="flex h-[42px] flex-1 rounded-xl border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 sm:flex-initial dark:border-slate-700 dark:text-zinc-200 dark:hover:bg-zinc-800">Cancel</button>
                     <button
                       type="submit"
                       disabled={saveTask.isPending}
-                      className="flex-1 rounded-xl bg-[#0D9468] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0B854F] disabled:opacity-60"
+                      className="flex h-[42px] flex-1 rounded-xl bg-emerald-600 px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60 sm:flex-initial"
                     >
                       {saveTask.isPending ? (editing ? 'Saving...' : 'Creating...') : (editing ? 'Save changes' : 'Create Task')}
                     </button>
