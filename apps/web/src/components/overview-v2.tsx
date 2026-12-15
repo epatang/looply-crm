@@ -301,39 +301,39 @@ function KpiStrip({
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
       {/* Card 1 — Cycle Completion hero */}
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.55, ease: EASE }}
-        className="relative flex min-h-[132px] flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-[#5B4DF5] via-[#6D5DF6] to-[#8475F8] p-5 text-white shadow-[0_10px_28px_-14px_rgba(109,93,246,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:min-h-[150px]"
+        className="relative flex min-h-[124px] flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-[#5B4DF5] via-[#6D5DF6] to-[#8475F8] p-3.5 text-white shadow-[0_10px_28px_-14px_rgba(109,93,246,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:min-h-[150px] sm:p-5"
       >
         <div className="flex items-start justify-between gap-2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75">Cycle completion</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-white/75 sm:text-[11px] sm:tracking-[0.14em]">Cycle completion</p>
           {/* 8 ascending equalizer bars */}
-          <div aria-hidden className="flex h-9 items-end gap-[3px]">
+          <div aria-hidden className="flex h-7 w-12 items-end justify-between gap-[2px] sm:h-9 sm:w-16 sm:gap-[3px]">
             {EQUALIZER.map((h, i) => (
               <motion.span
                 key={i}
                 initial={{ scaleY: 0 }}
                 animate={{ scaleY: 1 }}
                 transition={{ delay: 0.15 + i * 0.045, duration: 0.6, ease: EASE }}
-                className={cn('w-1.5 origin-bottom rounded-full', (i + 1) / EQUALIZER.length <= cycle.pct / 100 ? 'bg-white/85' : 'bg-white/30')}
+                className={cn('w-1 origin-bottom rounded-full sm:w-1.5', (i + 1) / EQUALIZER.length <= cycle.pct / 100 ? 'bg-white/85' : 'bg-white/30')}
                 style={{ height: `${h}%` }}
               />
             ))}
           </div>
         </div>
         <div>
-          <p className="mt-1 text-[34px] font-bold leading-none tabular-nums sm:text-[38px]">
+          <p className="mt-1 text-2xl font-bold leading-none tabular-nums sm:text-3xl">
             <AnimatedNumber value={cycle.pct} duration={0.6} />%
           </p>
-          <span className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium tabular-nums backdrop-blur-xs">
+          <span className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-medium tabular-nums backdrop-blur-xs sm:px-2.5 sm:text-[11px] sm:text-xs">
               {cycle.pct}% of capacity
             </span>
-            <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium tabular-nums backdrop-blur-xs">
+            <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-medium tabular-nums backdrop-blur-xs sm:px-2.5 sm:text-[11px] sm:text-xs">
               {cycle.done}/{cycle.total} tasks done
             </span>
           </span>
@@ -350,7 +350,7 @@ function KpiStrip({
           <Link
             href={c.href}
             className={cn(
-              'relative flex h-full min-h-[132px] flex-col justify-between overflow-hidden rounded-2xl border bg-white p-5 shadow-[0_1px_2px_rgba(24,20,50,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] sm:min-h-[150px]',
+              'relative flex h-full min-h-[124px] flex-col justify-between overflow-hidden rounded-2xl border bg-white p-3.5 shadow-[0_1px_2px_rgba(24,20,50,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] sm:min-h-[150px] sm:p-5',
               c.border,
             )}
           >
@@ -361,12 +361,12 @@ function KpiStrip({
               <MicroBars colors={c.top} heights={[38, 62, 48, 88, 70, 100]} className="h-7" />
             </div>
             <div className="min-w-0">
-              <p className="text-[28px] font-bold leading-none tabular-nums text-[#18181B] sm:text-[32px]">
+              <p className="text-2xl font-bold leading-none tabular-nums text-[#18181B] sm:text-3xl">
                 <AnimatedNumber value={c.value} duration={0.6} />
               </p>
-              <p className="mt-1.5 text-[13px] font-medium text-gray-600">{c.label}</p>
-              <div className="mt-2.5 flex items-center justify-between gap-2">
-                <span className="shrink-0 whitespace-nowrap rounded-full bg-[#F6F5FB] px-2.5 py-0.5 text-[10.5px] font-semibold text-gray-500">
+              <p className="mt-1.5 truncate text-xs font-medium text-gray-600 sm:text-sm">{c.label}</p>
+              <div className="mt-2 flex origin-right scale-90 items-center justify-between gap-2 sm:mt-2.5 sm:scale-100">
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-[#F6F5FB] px-2 py-0.5 text-[10px] font-semibold text-gray-500 sm:px-2.5 sm:text-[10.5px]">
                   {c.pill}
                 </span>
                 {c.avatars ? (
