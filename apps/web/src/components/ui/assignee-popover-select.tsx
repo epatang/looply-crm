@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 interface Member {
   id: string;
   name: string;
+  email: string;
   role: string;
   dept: string;
   avatar: string | null;
@@ -27,6 +28,7 @@ function toMember(u: any): Member {
   return {
     id: u.id,
     name: fullName(u) || u.email || 'Member',
+    email: u.email ?? '',
     role: roleNamesOf(u)[0] ?? u.employeeProfile?.designation ?? u.primaryRole ?? 'Member',
     dept: u.department?.name ?? u.departmentName ?? '',
     avatar: avatarSrc(u.avatar ?? u.avatarUrl ?? u.profilePicture ?? u.image),
@@ -55,6 +57,8 @@ export interface AssigneePopoverSelectProps {
   };
   /** When set, shows a leading "clear" row inside the popover (single-select "none" option). */
   clearLabel?: string;
+  /** Current user's id — pinned to the top of the list and labelled "Me — email". */
+  meId?: string;
 }
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
@@ -69,13 +73,18 @@ export function AssigneePopoverSelect({
   disabled = false,
   autoAssign,
   clearLabel,
+  meId,
 }: AssigneePopoverSelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const wrapRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const list = useMemo(() => members.map(toMember), [members]);
+  const list = useMemo(() => {
+    const mapped = members.map(toMember);
+    if (!meId) return mapped;
+    return [...mapped].sort((a, b) => (a.id === meId ? -1 : b.id === meId ? 1 : 0));
+  }, [members, meId]);
   const byId = useMemo(() => new Map(list.map((m) => [m.id, m])), [list]);
   const selected = selectedIds.map((id) => byId.get(id)).filter((m): m is Member => !!m);
 
@@ -209,7 +218,7 @@ export function AssigneePopoverSelect({
                     className="inline-flex items-center gap-2 rounded-lg border border-[#e4e4e7] dark:border-[#27272a] bg-[#fafafa] dark:bg-[#1b1b1d] px-2.5 py-1"
                   >
                     <MemberAvatar m={m} size="h-6 w-6" />
-                    <span className="max-w-[140px] truncate text-[13px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">{m.name}</span>
+                    <span className="max-w-[140px] truncate text-[13px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">{m.id === meId ? `Me — ${m.email || m.name}` : m.name}</span>
                     <span className="hidden rounded bg-[#e4e4e7] px-1.5 py-0.5 text-[11px] font-medium text-gray-600 dark:text-zinc-400 sm:inline">{m.role}</span>
                     <button
                       type="button"
@@ -280,7 +289,9 @@ export function AssigneePopoverSelect({
                     <span className="flex min-w-0 items-center gap-2.5">
                       <MemberAvatar m={m} />
                       <span className="min-w-0">
-                        <span className="block truncate text-[13.5px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">{m.name}</span>
+                        <span className="block truncate text-[13.5px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">
+                          {m.id === meId ? `Me — ${m.email || m.name}` : m.name}
+                        </span>
                         {m.dept && <span className="block truncate text-[12.5px] text-gray-400 dark:text-zinc-500">{m.dept}</span>}
                       </span>
                     </span>

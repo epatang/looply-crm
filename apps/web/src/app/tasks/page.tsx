@@ -186,6 +186,12 @@ function TasksPageInner() {
     queryFn: () => api.get('/users').then((r) => r.data),
     enabled: manager,
   });
+  // Lightweight member directory for the "Assign To" picker — available to every role
+  const { data: assigneeOptions } = useQuery({
+    queryKey: ['tasks-assignee-options'],
+    queryFn: () => api.get('/tasks/assignee-options').then((r) => r.data),
+    staleTime: 60_000,
+  });
   const { data: projects } = useQuery({
     queryKey: ['projects'],
     queryFn: () => api.get('/projects', { params: { limit: 100 } }).then((r) => r.data),
@@ -334,19 +340,27 @@ function TasksPageInner() {
     setDelTarget({ ids: [task.id], label: `"${task.title}" (${task.taskNumber ?? task.id})` });
   };
 
-  // "Assign to Me (Individual Task)" — self-assign + standalone task with no project
+  // "Individual / Private Task" toggle — locks project & department, keeps the
+  // Assign To picker active so the task can go to yourself or any colleague.
   const toggleIndividual = () => {
     if (form.isIndividual) {
-      setForm({ ...form, isIndividual: false, isSelfTask: false, assigneeIds: [] });
+      setForm({
+        ...form,
+        isIndividual: false,
+        isSelfTask: form.assigneeIds.length === 1 && form.assigneeIds[0] === user?.id,
+      });
     } else {
+      const nextAssignees = form.assigneeIds.length ? form.assigneeIds : (user?.id ? [user.id] : []);
       setForm({
         ...form,
         isIndividual: true,
-        isSelfTask: true,
-        assigneeIds: user?.id ? [user.id] : form.assigneeIds,
+        isSelfTask: nextAssignees.length === 1 && nextAssignees[0] === user?.id,
+        assigneeIds: nextAssignees,
         projectId: '',
+        departmentId: '',
         requiresApproval: false,
         clientVisible: false,
+        approverId: '',
       });
       setWorkflowChoice('standard');
     }
@@ -354,16 +368,15 @@ function TasksPageInner() {
 
   const buildPayload = () => ({
     ...form,
-    // Non-managers can only self-assign
-    assigneeIds: manager ? form.assigneeIds : (user?.id ? [user.id] : []),
-    isSelfTask: manager ? (form.isSelfTask || undefined) : true,
+    assigneeIds: form.assigneeIds,
+    isSelfTask: form.assigneeIds.length === 1 && form.assigneeIds[0] === user?.id ? true : undefined,
     isIndividual: form.isIndividual || undefined,
-    departmentId: form.departmentId || undefined,
+    departmentId: form.isIndividual ? null : (form.departmentId || undefined),
     projectId: form.isIndividual ? null : (form.projectId || undefined),
     deadline: form.deadline ? new Date(form.deadline).toISOString() : undefined,
     estimatedHours: form.estimatedHours ? Number(form.estimatedHours) : undefined,
     category: (catChoice === 'Other' ? customCategory.trim() : catChoice) || undefined,
-    approverId: form.approverId || undefined,
+    approverId: form.isIndividual ? undefined : (form.approverId || undefined),
   });
 
   const tasks: any[] = data?.tasks ?? [];
@@ -635,13 +648,20 @@ function TasksPageInner() {
     return map;
   }, [users]);
 
+  // Member directory: managers get the full /users payload, everyone else falls
+  // back to the lightweight /tasks/assignee-options directory.
+  const memberDirectory: any[] = useMemo(
+    () => users?.users ?? users ?? assigneeOptions ?? [],
+    [users, assigneeOptions],
+  );
+
   // Internal assignee candidates: active users, excluding Client-role accounts
   const assigneeMembers = useMemo(
     () =>
-      (users?.users ?? users ?? []).filter(
-        (u: any) => u.isActive && !(u.roleNames ?? u.roles ?? []).some((r: any) => (typeof r === 'string' ? r : r?.role?.name ?? r?.name) === 'Client'),
+      memberDirectory.filter(
+        (u: any) => u.isActive !== false && !(u.roleNames ?? u.roles ?? []).some((r: any) => (typeof r === 'string' ? r : r?.role?.name ?? r?.name) === 'Client'),
       ),
-    [users],
+    [memberDirectory],
   );
 
   // Department-aware auto-assign hint: resolve a team member matching the selected department.
@@ -1087,18 +1107,24 @@ function TasksPageInner() {
                     </div>
                   )}
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Department</label>
-                    <select value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm">
-                      <option value="">None</option>
+                    <label className="mb-1 flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">
+                      Department
+                      {form.isIndividual && <Lock className="h-3 w-3 text-gray-400 dark:text-zinc-500" />}
+                    </label>
+                    <select value={form.isIndividual ? '' : form.departmentId} disabled={form.isIndividual} onChange={(e) => setForm({ ...form, departmentId: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400 dark:disabled:bg-zinc-800/60 dark:disabled:text-zinc-500">
+                      <option value="">{form.isIndividual ? 'None — locked' : 'None'}</option>
                       {teamDepartmentOptions.map((o) => (
                         <option key={o.key} value={o.value} disabled={o.disabled}>{o.label}</option>
                       ))}
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-zinc-400">Project</label>
+                    <label className="mb-1 flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">
+                      Project
+                      {form.isIndividual && <Lock className="h-3 w-3 text-gray-400 dark:text-zinc-500" />}
+                    </label>
                     <select value={form.isIndividual ? '' : form.projectId} disabled={form.isIndividual} onChange={(e) => setForm({ ...form, projectId: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400 dark:disabled:bg-zinc-800/60 dark:disabled:text-zinc-500">
-                      <option value="">{form.isIndividual ? 'None — individual task' : 'None'}</option>
+                      <option value="">{form.isIndividual ? 'None — locked' : 'None'}</option>
                       {(projects?.projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
                     </select>
                   </div>
@@ -1111,7 +1137,7 @@ function TasksPageInner() {
                     <input type="number" min={0} value={form.estimatedHours} onChange={(e) => setForm({ ...form, estimatedHours: e.target.value })} className="w-full rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 text-sm" />
                   </div>
                 </div>
-                {/* Assign to Me — individual standalone task (no project required) */}
+                {/* Individual / Private Task toggle — locks project & department */}
                 <div className={`rounded-xl border p-3 transition ${form.isIndividual ? 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-500/40 dark:bg-emerald-500/10' : 'border-slate-200 bg-white dark:border-zinc-700 dark:bg-zinc-900'}`}>
                   <button
                     type="button"
@@ -1125,54 +1151,68 @@ function TasksPageInner() {
                     </span>
                     <span className="flex min-w-0 flex-1 items-center gap-1.5">
                       <UserCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                      <span className="text-[13px] font-semibold text-gray-800 dark:text-zinc-100">Assign to Me (Individual Task)</span>
+                      <span className="text-[13px] font-semibold text-gray-800 dark:text-zinc-100">Individual / Private Task (No Project)</span>
                       {form.isIndividual && (
-                        <span className="shrink-0 rounded-full bg-emerald-100 px-1.5 py-px text-[9px] font-extrabold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">Self Assigned</span>
+                        <span className="shrink-0 rounded-full bg-emerald-100 px-1.5 py-px text-[9px] font-extrabold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">Private</span>
                       )}
                     </span>
                   </button>
-                  <p className="mt-1.5 pl-12 text-[11px] text-slate-400 dark:text-zinc-500">Personal / standalone task — no project required</p>
+                  <p className="mt-1.5 pl-12 text-[11px] text-slate-400 dark:text-zinc-500">Standalone 1-on-1 task — no project required, visible only to assignor &amp; assignee</p>
                 </div>
-                {form.isIndividual ? (
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-2.5 dark:border-emerald-500/30 dark:bg-emerald-500/10/60">
-                    <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400"><UserCheck className="h-3.5 w-3.5" /> Self Assigned</p>
-                    <p className="mt-1 text-[12px] font-medium text-gray-700 dark:text-zinc-300">Personal task assigned to you — {user?.email}</p>
-                  </div>
-                ) : manager ? (
+                {/* Assign To — every role can pick themselves or any colleague.
+                    Individual tasks are single-assignee only (strict 2-party privacy). */}
                 <AssigneePopoverSelect
-                  label="Assign to"
+                  label="Assign To"
                   members={assigneeMembers}
                   selectedIds={form.assigneeIds}
-                  onChange={(ids) => setForm({ ...form, assigneeIds: ids, isSelfTask: ids.length === 1 && ids[0] === user?.id ? true : form.isSelfTask })}
-                  autoAssign={{
-                    checked: autoAssignOn,
-                    onChange: setAutoAssignOn,
-                    hint:
-                      autoAssignOn && !form.assigneeIds.length ? (
-                        deptAutoSuggestion ? (
-                          deptAutoSuggestion.name ? (
-                            <p className="mt-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                              Will auto-assign to <span className="font-semibold">{deptAutoSuggestion.name}</span> ({deptAutoSuggestion.role})
-                            </p>
-                          ) : (
-                            <p className="mt-1.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
-                              No team member mapped to {deptAutoSuggestion.role} — pick an assignee manually
-                            </p>
-                          )
-                        ) : autoSuggestion ? (
-                          <p className="mt-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                            Will auto-assign to <span className="font-semibold">{autoSuggestion.candidate.name}</span> ({autoSuggestion.role})
-                          </p>
-                        ) : undefined
-                      ) : undefined,
-                  }}
+                  onChange={(ids) => setForm({ ...form, assigneeIds: ids, isSelfTask: ids.length === 1 && ids[0] === user?.id })}
+                  multiple={!form.isIndividual}
+                  meId={user?.id}
+                  autoAssign={
+                    form.isIndividual
+                      ? undefined
+                      : {
+                          checked: autoAssignOn,
+                          onChange: setAutoAssignOn,
+                          hint:
+                            autoAssignOn && !form.assigneeIds.length ? (
+                              deptAutoSuggestion ? (
+                                deptAutoSuggestion.name ? (
+                                  <p className="mt-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                                    Will auto-assign to <span className="font-semibold">{deptAutoSuggestion.name}</span> ({deptAutoSuggestion.role})
+                                  </p>
+                                ) : (
+                                  <p className="mt-1.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                                    No team member mapped to {deptAutoSuggestion.role} — pick an assignee manually
+                                  </p>
+                                )
+                              ) : autoSuggestion ? (
+                                <p className="mt-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                                  Will auto-assign to <span className="font-semibold">{autoSuggestion.candidate.name}</span> ({autoSuggestion.role})
+                                </p>
+                              ) : undefined
+                            ) : undefined,
+                        }
+                  }
                 />
-                ) : (
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-2.5 dark:border-emerald-500/30 dark:bg-emerald-500/10/60">
-                    <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400"><UserCheck className="h-3.5 w-3.5" /> Self Assign</p>
-                    <p className="mt-1 text-[12px] font-medium text-gray-700 dark:text-zinc-300">Assigned to you — {user?.email}</p>
-                  </div>
-                )}
+                {form.isIndividual && (() => {
+                  const selId = form.assigneeIds[0];
+                  const isSelf = !!selId && selId === user?.id;
+                  const sel: any = assigneeMembers.find((u: any) => u.id === selId);
+                  const selName = isSelf ? 'you' : (sel ? (fullName(sel) !== '—' ? fullName(sel) : (sel.email ?? 'the selected person')) : 'the selected person');
+                  const selEmail = isSelf ? (user?.email ?? '') : (sel?.email ?? '');
+                  return (
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-2.5 dark:border-emerald-500/30 dark:bg-emerald-500/10/60">
+                      <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400"><Lock className="h-3.5 w-3.5" /> Private Individual Task</p>
+                      <p className="mt-1 text-[12px] font-medium text-gray-700 dark:text-zinc-300">
+                        PRIVATE INDIVIDUAL TASK — Assigned to {selName}{selEmail ? ` (${selEmail})` : ''}
+                      </p>
+                      {!isSelf && (
+                        <p className="mt-0.5 text-[11px] text-gray-500 dark:text-zinc-400">Strictly visible only to you &amp; {selName}</p>
+                      )}
+                    </div>
+                  );
+                })()}
                 {/* Task Type — drives the configurable workflow pipeline on /task-approvals */}
                 <div>
                   <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-zinc-500">Task Type</label>

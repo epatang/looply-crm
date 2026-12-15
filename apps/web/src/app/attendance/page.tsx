@@ -160,17 +160,47 @@ const STATUS_STYLES: Record<string, string> = {
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
+const IST_TIME_ZONE = 'Asia/Kolkata';
+
 function currentMonth() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: IST_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+  }).format(new Date());
+}
+
+function todayKeyInZone(timeZone: string) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
+/** Short timezone badge — "IST" for Asia/Kolkata, otherwise the IANA name. */
+function tzBadge(timeZone: string) {
+  return timeZone === IST_TIME_ZONE ? 'IST' : timeZone;
+}
+
+/** "10:30" → "10:30 AM" (shift times are already stored as org-local HH:mm). */
+function formatShiftTime(hhmm?: string | null) {
+  if (!hhmm) return '—';
+  const [h, m] = hhmm.split(':').map(Number);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return hhmm;
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${suffix}`;
 }
 
 function formatTime(value: string | null | undefined, timeZone: string) {
   if (!value) return '—';
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat('en-IN', {
     timeZone,
-    hour: 'numeric',
+    hour: '2-digit',
     minute: '2-digit',
+    hour12: true,
+    timeZoneName: 'short',
   }).format(new Date(value));
 }
 
@@ -377,7 +407,7 @@ export default function AttendancePage() {
   });
   const today = todayQuery.data;
   const activeSettings = settingsForm ?? settingsQuery.data ?? null;
-  const correctionDateValue = correctionDate || today?.date || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
+  const correctionDateValue = correctionDate || today?.date || todayKeyInZone(today?.timeZone || activeSettings?.timeZone || IST_TIME_ZONE);
 
   const invalidateAttendance = () => {
     void queryClient.invalidateQueries({ queryKey: ['attendance-today'] });
@@ -454,11 +484,16 @@ export default function AttendancePage() {
     onError: (error) => toast.error('Could not remove holiday', errorMessage(error)),
   });
 
-  const timeZone = today?.timeZone || activeSettings?.timeZone || 'UTC';
+  const timeZone = today?.timeZone || activeSettings?.timeZone || IST_TIME_ZONE;
   const todayMetrics = today?.metrics;
-  const ongoingSession = today?.sessions?.find((session: AttendanceSession) => !session.checkOut);
-  const liveMinutes = (todayMetrics?.workingMinutes ?? 0) +
-    (ongoingSession ? Math.floor((clock.getTime() - todayQuery.dataUpdatedAt) / 60_000) : 0);
+
+  // Live working duration: completed minutes + real-time elapsed on open sessions
+  // computed straight from the stored UTC ISO check-in timestamps (no TZ drift).
+  const liveMinutes = (todayMetrics?.completedWorkingMinutes ?? todayMetrics?.workingMinutes ?? 0) +
+    (today?.sessions ?? []).reduce((sum: number, session: AttendanceSession) =>
+      sum + (session.checkOut
+        ? 0
+        : Math.max(0, Math.floor((clock.getTime() - new Date(session.checkIn).getTime()) / 60_000))), 0);
   const monthly = today?.monthly;
   const history = historyQuery.data ?? [];
   const dashboard = dashboardQuery.data;
@@ -544,7 +579,7 @@ export default function AttendancePage() {
           <Clock3 className="h-4 w-4 text-brand-600 dark:text-brand-400" />
           <span>{today ? formatDate(today.date, `${timeZone}`) : 'Today'}</span>
           <span className="text-gray-300">·</span>
-          <span>{new Intl.DateTimeFormat(undefined, { timeZone, hour: 'numeric', minute: '2-digit' }).format(clock)}</span>
+          <span>{new Intl.DateTimeFormat('en-IN', { timeZone, hour: '2-digit', minute: '2-digit', hour12: true, timeZoneName: 'short' }).format(clock)}</span>
         </div>
       </div>
 
@@ -570,7 +605,7 @@ export default function AttendancePage() {
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <p className="text-sm font-semibold text-gray-900 dark:text-zinc-100">{user?.firstName} {user?.lastName}</p>
-                    <p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">Office shift · {today?.settings?.officeStartTime ?? '10:30'} – {today?.settings?.officeEndTime ?? '19:00'} ({timeZone})</p>
+                    <p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">Office shift · {formatShiftTime(today?.settings?.officeStartTime ?? '10:30')} – {formatShiftTime(today?.settings?.officeEndTime ?? '19:00')} ({tzBadge(timeZone)})</p>
                   </div>
                   {todayMetrics && <StatusBadge status={todayMetrics.status} />}
                 </div>

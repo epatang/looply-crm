@@ -38,6 +38,11 @@ export class TasksController {
     return this.tasksService.categories(req.user.organizationId, req.user);
   }
 
+  @Get('assignee-options')
+  assigneeOptions(@Request() req: any) {
+    return this.tasksService.assigneeOptions(req.user.organizationId);
+  }
+
   @Get('approvers')
   approverOptions(@Request() req: any) {
     return this.tasksService.approverOptions(req.user.organizationId);

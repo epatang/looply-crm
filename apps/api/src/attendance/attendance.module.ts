@@ -120,7 +120,7 @@ export class AttendanceService {
         if (!attendanceSettings) throw error;
       }
     }
-    const timeZone = organizationSettings?.timezone || 'UTC';
+    const timeZone = organizationSettings?.timezone || 'Asia/Kolkata';
     try {
       new Intl.DateTimeFormat('en-US', { timeZone });
     } catch {

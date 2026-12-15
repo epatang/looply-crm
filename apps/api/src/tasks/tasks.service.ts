@@ -366,9 +366,15 @@ export class TasksService {
       if (autoId) effectiveAssigneeIds = [autoId];
     }
 
-    // Non-managers can only assign tasks to themselves
-    if (!this.isManager(user) && effectiveAssigneeIds?.length) {
-      effectiveAssigneeIds = effectiveAssigneeIds.includes(user.id) ? [user.id] : [];
+    // Any active org member may be assigned — validated against the org directory
+    // so tasks can never be assigned to users outside the organization.
+    if (effectiveAssigneeIds?.length) {
+      const valid = await this.prisma.user.findMany({
+        where: { organizationId, isActive: true, id: { in: effectiveAssigneeIds } },
+        select: { id: true },
+      });
+      const allowed = new Set(valid.map((u) => u.id));
+      effectiveAssigneeIds = effectiveAssigneeIds.filter((id) => allowed.has(id));
     }
 
     if (effectiveAssigneeIds?.length) {
@@ -535,6 +541,40 @@ export class TasksService {
         })
       : null;
     return { ...task, approver, progress: taskProgress(task.status) };
+  }
+
+  /**
+   * Minimal assignee directory for the Create Task "Assign To" picker.
+   * Available to every authenticated role (unlike /users which is HR/Manager only)
+   * and deliberately excludes Client accounts.
+   */
+  async assigneeOptions(organizationId: string) {
+    const users = await this.prisma.user.findMany({
+      where: { organizationId, isActive: true },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        avatar: true,
+        department: { select: { name: true } },
+        employeeProfile: { select: { designation: true } },
+        roles: { include: { role: { select: { name: true } } } },
+      },
+      orderBy: [{ firstName: 'asc' }],
+    });
+    return users
+      .filter((u) => !(u.roles ?? []).some((r: any) => r.role?.name === 'Client'))
+      .map((u) => ({
+        id: u.id,
+        firstName: u.firstName,
+        lastName: u.lastName,
+        email: u.email,
+        avatar: u.avatar,
+        roleNames: (u.roles ?? []).map((r: any) => r.role?.name).filter(Boolean),
+        department: u.department,
+        employeeProfile: u.employeeProfile,
+      }));
   }
 
   /** Minimal approver directory (Admin / Strategist / Manager) for the Send Approval To selector. */
