@@ -894,12 +894,12 @@ function TasksPageInner() {
       {/* 6 dense pastel KPI summary cards */}
       <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">
         {([
-          { key: 'all', label: 'Total Tasks', value: kpiStats.total, sub: 'All active scope', pill: `+${kpiStats.spark.reduce((a, b) => a + b, 0)} this week`, pillCls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', icon: Layers, cls: 'bg-emerald-50/90 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-800', ring: 'ring-emerald-500', iconCls: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400', valCls: 'text-slate-900 dark:text-zinc-100', spark: '#10B981' },
-          { key: 'todo', label: 'To Do', value: kpiStats.todo, sub: 'Not started yet', pill: `${kpiStats.total ? Math.round((kpiStats.todo / kpiStats.total) * 100) : 0}% of total`, pillCls: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300', icon: Play, cls: 'bg-indigo-50/80 border-indigo-200 dark:bg-indigo-950/30 dark:border-indigo-800', ring: 'ring-indigo-500', iconCls: 'bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400', valCls: 'text-indigo-600 dark:text-indigo-400', spark: '#6366F1' },
-          { key: 'progress', label: 'In Progress', value: kpiStats.progress, sub: 'Being worked on', pill: 'Active tracking', pillCls: 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300', icon: Activity, cls: 'bg-sky-50/90 border-sky-200 dark:bg-sky-950/30 dark:border-sky-800', ring: 'ring-sky-500', iconCls: 'bg-sky-100 text-sky-600 dark:bg-sky-500/20 dark:text-sky-400', valCls: 'text-blue-600 dark:text-blue-400', spark: '#0EA5E9' },
-          { key: 'review', label: 'Pending Review', value: kpiStats.review, sub: 'Awaiting approval', pill: 'Awaiting action', pillCls: 'bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300', icon: ClipboardList, cls: 'bg-purple-50/90 border-purple-200 dark:bg-purple-950/30 dark:border-purple-800', ring: 'ring-purple-500', iconCls: 'bg-purple-100 text-purple-600 dark:bg-purple-500/20 dark:text-purple-400', valCls: 'text-purple-600 dark:text-purple-400', spark: '#8B5CF6' },
-          { key: 'overdue', label: 'Overdue', value: kpiStats.overdue, sub: 'Past deadline', pill: 'Critical priority', pillCls: 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300', icon: Clock, cls: 'bg-rose-50/90 border-rose-200 dark:bg-rose-950/30 dark:border-rose-800', ring: 'ring-rose-500', iconCls: 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400', valCls: 'text-rose-600 dark:text-rose-400', spark: '#F43F5E' },
-          { key: 'done', label: 'Completed', value: kpiStats.done, sub: 'Successfully delivered', pill: `↑ ${kpiStats.donePct}% completed`, pillCls: 'bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300', icon: CheckCircle2, cls: 'bg-teal-50/90 border-teal-200 dark:bg-teal-950/30 dark:border-teal-800', ring: 'ring-teal-500', iconCls: 'bg-teal-100 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400', valCls: 'text-teal-600 dark:text-teal-400', spark: '#14B8A6' },
+          { key: 'all', label: 'Total Tasks', value: kpiStats.total, sub: 'All active scope', pill: `+${kpiStats.spark.reduce((a, b) => a + b, 0)} this week`, grad: 'from-[#059669] to-[#10B981]', icon: Layers },
+          { key: 'todo', label: 'To Do', value: kpiStats.todo, sub: 'Not started yet', pill: `${kpiStats.total ? Math.round((kpiStats.todo / kpiStats.total) * 100) : 0}% of total`, grad: 'from-[#5B46F6] to-[#7C3AED]', icon: Play },
+          { key: 'progress', label: 'In Progress', value: kpiStats.progress, sub: 'Being worked on', pill: 'Active tracking', grad: 'from-[#2563EB] to-[#3B82F6]', icon: Activity },
+          { key: 'review', label: 'Pending Review', value: kpiStats.review, sub: 'Awaiting approval', pill: 'Awaiting action', grad: 'from-[#7E22CE] to-[#9333EA]', icon: ClipboardList },
+          { key: 'overdue', label: 'Overdue', value: kpiStats.overdue, sub: 'Past deadline', pill: 'Critical priority', grad: 'from-[#E11D48] to-[#F43F5E]', icon: Clock },
+          { key: 'done', label: 'Completed', value: kpiStats.done, sub: 'Successfully delivered', pill: `↑ ${kpiStats.donePct}% completed`, grad: 'from-[#0D9488] to-[#14B8A6]', icon: CheckCircle2 },
         ] as const).map((k) => {
           const max = Math.max(1, ...kpiStats.spark);
           const pts = kpiStats.spark.map((v, i) => `${(i / 6) * 48 + 2},${14 - (v / max) * 12}`).join(' ');
@@ -910,23 +910,21 @@ function TasksPageInner() {
               tabIndex={0}
               onClick={() => setActiveKpi(k.key)}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setActiveKpi(k.key); }}
-              className={cn('relative cursor-pointer overflow-hidden rounded-2xl border p-3.5 transition-all hover:shadow-md', k.cls, activeKpi === k.key ? `ring-2 ring-offset-1 ${k.ring} dark:ring-offset-zinc-950` : 'ring-0')}
+              className={cn('relative cursor-pointer overflow-hidden rounded-2xl bg-gradient-to-br p-3.5 text-white shadow-md transition-all hover:shadow-lg', k.grad, activeKpi === k.key ? '-translate-y-0.5 shadow-lg ring-2 ring-offset-2 ring-slate-900/20 dark:ring-white/40' : '')}
             >
               <div className="flex items-center justify-between">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">{k.label}</p>
-                <span className={`flex h-7 w-7 items-center justify-center rounded-full ${k.iconCls}`}><k.icon className="h-3.5 w-3.5" /></span>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-white/90">{k.label}</p>
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/20"><k.icon className="h-3.5 w-3.5 text-white" /></span>
               </div>
               <div className="mt-2 flex items-center gap-2">
-                <p className={`text-2xl font-bold tabular-nums ${k.valCls}`}>{k.value}</p>
-                <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${k.pillCls}`}>{k.pill}</span>
+                <p className="text-2xl font-bold tabular-nums">{k.value}</p>
+                <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-sm">{k.pill}</span>
               </div>
               <div className="mt-2 flex items-end justify-between gap-2">
-                <p className="min-w-0 truncate text-[10.5px] font-medium text-slate-400 dark:text-zinc-500">{k.sub}</p>
-                {k.label === 'Total Tasks' && (
-                  <svg viewBox="0 0 52 14" className="h-3.5 w-12 shrink-0 opacity-70" aria-hidden>
-                    <polyline points={pts} fill="none" stroke={k.spark} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                )}
+                <p className="min-w-0 truncate text-[10.5px] font-medium text-white/75">{k.sub}</p>
+                <svg viewBox="0 0 52 14" className="h-3.5 w-12 shrink-0 opacity-60" aria-hidden>
+                  <polyline points={pts} fill="none" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               </div>
             </div>
           );
@@ -949,8 +947,8 @@ function TasksPageInner() {
         />
       )}
 
-      {/* Segmented view tabs — strictly one active pill at a time */}
-      <div className="flex items-center gap-1 overflow-x-auto rounded-xl bg-slate-100/80 p-1 dark:bg-slate-800/70 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {/* View tabs — individual elevated pill buttons, strictly one active */}
+      <div className="flex items-center gap-2 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {([
           { key: 'all', label: 'All Tasks', count: kpiStats.total, active: viewTab === 'all' && !quick && !selfOnly && !indOnly && approvalView === 'all', onClick: () => { setViewTab('all'); setQuick(null); setSelfOnly(false); setIndOnly(false); setStatus('all'); router.replace('/tasks'); } },
           { key: 'mine', label: 'My Tasks', count: kpiStats.mine, active: viewTab === 'mine', onClick: () => { setViewTab('mine'); setQuick(null); setSelfOnly(false); setIndOnly(false); router.replace('/tasks'); } },
@@ -963,17 +961,17 @@ function TasksPageInner() {
             key={tab.key}
             type="button"
             onClick={tab.onClick}
-            className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm transition focus:outline-none focus-visible:ring-0 ${tab.active ? 'border border-slate-200/80 bg-white font-semibold text-emerald-700 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-emerald-400' : 'font-medium text-slate-600 hover:bg-white/60 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-slate-700/50 dark:hover:text-zinc-200'}`}
+            className={`flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-1.5 text-sm transition-all focus:outline-none ${tab.active ? 'border-[1.5px] border-emerald-500 bg-emerald-50/90 font-semibold text-emerald-700 shadow-sm dark:border-emerald-500 dark:bg-emerald-950/50 dark:text-emerald-300' : 'border-slate-200/90 bg-white font-medium text-slate-700 shadow-xs hover:border-slate-300 hover:shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'}`}
           >
-            {tab.label} <span className={`rounded-full px-1.5 py-px text-[10px] font-bold tabular-nums ${tab.active ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-slate-200/70 text-slate-500 dark:bg-zinc-700 dark:text-zinc-400'}`}>{tab.count}</span>
+            {tab.label} <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${tab.active ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>{tab.count}</span>
           </button>
         ))}
         <button
           type="button"
           onClick={() => setIndOnly((v) => !v)}
-          className={cn('ml-auto flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm transition focus:outline-none focus-visible:ring-0', indOnly ? 'border border-violet-300 bg-white font-semibold text-violet-700 shadow-sm dark:border-violet-500/40 dark:bg-slate-900 dark:text-violet-300' : 'font-medium text-slate-600 hover:bg-white/60 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-slate-700/50 dark:hover:text-zinc-200')}
+          className={cn('ml-auto flex shrink-0 items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-sm transition-all focus:outline-none', indOnly ? 'border-[1.5px] border-purple-500 bg-purple-50/90 font-semibold text-purple-700 shadow-sm dark:border-purple-500 dark:bg-purple-950/50 dark:text-purple-300' : 'border-purple-200 bg-purple-50/80 font-medium text-purple-700 shadow-xs hover:border-purple-300 hover:shadow-sm dark:border-purple-800 dark:bg-purple-950/40 dark:text-purple-300')}
         >
-          <Lock className="h-3 w-3" /> Individual Tasks ({indCount})
+          <Lock className="h-3 w-3" /> Individual Tasks <span className="rounded-full bg-purple-500/15 px-2 py-0.5 text-xs font-bold tabular-nums">{indCount}</span>
         </button>
       </div>
 
