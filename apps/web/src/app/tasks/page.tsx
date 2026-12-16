@@ -843,6 +843,23 @@ function TasksPageInner() {
   const indAssignee = assigneeMembers.find((u: any) => u.id === indForm.assigneeId);
   const indAssigneeName = indAssignee ? (fullName(indAssignee) !== '—' ? fullName(indAssignee) : (indAssignee.email ?? 'the selected person')) : 'the selected person';
 
+  // KPI card click → toggle filter, clear conflicting filters, scroll to results
+  const tableRef = useRef<HTMLDivElement>(null);
+  const KPI_CARD_LABELS: Record<string, string> = { all: 'Total Tasks', todo: 'To Do', progress: 'In Progress', review: 'Pending Review', overdue: 'Overdue', done: 'Completed' };
+  const onKpiClick = (key: 'all' | 'todo' | 'progress' | 'review' | 'overdue' | 'done') => {
+    const next = activeKpi === key ? 'all' : key;
+    setActiveKpi(next);
+    if (next !== 'all') {
+      setStatus('all');
+      setViewTab('all');
+      setQuick(null);
+      setSelfOnly(false);
+      setIndOnly(false);
+      router.replace('/tasks');
+      requestAnimationFrame(() => tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }
+  };
+
   return (
     <div className="w-full max-w-full space-y-5 overflow-x-hidden animate-fade-in-blur">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -887,12 +904,12 @@ function TasksPageInner() {
       {/* 6 dense pastel KPI summary cards */}
       <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">
         {([
-          { key: 'all', label: 'Total Tasks', value: kpiStats.total, sub: 'All active scope', pill: `+${kpiStats.spark.reduce((a, b) => a + b, 0)} this week`, card: 'bg-[#ECFDF5] border-[1.5px] border-[#6EE7B7] dark:bg-emerald-950/35 dark:border-emerald-700/70', num: 'text-slate-900 dark:text-white', pillCls: 'bg-[#D1FAE5] text-[#047857] dark:bg-emerald-500/20 dark:text-emerald-300', icon: Layers, iconCls: 'bg-[#D1FAE5] text-[#059669] dark:bg-emerald-500/20 dark:text-emerald-400', spark: '#059669' },
-          { key: 'todo', label: 'To Do', value: kpiStats.todo, sub: 'Not started yet', pill: `${kpiStats.total ? Math.round((kpiStats.todo / kpiStats.total) * 100) : 0}% of total`, card: 'bg-[#EEF2FF] border-[1.5px] border-[#A5B4FC] dark:bg-indigo-950/35 dark:border-indigo-700/70', num: 'text-slate-900 dark:text-white', pillCls: 'bg-[#E0E7FF] text-[#4338CA] dark:bg-indigo-500/20 dark:text-indigo-300', icon: Play, iconCls: 'bg-[#E0E7FF] text-[#4F46E5] dark:bg-indigo-500/20 dark:text-indigo-400', spark: '#4F46E5' },
-          { key: 'progress', label: 'In Progress', value: kpiStats.progress, sub: 'Being worked on', pill: 'Active tracking', card: 'bg-[#EFF6FF] border-[1.5px] border-[#93C5FD] dark:bg-blue-950/35 dark:border-blue-700/70', num: 'text-[#1D4ED8] dark:text-blue-400', pillCls: 'bg-[#DBEAFE] text-[#1D4ED8] dark:bg-blue-500/20 dark:text-blue-300', icon: Activity, iconCls: 'bg-[#DBEAFE] text-[#2563EB] dark:bg-blue-500/20 dark:text-blue-400', spark: '#2563EB' },
-          { key: 'review', label: 'Pending Review', value: kpiStats.review, sub: 'Awaiting approval', pill: 'Awaiting action', card: 'bg-[#FAF5FF] border-[1.5px] border-[#D8B4FE] dark:bg-purple-950/35 dark:border-purple-700/70', num: 'text-[#7E22CE] dark:text-purple-400', pillCls: 'bg-[#F3E8FF] text-[#7E22CE] dark:bg-purple-500/20 dark:text-purple-300', icon: ClipboardList, iconCls: 'bg-[#F3E8FF] text-[#9333EA] dark:bg-purple-500/20 dark:text-purple-400', spark: '#9333EA' },
-          { key: 'overdue', label: 'Overdue', value: kpiStats.overdue, sub: 'Past deadline', pill: 'Critical priority', card: 'bg-[#FFF1F2] border-[1.5px] border-[#FDA4AF] dark:bg-rose-950/35 dark:border-rose-700/70', num: 'text-[#E11D48] dark:text-rose-400', pillCls: 'bg-[#FFE4E6] text-[#BE123C] dark:bg-rose-500/20 dark:text-rose-300', icon: Clock, iconCls: 'bg-[#FFE4E6] text-[#E11D48] dark:bg-rose-500/20 dark:text-rose-400', spark: '#E11D48' },
-          { key: 'done', label: 'Completed', value: kpiStats.done, sub: 'Successfully delivered', pill: `↑ ${kpiStats.donePct}% completed`, card: 'bg-[#F0FDFA] border-[1.5px] border-[#5EEAD4] dark:bg-teal-950/35 dark:border-teal-700/70', num: 'text-[#0F766E] dark:text-teal-400', pillCls: 'bg-[#CCFBF1] text-[#0F766E] dark:bg-teal-500/20 dark:text-teal-300', icon: CheckCircle2, iconCls: 'bg-[#CCFBF1] text-[#0D9488] dark:bg-teal-500/20 dark:text-teal-400', spark: '#0D9488' },
+          { key: 'all', label: 'Total Tasks', value: kpiStats.total, sub: 'All active scope', pill: `+${kpiStats.spark.reduce((a, b) => a + b, 0)} this week`, grad: 'from-[#059669] to-[#10B981]', icon: Layers },
+          { key: 'todo', label: 'To Do', value: kpiStats.todo, sub: 'Not started yet', pill: `${kpiStats.total ? Math.round((kpiStats.todo / kpiStats.total) * 100) : 0}% of total`, grad: 'from-[#5B46F6] to-[#7C3AED]', icon: Play },
+          { key: 'progress', label: 'In Progress', value: kpiStats.progress, sub: 'Being worked on', pill: 'Active tracking', grad: 'from-[#2563EB] to-[#3B82F6]', icon: Activity },
+          { key: 'review', label: 'Pending Review', value: kpiStats.review, sub: 'Awaiting approval', pill: 'Awaiting action', grad: 'from-[#7E22CE] to-[#9333EA]', icon: ClipboardList },
+          { key: 'overdue', label: 'Overdue', value: kpiStats.overdue, sub: 'Past deadline', pill: 'Critical priority', grad: 'from-[#E11D48] to-[#F43F5E]', icon: Clock },
+          { key: 'done', label: 'Completed', value: kpiStats.done, sub: 'Successfully delivered', pill: `↑ ${kpiStats.donePct}% completed`, grad: 'from-[#0D9488] to-[#14B8A6]', icon: CheckCircle2 },
         ] as const).map((k) => {
           const max = Math.max(1, ...kpiStats.spark);
           const pts = kpiStats.spark.map((v, i) => `${(i / 6) * 48 + 2},${14 - (v / max) * 12}`).join(' ');
@@ -901,22 +918,22 @@ function TasksPageInner() {
               key={k.label}
               role="button"
               tabIndex={0}
-              onClick={() => setActiveKpi(k.key)}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setActiveKpi(k.key); }}
-              className={cn('relative cursor-pointer overflow-hidden rounded-2xl border p-3.5 transition-all hover:shadow-md', k.card, activeKpi === k.key ? 'shadow-sm ring-2 ring-offset-2 ring-slate-900/15 dark:ring-white/30' : '')}
+              onClick={() => onKpiClick(k.key)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onKpiClick(k.key); }}
+              className={cn('relative cursor-pointer overflow-hidden rounded-2xl bg-gradient-to-br p-3.5 text-white shadow-md transition-all hover:shadow-lg', k.grad, activeKpi === k.key ? 'scale-[1.01] shadow-lg ring-2 ring-offset-2 ring-slate-900/30 dark:ring-white/50' : '')}
             >
               <div className="flex items-center justify-between">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">{k.label}</p>
-                <span className={`flex h-7 w-7 items-center justify-center rounded-full ${k.iconCls}`}><k.icon className="h-3.5 w-3.5" /></span>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-white/90">{k.label}</p>
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/20"><k.icon className="h-3.5 w-3.5 text-white" /></span>
               </div>
               <div className="mt-2 flex items-center gap-2">
-                <p className={`text-2xl font-bold tabular-nums ${k.num}`}>{k.value}</p>
-                <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${k.pillCls}`}>{k.pill}</span>
+                <p className="text-2xl font-bold tabular-nums">{k.value}</p>
+                <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-sm">{k.pill}</span>
               </div>
               <div className="mt-2 flex items-end justify-between gap-2">
-                <p className="min-w-0 truncate text-[10.5px] font-medium text-slate-500 dark:text-slate-400">{k.sub}</p>
-                <svg viewBox="0 0 52 14" className="h-3.5 w-12 shrink-0 opacity-50" aria-hidden>
-                  <polyline points={pts} fill="none" stroke={k.spark} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                <p className="min-w-0 truncate text-[10.5px] font-medium text-white/75">{k.sub}</p>
+                <svg viewBox="0 0 52 14" className="h-3.5 w-12 shrink-0 opacity-60" aria-hidden>
+                  <polyline points={pts} fill="none" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </div>
             </div>
@@ -1101,6 +1118,15 @@ function TasksPageInner() {
         </div>
       )}
 
+      {/* Active KPI filter pill */}
+      {activeKpi !== 'all' && (
+        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-900">
+          <span className="font-semibold text-slate-600 dark:text-zinc-300">Filtered by: {KPI_CARD_LABELS[activeKpi]} ({({ all: kpiStats.total, todo: kpiStats.todo, progress: kpiStats.progress, review: kpiStats.review, overdue: kpiStats.overdue, done: kpiStats.done } as Record<string, number>)[activeKpi]})</span>
+          <button type="button" onClick={() => setActiveKpi('all')} className="ml-auto font-semibold text-emerald-600 hover:underline dark:text-emerald-400">Clear</button>
+        </div>
+      )}
+
+      <div ref={tableRef} className="scroll-mt-4">
       {isLoading ? (
         <div className="flex h-48 items-center justify-center"><div className="h-5 w-5 rounded-full border-2 border-gray-300 border-t-brand-500 animate-spin" /></div>
       ) : view === 'list' ? (
@@ -1249,6 +1275,7 @@ function TasksPageInner() {
           })}
         </div>
       )}
+      </div>
 
       {/* Create/Edit modal — portaled to body so page transforms can't clip it */}
       {showCreate && typeof document !== 'undefined' && createPortal(
