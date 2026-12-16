@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Plus, Search, List, LayoutGrid, X, CalendarDays, MoreVertical, Eye, Pencil, Trash2, UserPlus, UserCheck, Send, Loader2, RotateCcw, CheckCircle2, Lock, Layers, ChevronDown, ListChecks, Globe, Play, Activity, ClipboardList, Clock, Zap } from 'lucide-react';
+import { Plus, Search, List, LayoutGrid, X, CalendarDays, MoreVertical, Eye, Pencil, Trash2, UserPlus, UserCheck, Send, Loader2, RotateCcw, CheckCircle2, Lock, Layers, ChevronDown, ListChecks, Globe, Play, Activity, ClipboardList, Clock, Zap, Paperclip, Tag, Link2, UploadCloud, GitBranch, Flag, FolderOpen, Building2, User, StickyNote } from 'lucide-react';
 import api from '@/lib/api-client';
 import { Card, CardContent } from '@/components/ui/card';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
@@ -162,7 +162,9 @@ function TasksPageInner() {
   const [formError, setFormError] = useState('');
   const [catChoice, setCatChoice] = useState('');
   const [advOpen, setAdvOpen] = useState(true);
-  const [advTab, setAdvTab] = useState<'workflow' | 'details' | 'subtasks' | 'visibility'>('workflow');
+  const [advTab, setAdvTab] = useState<'workflow' | 'details' | 'subtasks' | 'dependencies' | 'access'>('workflow');
+  const [attachFiles, setAttachFiles] = useState<File[]>([]);
+  const [tagDraft, setTagDraft] = useState('');
   const [approvalFlow, setApprovalFlow] = useState<'none' | 'admin' | 'custom' | 'multi'>('admin');
   const approverTouched = useRef(false);
   const [customCategory, setCustomCategory] = useState('');
@@ -254,6 +256,7 @@ function TasksPageInner() {
     departmentId: '', projectId: '', deadline: '', estimatedHours: '',
     requiresApproval: true, clientVisible: false, assigneeIds: [] as string[], approverId: '', approvalChain: false,
     taskType: 'general', clientApprovalRequired: false, isSelfTask: false, isIndividual: false,
+    startDate: '', durationDays: '', estimatedCost: '', tags: [] as string[], notes: '', dependsOnIds: [] as string[],
   };
   const [form, setForm] = useState(emptyForm);
 
@@ -326,6 +329,8 @@ function TasksPageInner() {
     setAdvTab('workflow');
     setCatChoice(''); setCustomCategory(''); setFormError('');
     setSubtasks([]);
+    setAttachFiles([]);
+    setTagDraft('');
     saveTask.reset();
   };
 
@@ -344,6 +349,12 @@ function TasksPageInner() {
       approvalChain: !!task.approvalChain,
       isSelfTask: !!task.isSelfTask,
       isIndividual: !!task.isIndividual && !task.projectId && !task.project?.id,
+      startDate: task.startDate ? new Date(task.startDate).toISOString().slice(0, 10) : '',
+      durationDays: (task as any).durationDays != null ? String((task as any).durationDays) : '',
+      estimatedCost: (task as any).estimatedCost != null ? String((task as any).estimatedCost) : '',
+      tags: Array.isArray((task as any).tags) ? (task as any).tags : [],
+      notes: (task as any).notes ?? (task as any).workNote ?? '',
+      dependsOnIds: Array.isArray((task as any).dependsOnIds) ? (task as any).dependsOnIds : [],
     });
     setApprovalFlow(task.approvalChain ? 'multi' : task.requiresApproval ? 'admin' : 'none');
     approverTouched.current = true;
@@ -355,6 +366,7 @@ function TasksPageInner() {
     setCustomCategory(cat && !TASK_CATEGORIES.includes(cat) ? cat : '');
     setFormError('');
     setSubtasks([]);
+    setAttachFiles([]);
     setShowCreate(true);
   };
 
@@ -403,6 +415,12 @@ function TasksPageInner() {
     approverId: form.isIndividual || approvalFlow === 'none' ? undefined : (form.approverId || adminApproverId || undefined),
     approvalChain: approvalFlow === 'multi' || undefined,
     requiresApproval: approvalFlow !== 'none',
+    startDate: form.startDate ? new Date(form.startDate).toISOString() : undefined,
+    durationDays: form.durationDays ? Number(form.durationDays) : undefined,
+    estimatedCost: form.estimatedCost ? Number(form.estimatedCost) : undefined,
+    tags: form.tags.length ? form.tags : undefined,
+    dependsOnIds: form.dependsOnIds.length ? form.dependsOnIds : undefined,
+    workNote: [form.notes, attachFiles.length ? `Attachments: ${attachFiles.map((f) => f.name).join(', ')}` : ''].filter(Boolean).join('\n') || undefined,
   });
 
   const applyApprovalFlow = (v: 'none' | 'admin' | 'custom' | 'multi') => {
@@ -1280,9 +1298,9 @@ function TasksPageInner() {
       {/* Create/Edit modal — portaled to body so page transforms can't clip it */}
       {showCreate && typeof document !== 'undefined' && createPortal(
         <div className="fixed inset-0 z-[9999] flex bg-black/50 backdrop-blur-[2px] animate-fade-in sm:items-center sm:justify-center sm:p-6" onClick={closeModal}>
-          <Card className="flex h-[100dvh] w-full max-w-[820px] flex-col animate-scale-in rounded-none border-0 bg-white shadow-2xl dark:bg-slate-900 sm:h-auto sm:max-h-[90vh] sm:rounded-2xl sm:border sm:border-slate-200 dark:sm:border-slate-800" onClick={(e: any) => e.stopPropagation()}>
+          <Card className="flex h-[100dvh] w-full max-w-[680px] flex-col animate-scale-in rounded-none border-0 bg-white shadow-2xl dark:bg-slate-900 sm:h-auto sm:max-h-[90vh] sm:rounded-2xl sm:border sm:border-slate-200 dark:sm:border-slate-800" onClick={(e: any) => e.stopPropagation()}>
             <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 pb-3 pt-[max(env(safe-area-inset-top),16px)] dark:border-slate-800 sm:px-6 sm:py-4">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-zinc-100">{editing ? `Edit task — ${editing.taskNumber}` : 'Create task'}</h2>
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white">{editing ? `Edit task — ${editing.taskNumber}` : 'Create Task'}</h2>
               <button onClick={closeModal} className="rounded-lg p-2 text-gray-400 dark:text-zinc-500 hover:bg-gray-100 dark:hover:bg-zinc-800 hover:text-gray-600 dark:hover:text-zinc-400 transition-all duration-150 hover:rotate-90"><X className="h-5 w-5" /></button>
             </div>
             <CardContent className="flex min-h-0 flex-1 flex-col overflow-hidden p-0">
@@ -1303,27 +1321,27 @@ function TasksPageInner() {
                     <button
                       type="button"
                       onClick={() => form.isIndividual && toggleIndividual()}
-                      className={`flex items-start gap-3 rounded-2xl border p-3.5 text-left transition ${!form.isIndividual ? 'border-emerald-500 bg-emerald-50/60 ring-1 ring-emerald-500/40 dark:border-emerald-500 dark:bg-emerald-950/25' : 'border-slate-200 bg-white hover:border-emerald-300 dark:border-slate-700 dark:bg-slate-900'}`}
+                      className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition ${!form.isIndividual ? 'border-[1.5px] border-[#0D9468] bg-[#ECFDF5] dark:border-emerald-500 dark:bg-emerald-950/40' : 'border border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900'}`}
                     >
-                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${!form.isIndividual ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400' : 'bg-slate-100 text-slate-400 dark:bg-zinc-800 dark:text-zinc-500'}`}>
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${!form.isIndividual ? 'bg-emerald-100 text-[#0D9468] dark:bg-emerald-500/20 dark:text-emerald-400' : 'bg-slate-100 text-slate-400 dark:bg-zinc-800 dark:text-zinc-500'}`}>
                         <Layers className="h-[18px] w-[18px]" />
                       </span>
                       <span>
-                        <span className={`block text-[13px] font-bold ${!form.isIndividual ? 'text-emerald-800 dark:text-emerald-300' : 'text-gray-800 dark:text-zinc-200'}`}>Project / Team Task</span>
-                        <span className="mt-0.5 block text-[11px] leading-snug text-slate-500 dark:text-zinc-400">Linked to a project, visible to team as per access</span>
+                        <span className={`block text-sm font-bold ${!form.isIndividual ? 'text-slate-900 dark:text-white' : 'text-slate-700 dark:text-zinc-200'}`}>Project / Team Task</span>
+                        <span className="mt-0.5 block text-xs text-slate-500 dark:text-zinc-400">Linked to a project, visible to team</span>
                       </span>
                     </button>
                     <button
                       type="button"
                       onClick={() => !form.isIndividual && toggleIndividual()}
-                      className={`flex items-start gap-3 rounded-2xl border p-3.5 text-left transition ${form.isIndividual ? 'border-emerald-500 bg-emerald-50/60 ring-1 ring-emerald-500/40 dark:border-emerald-500 dark:bg-emerald-950/25' : 'border-slate-200 bg-white hover:border-emerald-300 dark:border-slate-700 dark:bg-slate-900'}`}
+                      className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition ${form.isIndividual ? 'border-[1.5px] border-violet-500 bg-violet-50/70 dark:border-violet-500 dark:bg-violet-950/30' : 'border border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900'}`}
                     >
-                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${form.isIndividual ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400' : 'bg-slate-100 text-slate-400 dark:bg-zinc-800 dark:text-zinc-500'}`}>
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${form.isIndividual ? 'bg-violet-100 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300' : 'bg-slate-100 text-slate-700 dark:bg-zinc-800 dark:text-zinc-300'}`}>
                         <Lock className="h-[18px] w-[18px]" />
                       </span>
                       <span>
-                        <span className={`block text-[13px] font-bold ${form.isIndividual ? 'text-emerald-800 dark:text-emerald-300' : 'text-gray-800 dark:text-zinc-200'}`}>Individual / Private Task</span>
-                        <span className="mt-0.5 block text-[11px] leading-snug text-slate-500 dark:text-zinc-400">Standalone task, only you and the assignee can see</span>
+                        <span className={`block text-sm font-bold ${form.isIndividual ? 'text-slate-900 dark:text-white' : 'text-slate-700 dark:text-zinc-200'}`}>Individual / Private Task</span>
+                        <span className="mt-0.5 block text-xs text-slate-500 dark:text-zinc-400">Standalone task, only assignee can see</span>
                       </span>
                     </button>
                   </div>
@@ -1424,24 +1442,25 @@ function TasksPageInner() {
                       <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${advOpen ? '' : '-rotate-90'}`} />
                       Advanced Options
                     </span>
-                    <span className="hidden text-[11px] font-medium text-slate-400 dark:text-zinc-500 sm:block">Workflow &amp; Approval · Details · Subtasks · Visibility</span>
+                    <span className="hidden text-[11px] font-medium text-slate-400 dark:text-zinc-500 sm:block">Workflow &amp; Approval · Details · Subtasks · Dependencies · Access</span>
                   </button>
                   {advOpen && (
                     <div className="border-t border-slate-100 dark:border-zinc-800">
                       <div className="flex gap-1 overflow-x-auto border-b border-slate-100 px-3 pt-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:border-slate-800">
                         {([
-                          ['workflow', 'Workflow & Approval'],
-                          ['details', 'Details'],
-                          ['subtasks', `Subtasks (${subtasks.length})`],
-                          ['visibility', 'Visibility & Access'],
-                        ] as const).map(([key, label]) => (
+                          ['workflow', 'Workflow & Approval', GitBranch],
+                          ['details', 'Details', Tag],
+                          ['subtasks', `Subtasks (${subtasks.length})`, ListChecks],
+                          ['dependencies', 'Dependencies', Link2],
+                          ['access', 'Access', Eye],
+                        ] as const).map(([key, label, Icon]) => (
                           <button
                             key={key}
                             type="button"
                             onClick={() => setAdvTab(key)}
-                            className={`whitespace-nowrap rounded-t-lg px-3 py-2 text-[12px] font-semibold transition ${advTab === key ? 'border-b-2 border-emerald-500 text-emerald-700 dark:text-emerald-400' : 'text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200'}`}
+                            className={`flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-[12px] font-semibold transition ${advTab === key ? 'border-[#0D9468] text-[#0D9468] dark:text-emerald-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200'}`}
                           >
-                            {label}
+                            <Icon className="h-3.5 w-3.5" /> {label}
                           </button>
                         ))}
                       </div>
@@ -1604,6 +1623,52 @@ function TasksPageInner() {
                                 <option value="client">Multi-Stage / Client Deliverable — + Client Approval → Completed</option>
                               </select>
                             </div>
+                            {/* Tags — type + Enter to add */}
+                            <div className="sm:col-span-2">
+                              <label className="mb-1 block text-[13px] font-medium text-gray-700 dark:text-zinc-300">Tags</label>
+                              <div className="flex min-h-[42px] w-full flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900">
+                                {form.tags.map((tag) => (
+                                  <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30">
+                                    {tag}
+                                    <button type="button" onClick={() => setForm({ ...form, tags: form.tags.filter((t) => t !== tag) })} className="text-emerald-500 hover:text-rose-500"><X className="h-3 w-3" /></button>
+                                  </span>
+                                ))}
+                                <input
+                                  value={tagDraft}
+                                  onChange={(e) => setTagDraft(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ',') {
+                                      e.preventDefault();
+                                      const v = tagDraft.trim().replace(/^,+|,+$/g, '');
+                                      if (v && !form.tags.includes(v)) setForm({ ...form, tags: [...form.tags, v] });
+                                      setTagDraft('');
+                                    }
+                                  }}
+                                  onBlur={() => { const v = tagDraft.trim(); if (v && !form.tags.includes(v)) setForm({ ...form, tags: [...form.tags, v] }); setTagDraft(''); }}
+                                  placeholder={form.tags.length ? '' : 'Add tags…'}
+                                  className="h-6 min-w-[80px] flex-1 bg-transparent text-[13px] text-slate-700 outline-none placeholder:text-slate-400 dark:text-zinc-200"
+                                />
+                              </div>
+                            </div>
+                            {/* Start Date · Duration · Estimated Cost */}
+                            <div>
+                              <label className="mb-1 block text-[13px] font-medium text-gray-700 dark:text-zinc-300">Start Date</label>
+                              <input type="date" value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200" />
+                            </div>
+                            <div>
+                              <label className="mb-1 block text-[13px] font-medium text-gray-700 dark:text-zinc-300">Duration</label>
+                              <select value={form.durationDays} onChange={(e) => setForm({ ...form, durationDays: e.target.value })} className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+                                <option value="">Select…</option>
+                                {['1', '3', '5', '7', '14', '30'].map((d) => <option key={d} value={d}>{d} day{d === '1' ? '' : 's'}</option>)}
+                              </select>
+                            </div>
+                            <div>
+                              <label className="mb-1 block text-[13px] font-medium text-gray-700 dark:text-zinc-300">Estimated Cost (Optional)</label>
+                              <div className="relative">
+                                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400">₹</span>
+                                <input type="number" min={0} value={form.estimatedCost} onChange={(e) => setForm({ ...form, estimatedCost: e.target.value })} placeholder="0" className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-7 pr-2.5 text-[13px] text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200" />
+                              </div>
+                            </div>
                           </div>
                         )}
 
@@ -1617,7 +1682,29 @@ function TasksPageInner() {
                           </div>
                         )}
 
-                        {advTab === 'visibility' && (
+                        {advTab === 'dependencies' && (
+                          <div>
+                            <p className="mb-2 text-[12px] font-semibold text-gray-700 dark:text-zinc-300">Blocked by / depends on</p>
+                            <div className="max-h-56 space-y-1 overflow-y-auto rounded-xl border border-slate-200 p-2 dark:border-zinc-700">
+                              {tasks.filter((t: any) => t.id !== editing?.id).slice(0, 50).map((t: any) => (
+                                <label key={t.id} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13px] text-slate-700 hover:bg-slate-50 dark:text-zinc-300 dark:hover:bg-zinc-800/60">
+                                  <input
+                                    type="checkbox"
+                                    checked={form.dependsOnIds.includes(t.id)}
+                                    onChange={(e) => setForm({ ...form, dependsOnIds: e.target.checked ? [...form.dependsOnIds, t.id] : form.dependsOnIds.filter((id) => id !== t.id) })}
+                                    className="h-4 w-4 rounded border-gray-300 text-emerald-600 dark:text-emerald-400"
+                                  />
+                                  <span className="min-w-0 flex-1 truncate">{t.title}</span>
+                                  <span className="shrink-0 text-[10px] font-semibold uppercase text-slate-400">{COLUMN_LABELS[t.status] ?? t.status}</span>
+                                </label>
+                              ))}
+                              {tasks.length <= 1 && <p className="px-2 py-3 text-[12px] text-slate-400">No other tasks to depend on.</p>}
+                            </div>
+                            {form.dependsOnIds.length > 0 && <p className="mt-1.5 text-[11px] text-slate-400">{form.dependsOnIds.length} task{form.dependsOnIds.length === 1 ? '' : 's'} selected</p>}
+                          </div>
+                        )}
+
+                        {advTab === 'access' && (
                           <div className="space-y-3">
                             {!form.isIndividual && (
                               <label className="flex items-center gap-2.5 cursor-pointer">
@@ -1640,13 +1727,43 @@ function TasksPageInner() {
                   )}
                 </div>
                 </div>
+                {/* Attachments dropzone + Internal Notes — always visible */}
+                <div>
+                  <label className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-gray-700 dark:text-zinc-300"><Paperclip className="h-3.5 w-3.5 text-slate-400" /> Attachments</label>
+                  <label
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => { e.preventDefault(); setAttachFiles((f) => [...f, ...Array.from(e.dataTransfer.files)]); }}
+                    className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-[1.5px] border-dashed border-slate-300 bg-slate-50/50 px-4 py-5 text-center transition-colors hover:border-[#0D9468] dark:border-slate-700 dark:bg-slate-800/30"
+                  >
+                    <UploadCloud className="h-6 w-6 text-slate-400" />
+                    <p className="mt-1.5 text-[13px] text-slate-600 dark:text-zinc-300">Drag &amp; drop files here or <span className="font-bold text-[#0D9468]">Browse</span></p>
+                    <p className="mt-0.5 text-[11px] text-slate-400 dark:text-zinc-500">Supports PDF, DOC, XLS, PPT, JPG, PNG (Max 25 MB per file)</p>
+                    <input type="file" multiple className="hidden" onChange={(e) => { if (e.target.files) setAttachFiles((f) => [...f, ...Array.from(e.target.files!)]); e.target.value = ''; }} />
+                  </label>
+                  {attachFiles.length > 0 && (
+                    <div className="mt-2 space-y-1">
+                      {attachFiles.map((f, i) => (
+                        <div key={`${f.name}-${i}`} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] dark:border-zinc-700 dark:bg-zinc-900">
+                          <Paperclip className="h-3 w-3 shrink-0 text-slate-400" />
+                          <span className="min-w-0 flex-1 truncate text-slate-700 dark:text-zinc-200">{f.name}</span>
+                          <span className="shrink-0 text-[10px] text-slate-400">{(f.size / 1024).toFixed(0)} KB</span>
+                          <button type="button" onClick={() => setAttachFiles((fs) => fs.filter((_, j) => j !== i))} className="text-slate-400 hover:text-rose-500"><X className="h-3.5 w-3.5" /></button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <label className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-gray-700 dark:text-zinc-300"><StickyNote className="h-3.5 w-3.5 text-slate-400" /> Notes (Internal)</label>
+                  <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Add internal notes (visible to your team only)..." rows={2} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-gray-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100 dark:placeholder:text-zinc-500" />
+                </div>
                 <div className="shrink-0 space-y-2 border-t border-slate-100 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 dark:border-slate-800 sm:px-6 sm:py-4">
-                  <div className="flex items-center justify-end gap-3">
-                    <button type="button" onClick={closeModal} className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white px-5 text-sm font-semibold leading-none text-slate-700 transition-colors hover:bg-slate-50 sm:flex-initial dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">Cancel</button>
+                  <div className="grid grid-cols-2 gap-3.5">
+                    <button type="button" onClick={closeModal} className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-slate-300 bg-white text-sm font-semibold leading-none text-slate-800 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">Cancel</button>
                     <button
                       type="submit"
                       disabled={saveTask.isPending}
-                      className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-semibold leading-none text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:opacity-60 sm:flex-initial"
+                      className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0D9468] text-sm font-semibold leading-none text-white shadow-xs transition-colors hover:bg-[#0A7A55] disabled:opacity-60"
                     >
                       {saveTask.isPending ? (editing ? 'Saving...' : 'Creating...') : (editing ? 'Save changes' : 'Create Task')}
                     </button>
