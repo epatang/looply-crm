@@ -95,8 +95,8 @@ function RowMenu({ task: t, canEdit, onEdit, onDelete, onRetrieve }: {
   );
 }
 
-const thCls = 'sticky top-0 z-10 border-b-[1.5px] border-emerald-200/80 bg-gradient-to-r from-[#ECFDF5] via-[#F0FDF4] to-[#EFF6FF] px-3 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-emerald-900/80 dark:border-emerald-800/60 dark:from-emerald-950/50 dark:via-slate-900 dark:to-indigo-950/40 dark:text-emerald-200 whitespace-nowrap';
-const tdCls = 'border-b border-slate-100 px-3 py-2.5 align-middle dark:border-slate-800/70';
+const thCls = 'sticky top-0 z-10 border-b border-[#0A7A55] border-r border-emerald-500/40 bg-[#0D9468] px-3.5 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-white select-none last:border-r-0 dark:border-b dark:border-emerald-700 dark:bg-emerald-800 dark:border-r dark:border-emerald-600/50 whitespace-nowrap';
+const tdCls = 'border-r border-slate-200 px-3.5 py-2.5 align-middle dark:border-slate-700/80 last:border-r-0';
 
 export function CleanTaskTable({
   tasks, groupBy = 'tasklist', flat = true, users = [], canEdit,
@@ -168,7 +168,7 @@ export function CleanTaskTable({
     const assignees: any[] = t.assignees ?? [];
     const owner = assignees[0]?.user ?? assignees[0];
     return (
-      <tr key={t.id} className={cn('group/row transition-colors hover:bg-slate-50/70 dark:hover:bg-zinc-900/40', sel.has(t.id) && 'bg-emerald-50/50 dark:bg-emerald-950/20')}>
+      <tr key={t.id} className={cn('group/row border-b border-slate-200 transition-colors hover:bg-emerald-50/40 dark:border-slate-700/80 dark:hover:bg-emerald-950/20', sel.has(t.id) ? '!bg-emerald-50/60 dark:!bg-emerald-950/30' : 'even:bg-slate-50/50 dark:even:bg-slate-800/25')}>
         <td className={cn(tdCls, 'w-[150px] min-w-[150px]')}>
           <div className="flex items-center gap-2">
             {circleFor(t)}
@@ -227,7 +227,7 @@ export function CleanTaskTable({
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <div className="overflow-hidden rounded-xl border border-slate-300 bg-white shadow-xs dark:border-slate-700 dark:bg-slate-900">
       {sel.size > 0 && (
         <div className="flex flex-wrap items-center gap-2 border-b border-emerald-200 bg-emerald-50/70 px-3 py-2 dark:border-emerald-500/25 dark:bg-emerald-500/10">
           <span className="flex items-center gap-1.5 text-[11px] font-bold tabular-nums text-emerald-800 dark:text-emerald-300">
@@ -259,7 +259,7 @@ export function CleanTaskTable({
                     type="button"
                     title={allSelected ? 'Deselect all' : 'Select all'}
                     onClick={toggleAll}
-                    className={cn('flex h-[15px] w-[15px] items-center justify-center rounded-full border-2 transition', allSelected ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300 bg-transparent hover:border-emerald-500 dark:border-slate-600')}
+                    className={cn('flex h-[15px] w-[15px] items-center justify-center rounded-full border-2 transition', allSelected ? 'border-white bg-white text-emerald-700' : 'border-white/80 bg-transparent text-white hover:border-white')}
                   >
                     {allSelected && <Check className="h-2 w-2" strokeWidth={4} />}
                   </button>
