@@ -149,6 +149,7 @@ function TasksPageInner() {
   }, [showCreate, editing, prefillAssignee]);
   const [quick, setQuick] = useState<'active' | 'done' | 'overdue' | null>(null);
   const [viewTab, setViewTab] = useState<'all' | 'mine' | 'byMe' | 'today'>('all');
+  const [activeKpi, setActiveKpi] = useState<'all' | 'todo' | 'progress' | 'review' | 'overdue' | 'done'>('all');
   const [dueFrom, setDueFrom] = useState('');
   const [dueTo, setDueTo] = useState('');
   const [showDateFilter, setShowDateFilter] = useState(false);
@@ -560,8 +561,21 @@ function TasksPageInner() {
   // Quick KPI filters (Active / Done / Overdue) + toolbar view filter
   const DONE_STATUSES = ['completed', 'approved'];
   const effectiveQuick = quick ?? (viewFilter === 'overdue' ? 'overdue' : viewFilter === 'completed' ? 'done' : viewFilter === 'open' ? 'active' : null);
+  // Same bucket aggregation as the KPI cards + donut
+  const kpiBucket = (t: any): 'todo' | 'progress' | 'review' | 'done' => {
+    if (DONE_STATUSES.includes(t.status) || (t.creativeStage ?? 0) >= 4) return 'done';
+    if (['in_review', 'client_review'].includes(t.status) || (t.creativeStage ?? 0) >= 2) return 'review';
+    if (['in_progress', 'changes_requested'].includes(t.status) || (t.creativeStage ?? 0) === 1) return 'progress';
+    return 'todo';
+  };
+  const kpiOverdue = (t: any) => !DONE_STATUSES.includes(t.status) && !!t.deadline && new Date(t.deadline).getTime() < Date.now();
   const displayTasks = useMemo(() => {
     return tasks.filter((t: any) => {
+      // KPI card filter — mirrors donut buckets exactly
+      if (activeKpi !== 'all') {
+        const b = kpiBucket(t);
+        if (activeKpi === 'done' ? b !== 'done' : activeKpi === 'overdue' ? !kpiOverdue(t) : kpiOverdue(t) || b !== activeKpi) return false;
+      }
       if (selfOnly && !isSelfTask(t)) return false;
       if (indOnly && !t.isIndividual) return false;
       // Default "All Task Statuses" auto-hides completed/approved; explicit "Completed" shows the archive
@@ -605,7 +619,7 @@ function TasksPageInner() {
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks, effectiveQuick, ownerId, groupTab, completionMember, status, selfOnly, indOnly, viewTab, dueFrom, dueTo, user?.id]);
+  }, [tasks, effectiveQuick, ownerId, groupTab, completionMember, status, selfOnly, indOnly, viewTab, dueFrom, dueTo, user?.id, activeKpi]);
 
   // 6 pastel KPI cards + view-tab counts — same bucket aggregation as the
   // Task Status Distribution donut so every number matches 1:1.
@@ -880,17 +894,24 @@ function TasksPageInner() {
       {/* 6 dense pastel KPI summary cards */}
       <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">
         {([
-          { label: 'Total Tasks', value: kpiStats.total, sub: 'All active scope', pill: `+${kpiStats.spark.reduce((a, b) => a + b, 0)} this week`, pillCls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', icon: Layers, cls: 'bg-emerald-50/70 border-emerald-100 dark:bg-emerald-500/10 dark:border-emerald-500/20', iconCls: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400', valCls: 'text-slate-900 dark:text-zinc-100', spark: '#10B981' },
-          { label: 'To Do', value: kpiStats.todo, sub: 'Not started yet', pill: `${kpiStats.total ? Math.round((kpiStats.todo / kpiStats.total) * 100) : 0}% of total`, pillCls: 'bg-slate-200/70 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300', icon: Play, cls: 'bg-slate-50 border-slate-200/70 dark:bg-zinc-900 dark:border-zinc-800', iconCls: 'bg-slate-200/70 text-slate-500 dark:bg-zinc-800 dark:text-zinc-400', valCls: 'text-slate-900 dark:text-zinc-100', spark: '#64748B' },
-          { label: 'In Progress', value: kpiStats.progress, sub: 'Being worked on', pill: 'Active tracking', pillCls: 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300', icon: Activity, cls: 'bg-sky-50/70 border-sky-100 dark:bg-sky-500/10 dark:border-sky-500/20', iconCls: 'bg-sky-100 text-sky-600 dark:bg-sky-500/20 dark:text-sky-400', valCls: 'text-blue-600 dark:text-blue-400', spark: '#0EA5E9' },
-          { label: 'Pending Review', value: kpiStats.review, sub: 'Awaiting approval', pill: 'Awaiting action', pillCls: 'bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300', icon: ClipboardList, cls: 'bg-purple-50/70 border-purple-100 dark:bg-purple-500/10 dark:border-purple-500/20', iconCls: 'bg-purple-100 text-purple-600 dark:bg-purple-500/20 dark:text-purple-400', valCls: 'text-slate-900 dark:text-zinc-100', spark: '#8B5CF6' },
-          { label: 'Overdue', value: kpiStats.overdue, sub: 'Past deadline', pill: 'Critical priority', pillCls: 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300', icon: Clock, cls: 'bg-rose-50/70 border-rose-100 dark:bg-rose-500/10 dark:border-rose-500/20', iconCls: 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400', valCls: 'text-rose-600 dark:text-rose-400', spark: '#F43F5E' },
-          { label: 'Completed', value: kpiStats.done, sub: 'Successfully delivered', pill: `↑ ${kpiStats.donePct}% completed`, pillCls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', icon: CheckCircle2, cls: 'bg-emerald-50/70 border-emerald-100 dark:bg-emerald-500/10 dark:border-emerald-500/20', iconCls: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400', valCls: 'text-emerald-600 dark:text-emerald-400', spark: '#059669' },
+          { key: 'all', label: 'Total Tasks', value: kpiStats.total, sub: 'All active scope', pill: `+${kpiStats.spark.reduce((a, b) => a + b, 0)} this week`, pillCls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', icon: Layers, cls: 'bg-emerald-50/90 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-800', ring: 'ring-emerald-500', iconCls: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400', valCls: 'text-slate-900 dark:text-zinc-100', spark: '#10B981' },
+          { key: 'todo', label: 'To Do', value: kpiStats.todo, sub: 'Not started yet', pill: `${kpiStats.total ? Math.round((kpiStats.todo / kpiStats.total) * 100) : 0}% of total`, pillCls: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300', icon: Play, cls: 'bg-indigo-50/80 border-indigo-200 dark:bg-indigo-950/30 dark:border-indigo-800', ring: 'ring-indigo-500', iconCls: 'bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400', valCls: 'text-indigo-600 dark:text-indigo-400', spark: '#6366F1' },
+          { key: 'progress', label: 'In Progress', value: kpiStats.progress, sub: 'Being worked on', pill: 'Active tracking', pillCls: 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300', icon: Activity, cls: 'bg-sky-50/90 border-sky-200 dark:bg-sky-950/30 dark:border-sky-800', ring: 'ring-sky-500', iconCls: 'bg-sky-100 text-sky-600 dark:bg-sky-500/20 dark:text-sky-400', valCls: 'text-blue-600 dark:text-blue-400', spark: '#0EA5E9' },
+          { key: 'review', label: 'Pending Review', value: kpiStats.review, sub: 'Awaiting approval', pill: 'Awaiting action', pillCls: 'bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300', icon: ClipboardList, cls: 'bg-purple-50/90 border-purple-200 dark:bg-purple-950/30 dark:border-purple-800', ring: 'ring-purple-500', iconCls: 'bg-purple-100 text-purple-600 dark:bg-purple-500/20 dark:text-purple-400', valCls: 'text-purple-600 dark:text-purple-400', spark: '#8B5CF6' },
+          { key: 'overdue', label: 'Overdue', value: kpiStats.overdue, sub: 'Past deadline', pill: 'Critical priority', pillCls: 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300', icon: Clock, cls: 'bg-rose-50/90 border-rose-200 dark:bg-rose-950/30 dark:border-rose-800', ring: 'ring-rose-500', iconCls: 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400', valCls: 'text-rose-600 dark:text-rose-400', spark: '#F43F5E' },
+          { key: 'done', label: 'Completed', value: kpiStats.done, sub: 'Successfully delivered', pill: `↑ ${kpiStats.donePct}% completed`, pillCls: 'bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300', icon: CheckCircle2, cls: 'bg-teal-50/90 border-teal-200 dark:bg-teal-950/30 dark:border-teal-800', ring: 'ring-teal-500', iconCls: 'bg-teal-100 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400', valCls: 'text-teal-600 dark:text-teal-400', spark: '#14B8A6' },
         ] as const).map((k) => {
           const max = Math.max(1, ...kpiStats.spark);
           const pts = kpiStats.spark.map((v, i) => `${(i / 6) * 48 + 2},${14 - (v / max) * 12}`).join(' ');
           return (
-            <div key={k.label} className={`relative overflow-hidden rounded-2xl border p-3.5 ${k.cls}`}>
+            <div
+              key={k.label}
+              role="button"
+              tabIndex={0}
+              onClick={() => setActiveKpi(k.key)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setActiveKpi(k.key); }}
+              className={cn('relative cursor-pointer overflow-hidden rounded-2xl border p-3.5 transition-all hover:shadow-md', k.cls, activeKpi === k.key ? `ring-2 ring-offset-1 ${k.ring} dark:ring-offset-zinc-950` : 'ring-0')}
+            >
               <div className="flex items-center justify-between">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">{k.label}</p>
                 <span className={`flex h-7 w-7 items-center justify-center rounded-full ${k.iconCls}`}><k.icon className="h-3.5 w-3.5" /></span>
@@ -928,29 +949,29 @@ function TasksPageInner() {
         />
       )}
 
-      {/* Horizontal view tabs */}
-      <div className="flex items-center gap-1 overflow-x-auto border-b border-slate-200 dark:border-slate-800 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {/* Segmented view tabs — strictly one active pill at a time */}
+      <div className="flex items-center gap-1 overflow-x-auto rounded-xl bg-slate-100/80 p-1 dark:bg-slate-800/70 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {([
           { key: 'all', label: 'All Tasks', count: kpiStats.total, active: viewTab === 'all' && !quick && !selfOnly && !indOnly && approvalView === 'all', onClick: () => { setViewTab('all'); setQuick(null); setSelfOnly(false); setIndOnly(false); setStatus('all'); router.replace('/tasks'); } },
-          { key: 'mine', label: 'My Tasks', count: kpiStats.mine, active: viewTab === 'mine', onClick: () => { setViewTab('mine'); setQuick(null); setSelfOnly(false); setIndOnly(false); } },
-          { key: 'byMe', label: 'Assigned by Me', count: kpiStats.byMe, active: viewTab === 'byMe', onClick: () => { setViewTab('byMe'); setQuick(null); setSelfOnly(false); setIndOnly(false); } },
+          { key: 'mine', label: 'My Tasks', count: kpiStats.mine, active: viewTab === 'mine', onClick: () => { setViewTab('mine'); setQuick(null); setSelfOnly(false); setIndOnly(false); router.replace('/tasks'); } },
+          { key: 'byMe', label: 'Assigned by Me', count: kpiStats.byMe, active: viewTab === 'byMe', onClick: () => { setViewTab('byMe'); setQuick(null); setSelfOnly(false); setIndOnly(false); router.replace('/tasks'); } },
           { key: 'approval', label: 'Needs My Approval', count: kpiStats.approval, active: approvalView !== 'all', onClick: () => { setViewTab('all'); setQuick(null); setSelfOnly(false); setIndOnly(false); router.replace('/tasks?approval=toApprove'); } },
-          { key: 'overdue', label: 'Overdue', count: kpiStats.overdue, active: effectiveQuick === 'overdue' && viewTab === 'all' && !selfOnly && !indOnly, onClick: () => { setViewTab('all'); setQuick('overdue'); setSelfOnly(false); setIndOnly(false); } },
-          { key: 'today', label: 'Due Today', count: kpiStats.today, active: viewTab === 'today', onClick: () => { setViewTab('today'); setQuick(null); setSelfOnly(false); setIndOnly(false); } },
+          { key: 'overdue', label: 'Overdue', count: kpiStats.overdue, active: effectiveQuick === 'overdue' && viewTab === 'all' && !selfOnly && !indOnly && approvalView === 'all', onClick: () => { setViewTab('all'); setQuick('overdue'); setSelfOnly(false); setIndOnly(false); router.replace('/tasks'); } },
+          { key: 'today', label: 'Due Today', count: kpiStats.today, active: viewTab === 'today', onClick: () => { setViewTab('today'); setQuick(null); setSelfOnly(false); setIndOnly(false); router.replace('/tasks'); } },
         ] as const).map((tab) => (
           <button
             key={tab.key}
             type="button"
             onClick={tab.onClick}
-            className={`flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-[13px] font-semibold transition ${tab.active ? 'border-emerald-600 text-emerald-600 dark:text-emerald-400' : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200'}`}
+            className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm transition focus:outline-none focus-visible:ring-0 ${tab.active ? 'border border-slate-200/80 bg-white font-semibold text-emerald-700 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-emerald-400' : 'font-medium text-slate-600 hover:bg-white/60 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-slate-700/50 dark:hover:text-zinc-200'}`}
           >
-            {tab.label} <span className={`rounded-full px-1.5 py-px text-[10px] font-bold tabular-nums ${tab.active ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-zinc-800 dark:text-zinc-400'}`}>{tab.count}</span>
+            {tab.label} <span className={`rounded-full px-1.5 py-px text-[10px] font-bold tabular-nums ${tab.active ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-slate-200/70 text-slate-500 dark:bg-zinc-700 dark:text-zinc-400'}`}>{tab.count}</span>
           </button>
         ))}
         <button
           type="button"
           onClick={() => setIndOnly((v) => !v)}
-          className={`ml-auto flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-semibold transition ${indOnly ? 'border-violet-500 bg-violet-600 text-white shadow-sm' : 'border-violet-200 bg-violet-50/70 text-violet-700 hover:bg-violet-50 dark:border-violet-500/40 dark:bg-violet-500/10 dark:text-violet-300 dark:hover:bg-violet-500/20'}`}
+          className={cn('ml-auto flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm transition focus:outline-none focus-visible:ring-0', indOnly ? 'border border-violet-300 bg-white font-semibold text-violet-700 shadow-sm dark:border-violet-500/40 dark:bg-slate-900 dark:text-violet-300' : 'font-medium text-slate-600 hover:bg-white/60 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-slate-700/50 dark:hover:text-zinc-200')}
         >
           <Lock className="h-3 w-3" /> Individual Tasks ({indCount})
         </button>
@@ -990,6 +1011,32 @@ function TasksPageInner() {
             <option value="on_hold">On Hold</option>
             <option value="cancelled">Cancelled</option>
           </select>
+          <select value={projectId} onChange={(e) => setProjectId(e.target.value)} className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-[12px] font-medium text-slate-600 dark:text-zinc-300 smooth-transition hover:border-brand-300 focus:ring-2 focus:ring-brand-500/40 sm:px-3 sm:text-sm">
+            <option value="all">All Projects</option>
+            {(projects?.projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          {/* List | Kanban segmented toggle */}
+          <div className="flex shrink-0 items-center gap-0.5 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+            {([['list', 'List', List], ['kanban', 'Kanban', LayoutGrid]] as const).map(([v, label, Icon]) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setView(v)}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${view === v ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-zinc-100' : 'text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200'}`}
+              >
+                <Icon className="h-3.5 w-3.5" /> {label}
+              </button>
+            ))}
+          </div>
+          {tasks.length > 0 && displayTasks.length === 0 && (
+            <button
+              type="button"
+              onClick={() => { setSearch(''); setStatus('all'); setProjectId('all'); setDepartmentId('all'); setOwnerId('all'); setQuick(null); setViewTab('all'); setSelfOnly(false); setIndOnly(false); setActiveKpi('all'); setDueFrom(''); setDueTo(''); router.replace('/tasks'); }}
+              className="shrink-0 text-xs font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
+            >
+              Reset filters
+            </button>
+          )}
           {/* Status filter is the single source of truth: All hides completed; Completed shows the archive */}
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
             <div className="relative">
@@ -1063,31 +1110,6 @@ function TasksPageInner() {
         </div>
       )}
 
-      {/* Quick-add bar — sits directly above the task table */}
-      <div className="mb-2 flex h-[42px] items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <UserCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <input
-            value={quickSelf}
-            onChange={(e) => setQuickSelf(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && quickSelf.trim() && !quickSelfAdd.isPending) quickSelfAdd.mutate(quickSelf.trim()); }}
-            placeholder="+ Quick add self-assigned task..."
-            className="h-full min-w-0 flex-1 bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400 dark:text-zinc-200 dark:placeholder:text-zinc-500"
-          />
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <span className="hidden rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-400 sm:inline-block">Self</span>
-          <button
-            type="button"
-            disabled={!quickSelf.trim() || quickSelfAdd.isPending}
-            onClick={() => quickSelfAdd.mutate(quickSelf.trim())}
-            className="flex items-center gap-1 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-40"
-          >
-            {quickSelfAdd.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />} Add
-          </button>
-        </div>
-      </div>
-
       {isLoading ? (
         <div className="flex h-48 items-center justify-center"><div className="h-5 w-5 rounded-full border-2 border-gray-300 border-t-brand-500 animate-spin" /></div>
       ) : view === 'list' ? (
@@ -1109,7 +1131,7 @@ function TasksPageInner() {
           hideCols={hideCols}
         />
       ) : (
-        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 stagger-fade-in">
+        <div className="flex gap-4 overflow-x-auto pb-3 [-ms-overflow-style:none] [scrollbar-width:thin]">
           {STATUS_COLUMNS.map((col) => {
             const colTasks = orderedColTasks(col);
             return (
@@ -1129,13 +1151,16 @@ function TasksPageInner() {
                   e.preventDefault();
                   applyDrop(col, dropOver?.col === col ? dropOver.index : colTasks.length);
                 }}
-                className={`rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-3 shadow-card card-hover-premium smooth-transition transition-colors ${dropOver?.col === col ? 'border-dashed border-[#059669] bg-emerald-50/40 dark:bg-emerald-950/20' : ''}`}
+                className={`flex min-h-[120px] w-[280px] shrink-0 flex-col rounded-2xl border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-900/40 ${dropOver?.col === col ? 'border-dashed border-[#059669] bg-emerald-50/40 dark:bg-emerald-950/20' : ''}`}
               >
                 <div className="flex items-center justify-between px-1.5 pb-3">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400">{COLUMN_LABELS[col]}</p>
-                  <span className="rounded-full bg-white dark:bg-[#111113] px-2 py-0.5 text-[11px] font-semibold text-gray-600 dark:text-zinc-400 smooth-transition hover:bg-brand-50 dark:bg-brand-500/10 hover:text-brand-600 dark:text-brand-400">{colTasks.length}</span>
+                  <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                    <span className="h-2 w-2 rounded-full" style={{ background: { todo: '#94A3B8', in_progress: '#3B82F6', in_review: '#F59E0B', changes_requested: '#F97316', completed: '#10B981' }[col as string] ?? '#94A3B8' }} />
+                    {COLUMN_LABELS[col]}
+                  </p>
+                  <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 shadow-sm dark:bg-slate-800 dark:text-zinc-300">{colTasks.length}</span>
                 </div>
-                <div className="min-h-[80px] space-y-2.5">
+                <div className="min-h-[80px] flex-1 space-y-2.5">
                   {dropOver?.col === col && dropOver.index === 0 && (
                     <div className="h-1 rounded-full bg-[#059669]" />
                   )}
@@ -1156,6 +1181,11 @@ function TasksPageInner() {
                     >
                       <Link href={`/tasks/${task.id}`} className="block">
                         <p className="text-[13px] font-semibold text-gray-900 dark:text-zinc-100 leading-snug pr-6">{task.title}</p>
+                        {task.isIndividual ? (
+                          <span className="mt-1 inline-flex items-center gap-1 rounded-md bg-violet-50 px-1.5 py-px text-[10px] font-bold text-violet-600 ring-1 ring-inset ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/30"><Lock className="h-2.5 w-2.5" /> Private Task</span>
+                        ) : task.project?.name ? (
+                          <p className="mt-0.5 truncate text-[11px] text-slate-400 dark:text-zinc-500">{task.project.name}</p>
+                        ) : null}
                         <p className="text-[11px] text-gray-400 dark:text-zinc-500 mt-1">{task.taskNumber}</p>
                         <div className="mt-2.5 flex items-center justify-between">
                           <PriorityBadge priority={task.priority} />
@@ -1202,6 +1232,19 @@ function TasksPageInner() {
                       )}
                       <div className="absolute right-2 top-2 rounded-lg bg-white/90 dark:bg-[#111113]/90 opacity-70 backdrop-blur-sm transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                         <TaskMenu task={task} manager={manager} canDelete={isAdmin} onEdit={openEdit} onDelete={confirmDelete} />
+                      </div>
+                      {/* Quick status-move dropdown */}
+                      <div className="mt-2">
+                        <select
+                          value={task.status}
+                          onChange={(e) => goStatus(task.id, e.target.value)}
+                          className="h-7 w-full rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+                        >
+                          {STATUS_COLUMNS.map((s) => <option key={s} value={s}>{COLUMN_LABELS[s]}</option>)}
+                          {task.status === 'client_review' && <option value="client_review">Awaiting Client Approval</option>}
+                          {task.status === 'on_hold' && <option value="on_hold">On Hold</option>}
+                          {task.status === 'cancelled' && <option value="cancelled">Cancelled</option>}
+                        </select>
                       </div>
                     </div>
                     </div>
