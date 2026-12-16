@@ -561,20 +561,29 @@ function TasksPageInner() {
   // Quick KPI filters (Active / Done / Overdue) + toolbar view filter
   const DONE_STATUSES = ['completed', 'approved'];
   const effectiveQuick = quick ?? (viewFilter === 'overdue' ? 'overdue' : viewFilter === 'completed' ? 'done' : viewFilter === 'open' ? 'active' : null);
-  // Same bucket aggregation as the KPI cards + donut
-  const kpiBucket = (t: any): 'todo' | 'progress' | 'review' | 'done' => {
-    if (DONE_STATUSES.includes(t.status) || (t.creativeStage ?? 0) >= 4) return 'done';
-    if (['in_review', 'client_review'].includes(t.status) || (t.creativeStage ?? 0) >= 2) return 'review';
-    if (['in_progress', 'changes_requested'].includes(t.status) || (t.creativeStage ?? 0) === 1) return 'progress';
-    return 'todo';
+  // Status helpers — case/space/underscore-insensitive, overdue is an
+  // independent deadline metric and never removes a task from its status bucket.
+  const normStatus = (s: any) => String(s ?? '').toUpperCase().replace(/[\s_]+/g, '');
+  const isDoneTask = (t: any) => ['COMPLETED', 'DONE', 'APPROVED'].includes(normStatus(t.status)) || normStatus(t.approvalStatus) === 'APPROVED';
+  const statusBucket = (t: any): 'todo' | 'progress' | 'review' | 'done' | 'other' => {
+    if (isDoneTask(t)) return 'done';
+    const s = normStatus(t.status);
+    if (s === 'INPROGRESS' || s === 'REVISIONSREQUIRED') return 'progress';
+    if (s === 'INREVIEW' || s === 'CLIENTREVIEW' || s === 'PENDINGREVIEW' || normStatus(t.approvalStatus) === 'PENDINGREVIEW') return 'review';
+    if (s === 'TODO' || s === 'NOTSTARTED' || !t.status) return 'todo';
+    return 'other';
   };
-  const kpiOverdue = (t: any) => !DONE_STATUSES.includes(t.status) && !!t.deadline && new Date(t.deadline).getTime() < Date.now();
+  const isPastDue = (t: any) => {
+    if (isDoneTask(t) || !t.deadline) return false;
+    const due = new Date(t.deadline); due.setHours(0, 0, 0, 0);
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    return due.getTime() < today.getTime();
+  };
   const displayTasks = useMemo(() => {
     return tasks.filter((t: any) => {
-      // KPI card filter — mirrors donut buckets exactly
+      // KPI card filter — identical predicates to the KPI counters
       if (activeKpi !== 'all') {
-        const b = kpiBucket(t);
-        if (activeKpi === 'done' ? b !== 'done' : activeKpi === 'overdue' ? !kpiOverdue(t) : kpiOverdue(t) || b !== activeKpi) return false;
+        if (activeKpi === 'done' ? !isDoneTask(t) : activeKpi === 'overdue' ? !isPastDue(t) : (isDoneTask(t) || statusBucket(t) !== activeKpi)) return false;
       }
       if (selfOnly && !isSelfTask(t)) return false;
       if (indOnly && !t.isIndividual) return false;
@@ -625,32 +634,16 @@ function TasksPageInner() {
   // Task Status Distribution donut so every number matches 1:1.
   const kpiStats = useMemo(() => {
     const list: any[] = tasks ?? [];
-    const now = Date.now();
-    const bucketOf = (t: any): 'todo' | 'progress' | 'review' | 'done' => {
-      if (DONE_STATUSES.includes(t.status) || (t.creativeStage ?? 0) >= 4) return 'done';
-      if (['in_review', 'client_review'].includes(t.status) || (t.creativeStage ?? 0) >= 2) return 'review';
-      if (['in_progress', 'changes_requested'].includes(t.status) || (t.creativeStage ?? 0) === 1) return 'progress';
-      return 'todo';
-    };
-    const overdueOf = (t: any) => !DONE_STATUSES.includes(t.status) && !!t.deadline && new Date(t.deadline).getTime() < now;
-    const counts = { todo: 0, progress: 0, review: 0, done: 0 };
-    let overdue = 0, overdueTodo = 0;
+    const counts = { todo: 0, progress: 0, review: 0, done: 0, other: 0 };
+    let overdue = 0;
     for (const t of list) {
-      counts[bucketOf(t)]++;
-      if (overdueOf(t)) { overdue++; if (bucketOf(t) === 'todo') overdueTodo++; }
+      counts[statusBucket(t)]++;
+      if (isPastDue(t)) overdue++;
     }
-    // donut parity: in-progress / review exclude overdue; to-do excludes overdue todos
-    let inProg = 0, review = 0;
-    for (const t of list) {
-      if (DONE_STATUSES.includes(t.status) || overdueOf(t)) continue;
-      if (bucketOf(t) === 'review') review++;
-      else if (bucketOf(t) === 'progress') inProg++;
-    }
-    const todo = Math.max(0, counts.todo - overdueTodo);
     const donePct = list.length ? Math.round((counts.done / list.length) * 100) : 0;
     return {
       total: list.length,
-      todo, progress: inProg, review, done: counts.done,
+      todo: counts.todo, progress: counts.progress, review: counts.review, done: counts.done,
       donePct,
       overdue,
       mine: list.filter((t) => (t.assignees ?? []).some((a: any) => (a.userId ?? a.user?.id) === user?.id)).length,
@@ -894,12 +887,12 @@ function TasksPageInner() {
       {/* 6 dense pastel KPI summary cards */}
       <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">
         {([
-          { key: 'all', label: 'Total Tasks', value: kpiStats.total, sub: 'All active scope', pill: `+${kpiStats.spark.reduce((a, b) => a + b, 0)} this week`, grad: 'from-[#059669] to-[#10B981]', icon: Layers },
-          { key: 'todo', label: 'To Do', value: kpiStats.todo, sub: 'Not started yet', pill: `${kpiStats.total ? Math.round((kpiStats.todo / kpiStats.total) * 100) : 0}% of total`, grad: 'from-[#5B46F6] to-[#7C3AED]', icon: Play },
-          { key: 'progress', label: 'In Progress', value: kpiStats.progress, sub: 'Being worked on', pill: 'Active tracking', grad: 'from-[#2563EB] to-[#3B82F6]', icon: Activity },
-          { key: 'review', label: 'Pending Review', value: kpiStats.review, sub: 'Awaiting approval', pill: 'Awaiting action', grad: 'from-[#7E22CE] to-[#9333EA]', icon: ClipboardList },
-          { key: 'overdue', label: 'Overdue', value: kpiStats.overdue, sub: 'Past deadline', pill: 'Critical priority', grad: 'from-[#E11D48] to-[#F43F5E]', icon: Clock },
-          { key: 'done', label: 'Completed', value: kpiStats.done, sub: 'Successfully delivered', pill: `↑ ${kpiStats.donePct}% completed`, grad: 'from-[#0D9488] to-[#14B8A6]', icon: CheckCircle2 },
+          { key: 'all', label: 'Total Tasks', value: kpiStats.total, sub: 'All active scope', pill: `+${kpiStats.spark.reduce((a, b) => a + b, 0)} this week`, card: 'bg-[#ECFDF5] border-[1.5px] border-[#6EE7B7] dark:bg-emerald-950/35 dark:border-emerald-700/70', num: 'text-slate-900 dark:text-white', pillCls: 'bg-[#D1FAE5] text-[#047857] dark:bg-emerald-500/20 dark:text-emerald-300', icon: Layers, iconCls: 'bg-[#D1FAE5] text-[#059669] dark:bg-emerald-500/20 dark:text-emerald-400', spark: '#059669' },
+          { key: 'todo', label: 'To Do', value: kpiStats.todo, sub: 'Not started yet', pill: `${kpiStats.total ? Math.round((kpiStats.todo / kpiStats.total) * 100) : 0}% of total`, card: 'bg-[#EEF2FF] border-[1.5px] border-[#A5B4FC] dark:bg-indigo-950/35 dark:border-indigo-700/70', num: 'text-slate-900 dark:text-white', pillCls: 'bg-[#E0E7FF] text-[#4338CA] dark:bg-indigo-500/20 dark:text-indigo-300', icon: Play, iconCls: 'bg-[#E0E7FF] text-[#4F46E5] dark:bg-indigo-500/20 dark:text-indigo-400', spark: '#4F46E5' },
+          { key: 'progress', label: 'In Progress', value: kpiStats.progress, sub: 'Being worked on', pill: 'Active tracking', card: 'bg-[#EFF6FF] border-[1.5px] border-[#93C5FD] dark:bg-blue-950/35 dark:border-blue-700/70', num: 'text-[#1D4ED8] dark:text-blue-400', pillCls: 'bg-[#DBEAFE] text-[#1D4ED8] dark:bg-blue-500/20 dark:text-blue-300', icon: Activity, iconCls: 'bg-[#DBEAFE] text-[#2563EB] dark:bg-blue-500/20 dark:text-blue-400', spark: '#2563EB' },
+          { key: 'review', label: 'Pending Review', value: kpiStats.review, sub: 'Awaiting approval', pill: 'Awaiting action', card: 'bg-[#FAF5FF] border-[1.5px] border-[#D8B4FE] dark:bg-purple-950/35 dark:border-purple-700/70', num: 'text-[#7E22CE] dark:text-purple-400', pillCls: 'bg-[#F3E8FF] text-[#7E22CE] dark:bg-purple-500/20 dark:text-purple-300', icon: ClipboardList, iconCls: 'bg-[#F3E8FF] text-[#9333EA] dark:bg-purple-500/20 dark:text-purple-400', spark: '#9333EA' },
+          { key: 'overdue', label: 'Overdue', value: kpiStats.overdue, sub: 'Past deadline', pill: 'Critical priority', card: 'bg-[#FFF1F2] border-[1.5px] border-[#FDA4AF] dark:bg-rose-950/35 dark:border-rose-700/70', num: 'text-[#E11D48] dark:text-rose-400', pillCls: 'bg-[#FFE4E6] text-[#BE123C] dark:bg-rose-500/20 dark:text-rose-300', icon: Clock, iconCls: 'bg-[#FFE4E6] text-[#E11D48] dark:bg-rose-500/20 dark:text-rose-400', spark: '#E11D48' },
+          { key: 'done', label: 'Completed', value: kpiStats.done, sub: 'Successfully delivered', pill: `↑ ${kpiStats.donePct}% completed`, card: 'bg-[#F0FDFA] border-[1.5px] border-[#5EEAD4] dark:bg-teal-950/35 dark:border-teal-700/70', num: 'text-[#0F766E] dark:text-teal-400', pillCls: 'bg-[#CCFBF1] text-[#0F766E] dark:bg-teal-500/20 dark:text-teal-300', icon: CheckCircle2, iconCls: 'bg-[#CCFBF1] text-[#0D9488] dark:bg-teal-500/20 dark:text-teal-400', spark: '#0D9488' },
         ] as const).map((k) => {
           const max = Math.max(1, ...kpiStats.spark);
           const pts = kpiStats.spark.map((v, i) => `${(i / 6) * 48 + 2},${14 - (v / max) * 12}`).join(' ');
@@ -910,20 +903,20 @@ function TasksPageInner() {
               tabIndex={0}
               onClick={() => setActiveKpi(k.key)}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setActiveKpi(k.key); }}
-              className={cn('relative cursor-pointer overflow-hidden rounded-2xl bg-gradient-to-br p-3.5 text-white shadow-md transition-all hover:shadow-lg', k.grad, activeKpi === k.key ? '-translate-y-0.5 shadow-lg ring-2 ring-offset-2 ring-slate-900/20 dark:ring-white/40' : '')}
+              className={cn('relative cursor-pointer overflow-hidden rounded-2xl border p-3.5 transition-all hover:shadow-md', k.card, activeKpi === k.key ? 'shadow-sm ring-2 ring-offset-2 ring-slate-900/15 dark:ring-white/30' : '')}
             >
               <div className="flex items-center justify-between">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-white/90">{k.label}</p>
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/20"><k.icon className="h-3.5 w-3.5 text-white" /></span>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">{k.label}</p>
+                <span className={`flex h-7 w-7 items-center justify-center rounded-full ${k.iconCls}`}><k.icon className="h-3.5 w-3.5" /></span>
               </div>
               <div className="mt-2 flex items-center gap-2">
-                <p className="text-2xl font-bold tabular-nums">{k.value}</p>
-                <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-sm">{k.pill}</span>
+                <p className={`text-2xl font-bold tabular-nums ${k.num}`}>{k.value}</p>
+                <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${k.pillCls}`}>{k.pill}</span>
               </div>
               <div className="mt-2 flex items-end justify-between gap-2">
-                <p className="min-w-0 truncate text-[10.5px] font-medium text-white/75">{k.sub}</p>
-                <svg viewBox="0 0 52 14" className="h-3.5 w-12 shrink-0 opacity-60" aria-hidden>
-                  <polyline points={pts} fill="none" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                <p className="min-w-0 truncate text-[10.5px] font-medium text-slate-500 dark:text-slate-400">{k.sub}</p>
+                <svg viewBox="0 0 52 14" className="h-3.5 w-12 shrink-0 opacity-50" aria-hidden>
+                  <polyline points={pts} fill="none" stroke={k.spark} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </div>
             </div>
