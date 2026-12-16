@@ -46,7 +46,7 @@ export function useCompletionCelebration() {
       setTimeout(() => setCelebrating(false), 1600);
       // Completing a task always gets the visual party; audio follows the user's sound settings
       await triggerCelebration(kind, { sound: shouldPlay(prefs), volume: volumeOf(prefs), customVoice });
-      // Gender-aware Hindi voice alert (Bhai / Behen) — deduped per task+event.
+      // English voice alert (en-US) — deduped per task+event.
       if (shouldPlay(prefs)) {
         const event = kind === 'completed' ? 'task_completed' : 'task_submitted';
         speakHindiAlert(event, { id: `${event}:${taskId ?? 'self'}`, gender: user?.gender });

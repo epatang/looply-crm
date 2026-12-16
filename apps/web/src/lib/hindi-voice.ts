@@ -1,31 +1,20 @@
 'use client';
 
 /**
- * Gender-aware Hindi voice alerts (zero-cost, client-side speechSynthesis).
- *
- * Salutation is derived from the recipient's saved `gender`:
- *   FEMALE → "Behen"   (Male / unset → "Bhai")
+ * English voice alerts (zero-cost, client-side speechSynthesis, en-US).
  *
  * Respects the in-app sound toggles (`looply_notify_muted`,
  * `looply_sound_enabled`) and dedupes by event id in sessionStorage so a
- * refresh never replays old alerts.
+ * refresh never replays old alerts. Queued speech is cancelled before each
+ * new alert so notifications never stack or lag.
  */
 
 export type HindiEvent = 'task_assigned' | 'task_submitted' | 'task_completed';
 
-const LINES: Record<HindiEvent, { male: string; female: string }> = {
-  task_assigned: {
-    male: 'Bhai, ek aur task mila hai, isko jaldi complete karna hai!',
-    female: 'Behen, ek aur task mila hai, isko jaldi complete karna hai!',
-  },
-  task_submitted: {
-    male: 'Bhai, task toh approval ke liye gaya, ab wait karte hain!',
-    female: 'Behen, task toh approval ke liye gaya, ab wait karte hain!',
-  },
-  task_completed: {
-    male: 'Oye hoye bhai, kamaal kar diya! Task complete ho gaya, ab thoda chill maaro!',
-    female: 'Oye hoye behen, kamaal kar diya! Task complete ho gaya, ab thoda chill maaro!',
-  },
+const LINES: Record<HindiEvent, string> = {
+  task_assigned: 'A new task has been assigned to you.',
+  task_submitted: 'Task submitted for approval.',
+  task_completed: 'Task completed.',
 };
 
 const SPOKEN_KEY = 'looply_voice_spoken';
@@ -62,13 +51,13 @@ function markSpoken(id: string) {
 
 let cachedVoice: SpeechSynthesisVoice | null | undefined;
 
-function pickHindiVoice(): SpeechSynthesisVoice | null {
+function pickEnglishVoice(): SpeechSynthesisVoice | null {
   if (cachedVoice !== undefined) return cachedVoice;
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return (cachedVoice = null);
   const voices = window.speechSynthesis.getVoices();
   cachedVoice =
-    voices.find((v) => /hi[-_]in/i.test(v.lang)) ??
-    voices.find((v) => /hindi|हिन्दी|हिंदी/i.test(v.name)) ??
+    voices.find((v) => /^en[-_]US/i.test(v.lang)) ??
+    voices.find((v) => /^en/i.test(v.lang)) ??
     null;
   return cachedVoice;
 }
@@ -87,13 +76,13 @@ export function unlockHindiVoice() {
 export interface SpeakOptions {
   /** Stable dedupe id — same id never speaks twice within the tab session. */
   id?: string;
-  /** Recipient gender ('FEMALE' → Behen, otherwise Bhai). */
+  /** @deprecated Gender no longer affects the English voice lines; kept for call-site compatibility. */
   gender?: string | null;
   /** Bypass the sound-enabled check (settings preview). */
   force?: boolean;
 }
 
-/** Speak a Hindi task-event alert. Returns true when speech was triggered. */
+/** Speak an English task-event alert. Returns true when speech was triggered. */
 export function speakHindiAlert(event: HindiEvent, opts: SpeakOptions = {}): boolean {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
   if (!opts.force && !soundAllowed()) return false;
@@ -101,12 +90,11 @@ export function speakHindiAlert(event: HindiEvent, opts: SpeakOptions = {}): boo
   if (alreadySpoken(id)) return false;
   markSpoken(id);
 
-  const text = LINES[event][String(opts.gender ?? '').toUpperCase() === 'FEMALE' ? 'female' : 'male'];
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'hi-IN';
-  utterance.rate = 1.02;
-  utterance.pitch = 1.05;
-  const voice = pickHindiVoice();
+  const utterance = new SpeechSynthesisUtterance(LINES[event]);
+  utterance.lang = 'en-US';
+  utterance.rate = 1.0;
+  utterance.pitch = 1.0;
+  const voice = pickEnglishVoice();
   if (voice) utterance.voice = voice;
 
   try {

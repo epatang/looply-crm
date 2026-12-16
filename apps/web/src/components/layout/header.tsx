@@ -282,7 +282,7 @@ export function NotificationsMenu() {
                 <button
                   onClick={() => previewHindiVoice(user?.gender)}
                   className="flex items-center gap-1.5 text-xs font-semibold text-gray-500 dark:text-zinc-400 transition hover:text-gray-700 dark:text-zinc-300"
-                  title="Play a sample Hindi voice alert (Bhai / Behen)"
+                  title="Play a sample English voice alert"
                 >
                   <Volume2 className="h-3.5 w-3.5" /> Test voice
                 </button>

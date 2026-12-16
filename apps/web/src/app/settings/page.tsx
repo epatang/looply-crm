@@ -127,7 +127,7 @@ export default function SettingsPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-gray-600 dark:text-zinc-400">Gender — drives the Hindi voice salutation (Bhai / Behen)</label>
+            <label className="mb-1.5 block text-xs font-medium text-gray-600 dark:text-zinc-400">Gender</label>
             <div className="inline-flex rounded-xl bg-gray-100 p-1 dark:bg-zinc-800" role="group" aria-label="Gender">
               {(['MALE', 'FEMALE'] as const).map((g) => (
                 <button
@@ -145,7 +145,7 @@ export default function SettingsPage() {
               ))}
             </div>
             <p className="mt-1.5 text-[11px] text-gray-400 dark:text-zinc-500">
-              {gender === 'FEMALE' ? 'Voice alerts will address you as "Behen".' : 'Voice alerts will address you as "Bhai".'}
+              Voice alerts play in English for task events.
             </p>
           </div>
 
