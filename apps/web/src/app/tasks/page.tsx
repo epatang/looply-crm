@@ -1621,12 +1621,12 @@ function TasksPageInner() {
                 </div>
                 </div>
                 <div className="shrink-0 space-y-2 border-t border-slate-100 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 dark:border-slate-800 sm:px-6 sm:py-4">
-                  <div className="flex gap-3">
-                    <button type="button" onClick={closeModal} className="flex h-[42px] flex-1 rounded-xl border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 sm:flex-initial dark:border-slate-700 dark:text-zinc-200 dark:hover:bg-zinc-800">Cancel</button>
+                  <div className="flex items-center justify-end gap-3">
+                    <button type="button" onClick={closeModal} className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white px-5 text-sm font-semibold leading-none text-slate-700 transition-colors hover:bg-slate-50 sm:flex-initial dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">Cancel</button>
                     <button
                       type="submit"
                       disabled={saveTask.isPending}
-                      className="flex h-[42px] flex-1 rounded-xl bg-emerald-600 px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60 sm:flex-initial"
+                      className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-semibold leading-none text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:opacity-60 sm:flex-initial"
                     >
                       {saveTask.isPending ? (editing ? 'Saving...' : 'Creating...') : (editing ? 'Save changes' : 'Create Task')}
                     </button>
