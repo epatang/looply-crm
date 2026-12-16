@@ -1139,4 +1139,76 @@ export class TasksService {
       data: { taskId, name: file.name, url: file.url, size: file.size, mimeType: file.mimeType, uploadedBy: user.id },
     });
   }
+
+  // ---- Task dependencies ----
+
+  private static readonly DEP_TASK_INCLUDE = {
+    assignees: { include: { user: { select: { id: true, firstName: true, lastName: true, avatar: true } } } },
+    project: { select: { id: true, name: true } },
+  };
+
+  /** All dependency links with both endpoint tasks — powers the Dependency Map. */
+  async dependencyMap(user: any) {
+    const deps = await this.prisma.taskDependency.findMany({
+      include: {
+        task: { include: TasksService.DEP_TASK_INCLUDE },
+        dependsOnTask: { include: TasksService.DEP_TASK_INCLUDE },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+    return { dependencies: deps };
+  }
+
+  /** Dependencies touching a single task: rows where it is the dependent or the predecessor. */
+  async taskDependencies(taskId: string, user: any) {
+    await this.getTask(taskId, user.organizationId, user);
+    const deps = await this.prisma.taskDependency.findMany({
+      where: { OR: [{ taskId }, { dependsOnTaskId: taskId }] },
+      include: {
+        task: { include: TasksService.DEP_TASK_INCLUDE },
+        dependsOnTask: { include: TasksService.DEP_TASK_INCLUDE },
+      },
+    });
+    return { dependencies: deps };
+  }
+
+  async addDependency(taskId: string, dependsOnTaskId: string, type: string | undefined, user: any) {
+    if (!dependsOnTaskId || dependsOnTaskId === taskId) {
+      throw new BadRequestException('A task cannot depend on itself');
+    }
+    await this.getTask(taskId, user.organizationId, user);
+    const predecessor = await this.prisma.task.findUnique({ where: { id: dependsOnTaskId } });
+    if (!predecessor) throw new NotFoundException('Predecessor task not found');
+
+    // Cycle check: does the predecessor already (transitively) depend on this task?
+    const seen = new Set<string>([dependsOnTaskId]);
+    let frontier = [dependsOnTaskId];
+    while (frontier.length) {
+      const rows = await this.prisma.taskDependency.findMany({
+        where: { taskId: { in: frontier } },
+        select: { dependsOnTaskId: true },
+      });
+      frontier = [];
+      for (const r of rows) {
+        if (r.dependsOnTaskId === taskId) throw new BadRequestException('This dependency would create a circular reference');
+        if (!seen.has(r.dependsOnTaskId)) { seen.add(r.dependsOnTaskId); frontier.push(r.dependsOnTaskId); }
+      }
+    }
+
+    return this.prisma.taskDependency.upsert({
+      where: { taskId_dependsOnTaskId: { taskId, dependsOnTaskId } },
+      update: { type: type ?? 'finish_to_start' },
+      create: { taskId, dependsOnTaskId, type: type ?? 'finish_to_start' },
+      include: {
+        task: { include: TasksService.DEP_TASK_INCLUDE },
+        dependsOnTask: { include: TasksService.DEP_TASK_INCLUDE },
+      },
+    });
+  }
+
+  async removeDependency(taskId: string, dependsOnTaskId: string, user: any) {
+    await this.getTask(taskId, user.organizationId, user);
+    await this.prisma.taskDependency.deleteMany({ where: { taskId, dependsOnTaskId } });
+    return { message: 'Dependency removed' };
+  }
 }

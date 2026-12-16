@@ -53,6 +53,11 @@ export class TasksController {
     return this.tasksService.approverOptions(req.user.organizationId);
   }
 
+  @Get('dependencies/map')
+  dependencyMap(@Request() req: any) {
+    return this.tasksService.dependencyMap(req.user);
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string, @Request() req: any) {
     return this.tasksService.findOne(id, req.user.organizationId, req.user);
@@ -66,6 +71,21 @@ export class TasksController {
   @Delete(':id')
   remove(@Param('id') id: string, @Request() req: any) {
     return this.tasksService.remove(id, req.user);
+  }
+
+  @Get(':id/dependencies')
+  taskDependencies(@Param('id') id: string, @Request() req: any) {
+    return this.tasksService.taskDependencies(id, req.user);
+  }
+
+  @Post(':id/dependencies')
+  addDependency(@Param('id') id: string, @Body() body: { dependsOnTaskId: string; type?: string }, @Request() req: any) {
+    return this.tasksService.addDependency(id, body.dependsOnTaskId, body.type, req.user);
+  }
+
+  @Delete(':id/dependencies/:dependsOnTaskId')
+  removeDependency(@Param('id') id: string, @Param('dependsOnTaskId') dependsOnTaskId: string, @Request() req: any) {
+    return this.tasksService.removeDependency(id, dependsOnTaskId, req.user);
   }
 
   // ---- Workflow actions ----

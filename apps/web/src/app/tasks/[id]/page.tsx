@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { TaskProgressBar } from '@/components/task-progress-bar';
+import { TaskDependenciesPanel } from '@/components/tasks/task-dependencies-panel';
 import { TASK_WORKFLOWS, TASK_TYPE_KEYS, pipelineOf, stageIndex, DONE_STATUSES } from '@/lib/task-workflows';
 import { UserAvatar } from '@/components/ui/user-avatar';
 
@@ -914,6 +915,13 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
                   )}
                 </div>
               )}
+            </CardContent>
+          </Card>
+
+          {/* Task Dependencies */}
+          <Card className="card-premium">
+            <CardContent className="p-4">
+              <TaskDependenciesPanel taskId={task.id} />
             </CardContent>
           </Card>
 

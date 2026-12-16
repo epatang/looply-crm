@@ -296,6 +296,11 @@ function TasksPageInner() {
             try { await api.post(`/tasks/${newId}/checklist`, { title }); } catch { /* non-blocking */ }
           }
         }
+        // Dependencies selected in the modal → real TaskDependency rows
+        for (const predId of form.dependsOnIds ?? []) {
+          try { await api.post(`/tasks/${newId}/dependencies`, { dependsOnTaskId: predId, type: 'finish_to_start' }); } catch { /* non-blocking */ }
+        }
+        queryClient.invalidateQueries({ queryKey: ['task-dependencies-map'] });
       }
       invalidateTasks();
       closeModal();

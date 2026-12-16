@@ -1,563 +1,460 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import {
-  Plus, Search, ChevronDown, ChevronRight, GitBranch, ZoomIn, ZoomOut, Maximize2,
-  X, Check, Loader2, Link2,
+  CheckCircle2, Circle, Filter, GitBranch, Lock, Plus, Trash2, X,
 } from 'lucide-react';
 import api from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
 import { fullName } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { useDebouncedValue } from '@/lib/hooks/use-debounced-value';
+import { useToast, errorMessage } from '@/components/ui/toast';
+import { taskStatusStyle } from '@/components/tasks/status-popover';
 
 /* ------------------------------------------------------------------ */
-/* Types & dependency metadata encoding                                */
+/* Helpers                                                             */
 /* ------------------------------------------------------------------ */
 
-interface Issue {
-  id: string;
-  title: string;
-  description?: string;
-  status: string;
-  priority?: string;
-  dueDate?: string;
-  createdAt: string;
-  project?: { id: string; name: string };
-  projectId?: string;
-  assignedTo?: { id: string; firstName: string; lastName: string };
-  assignedToId?: string;
-}
-
-interface DepMeta { start?: string; end?: string; blocker?: string }
-
-const DEP_RE = /\[\[dep:([^\]]+)\]\]/;
-
-function parseDepMeta(description?: string): DepMeta {
-  const m = description?.match(DEP_RE);
-  if (!m) return {};
-  const meta: DepMeta = {};
-  for (const pair of m[1].split(',')) {
-    const [k, v] = pair.split('=');
-    if (k === 'start') meta.start = v;
-    if (k === 'end') meta.end = v;
-    if (k === 'blocker') meta.blocker = v;
-  }
-  return meta;
-}
-
-function buildDescription(meta: DepMeta): string {
-  const parts = [
-    meta.start && `start=${meta.start}`,
-    meta.end && `end=${meta.end}`,
-    meta.blocker && `blocker=${meta.blocker}`,
-  ].filter(Boolean);
-  return parts.length ? `[[dep:${parts.join(',')}]]` : '';
-}
-
-function cleanDescription(description?: string): string {
-  return (description ?? '').replace(DEP_RE, '').trim();
-}
-
+const DEP_TYPES: Record<string, string> = {
+  finish_to_start: 'Finish to Start',
+  start_to_start: 'Start to Start',
+  finish_to_finish: 'Finish to Finish',
+};
+const DONE = new Set(['completed', 'approved']);
 const DAY = 86400000;
-const dstr = (t: number) => new Date(t).toISOString().slice(0, 10);
-const tOf = (s?: string) => (s ? new Date(s).getTime() : NaN);
 
-interface GanttItem {
-  issue: Issue;
-  start: number;
-  end: number;
-  blockerId?: string;
+const isDone = (t: any) => DONE.has(t?.status) || (t?.progress ?? 0) >= 100;
+const startOf = (t: any) => new Date(t?.startDate ?? t?.createdAt ?? Date.now()).getTime();
+const endOf = (t: any) => new Date(t?.deadline ?? new Date(startOf(t) + 3 * DAY).toISOString()).getTime();
+const firstAssignee = (t: any) => t?.assignees?.[0]?.user ?? null;
+const assigneeName = (t: any) => {
+  const u = firstAssignee(t);
+  return u ? (fullName(u) !== '—' ? fullName(u) : u.email) : 'Unassigned';
+};
+
+type DepStatus = 'completed' | 'in_progress' | 'blocked' | 'todo';
+function depStatusOf(t: any, blockedIds: Set<string>): DepStatus {
+  if (isDone(t)) return 'completed';
+  if (blockedIds.has(t.id)) return 'blocked';
+  if (t.status === 'in_progress' || t.status === 'in_review' || t.status === 'changes_requested') return 'in_progress';
+  return 'todo';
 }
 
-const ROW_H = 58;
-const GROUP_H = 38;
-const AXIS_H = 44; // matches left-pane h-11 header
+const STATUS_PILL: Record<DepStatus, string> = {
+  completed: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
+  in_progress: 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300',
+  blocked: 'bg-slate-200/80 text-slate-600 dark:bg-slate-700/60 dark:text-slate-300',
+  todo: 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400',
+};
+const STATUS_LABEL: Record<DepStatus, string> = { completed: 'Completed', in_progress: 'In Progress', blocked: 'Blocked', todo: 'Not Started' };
+
+function StatusIcon({ t, blocked }: { t: any; blocked: boolean }) {
+  if (isDone(t)) return <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />;
+  if (blocked) return <Lock className="h-4 w-4 shrink-0 text-violet-500" />;
+  if (t.status === 'in_progress' || t.status === 'in_review') return <Circle className="h-4 w-4 shrink-0 text-blue-400" />;
+  return <Circle className="h-4 w-4 shrink-0 text-slate-300 dark:text-slate-600" />;
+}
 
 /* ------------------------------------------------------------------ */
-/* Page                                                                 */
+/* Page                                                                */
 /* ------------------------------------------------------------------ */
 
 export default function DependenciesPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-
-  const [statusTab, setStatusTab] = useState<'all' | 'open' | 'closed'>('all');
-  const [search, setSearch] = useState('');
-  const debouncedSearch = useDebouncedValue(search);
-  const [priorityFilter, setPriorityFilter] = useState('all');
+  const toast = useToast();
+  const [tab, setTab] = useState<'map' | 'list' | 'blocked' | 'waiting'>('map');
   const [projectFilter, setProjectFilter] = useState('all');
   const [assigneeFilter, setAssigneeFilter] = useState('all');
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-  const [pxPerDay, setPxPerDay] = useState<number | null>(null); // null = fit
-  const [modalOpen, setModalOpen] = useState(false);
-  const [modalProject, setModalProject] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | DepStatus>('all');
+  const [showAdd, setShowAdd] = useState(false);
+  const [predId, setPredId] = useState('');
+  const [succId, setSuccId] = useState('');
+  const [depType, setDepType] = useState('finish_to_start');
 
-  const params: any = {};
-  if (debouncedSearch) params.search = debouncedSearch;
-  if (priorityFilter !== 'all') params.priority = priorityFilter;
-  if (projectFilter !== 'all') params.projectId = projectFilter;
-  if (assigneeFilter !== 'all') params.assignedToId = assigneeFilter;
-  params.limit = 500;
-
-  const { data: issuesData, isLoading } = useQuery({
-    queryKey: ['issues', params],
-    queryFn: () => api.get('/issues', { params }).then((r) => r.data),
-    placeholderData: keepPreviousData,
+  const { data: mapData, isLoading } = useQuery({
+    queryKey: ['task-dependencies-map'],
+    queryFn: () => api.get('/tasks/dependencies/map').then((r) => r.data),
   });
-  const { data: projectsData } = useQuery({
-    queryKey: ['projects'],
-    queryFn: () => api.get('/projects', { params: { limit: 100 } }).then((r) => r.data),
-  });
-  const { data: usersData } = useQuery({
-    queryKey: ['users'],
-    queryFn: () => api.get('/users').then((r) => r.data),
-    staleTime: 60_000,
+  const { data: tasksData } = useQuery({
+    queryKey: ['tasks'],
+    queryFn: () => api.get('/tasks').then((r) => r.data),
+    staleTime: 30000,
   });
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['issues'] });
+  const deps: any[] = mapData?.dependencies ?? [];
+  const allTasks: any[] = tasksData?.tasks ?? tasksData ?? [];
 
-  const statusMutation = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: string }) =>
-      api.put(`/issues/${id}`, { status }).then((r) => r.data),
-    onSuccess: invalidate,
-  });
-
-  const projects: any[] = projectsData?.projects ?? projectsData ?? [];
-  const users: any[] = usersData?.users ?? usersData ?? [];
-  const issues: Issue[] = (issuesData?.issues ?? issuesData ?? []).filter(
-    (i: Issue) => statusTab === 'all' || i.status === statusTab,
-  );
-
-  /* ---- Build gantt items + project groups ---- */
-  const groups = useMemo(() => {
-    const map = new Map<string, { name: string; projectId?: string; items: GanttItem[] }>();
-    for (const issue of issues) {
-      const meta = parseDepMeta(issue.description);
-      const created = tOf(issue.createdAt) || Date.now();
-      const start = tOf(meta.start) || created;
-      const end = tOf(meta.end) || tOf(issue.dueDate) || start + 4 * DAY;
-      const pname = issue.project?.name ?? 'No Project';
-      if (!map.has(pname)) map.set(pname, { name: pname, projectId: issue.project?.id ?? issue.projectId, items: [] });
-      map.get(pname)!.items.push({ issue, start, end: Math.max(end, start + DAY), blockerId: meta.blocker });
+  /* Involved tasks + blocked computation */
+  const involved = useMemo(() => {
+    const m = new Map<string, any>();
+    for (const d of deps) {
+      if (d.task) m.set(d.task.id, d.task);
+      if (d.dependsOnTask) m.set(d.dependsOnTask.id, d.dependsOnTask);
     }
-    const list = [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
-    for (const g of list) g.items.sort((a, b) => a.start - b.start);
-    return list;
-  }, [issues]);
+    return [...m.values()];
+  }, [deps]);
 
-  /* ---- Flattened rows shared by both panes ---- */
-  const rows = useMemo(() => {
-    const out: ({ kind: 'group'; name: string; projectId?: string; count: number } | { kind: 'item'; item: GanttItem; code: string })[] = [];
-    for (const g of groups) {
-      if (collapsed.has(g.name)) {
-        out.push({ kind: 'group', name: g.name, projectId: g.projectId, count: g.items.length });
-        continue;
-      }
-      out.push({ kind: 'group', name: g.name, projectId: g.projectId, count: g.items.length });
-      const prefix = g.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 3).toUpperCase() || 'PRJ';
-      g.items.forEach((item, i) => {
-        out.push({ kind: 'item', item, code: `${prefix}-${String(i + 1).padStart(2, '0')}` });
-      });
+  const blockedIds = useMemo(() => {
+    const s = new Set<string>();
+    for (const d of deps) {
+      const pred = d.dependsOnTask;
+      if (pred && !isDone(pred)) s.add(d.taskId);
     }
-    return out;
-  }, [groups, collapsed]);
+    return s;
+  }, [deps]);
 
-  /* ---- Timeline range & zoom ---- */
-  const { minDay, maxDay, totalDays, ppd, totalW } = useMemo(() => {
-    let min = Infinity, max = -Infinity;
-    for (const g of groups) for (const it of g.items) { min = Math.min(min, it.start); max = Math.max(max, it.end); }
-    if (!isFinite(min)) { min = Date.now(); max = min + 14 * DAY; }
-    min = Math.floor(min / DAY) * DAY;
-    max = Math.ceil(max / DAY) * DAY;
-    const days = Math.max(7, Math.round((max - min) / DAY) + 1);
-    // Fit: aim ~64px per day max, min 14px
-    const fit = Math.min(64, Math.max(14, Math.floor(1100 / days)));
-    const eff = pxPerDay ?? fit;
-    return { minDay: min, maxDay: max, totalDays: days, ppd: eff, totalW: days * eff };
-  }, [groups, pxPerDay]);
+  const blockedTasks = useMemo(() => involved.filter((t) => blockedIds.has(t.id)), [involved, blockedIds]);
+  const waitingOnMe = useMemo(() => blockedTasks.filter((t) =>
+    deps.some((d) => d.taskId === t.id && (d.dependsOnTask?.assignees ?? []).some((a: any) => a.user?.id === user?.id)),
+  ), [blockedTasks, deps, user?.id]);
 
-  const days = useMemo(() => Array.from({ length: totalDays }, (_, i) => minDay + i * DAY), [minDay, totalDays]);
-  const axisLabels = useMemo(() => days.filter((_, i) => i % Math.max(1, Math.round(totalDays / 10)) === 0 || i === totalDays - 1), [days, totalDays]);
-
-  /* ---- Row y-positions for connectors ---- */
-  const { itemY, itemX, blockerOf } = useMemo(() => {
-    const y = new Map<string, number>();
-    const x = new Map<string, { startX: number; endX: number }>();
-    const bl = new Map<string, string>();
-    let acc = 0;
-    for (const r of rows) {
-      if (r.kind === 'group') { acc += GROUP_H; continue; }
-      y.set(r.item.issue.id, acc);
-      const sx = ((r.item.start - minDay) / DAY) * ppd;
-      const ex = ((r.item.end - minDay) / DAY) * ppd;
-      x.set(r.item.issue.id, { startX: Math.max(0, sx), endX: Math.max(8, ex) });
-      if (r.item.blockerId) bl.set(r.item.issue.id, r.item.blockerId);
-      acc += ROW_H;
-    }
-    return { itemY: y, itemX: x, blockerOf: bl };
-  }, [rows, minDay, ppd]);
-
-  const connectors = useMemo(() => {
-    const paths: { d: string }[] = [];
-    for (const [depId, blockerId] of blockerOf) {
-      const a = itemX.get(blockerId), b = itemX.get(depId);
-      const ya = itemY.get(blockerId), yb = itemY.get(depId);
-      if (!a || !b || ya === undefined || yb === undefined) continue;
-      const x1 = a.endX + 3, y1 = ya + 40, x2 = Math.max(4, b.startX - 3), y2 = yb + 40;
-      const mid = (x1 + x2) / 2;
-      paths.push({ d: `M ${x1} ${y1} H ${mid} V ${y2} H ${x2}` });
-    }
-    return paths;
-  }, [blockerOf, itemX, itemY]);
-
+  const projects = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const t of involved) if (t.project?.id) m.set(t.project.id, t.project.name);
+    return [...m.entries()].map(([id, name]) => ({ id, name }));
+  }, [involved]);
   const assignees = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const g of groups) for (const it of g.items) {
-      const u = it.issue.assignedTo;
-      if (u) map.set(u.id, fullName(u));
+    const m = new Map<string, string>();
+    for (const t of involved) { const u = firstAssignee(t); if (u) m.set(u.id, fullName(u) !== '—' ? fullName(u) : u.email); }
+    return [...m.entries()].map(([id, name]) => ({ id, name }));
+  }, [involved]);
+
+  const matchFilters = (t: any) => {
+    if (projectFilter !== 'all' && t.project?.id !== projectFilter) return false;
+    if (assigneeFilter !== 'all' && !(t.assignees ?? []).some((a: any) => a.user?.id === assigneeFilter)) return false;
+    if (statusFilter !== 'all' && depStatusOf(t, blockedIds) !== statusFilter) return false;
+    return true;
+  };
+
+  const filteredDeps = deps.filter((d) => matchFilters(d.task) && matchFilters(d.dependsOnTask));
+  const filteredTasks = involved.filter(matchFilters);
+  const ganttTasks = filteredTasks.length ? filteredTasks : involved;
+
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ['task-dependencies-map'] });
+    queryClient.invalidateQueries({ queryKey: ['task-dependencies'] });
+    queryClient.invalidateQueries({ queryKey: ['tasks'] });
+  };
+
+  const addDep = useMutation({
+    mutationFn: () => api.post(`/tasks/${succId}/dependencies`, { dependsOnTaskId: predId, type: depType }),
+    onSuccess: () => { invalidate(); setShowAdd(false); setPredId(''); setSuccId(''); toast.success('Dependency added'); },
+    onError: (e: any) => toast.error('Could not add dependency', errorMessage(e)),
+  });
+  const removeDep = useMutation({
+    mutationFn: (d: any) => api.delete(`/tasks/${d.taskId}/dependencies/${d.dependsOnTaskId}`),
+    onSuccess: () => { invalidate(); toast.success('Dependency removed'); },
+    onError: (e: any) => toast.error('Could not remove dependency', errorMessage(e)),
+  });
+
+  const clearFilters = () => { setProjectFilter('all'); setAssigneeFilter('all'); setStatusFilter('all'); };
+  const filtersActive = projectFilter !== 'all' || assigneeFilter !== 'all' || statusFilter !== 'all';
+
+  /* ---------------- Gantt geometry ---------------- */
+  const gantt = useMemo(() => {
+    const ROW_H = 48, COL_W = 64, PAD_DAYS = 1;
+    if (!ganttTasks.length) return null;
+    let min = Infinity, max = -Infinity;
+    for (const t of ganttTasks) { min = Math.min(min, startOf(t)); max = Math.max(max, endOf(t)); }
+    min -= PAD_DAYS * DAY; max += PAD_DAYS * DAY;
+    if (max <= min) max = min + 7 * DAY;
+    const span = max - min;
+    const days = Math.max(2, Math.ceil(span / DAY));
+    const bars = new Map<string, { x: number; w: number; y: number }>();
+    ganttTasks.forEach((t, i) => {
+      const s = Math.max(startOf(t), min), e = Math.min(Math.max(endOf(t), s + DAY / 2), max);
+      bars.set(t.id, {
+        x: ((s - min) / span) * days * COL_W,
+        w: Math.max(10, ((e - s) / span) * days * COL_W),
+        y: i * ROW_H + 11,
+      });
+    });
+    const arrows: string[] = [];
+    for (const d of filteredDeps.length ? filteredDeps : deps) {
+      const a = bars.get(d.dependsOnTaskId), b = bars.get(d.taskId);
+      if (!a || !b) continue;
+      const x1 = a.x + a.w, y1 = a.y + 12;
+      const x2 = b.x, y2 = b.y + 12;
+      const mx = Math.max(24, (x2 - x1) / 2);
+      arrows.push(`M ${x1} ${y1} C ${x1 + mx} ${y1}, ${x2 - mx} ${y2}, ${x2} ${y2}`);
     }
-    return [...map.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
-  }, [groups]);
+    const dayLabels: { label: string; x: number }[] = [];
+    for (let i = 0; i <= days; i++) {
+      const d = new Date(min + i * DAY);
+      dayLabels.push({ label: `${d.getDate()} ${d.toLocaleDateString('en-US', { weekday: 'short' })}`, x: i * COL_W });
+    }
+    const width = days * COL_W + COL_W;
+    const height = ganttTasks.length * ROW_H;
+    return { bars, arrows, dayLabels, width, height, COL_W, ROW_H, month: new Date(min).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) };
+  }, [ganttTasks, deps, filteredDeps]);
 
-  const toggleGroup = (name: string) =>
-    setCollapsed((prev) => { const n = new Set(prev); n.has(name) ? n.delete(name) : n.add(name); return n; });
+  const taskOptions = allTasks.filter((t: any) => !DONE.has(t.status));
 
-  const openCreate = (projectId?: string) => { setModalProject(projectId ?? ''); setModalOpen(true); };
-
+  /* ---------------- Render ---------------- */
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4 p-4 sm:p-6">
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-2 text-lg font-bold text-slate-900 dark:text-white">Dependencies</h1>
-        <div className="flex items-center gap-1 rounded-full bg-slate-100 p-1 dark:bg-zinc-900">
-          {(['all', 'open', 'closed'] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => setStatusTab(s)}
-              className={cn(
-                'rounded-full px-3.5 py-1.5 text-xs font-bold capitalize transition',
-                statusTab === s
-                  ? s === 'open' ? 'bg-emerald-600 text-white shadow-sm'
-                    : s === 'closed' ? 'bg-slate-800 text-white shadow-sm dark:bg-zinc-200 dark:text-zinc-900'
-                    : 'bg-white text-slate-900 shadow-sm dark:bg-zinc-800 dark:text-white'
-                  : 'text-slate-500 hover:text-slate-700 dark:text-zinc-400',
-              )}
-            >
-              {s === 'all' ? 'All' : s === 'open' ? 'Open' : 'Closed'}
-            </button>
-          ))}
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Task Dependencies</h1>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400">View and manage task relationships across projects.</p>
         </div>
-        <div className="relative min-w-[160px] flex-1 sm:max-w-xs">
-          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search dependencies..."
-            className="h-9 w-full rounded-xl border border-slate-200 bg-white pl-8 pr-3 text-xs outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-zinc-800 dark:bg-[#111113]"
-          />
-        </div>
-        <select value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)} className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs dark:border-zinc-800 dark:bg-[#111113]">
-          <option value="all">All Priorities</option>
-          {['low', 'medium', 'high', 'critical'].map((p) => <option key={p} value={p} className="capitalize">{p}</option>)}
-        </select>
-        <select value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)} className="h-9 max-w-[160px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs dark:border-zinc-800 dark:bg-[#111113]">
-          <option value="all">All Projects</option>
-          {projects.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-        <select value={assigneeFilter} onChange={(e) => setAssigneeFilter(e.target.value)} className="h-9 max-w-[150px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs dark:border-zinc-800 dark:bg-[#111113]">
-          <option value="all">All Assignees</option>
-          {assignees.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-        </select>
         <button
           type="button"
-          onClick={() => openCreate()}
-          className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#059669] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700"
+          onClick={() => setShowAdd(true)}
+          className="flex items-center gap-1.5 rounded-xl bg-[#0D9468] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0A7A55]"
         >
-          <Plus className="h-4 w-4" /> New Dependency
+          <Plus className="h-4 w-4" /> Add Dependency
         </button>
       </div>
 
-      {/* Split-pane Gantt */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-zinc-800 dark:bg-[#111113] lg:flex-row">
-        <div className="min-h-0 flex-1 overflow-auto">
-          <div className="flex min-w-max">
-            {/* LEFT — TITLE tree (sticky on desktop) */}
-            <div className="sticky left-0 z-10 w-[240px] shrink-0 border-r border-slate-100 bg-white dark:border-zinc-800/80 dark:bg-[#111113] sm:w-[280px] lg:w-[32vw] lg:min-w-[300px] lg:max-w-[460px]">
-              <div className="sticky top-0 z-10 flex h-11 items-center border-b border-slate-100 bg-slate-50 px-4 text-[10px] font-extrabold uppercase tracking-widest text-slate-400 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-500">
-                Title
-              </div>
-              {rows.map((r, i) =>
-                  r.kind === 'group' ? (
-                    <button
-                      key={`g-${r.name}-${i}`}
-                      type="button"
-                      onClick={() => toggleGroup(r.name)}
-                      className="flex h-[38px] w-full items-center gap-1.5 border-b border-slate-100 px-4 text-left dark:border-zinc-800/80"
-                    >
-                      {collapsed.has(r.name) ? <ChevronRight className="h-3.5 w-3.5 text-slate-400" /> : <ChevronDown className="h-3.5 w-3.5 text-slate-400" />}
-                      <GitBranch className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                      <span className="truncate text-[11px] font-extrabold uppercase tracking-wide text-slate-600 dark:text-zinc-300">{r.name}</span>
-                      <span className="ml-auto rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold tabular-nums text-slate-500 dark:bg-zinc-800 dark:text-zinc-400">{r.count}</span>
-                    </button>
-                  ) : (
-                    <div key={r.item.issue.id} className="flex h-[58px] items-center justify-between gap-2 border-b border-slate-100 px-4 dark:border-zinc-800/80">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="shrink-0 text-[10px] font-extrabold tabular-nums text-slate-400 dark:text-zinc-500">{r.code}</span>
-                        <span className="truncate text-xs font-semibold text-slate-800 dark:text-zinc-100" title={cleanDescription(r.item.issue.description) || r.item.issue.title}>
-                          {r.item.issue.title}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={statusMutation.isPending}
-                        onClick={() => statusMutation.mutate({ id: r.item.issue.id, status: r.item.issue.status === 'closed' ? 'open' : 'closed' })}
-                        className={cn(
-                          'flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold transition',
-                          r.item.issue.status === 'closed'
-                            ? 'bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/30'
-                            : 'bg-amber-50 text-amber-600 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/30',
-                        )}
-                      >
-                        <span className={cn('h-1.5 w-1.5 rounded-full', r.item.issue.status === 'closed' ? 'bg-emerald-500' : 'bg-amber-500')} />
-                        {r.item.issue.status === 'closed' ? 'Closed' : 'Open'}
-                      </button>
+      {/* Tabs */}
+      <div className="flex items-center gap-5 overflow-x-auto border-b border-slate-200 dark:border-slate-800 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {([
+          ['map', 'Dependency Map'],
+          ['list', 'List View'],
+          ['blocked', `Blocked Tasks (${blockedTasks.length})`],
+          ['waiting', `Waiting on Me (${waitingOnMe.length})`],
+        ] as const).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setTab(key)}
+            className={cn('whitespace-nowrap border-b-2 px-1 pb-2.5 text-[13px] font-semibold transition', tab === key ? 'border-[#0D9468] text-[#0D9468] dark:text-emerald-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200')}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex gap-4">
+        {/* Filter sidebar */}
+        <aside className="hidden w-[220px] shrink-0 space-y-4 border-r border-slate-200 p-4 md:block dark:border-slate-800">
+          <p className="flex items-center gap-1.5 text-sm font-bold text-slate-800 dark:text-zinc-100"><Filter className="h-4 w-4 text-slate-400" /> Filter</p>
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-zinc-400">Project</span>
+            <select value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)} className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-[13px] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+              <option value="all">All Projects</option>
+              {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-zinc-400">Assignee</span>
+            <select value={assigneeFilter} onChange={(e) => setAssigneeFilter(e.target.value)} className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-[13px] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+              <option value="all">All Assignees</option>
+              {assignees.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-zinc-400">Dependency Status</span>
+            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as any)} className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-[13px] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+              <option value="all">All</option>
+              <option value="completed">Completed</option>
+              <option value="in_progress">In Progress</option>
+              <option value="blocked">Blocked</option>
+              <option value="todo">Not Started</option>
+            </select>
+          </label>
+          {filtersActive && (
+            <button type="button" onClick={clearFilters} className="mx-auto block text-xs font-semibold text-[#0D9468] hover:underline dark:text-emerald-400">Clear Filters</button>
+          )}
+        </aside>
+
+        {/* Main panel */}
+        <div className="min-w-0 flex-1">
+          {isLoading ? (
+            <div className="flex h-64 items-center justify-center"><div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-300 border-t-emerald-500" /></div>
+          ) : tab === 'map' ? (
+            /* ---------- Dependency Map (Gantt) ---------- */
+            gantt ? (
+              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5 dark:border-slate-800">
+                  <p className="text-[13px] font-bold text-slate-800 dark:text-zinc-100">Tasks ({ganttTasks.length})</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{gantt.month}</p>
+                </div>
+                <div className="overflow-x-auto">
+                  <div className="flex min-w-max">
+                    {/* Left task column */}
+                    <div className="w-[290px] shrink-0 border-r border-slate-100 dark:border-slate-800">
+                      <div className="h-9 border-b border-slate-100 dark:border-slate-800" />
+                      {ganttTasks.map((t) => {
+                        const blocked = blockedIds.has(t.id);
+                        const ds = depStatusOf(t, blockedIds);
+                        return (
+                          <Link key={t.id} href={`/tasks/${t.id}`} className="flex h-12 items-center justify-between gap-2 border-b border-slate-100 px-4 transition hover:bg-slate-50 dark:border-slate-800/80 dark:hover:bg-slate-800/40">
+                            <span className="flex min-w-0 items-center gap-2">
+                              <StatusIcon t={t} blocked={blocked} />
+                              <span className="truncate text-[13px] font-medium text-slate-700 dark:text-zinc-200">{t.title}</span>
+                            </span>
+                            <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold', STATUS_PILL[ds])}>{STATUS_LABEL[ds]}</span>
+                          </Link>
+                        );
+                      })}
                     </div>
-                  ),
-                )}
-                {rows.length === 0 && (
-                  <div className="flex h-40 items-center justify-center px-6 text-center text-xs text-slate-400 dark:text-zinc-500">
-                    {isLoading ? 'Loading dependencies…' : 'No dependencies match the current filters.'}
-                  </div>
-                )}
-            </div>
-
-            {/* RIGHT — Gantt timeline */}
-            <div className="relative min-w-[560px] flex-1">
-              {/* Zoom controls */}
-              <div className="absolute right-3 top-2 z-20 flex items-center gap-1 rounded-full border border-slate-200 bg-white/95 p-1 shadow-md backdrop-blur dark:border-zinc-700 dark:bg-[#111113]/95">
-                <button type="button" onClick={() => setPxPerDay((p) => Math.max(10, (p ?? ppd) * 0.75))} className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-zinc-800" title="Zoom out"><ZoomOut className="h-3.5 w-3.5" /></button>
-                <button type="button" onClick={() => setPxPerDay((p) => Math.min(120, (p ?? ppd) * 1.33))} className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-zinc-800" title="Zoom in"><ZoomIn className="h-3.5 w-3.5" /></button>
-                <button type="button" onClick={() => setPxPerDay(null)} className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-zinc-800" title="Fit all"><Maximize2 className="h-3.5 w-3.5" /></button>
-              </div>
-
-              <div className="w-max" style={{ width: `max(${totalW + 40}px, 100%)` }}>
-                {/* Date axis */}
-                <div className="sticky top-0 z-10 flex h-11 items-end border-b border-slate-100 bg-slate-50/95 pl-10 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/95" style={{ height: AXIS_H }}>
-                  {days.map((d, i) => {
-                    const isLabel = axisLabels.includes(d);
-                    return (
-                      <div key={i} className="absolute bottom-0 h-full border-l border-slate-100 dark:border-zinc-800/60" style={{ left: 40 + i * ppd, width: ppd }}>
-                        {isLabel && (
-                          <span className="absolute bottom-1 left-1 whitespace-nowrap text-[9px] font-bold uppercase tracking-wide text-slate-400 dark:text-zinc-500">
-                            {new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                          </span>
-                        )}
+                    {/* Right Gantt */}
+                    <div className="relative flex-1">
+                      {/* Day header */}
+                      <div className="relative h-9 border-b border-slate-100 dark:border-slate-800">
+                        {gantt.dayLabels.map((d, i) => (
+                          <span key={i} className="absolute top-1/2 -translate-y-1/2 text-[10px] font-medium text-slate-400" style={{ left: d.x + 4 }}>{d.label}</span>
+                        ))}
                       </div>
+                      {/* Grid + bars + arrows */}
+                      <div className="relative" style={{ width: gantt.width, height: gantt.height }}>
+                        {Array.from({ length: gantt.dayLabels.length }).map((_, i) => (
+                          <div key={i} className="absolute top-0 h-full border-l border-slate-100 dark:border-slate-800/60" style={{ left: i * gantt.COL_W }} />
+                        ))}
+                        <svg className="pointer-events-none absolute inset-0" width={gantt.width} height={gantt.height}>
+                          <defs>
+                            <marker id="dep-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                              <path d="M0,0 L8,4 L0,8 Z" fill="#64748B" />
+                            </marker>
+                          </defs>
+                          {gantt.arrows.map((d, i) => (
+                            <path key={i} d={d} fill="none" stroke="#64748B" strokeWidth="1.5" markerEnd="url(#dep-arrow)" />
+                          ))}
+                        </svg>
+                        {ganttTasks.map((t, i) => {
+                          const b = gantt.bars.get(t.id)!;
+                          const blocked = blockedIds.has(t.id);
+                          const ds = depStatusOf(t, blockedIds);
+                          return (
+                            <Link key={t.id} href={`/tasks/${t.id}`} className="absolute flex items-center justify-center overflow-hidden rounded-md transition hover:opacity-90" style={{ left: b.x, top: b.y, width: b.w, height: 24 }} title={t.title}>
+                              {ds === 'completed' ? (
+                                <span className="flex h-full w-full items-center justify-center bg-[#22C55E] text-white"><CheckCircle2 className="h-4 w-4" /></span>
+                              ) : ds === 'in_progress' ? (
+                                <span className="flex h-full w-full items-center justify-end bg-[#3B82F6] pr-1.5 text-[10px] font-bold text-white">{t.progress ?? 0}%</span>
+                              ) : ds === 'blocked' ? (
+                                <span className="flex h-full w-full items-center justify-center bg-[#CBD5E1] text-slate-500 dark:bg-slate-700 dark:text-slate-300"><Lock className="h-3.5 w-3.5" /></span>
+                              ) : (
+                                <span className="flex h-full w-full items-center justify-center border border-dashed border-slate-300 bg-slate-100/60 text-slate-400 dark:border-slate-600 dark:bg-slate-800/50">{taskStatusStyle(t.status).label}</span>
+                              )}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-400 dark:border-slate-700">No tasks with dependencies yet — add one to see the map.</div>
+            )
+          ) : tab === 'list' ? (
+            /* ---------- List View ---------- */
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+              <table className="w-full text-left text-[13px]">
+                <thead>
+                  <tr className="border-b border-slate-100 bg-slate-50/60 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-800/40 dark:text-zinc-400">
+                    <th className="px-4 py-2.5">Dependent Task</th>
+                    <th className="px-4 py-2.5">Depends On</th>
+                    <th className="px-4 py-2.5">Relationship</th>
+                    <th className="px-4 py-2.5">Status</th>
+                    <th className="px-4 py-2.5" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {(filteredDeps.length ? filteredDeps : deps).map((d) => {
+                    const blocked = !isDone(d.dependsOnTask);
+                    const ds = depStatusOf(d.task, blockedIds);
+                    return (
+                      <tr key={d.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50/60 dark:border-slate-800/70 dark:hover:bg-slate-800/30">
+                        <td className="px-4 py-2.5">
+                          <Link href={`/tasks/${d.taskId}`} className="font-medium text-slate-800 hover:text-emerald-700 dark:text-zinc-200">{d.task?.title}</Link>
+                          <p className="text-[11px] text-slate-400">{assigneeName(d.task)}</p>
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <Link href={`/tasks/${d.dependsOnTaskId}`} className="font-medium text-slate-800 hover:text-emerald-700 dark:text-zinc-200">{d.dependsOnTask?.title}</Link>
+                          <p className="text-[11px] text-slate-400">{assigneeName(d.dependsOnTask)}</p>
+                        </td>
+                        <td className="px-4 py-2.5"><span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">{DEP_TYPES[d.type] ?? 'Finish to Start'}</span></td>
+                        <td className="px-4 py-2.5">
+                          {blocked ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">🔒 Blocked</span> : <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', STATUS_PILL[ds])}>{STATUS_LABEL[ds]}</span>}
+                        </td>
+                        <td className="px-4 py-2.5 text-right">
+                          <button type="button" onClick={() => removeDep.mutate(d)} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-950/30" title="Remove dependency"><Trash2 className="h-4 w-4" /></button>
+                        </td>
+                      </tr>
                     );
                   })}
-                </div>
-
-                {/* Rows + bars + connectors */}
-                <div className="relative">
-                  <div style={{ height: rows.reduce((h, r) => h + (r.kind === 'group' ? GROUP_H : ROW_H), 0) }}>
-                    {/* connector SVG */}
-                    <svg className="pointer-events-none absolute left-10 top-0" width={totalW} height={rows.reduce((h, r) => h + (r.kind === 'group' ? GROUP_H : ROW_H), 0)}>
-                      {connectors.map((c, i) => (
-                        <path key={i} d={c.d} fill="none" stroke="#94A3B8" strokeWidth="1.5" />
-                      ))}
-                    </svg>
-                    {rows.map((r, i) => {
-                      if (r.kind === 'group') {
-                        return (
-                          <div key={`g-${r.name}-${i}`} className="flex items-center border-b border-slate-100 bg-slate-50/60 px-4 dark:border-zinc-800/60 dark:bg-zinc-900/40" style={{ height: GROUP_H, marginLeft: 40 }}>
-                            <span className="text-[9px] font-extrabold uppercase tracking-widest text-slate-300 dark:text-zinc-600">{r.name}</span>
-                          </div>
-                        );
-                      }
-                      const it = r.item;
-                      const sx = ((it.start - minDay) / DAY) * ppd;
-                      const ex = ((it.end - minDay) / DAY) * ppd;
-                      const closed = it.issue.status === 'closed';
-                      const owner = it.issue.assignedTo ? fullName(it.issue.assignedTo) : 'Unassigned';
-                      const rangeLabel = `${new Date(it.start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${new Date(it.end).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} | ${owner}`;
-                      return (
-                        <div key={it.issue.id} className="relative border-b border-slate-100/70 dark:border-zinc-800/50" style={{ height: ROW_H, marginLeft: 40 }}>
-                          <div className="absolute left-1 top-1 whitespace-nowrap text-[9px] font-semibold text-slate-400 dark:text-zinc-500">{rangeLabel}</div>
-                          <div
-                            className={cn('absolute top-7 h-6 rounded-full transition-all', closed ? 'bg-emerald-500/85' : 'bg-amber-400/90')}
-                            style={{ left: Math.max(0, sx), width: Math.max(20, ex - sx) }}
-                            title={rangeLabel}
-                          />
-                        </div>
-                      );
-                    })}
+                  {!deps.length && <tr><td colSpan={5} className="px-4 py-8 text-center text-sm text-slate-400">No dependencies yet.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            /* ---------- Blocked / Waiting on Me ---------- */
+            <div className="space-y-2">
+              {(tab === 'blocked' ? blockedTasks : waitingOnMe).filter(matchFilters).map((t) => {
+                const preds = deps.filter((d) => d.taskId === t.id && !isDone(d.dependsOnTask));
+                return (
+                  <div key={t.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <Lock className="h-4 w-4 shrink-0 text-violet-500" />
+                      <div className="min-w-0">
+                        <Link href={`/tasks/${t.id}`} className="block truncate text-[13px] font-semibold text-slate-800 hover:text-emerald-700 dark:text-zinc-200">{t.title}</Link>
+                        <p className="mt-0.5 truncate text-[11px] text-slate-400">
+                          Waiting on: {preds.map((d) => d.dependsOnTask?.title).join(', ') || '—'} · Assignee: {assigneeName(t)}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">Blocked</span>
                   </div>
+                );
+              })}
+              {((tab === 'blocked' ? blockedTasks : waitingOnMe).filter(matchFilters).length === 0) && (
+                <div className="rounded-xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-400 dark:border-slate-700">
+                  {tab === 'blocked' ? 'No blocked tasks — everything is unblocked.' : 'Nothing is waiting on tasks assigned to you.'}
                 </div>
-              </div>
+              )}
             </div>
-          </div>
+          )}
         </div>
       </div>
 
-      {modalOpen && (
-        <CreateDependencyModal
-          projects={projects}
-          issues={issues}
-          users={users}
-          currentUserId={user?.id}
-          initialProjectId={modalProject}
-          onClose={() => setModalOpen(false)}
-          onCreated={() => { setModalOpen(false); invalidate(); }}
-        />
+      {/* Add Dependency modal */}
+      {showAdd && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]" onClick={() => setShowAdd(false)}>
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white"><GitBranch className="h-4 w-4 text-emerald-600" /> Add Dependency</h3>
+              <button type="button" onClick={() => setShowAdd(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-zinc-800"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="space-y-3">
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-zinc-400">Predecessor (blocking task)</span>
+                <select value={predId} onChange={(e) => setPredId(e.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+                  <option value="">Select task…</option>
+                  {taskOptions.map((t: any) => <option key={t.id} value={t.id}>{t.title}</option>)}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-zinc-400">Dependent task (blocked task)</span>
+                <select value={succId} onChange={(e) => setSuccId(e.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+                  <option value="">Select task…</option>
+                  {taskOptions.filter((t: any) => t.id !== predId).map((t: any) => <option key={t.id} value={t.id}>{t.title}</option>)}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-zinc-400">Relationship Type</span>
+                <select value={depType} onChange={(e) => setDepType(e.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+                  {Object.entries(DEP_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+              </label>
+              <button
+                type="button"
+                disabled={!predId || !succId || predId === succId || addDep.isPending}
+                onClick={() => addDep.mutate()}
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0D9468] text-sm font-semibold text-white transition hover:bg-[#0A7A55] disabled:opacity-50"
+              >
+                {addDep.isPending ? 'Adding…' : 'Add Dependency'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Create Dependency modal                                              */
-/* ------------------------------------------------------------------ */
-
-function CreateDependencyModal({ projects, issues, users, currentUserId, initialProjectId, onClose, onCreated }: any) {
-  const [projectId, setProjectId] = useState(initialProjectId || '');
-  const [title, setTitle] = useState('');
-  const [blockerId, setBlockerId] = useState('');
-  const [assigneeId, setAssigneeId] = useState(currentUserId || '');
-  const [startDate, setStartDate] = useState(dstr(Date.now()));
-  const [endDate, setEndDate] = useState(dstr(Date.now() + 5 * DAY));
-  const [status, setStatus] = useState<'open' | 'closed'>('open');
-  const [error, setError] = useState('');
-
-  const projectIssues = useMemo(
-    () => issues.filter((i: Issue) => !projectId || i.project?.id === projectId || i.projectId === projectId),
-    [issues, projectId],
-  );
-
-  const createMutation = useMutation({
-    mutationFn: (payload: any) => api.post('/issues', payload).then((r) => r.data),
-    onSuccess: onCreated,
-    onError: (e: any) => setError(e?.response?.data?.message || 'Failed to create dependency'),
-  });
-
-  const submit = () => {
-    setError('');
-    if (!projectId) return setError('Please select a project.');
-    if (!title.trim()) return setError('Task / deliverable name is required.');
-    if (!startDate || !endDate) return setError('Timeline range is required.');
-    createMutation.mutate({
-      title: title.trim(),
-      status,
-      priority: 'medium',
-      projectId,
-      assignedToId: assigneeId || undefined,
-      dueDate: new Date(`${endDate}T23:59:59`).toISOString(),
-      description: buildDescription({ start: startDate, end: endDate, blocker: blockerId || undefined }),
-    });
-  };
-
-  const inputCls = 'h-10 w-full min-w-0 box-border rounded-xl border border-slate-200 bg-slate-50/80 px-3 text-sm outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100';
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div
-        className="max-h-[90vh] w-[94vw] max-w-lg overflow-y-auto overflow-x-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-[#111113] sm:p-7"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">New Dependency</h2>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400">Create a project dependency and link its blocker task.</p>
-          </div>
-          <button type="button" onClick={onClose} className="rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-zinc-800">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="mt-5 space-y-4">
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-zinc-300">Select Project *</label>
-            <select value={projectId} onChange={(e) => { setProjectId(e.target.value); setBlockerId(''); }} className={inputCls}>
-              <option value="">Choose a project…</option>
-              {projects.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-zinc-300">Task / Deliverable Name *</label>
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. SMM-03 Graphic Design" className={inputCls} />
-          </div>
-
-          <div>
-            <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-zinc-300">
-              <Link2 className="h-3.5 w-3.5" /> Depends On / Blocked By *
-            </label>
-            <select value={blockerId} onChange={(e) => setBlockerId(e.target.value)} className={inputCls}>
-              <option value="">No blocker — standalone</option>
-              {projectIssues.map((i: Issue) => <option key={i.id} value={i.id}>{i.title}</option>)}
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-zinc-300">Assignee *</label>
-            <select value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} className={inputCls}>
-              <option value="">Unassigned</option>
-              {users.map((u: any) => <option key={u.id} value={u.id}>{fullName(u)}</option>)}
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-zinc-300">Timeline Range (Start Date → End Date)</label>
-            <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
-              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={inputCls} aria-label="Start date" />
-              <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className={inputCls} aria-label="End date" />
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-zinc-300">Initial Status</label>
-            <div className="flex gap-2">
-              {(['open', 'closed'] as const).map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => setStatus(s)}
-                  className={cn(
-                    'flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold capitalize transition',
-                    status === s
-                      ? s === 'open'
-                        ? 'border-amber-400 bg-amber-50 text-amber-700 dark:border-amber-500/50 dark:bg-amber-500/10 dark:text-amber-300'
-                        : 'border-emerald-400 bg-emerald-50 text-emerald-700 dark:border-emerald-500/50 dark:bg-emerald-500/10 dark:text-emerald-300'
-                      : 'border-slate-200 text-slate-500 hover:border-slate-300 dark:border-zinc-800 dark:text-zinc-400',
-                  )}
-                >
-                  {status === s && <Check className="h-3.5 w-3.5" />}
-                  {s}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {error && <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{error}</p>}
-
-          <div className="flex justify-end gap-2.5 pt-1">
-            <button type="button" onClick={onClose} className="rounded-full border border-slate-200 px-5 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-900">
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={submit}
-              disabled={createMutation.isPending}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#059669] px-6 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
-            >
-              {createMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Create Dependency
-            </button>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
