@@ -113,6 +113,7 @@ type AttendanceDashboard = {
   currentlyWorking: number;
   notPunchedIn: number;
   averageWorkingHours: number;
+  averageWorkingMinutes?: number;
   monthly: AttendanceReportRow[];
   currentlyWorkingEmployees: { user: AttendanceEmployee; checkIn: string | null }[];
   lateEmployees: AttendanceEmployee[];
@@ -141,6 +142,8 @@ const STATUS_LABELS: Record<string, string> = {
   late: 'Late',
   half_day: 'Half day',
   present: 'Present',
+  working: 'Working',
+  checked_out: 'Checked out',
   pending: 'Pending review',
   approved: 'Approved',
   rejected: 'Rejected',
@@ -153,6 +156,8 @@ const STATUS_STYLES: Record<string, string> = {
   half_day: 'bg-orange-50 dark:bg-orange-500/10 text-orange-700 dark:text-orange-400 ring-orange-100',
   on_time: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-100',
   present: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-100',
+  working: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-200',
+  checked_out: 'bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-400 ring-sky-100',
   pending: 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 ring-amber-100',
   approved: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-100',
   rejected: 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 ring-rose-100',
@@ -234,9 +239,29 @@ function formatDuration(minutes: number) {
   return `${hours}h ${String(remainder).padStart(2, '0')}m`;
 }
 
+function formatClockDuration(totalSeconds: number) {
+  const safe = Math.max(0, Math.floor(totalSeconds || 0));
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  const seconds = safe % 60;
+  return `${hours}h ${String(minutes).padStart(2, '0')}m ${String(seconds).padStart(2, '0')}s`;
+}
+
+function formatAverageDuration(minutes: number) {
+  const safe = Math.max(0, Math.round(minutes || 0));
+  const hours = Math.floor(safe / 60);
+  return hours ? `${hours}h ${safe % 60}m` : `${safe}m`;
+}
+
 function StatusBadge({ status }: { status: string }) {
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${STATUS_STYLES[status] ?? 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 ring-gray-200'}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${STATUS_STYLES[status] ?? 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 ring-gray-200'}`}>
+      {status === 'working' && (
+        <span className="relative flex h-2 w-2">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+        </span>
+      )}
       {STATUS_LABELS[status] ?? status.replaceAll('_', ' ')}
     </span>
   );
@@ -351,6 +376,7 @@ export default function AttendancePage() {
   const [holidayName, setHolidayName] = useState('');
   const [holidayDate, setHolidayDate] = useState('');
   const [clock, setClock] = useState(() => new Date());
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     const timer = window.setInterval(() => setClock(new Date()), 30_000);
@@ -370,6 +396,7 @@ export default function AttendancePage() {
     queryKey: ['attendance-dashboard', month],
     queryFn: () => api.get('/attendance/dashboard', { params: { month } }).then((response) => response.data as AttendanceDashboard),
     enabled: isHr && tab === 'dashboard',
+    refetchInterval: 60_000,
   });
   const reportQuery = useQuery<AttendanceReportRow[]>({
     queryKey: ['attendance-report', month],
@@ -487,13 +514,31 @@ export default function AttendancePage() {
   const timeZone = today?.timeZone || activeSettings?.timeZone || IST_TIME_ZONE;
   const todayMetrics = today?.metrics;
 
-  // Live working duration: completed minutes + real-time elapsed on open sessions
-  // computed straight from the stored UTC ISO check-in timestamps (no TZ drift).
-  const liveMinutes = (todayMetrics?.completedWorkingMinutes ?? todayMetrics?.workingMinutes ?? 0) +
-    (today?.sessions ?? []).reduce((sum: number, session: AttendanceSession) =>
-      sum + (session.checkOut
-        ? 0
-        : Math.max(0, Math.floor((clock.getTime() - new Date(session.checkIn).getTime()) / 60_000))), 0);
+  // Live working duration: completed session seconds + real-time elapsed on the open
+  // session, computed from the stored UTC punch-in instant so refreshes never drift.
+  const todaySessions: AttendanceSession[] = today?.sessions ?? [];
+  const activeSession = todaySessions.find((session) => !session.checkOut) ?? null;
+  const completedSeconds = todaySessions.reduce((sum, session) => sum + (session.checkOut
+    ? Math.max(0, Math.floor((new Date(session.checkOut).getTime() - new Date(session.checkIn).getTime()) / 1000))
+    : 0), 0);
+  const liveSeconds = activeSession
+    ? completedSeconds + Math.max(0, Math.floor((nowMs - new Date(activeSession.checkIn).getTime()) / 1000))
+    : Math.max(0, completedSeconds - (todaySessions.length ? (today?.settings?.breakDeductionMinutes ?? 0) * 60 : 0));
+  const liveStatus: string = activeSession
+    ? 'working'
+    : todaySessions.length
+      ? 'checked_out'
+      : (todayMetrics?.status ?? 'absent');
+  const activeCheckIn = activeSession?.checkIn ?? null;
+
+  // Tick every second only while a session is open; punching out clears the
+  // interval so the display freezes at the exact persisted total.
+  useEffect(() => {
+    setNowMs(Date.now());
+    if (!activeCheckIn) return;
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [activeCheckIn]);
   const monthly = today?.monthly;
   const history = historyQuery.data ?? [];
   const dashboard = dashboardQuery.data;
@@ -607,25 +652,25 @@ export default function AttendancePage() {
                     <p className="text-sm font-semibold text-gray-900 dark:text-zinc-100">{user?.firstName} {user?.lastName}</p>
                     <p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">Office shift · {formatShiftTime(today?.settings?.officeStartTime ?? '10:30')} – {formatShiftTime(today?.settings?.officeEndTime ?? '19:00')} ({tzBadge(timeZone)})</p>
                   </div>
-                  {todayMetrics && <StatusBadge status={todayMetrics.status} />}
+                  {today && <StatusBadge status={liveStatus} />}
                 </div>
                 <div className="mt-7 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
                   <div>
                     <p className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-zinc-500">Working duration today</p>
-                    <p className="mt-1 text-4xl font-semibold tracking-tight text-gray-900 dark:text-zinc-100">{formatDuration(liveMinutes)}</p>
+                    <p className="mt-1 text-4xl font-semibold tracking-tight text-gray-900 dark:text-zinc-100">{formatClockDuration(liveSeconds)}</p>
                     <p className="mt-2 text-xs text-gray-500 dark:text-zinc-400">
                       {todayMetrics?.firstCheckIn
                         ? `Punched in ${formatTime(todayMetrics.firstCheckIn, timeZone)}`
                         : 'No punch recorded yet'}
                       {todayMetrics?.lateMinutes > 0 && ` · ${todayMetrics.lateMinutes} minutes late`}
-                      {todayMetrics?.isOngoing && ' · session ongoing'}
+                      {activeSession && ' · session ongoing'}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Button type="button" onClick={() => setCameraAction('check-in')} disabled={todayQuery.isPending || !!todayMetrics?.isOngoing} className="gradient-brand-btn text-white">
+                    <Button type="button" onClick={() => setCameraAction('check-in')} disabled={todayQuery.isPending || !!activeSession} className="gradient-brand-btn text-white">
                       <LogIn className="h-4 w-4" />Punch in
                     </Button>
-                    <Button type="button" variant="outline" onClick={() => setCameraAction('check-out')} disabled={todayQuery.isPending || !todayMetrics?.isOngoing}>
+                    <Button type="button" variant="outline" onClick={() => setCameraAction('check-out')} disabled={todayQuery.isPending || !activeSession}>
                       <LogOut className="h-4 w-4" />Punch out
                     </Button>
                   </div>
@@ -691,7 +736,7 @@ export default function AttendancePage() {
               <StatCard label="Total employees" value={dashboard?.totalEmployees ?? '—'} icon={Users} />
               <StatCard label="Present today" value={dashboard?.presentToday ?? '—'} detail={`${dashboard?.currentlyWorking ?? 0} currently working`} icon={UserCheck} />
               <StatCard label="Absent today" value={dashboard?.absentToday ?? '—'} icon={UserRoundX} tone="rose" />
-              <StatCard label="Average working hours" value={dashboard ? `${dashboard.averageWorkingHours}h` : '—'} icon={Clock3} tone="blue" />
+              <StatCard label="Average working hours" value={dashboard ? formatAverageDuration(dashboard.averageWorkingMinutes ?? dashboard.averageWorkingHours * 60) : '—'} icon={Clock3} tone="blue" />
               <StatCard label="Late arrivals" value={dashboard?.lateArrivals ?? '—'} icon={Clock3} tone="amber" />
               <StatCard label="On time" value={dashboard?.onTimeEmployees ?? '—'} icon={CheckCircle2} />
               <StatCard label="Half days today" value={dashboard?.halfDays ?? '—'} icon={FileClock} tone="amber" />
@@ -966,7 +1011,7 @@ export default function AttendancePage() {
         </div>
       )}
 
-      {cameraAction && <AttendanceCamera action={cameraAction} onClose={() => setCameraAction(null)} onComplete={() => { setCameraAction(null); invalidateAttendance(); }} />}
+      {cameraAction && <AttendanceCamera action={cameraAction} onClose={() => setCameraAction(null)} onComplete={(fresh) => { setCameraAction(null); if (fresh) queryClient.setQueryData(['attendance-today'], fresh); invalidateAttendance(); }} />}
       {selectedPhoto && <ProtectedPhotoDialog url={selectedPhoto} onClose={() => setSelectedPhoto('')} />}
       {editingRecord && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-gray-950/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="edit-attendance-title">

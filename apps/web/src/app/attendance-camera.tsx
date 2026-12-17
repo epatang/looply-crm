@@ -13,7 +13,7 @@ export default function AttendanceCamera({
 }: {
   action: 'check-in' | 'check-out';
   onClose: () => void;
-  onComplete: () => void;
+  onComplete: (today: unknown) => void;
 }) {
   const toast = useToast();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -91,12 +91,12 @@ export default function AttendanceCamera({
       });
       const formData = new FormData();
       formData.append('photo', photo, 'attendance.jpg');
-      await api.post(`/attendance/${action}`, formData, {
+      const response = await api.post(`/attendance/${action}`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       stopCamera();
       toast.success(action === 'check-in' ? 'Punched in' : 'Punched out', 'Your attendance photo was securely saved.');
-      onComplete();
+      onComplete(response.data);
     } catch (error) {
       const message = errorMessage(error, 'Could not save your attendance.');
       setCameraError(message);

@@ -209,6 +209,27 @@ export function calculateDailyAttendance(
   };
 }
 
+export type LiveAttendanceStatus = 'working' | 'checked_out' | 'not_punched_in';
+
+/**
+ * Real-time presence for the current day, independent of the payroll status:
+ * a short completed session can still be `absent` under the half-day policy,
+ * but the employee has punched in today and must show as present.
+ */
+export function liveAttendanceStatus(
+  metrics: Pick<DailyAttendanceMetrics, 'firstCheckIn' | 'isOngoing'>,
+): LiveAttendanceStatus {
+  if (metrics.isOngoing) return 'working';
+  return metrics.firstCheckIn ? 'checked_out' : 'not_punched_in';
+}
+
+export function isLateArrival(
+  metrics: Pick<DailyAttendanceMetrics, 'lateMinutes'>,
+  policy: Pick<AttendancePolicy, 'gracePeriodMinutes'>,
+): boolean {
+  return metrics.lateMinutes > policy.gracePeriodMinutes;
+}
+
 export function halfDayDeductionEquivalent(halfDayCount: number, halfDaysPerDeduction: number): number {
   if (halfDaysPerDeduction <= 0) throw new RangeError('Half-day conversion must be positive');
   return halfDayCount / halfDaysPerDeduction;

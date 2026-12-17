@@ -34,7 +34,9 @@ import {
   getLocalDateKey,
   getMonthDateKeys,
   halfDayDeductionEquivalent,
+  isLateArrival,
   isWorkingDate,
+  liveAttendanceStatus,
   localDateTimeToUtc,
   type AttendancePolicy,
   type AttendanceSessionValue,
@@ -281,10 +283,12 @@ export class AttendanceService {
         officeStartTime: settings.officeStartTime,
         officeEndTime: settings.officeEndTime,
         gracePeriodMinutes: settings.gracePeriodMinutes,
+        breakDeductionMinutes: settings.breakDeductionMinutes,
       },
       record: record ? this.serializeRecord(record) : null,
       sessions: (record ? this.serializeRecord(record).sessions : []),
       metrics,
+      liveStatus: liveAttendanceStatus(metrics),
       weeklyMinutes,
       monthly: report[0] ?? null,
     };
@@ -666,28 +670,26 @@ export class AttendanceService {
       }),
     ]);
     const onLeaveIds = new Set(approvedLeaves.map(({ userId }) => userId));
-    const evaluatedToday = teamToday.map((record) => ({
-      record,
-      metrics: calculateDailyAttendance(this.sessionsForRecord(record), todayKey, new Date(), timeZone, settings),
-    }));
-    const onTimeEmployees = evaluatedToday.filter(({ record, metrics }) =>
-      record.checkIn !== null && metrics.lateMinutes === 0,
-    ).length;
-    const lateArrivals = evaluatedToday.filter(({ metrics }) => metrics.lateMinutes > 0).length;
+    // "Present today" = at least one punch-in today (IST day bounds), whether the
+    // session is still open or already closed. The half-day payroll status is not
+    // used here: a short completed session must never flip someone to absent.
+    const now = new Date();
+    const evaluatedToday = teamToday
+      .map((record) => ({
+        record,
+        metrics: calculateDailyAttendance(this.sessionsForRecord(record), todayKey, now, timeZone, settings),
+      }))
+      .filter(({ metrics }) => metrics.firstCheckIn !== null);
+    const presentUserIds = new Set(evaluatedToday.map(({ record }) => record.userId));
+    const presentToday = presentUserIds.size;
+    const lateArrivals = evaluatedToday.filter(({ metrics }) => isLateArrival(metrics, settings)).length;
+    const onTimeEmployees = Math.max(0, presentToday - lateArrivals);
     const halfDays = evaluatedToday.filter(({ metrics }) => metrics.isHalfDay).length;
-    const presentToday = evaluatedToday.filter(({ record, metrics }) =>
-      record.checkIn !== null && metrics.status !== 'absent',
-    ).length;
-    const expectedEmployeesToday = Math.max(0, totalEmployees - onLeaveIds.size);
-    const absentToday = workingToday ? Math.max(0, expectedEmployeesToday - presentToday) : 0;
     const currentlyWorking = evaluatedToday.filter(({ metrics }) => metrics.isOngoing).length;
-    const totalHours = evaluatedToday.reduce((sum, { metrics }) =>
-      sum + metrics.workingMinutes / 60, 0,
-    );
-    const employeesWithPunch = evaluatedToday.filter(({ record }) => record.checkIn !== null).length;
-    const presentUserIds = new Set(evaluatedToday
-      .filter(({ record, metrics }) => record.checkIn && metrics.status !== 'absent')
-      .map(({ record }) => record.userId));
+    const accountedFor = new Set([...presentUserIds, ...onLeaveIds]).size;
+    const absentToday = workingToday ? Math.max(0, totalEmployees - accountedFor) : 0;
+    const totalMinutes = evaluatedToday.reduce((sum, { metrics }) => sum + metrics.workingMinutes, 0);
+    const averageWorkingMinutes = presentToday ? Math.round(totalMinutes / presentToday) : 0;
     const absentEmployees = workingToday
       ? report.filter((entry) =>
         !presentUserIds.has(entry.user.id) && !onLeaveIds.has(entry.user.id),
@@ -700,7 +702,7 @@ export class AttendanceService {
         checkIn: record.checkIn,
       }));
     const lateEmployees = evaluatedToday
-      .filter(({ metrics }) => metrics.lateMinutes > 0)
+      .filter(({ metrics }) => isLateArrival(metrics, settings))
       .map(({ record }) => report.find((entry) => entry.user.id === record.userId)?.user)
       .filter(Boolean);
     return {
@@ -716,7 +718,8 @@ export class AttendanceService {
       lateEmployees,
       absentEmployees,
       currentlyWorkingEmployees,
-      averageWorkingHours: employeesWithPunch ? Math.round((totalHours / employeesWithPunch) * 100) / 100 : 0,
+      averageWorkingMinutes,
+      averageWorkingHours: Math.round((averageWorkingMinutes / 60) * 100) / 100,
       monthly: report,
     };
   }

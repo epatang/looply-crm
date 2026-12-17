@@ -3,7 +3,9 @@ import {
   getLocalDateKey,
   getMonthDateKeys,
   halfDayDeductionEquivalent,
+  isLateArrival,
   isWorkingDate,
+  liveAttendanceStatus,
   localDateTimeToUtc,
   type AttendancePolicy,
 } from './attendance.utils';
@@ -24,6 +26,23 @@ const policy: AttendancePolicy = {
 };
 
 describe('attendance utilities', () => {
+  it('reports a short completed IST session as checked out (present), not absent', () => {
+    const tz = 'Asia/Kolkata';
+    const checkIn = localDateTimeToUtc('2026-12-17', '18:20', tz);
+    const checkOut = localDateTimeToUtc('2026-12-17', '18:21', tz);
+    const now = localDateTimeToUtc('2026-12-17', '18:30', tz);
+    const closed = calculateDailyAttendance([{ checkIn, checkOut }], '2026-12-17', now, tz, policy);
+    const open = calculateDailyAttendance([{ checkIn, checkOut: null }], '2026-12-17', now, tz, policy);
+    const none = calculateDailyAttendance([], '2026-12-17', now, tz, policy);
+
+    expect(closed.status).toBe('absent');
+    expect(liveAttendanceStatus(closed)).toBe('checked_out');
+    expect(liveAttendanceStatus(open)).toBe('working');
+    expect(liveAttendanceStatus(none)).toBe('not_punched_in');
+    expect(isLateArrival(closed, policy)).toBe(true);
+    expect(isLateArrival({ lateMinutes: 15 }, policy)).toBe(false);
+  });
+
   it('converts configured local time and date across time zones', () => {
     const instant = localDateTimeToUtc('2026-03-08', '10:30', 'America/New_York');
 
