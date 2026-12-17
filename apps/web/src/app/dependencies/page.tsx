@@ -168,18 +168,18 @@ export default function DependenciesPage() {
       const s = Math.max(startOf(t), min), e = Math.min(Math.max(endOf(t), s + DAY / 2), max);
       bars.set(t.id, {
         x: ((s - min) / span) * days * COL_W,
-        w: Math.max(10, ((e - s) / span) * days * COL_W),
-        y: i * ROW_H + 11,
+        w: Math.max(100, ((e - s) / span) * days * COL_W),
+        y: i * ROW_H + 10,
       });
     });
     const arrows: string[] = [];
     for (const d of filteredDeps.length ? filteredDeps : deps) {
       const a = bars.get(d.dependsOnTaskId), b = bars.get(d.taskId);
       if (!a || !b) continue;
-      const x1 = a.x + a.w, y1 = a.y + 12;
-      const x2 = b.x, y2 = b.y + 12;
-      const mx = Math.max(24, (x2 - x1) / 2);
-      arrows.push(`M ${x1} ${y1} C ${x1 + mx} ${y1}, ${x2 - mx} ${y2}, ${x2} ${y2}`);
+      const x1 = a.x + a.w, y1 = a.y + 14;
+      const x2 = b.x, y2 = b.y + 14;
+      const midX = x1 + (x2 - x1) / 2;
+      arrows.push(`M ${x1} ${y1} H ${midX} V ${y2} H ${x2}`);
     }
     const dayLabels: { label: string; x: number }[] = [];
     for (let i = 0; i <= days; i++) {
@@ -314,23 +314,36 @@ export default function DependenciesPage() {
                             </marker>
                           </defs>
                           {gantt.arrows.map((d, i) => (
-                            <path key={i} d={d} fill="none" stroke="#64748B" strokeWidth="1.5" markerEnd="url(#dep-arrow)" />
+                            <path key={i} d={d} fill="none" stroke="#64748B" strokeWidth="1.5" strokeLinejoin="round" markerEnd="url(#dep-arrow)" />
                           ))}
                         </svg>
                         {ganttTasks.map((t, i) => {
                           const b = gantt.bars.get(t.id)!;
                           const blocked = blockedIds.has(t.id);
                           const ds = depStatusOf(t, blockedIds);
+                          const tone = ds === 'completed'
+                            ? 'bg-[#22C55E] text-white'
+                            : ds === 'in_progress'
+                              ? 'bg-[#3B82F6] text-white'
+                              : ds === 'blocked'
+                                ? 'bg-[#CBD5E1] text-slate-700 dark:bg-slate-700 dark:text-slate-200'
+                                : 'border border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200';
                           return (
-                            <Link key={t.id} href={`/tasks/${t.id}`} className="absolute flex items-center justify-center overflow-hidden rounded-md transition hover:opacity-90" style={{ left: b.x, top: b.y, width: b.w, height: 24 }} title={t.title}>
+                            <Link
+                              key={t.id}
+                              href={`/tasks/${t.id}`}
+                              className={cn('absolute inline-flex h-7 min-w-[100px] items-center justify-center gap-1 whitespace-nowrap overflow-hidden rounded-md px-3 text-[11px] font-semibold text-ellipsis transition hover:opacity-90', tone)}
+                              style={{ left: b.x, top: b.y, width: b.w }}
+                              title={t.title}
+                            >
                               {ds === 'completed' ? (
-                                <span className="flex h-full w-full items-center justify-center bg-[#22C55E] text-white"><CheckCircle2 className="h-4 w-4" /></span>
+                                <><CheckCircle2 className="h-3.5 w-3.5 shrink-0" /><span className="truncate">Completed</span></>
                               ) : ds === 'in_progress' ? (
-                                <span className="flex h-full w-full items-center justify-end bg-[#3B82F6] pr-1.5 text-[10px] font-bold text-white">{t.progress ?? 0}%</span>
+                                <span className="truncate">In Progress {Math.round(t.progress ?? 0)}%</span>
                               ) : ds === 'blocked' ? (
-                                <span className="flex h-full w-full items-center justify-center bg-[#CBD5E1] text-slate-500 dark:bg-slate-700 dark:text-slate-300"><Lock className="h-3.5 w-3.5" /></span>
+                                <><Lock className="h-3.5 w-3.5 shrink-0" /><span className="truncate">Blocked</span></>
                               ) : (
-                                <span className="flex h-full w-full items-center justify-center border border-dashed border-slate-300 bg-slate-100/60 text-slate-400 dark:border-slate-600 dark:bg-slate-800/50">{taskStatusStyle(t.status).label}</span>
+                                <span className="truncate">{taskStatusStyle(t.status).label}</span>
                               )}
                             </Link>
                           );

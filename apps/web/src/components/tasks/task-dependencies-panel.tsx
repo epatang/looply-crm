@@ -1,8 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Circle, Info, MoreVertical, Plus, Search, Trash2, X } from 'lucide-react';
+import { Check, CheckCircle2, ChevronDown, Circle, Info, MoreVertical, Plus, Search, Trash2, X } from 'lucide-react';
 import api from '@/lib/api-client';
 import { taskStatusStyle } from '@/components/tasks/status-popover';
 import { fmtDate, fullName } from '@/lib/format';
@@ -40,7 +40,33 @@ export function TaskDependenciesPanel({ taskId, currentTask }: { taskId: string;
   const [depType, setDepType] = useState('finish_to_start');
   const [depQuery, setDepQuery] = useState('');
   const [includeAllProjects, setIncludeAllProjects] = useState(false);
+  const [predOpen, setPredOpen] = useState(false);
+  const [relOpen, setRelOpen] = useState(false);
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  const predWrapRef = useRef<HTMLDivElement>(null);
+  const relWrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!predOpen && !relOpen) return;
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (predWrapRef.current?.contains(target) || relWrapRef.current?.contains(target)) return;
+      setPredOpen(false);
+      setRelOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPredOpen(false);
+        setRelOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [predOpen, relOpen]);
 
   const { data, isLoading } = useQuery({
     queryKey: ['task-dependencies', taskId],
@@ -58,6 +84,7 @@ export function TaskDependenciesPanel({ taskId, currentTask }: { taskId: string;
 
   const currentProjectId = currentTask?.projectId ?? currentTask?.project?.id ?? null;
   const currentProjectName = currentTask?.project?.name ?? '';
+  const projectLabelFor = (t: any) => t?.project?.name ?? (t?.projectId === currentProjectId ? currentProjectName : '');
 
   const candidates = useMemo(() => {
     const list: any[] = allTasks?.tasks ?? allTasks ?? [];
@@ -76,8 +103,16 @@ export function TaskDependenciesPanel({ taskId, currentTask }: { taskId: string;
         const projectName = t.project?.name ?? '';
         return `${t.title ?? ''} ${t.taskNumber ?? ''} ${projectName}`.toLowerCase().includes(q);
       })
-      .sort((a: any, b: any) => String(a.title ?? '').localeCompare(String(b.title ?? '')));
+      .sort((a: any, b: any) => {
+        const aSame = !currentProjectId || (a.projectId ?? a.project?.id) === currentProjectId;
+        const bSame = !currentProjectId || (b.projectId ?? b.project?.id) === currentProjectId;
+        if (aSame !== bSame) return aSame ? -1 : 1;
+        return String(a.title ?? '').localeCompare(String(b.title ?? ''));
+      });
   }, [allTasks, dependsOn, blocks, currentProjectId, includeAllProjects, depQuery, taskId]);
+
+  const taskOptions: any[] = allTasks?.tasks ?? allTasks ?? [];
+  const selectedPred = taskOptions.find((t: any) => t.id === predId);
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['task-dependencies', taskId] });
@@ -166,6 +201,8 @@ export function TaskDependenciesPanel({ taskId, currentTask }: { taskId: string;
             if (!showAdd) {
               setDepQuery('');
               setIncludeAllProjects(false);
+              setPredOpen(false);
+              setRelOpen(false);
             }
           }}
           className="flex shrink-0 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-[#0D9468] transition hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-400"
@@ -175,18 +212,9 @@ export function TaskDependenciesPanel({ taskId, currentTask }: { taskId: string;
       </div>
 
       {showAdd && (
-        <div className="flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50/30 p-3.5 dark:border-emerald-500/30 dark:bg-emerald-500/5">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-              <input
-                value={depQuery}
-                onChange={(e) => setDepQuery(e.target.value)}
-                placeholder="Search tasks..."
-                className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-3 text-[13px] text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
-              />
-            </div>
-            {currentProjectId && (
+        <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/30 p-3.5 dark:border-emerald-500/30 dark:bg-emerald-500/5">
+          {currentProjectId && (
+            <div className="flex justify-end">
               <label className="flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-emerald-200 bg-white px-3 text-xs font-semibold text-emerald-700 dark:border-emerald-500/30 dark:bg-zinc-900 dark:text-emerald-300">
                 <input
                   type="checkbox"
@@ -196,39 +224,114 @@ export function TaskDependenciesPanel({ taskId, currentTask }: { taskId: string;
                 />
                 Include other projects
               </label>
-            )}
+            </div>
+          )}
+
+          <div>
+            <span className="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-zinc-400">Depends on (predecessor)</span>
+            <div ref={predWrapRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setPredOpen((o) => !o);
+                  setRelOpen(false);
+                }}
+                className="flex h-9 w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3 text-left text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              >
+                <span className="min-w-0 flex-1 truncate">
+                  {selectedPred ? `${selectedPred.title}${projectLabelFor(selectedPred) ? ` — ${projectLabelFor(selectedPred)}` : ''}` : 'Select task…'}
+                </span>
+                <ChevronDown className={cn('ml-2 h-4 w-4 shrink-0 text-slate-400 transition-transform', predOpen && 'rotate-180')} />
+              </button>
+              {predOpen && (
+                <div className="absolute left-0 top-full z-50 mt-1.5 w-full rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                  <div className="relative mb-1">
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <input
+                      value={depQuery}
+                      onChange={(e) => setDepQuery(e.target.value)}
+                      onKeyDown={(e) => e.stopPropagation()}
+                      placeholder="Search task..."
+                      className="h-8 w-full rounded-lg border border-slate-200 pl-8 pr-2.5 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                    />
+                  </div>
+                  <div className="max-h-56 overflow-y-auto">
+                    {candidates.map((t: any) => {
+                      const projectName = projectLabelFor(t);
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => {
+                            setPredId(t.id);
+                            setPredOpen(false);
+                            setDepQuery('');
+                          }}
+                          className="w-full rounded-lg px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-emerald-50 dark:text-slate-200 dark:hover:bg-emerald-950/40"
+                        >
+                          <span className="block truncate">{t.title}</span>
+                          {projectName && <span className="block truncate text-[11px] text-slate-400">{projectName}</span>}
+                        </button>
+                      );
+                    })}
+                    {candidates.length === 0 && (
+                      <p className="px-3 py-5 text-center text-xs text-slate-400">No tasks found</p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-zinc-400">Depends on (predecessor)</span>
-            <select value={predId} onChange={(e) => setPredId(e.target.value)} className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
-              <option value="">Select task…</option>
-              {candidates.map((t: any) => {
-                const projectName = t.project?.name ?? (t.projectId === currentProjectId ? currentProjectName : '');
-                return <option key={t.id} value={t.id}>{t.title}{projectName ? ` — ${projectName}` : ''}</option>;
-              })}
-            </select>
-          </label>
-
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-            <label className="min-w-0 flex-1">
+          <div className="flex items-end gap-2">
+            <div ref={relWrapRef} className="relative min-w-0 flex-1">
               <span className="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-zinc-400">Relationship</span>
-              <select value={depType} onChange={(e) => setDepType(e.target.value)} className="h-9 w-full flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
-                {Object.entries(DEP_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
-            </label>
-            <button type="button" disabled={!predId || addDep.isPending} onClick={() => addDep.mutate()} className="flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50">
+              <button
+                type="button"
+                onClick={() => {
+                  setRelOpen((o) => !o);
+                  setPredOpen(false);
+                }}
+                className="flex h-9 w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3 text-left text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              >
+                <span className="truncate">{DEP_TYPES[depType] ?? 'Finish to Start'}</span>
+                <ChevronDown className={cn('ml-2 h-4 w-4 shrink-0 text-slate-400 transition-transform', relOpen && 'rotate-180')} />
+              </button>
+              {relOpen && (
+                <div className="absolute left-0 top-full z-50 mt-1.5 w-full rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                  {Object.entries(DEP_TYPES).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => {
+                        setDepType(key);
+                        setRelOpen(false);
+                      }}
+                      className={cn(
+                        'flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition hover:bg-emerald-50 dark:hover:bg-emerald-950/40',
+                        depType === key ? 'font-semibold text-emerald-700 dark:text-emerald-300' : 'text-slate-700 dark:text-slate-200',
+                      )}
+                    >
+                      {label}
+                      {depType === key && <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <button type="button" disabled={!predId || addDep.isPending} onClick={() => addDep.mutate()} className="flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#0D9468] px-4 text-xs font-semibold text-white transition hover:bg-[#0A7A55] disabled:opacity-50">
               {addDep.isPending ? 'Adding…' : 'Add'}
             </button>
-            <button type="button" onClick={() => setShowAdd(false)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-400 transition hover:bg-slate-50 hover:text-slate-600 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800" aria-label="Cancel dependency">
+            <button type="button" onClick={() => setShowAdd(false)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-400 transition hover:bg-slate-50 hover:text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800" aria-label="Cancel dependency">
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          {currentProjectId && !includeAllProjects && (
-            <p className="text-[11px] text-slate-400">Showing tasks from {currentProjectName || 'this project'}. Use “Include other projects” for cross-project links.</p>
-          )}
-          {!currentProjectId && <p className="text-[11px] text-slate-400">This task is not project-linked, so all visible workspace tasks are available.</p>}
+          <p className="mt-1 text-[11px] text-slate-400">
+            {currentProjectId && !includeAllProjects
+              ? `Showing tasks from ${currentProjectName || 'this project'}. Use “Include other projects” for cross-project links.`
+              : 'All visible workspace tasks are available.'}
+          </p>
         </div>
       )}
 
