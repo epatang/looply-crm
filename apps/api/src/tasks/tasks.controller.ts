@@ -19,7 +19,7 @@ export class TasksController {
   constructor(private readonly tasksService: TasksService) {}
 
   @Post()
-  create(@Body() dto: CreateTaskDto & { assigneeIds?: string[] }, @Request() req: any) {
+  create(@Body() dto: CreateTaskDto, @Request() req: any) {
     return this.tasksService.create(dto, req.user);
   }
 
@@ -64,7 +64,7 @@ export class TasksController {
   }
 
   @Put(':id')
-  update(@Param('id') id: string, @Body() dto: UpdateTaskDto & { assigneeIds?: string[] }, @Request() req: any) {
+  update(@Param('id') id: string, @Body() dto: UpdateTaskDto, @Request() req: any) {
     return this.tasksService.update(id, dto, req.user);
   }
 

@@ -28,6 +28,13 @@ const ASSIGNEE_INCLUDE = {
 
 const VALID_STATUSES = ['todo', 'in_progress', 'on_hold', 'in_review', 'changes_requested', 'approved', 'completed', 'cancelled'];
 
+const TASK_CREATE_FIELDS = new Set([
+  'title', 'description', 'status', 'priority', 'category', 'taskType',
+  'clientApprovalRequired', 'approvalChain', 'requiresApproval', 'clientVisible',
+  'startDate', 'deadline', 'estimatedHours', 'projectId', 'departmentId',
+  'moduleId', 'isIndividual', 'isSelfTask', 'approverId', 'workNote', 'deliverableUrl',
+]);
+
 /** Compact user payload for peer-assignment rows (real avatars + role badges). */
 const PEER_USER_SELECT = {
   id: true,
@@ -361,7 +368,12 @@ export class TasksService {
       if (!dept) throw new ForbiddenException('Invalid department');
     }
 
-    const { assigneeIds, dayOffset, ...fields } = dto;
+    const { assigneeIds, dayOffset } = dto;
+    const fields: any = {};
+    for (const key of TASK_CREATE_FIELDS) {
+      const value = (dto as any)[key];
+      if (value !== undefined) fields[key] = value;
+    }
     // Day-offset tasks auto-compute their due date from the start date
     let deadline = fields.deadline;
     if (dayOffset && fields.startDate) {

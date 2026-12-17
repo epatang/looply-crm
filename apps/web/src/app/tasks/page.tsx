@@ -35,6 +35,7 @@ const COLUMN_LABELS: Record<string, string> = {
   changes_requested: 'Revisions Required',
   completed: 'Completed',
 };
+type KpiKey = 'all' | 'todo' | 'progress' | 'review' | 'overdue' | 'done';
 
 // Canonical agency team names — mapped to real department records when they exist.
 const AGENCY_TEAMS = [
@@ -149,7 +150,7 @@ function TasksPageInner() {
   }, [showCreate, editing, prefillAssignee]);
   const [quick, setQuick] = useState<'active' | 'done' | 'overdue' | null>(null);
   const [viewTab, setViewTab] = useState<'all' | 'mine' | 'byMe' | 'today'>('all');
-  const [activeKpi, setActiveKpi] = useState<'all' | 'todo' | 'progress' | 'review' | 'overdue' | 'done'>('all');
+  const [activeKpi, setActiveKpi] = useState<KpiKey | null>(null);
   const [dueFrom, setDueFrom] = useState('');
   const [dueTo, setDueTo] = useState('');
   const [showDateFilter, setShowDateFilter] = useState(false);
@@ -383,6 +384,7 @@ function TasksPageInner() {
   // Assign To picker active so the task can go to yourself or any colleague.
   const toggleIndividual = () => {
     if (form.isIndividual) {
+      setApprovalFlow('admin');
       setForm({
         ...form,
         isIndividual: false,
@@ -403,30 +405,35 @@ function TasksPageInner() {
         clientVisible: false,
         approverId: '',
       });
+      setApprovalFlow('none');
       setWorkflowChoice('standard');
     }
   };
 
-  const buildPayload = () => ({
-    ...form,
-    assigneeIds: form.assigneeIds,
-    isSelfTask: form.assigneeIds.length === 1 && form.assigneeIds[0] === user?.id ? true : undefined,
-    isIndividual: form.isIndividual || undefined,
-    departmentId: form.isIndividual ? null : (form.departmentId || undefined),
-    projectId: form.isIndividual ? null : (form.projectId || undefined),
-    deadline: form.deadline ? new Date(form.deadline).toISOString() : undefined,
-    estimatedHours: form.estimatedHours ? Number(form.estimatedHours) : undefined,
-    category: (catChoice === 'Other' ? customCategory.trim() : catChoice) || undefined,
-    approverId: form.isIndividual || approvalFlow === 'none' ? undefined : (form.approverId || adminApproverId || undefined),
-    approvalChain: approvalFlow === 'multi' || undefined,
-    requiresApproval: approvalFlow !== 'none',
-    startDate: form.startDate ? new Date(form.startDate).toISOString() : undefined,
-    durationDays: form.durationDays ? Number(form.durationDays) : undefined,
-    estimatedCost: form.estimatedCost ? Number(form.estimatedCost) : undefined,
-    tags: form.tags.length ? form.tags : undefined,
-    dependsOnIds: form.dependsOnIds.length ? form.dependsOnIds : undefined,
-    workNote: [form.notes, attachFiles.length ? `Attachments: ${attachFiles.map((f) => f.name).join(', ')}` : ''].filter(Boolean).join('\n') || undefined,
-  });
+  const buildPayload = () => {
+    const { notes, ...taskFields } = form;
+    return {
+      ...taskFields,
+      assigneeIds: form.assigneeIds,
+      isSelfTask: form.assigneeIds.length === 1 && form.assigneeIds[0] === user?.id ? true : undefined,
+      isIndividual: form.isIndividual || undefined,
+      departmentId: form.isIndividual ? null : (form.departmentId || undefined),
+      projectId: form.isIndividual ? null : (form.projectId || undefined),
+      deadline: form.deadline ? new Date(form.deadline).toISOString() : undefined,
+      estimatedHours: form.estimatedHours ? Number(form.estimatedHours) : undefined,
+      category: (catChoice === 'Other' ? customCategory.trim() : catChoice) || undefined,
+      approverId: form.isIndividual || approvalFlow === 'none' ? undefined : (form.approverId || adminApproverId || undefined),
+      approvalChain: !form.isIndividual && approvalFlow === 'multi' ? true : undefined,
+      requiresApproval: form.isIndividual ? false : approvalFlow !== 'none',
+      clientVisible: form.isIndividual ? false : form.clientVisible,
+      startDate: form.startDate ? new Date(form.startDate).toISOString() : undefined,
+      durationDays: form.durationDays ? Number(form.durationDays) : undefined,
+      estimatedCost: form.estimatedCost ? Number(form.estimatedCost) : undefined,
+      tags: form.tags.length ? form.tags : undefined,
+      dependsOnIds: form.dependsOnIds.length ? form.dependsOnIds : undefined,
+      workNote: [notes, attachFiles.length ? `Attachments: ${attachFiles.map((f) => f.name).join(', ')}` : ''].filter(Boolean).join('\n') || undefined,
+    };
+  };
 
   const applyApprovalFlow = (v: 'none' | 'admin' | 'custom' | 'multi') => {
     setApprovalFlow(v);
@@ -602,16 +609,22 @@ function TasksPageInner() {
     const today = new Date(); today.setHours(0, 0, 0, 0);
     return due.getTime() < today.getTime();
   };
+  // Single source of truth for KPI cards and the table rows they filter to.
+  const matchesKpiFilter = (t: any, kpiKey: KpiKey) => {
+    if (kpiKey === 'all') return true;
+    if (kpiKey === 'done') return isDoneTask(t);
+    if (kpiKey === 'overdue') return isPastDue(t);
+    return statusBucket(t) === kpiKey;
+  };
   const displayTasks = useMemo(() => {
     return tasks.filter((t: any) => {
-      // KPI card filter — identical predicates to the KPI counters
-      if (activeKpi !== 'all') {
-        if (activeKpi === 'done' ? !isDoneTask(t) : activeKpi === 'overdue' ? !isPastDue(t) : (isDoneTask(t) || statusBucket(t) !== activeKpi)) return false;
-      }
+      // KPI card filter — the exact predicate used by the KPI counters
+      if (activeKpi !== null && !matchesKpiFilter(t, activeKpi)) return false;
       if (selfOnly && !isSelfTask(t)) return false;
       if (indOnly && !t.isIndividual) return false;
-      // Default "All Task Statuses" auto-hides completed/approved; explicit "Completed" shows the archive
-      if (status === 'all' && DONE_STATUSES.includes(t.status)) return false;
+      // Default "All Task Statuses" auto-hides completed/approved; an active KPI
+      // selection is authoritative so its counted rows always render.
+      if (status === 'all' && activeKpi === null && DONE_STATUSES.includes(t.status)) return false;
       if (status === 'completed' && !DONE_STATUSES.includes(t.status)) return false;
       if (status === 'pending_approval' && !['in_review', 'changes_requested', 'approved'].includes(t.status)) return false;
       if (effectiveQuick === 'done' && !DONE_STATUSES.includes(t.status)) return false;
@@ -660,8 +673,11 @@ function TasksPageInner() {
     const counts = { todo: 0, progress: 0, review: 0, done: 0, other: 0 };
     let overdue = 0;
     for (const t of list) {
-      counts[statusBucket(t)]++;
-      if (isPastDue(t)) overdue++;
+      if (matchesKpiFilter(t, 'todo')) counts.todo++;
+      if (matchesKpiFilter(t, 'progress')) counts.progress++;
+      if (matchesKpiFilter(t, 'review')) counts.review++;
+      if (matchesKpiFilter(t, 'done')) counts.done++;
+      if (matchesKpiFilter(t, 'overdue')) overdue++;
     }
     const donePct = list.length ? Math.round((counts.done / list.length) * 100) : 0;
     return {
@@ -869,15 +885,22 @@ function TasksPageInner() {
   // KPI card click → toggle filter, clear conflicting filters, scroll to results
   const tableRef = useRef<HTMLDivElement>(null);
   const KPI_CARD_LABELS: Record<string, string> = { all: 'Total Tasks', todo: 'To Do', progress: 'In Progress', review: 'Pending Review', overdue: 'Overdue', done: 'Completed' };
-  const onKpiClick = (key: 'all' | 'todo' | 'progress' | 'review' | 'overdue' | 'done') => {
-    const next = activeKpi === key ? 'all' : key;
+  const onKpiClick = (key: KpiKey) => {
+    const next = activeKpi === key ? null : key;
     setActiveKpi(next);
-    if (next !== 'all') {
+    if (next !== null) {
       setStatus('all');
+      setProjectId('all');
+      setDepartmentId('all');
+      setOwnerId('all');
+      setCompletionMember('all');
       setViewTab('all');
       setQuick(null);
       setSelfOnly(false);
       setIndOnly(false);
+      setDueFrom('');
+      setDueTo('');
+      setShowDateFilter(false);
       router.replace('/tasks');
       requestAnimationFrame(() => tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     }
@@ -1062,7 +1085,7 @@ function TasksPageInner() {
           {tasks.length > 0 && displayTasks.length === 0 && (
             <button
               type="button"
-              onClick={() => { setSearch(''); setStatus('all'); setProjectId('all'); setDepartmentId('all'); setOwnerId('all'); setQuick(null); setViewTab('all'); setSelfOnly(false); setIndOnly(false); setActiveKpi('all'); setDueFrom(''); setDueTo(''); router.replace('/tasks'); }}
+              onClick={() => { setSearch(''); setStatus('all'); setProjectId('all'); setDepartmentId('all'); setOwnerId('all'); setCompletionMember('all'); setQuick(null); setViewTab('all'); setSelfOnly(false); setIndOnly(false); setActiveKpi(null); setDueFrom(''); setDueTo(''); router.replace('/tasks'); }}
               className="shrink-0 text-xs font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
             >
               Reset filters
@@ -1142,10 +1165,10 @@ function TasksPageInner() {
       )}
 
       {/* Active KPI filter pill */}
-      {activeKpi !== 'all' && (
+      {activeKpi !== null && (
         <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-900">
-          <span className="font-semibold text-slate-600 dark:text-zinc-300">Filtered by: {KPI_CARD_LABELS[activeKpi]} ({({ all: kpiStats.total, todo: kpiStats.todo, progress: kpiStats.progress, review: kpiStats.review, overdue: kpiStats.overdue, done: kpiStats.done } as Record<string, number>)[activeKpi]})</span>
-          <button type="button" onClick={() => setActiveKpi('all')} className="ml-auto font-semibold text-emerald-600 hover:underline dark:text-emerald-400">Clear</button>
+          <span className="font-semibold text-slate-600 dark:text-zinc-300">Filtered by: {KPI_CARD_LABELS[activeKpi]} ({({ all: kpiStats.total, todo: kpiStats.todo, progress: kpiStats.progress, review: kpiStats.review, overdue: kpiStats.overdue, done: kpiStats.done } as Record<KpiKey, number>)[activeKpi]})</span>
+          <button type="button" onClick={() => setActiveKpi(null)} className="ml-auto font-semibold text-emerald-600 hover:underline dark:text-emerald-400">Clear</button>
         </div>
       )}
 
@@ -1314,6 +1337,7 @@ function TasksPageInner() {
                   e.preventDefault();
                   setFormError('');
                   if (!form.deadline) { setFormError('Deadline is required'); return; }
+                  if (form.isIndividual && form.assigneeIds.length !== 1) { setFormError('Select exactly one assignee for an Individual / Private Task'); return; }
                   if (catChoice === 'Other' && !customCategory.trim()) { setFormError('Please enter a custom category or pick one'); return; }
                   saveTask.mutate(buildPayload());
                 }}
@@ -1370,7 +1394,7 @@ function TasksPageInner() {
                       {form.isIndividual && <Lock className="h-3 w-3 text-gray-400 dark:text-zinc-500" />}
                     </label>
                     <select value={form.isIndividual ? '' : form.departmentId} disabled={form.isIndividual} onChange={(e) => setForm({ ...form, departmentId: e.target.value })} className="h-[42px] w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100 dark:disabled:bg-zinc-800/60 dark:disabled:text-zinc-500">
-                      <option value="">{form.isIndividual ? 'None' : 'None'}</option>
+                      <option value="">{form.isIndividual ? 'None (optional)' : 'None'}</option>
                       {teamDepartmentOptions.map((o) => (
                         <option key={o.key} value={o.value} disabled={o.disabled}>{o.label}</option>
                       ))}
@@ -1382,7 +1406,7 @@ function TasksPageInner() {
                       {form.isIndividual && <Lock className="h-3 w-3 text-gray-400 dark:text-zinc-500" />}
                     </label>
                     <select value={form.isIndividual ? '' : form.projectId} disabled={form.isIndividual} onChange={(e) => setForm({ ...form, projectId: e.target.value })} className="h-[42px] w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100 dark:disabled:bg-zinc-800/60 dark:disabled:text-zinc-500">
-                      <option value="">{form.isIndividual ? 'None' : 'None'}</option>
+                      <option value="">{form.isIndividual ? 'None (optional)' : 'None'}</option>
                       {(projects?.projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
                     </select>
                   </div>

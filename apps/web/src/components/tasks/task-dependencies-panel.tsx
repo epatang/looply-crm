@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Circle, Info, MoreVertical, Plus, Trash2, X } from 'lucide-react';
+import { CheckCircle2, Circle, Info, MoreVertical, Plus, Search, Trash2, X } from 'lucide-react';
 import api from '@/lib/api-client';
 import { taskStatusStyle } from '@/components/tasks/status-popover';
 import { fmtDate, fullName } from '@/lib/format';
@@ -32,12 +32,14 @@ function StatusDot({ status }: { status: string }) {
   );
 }
 
-export function TaskDependenciesPanel({ taskId }: { taskId: string }) {
+export function TaskDependenciesPanel({ taskId, currentTask }: { taskId: string; currentTask?: any }) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [showAdd, setShowAdd] = useState(false);
   const [predId, setPredId] = useState('');
   const [depType, setDepType] = useState('finish_to_start');
+  const [depQuery, setDepQuery] = useState('');
+  const [includeAllProjects, setIncludeAllProjects] = useState(false);
   const [menuFor, setMenuFor] = useState<string | null>(null);
 
   const { data, isLoading } = useQuery({
@@ -46,7 +48,7 @@ export function TaskDependenciesPanel({ taskId }: { taskId: string }) {
   });
   const { data: allTasks } = useQuery({
     queryKey: ['tasks'],
-    queryFn: () => api.get('/tasks').then((r) => r.data),
+    queryFn: () => api.get('/tasks', { params: { limit: 200 } }).then((r) => r.data),
     staleTime: 30000,
   });
 
@@ -54,11 +56,28 @@ export function TaskDependenciesPanel({ taskId }: { taskId: string }) {
   const dependsOn = deps.filter((d) => d.taskId === taskId); // this task depends on d.dependsOnTask
   const blocks = deps.filter((d) => d.dependsOnTaskId === taskId); // d.task is blocked by this task
 
+  const currentProjectId = currentTask?.projectId ?? currentTask?.project?.id ?? null;
+  const currentProjectName = currentTask?.project?.name ?? '';
+
   const candidates = useMemo(() => {
     const list: any[] = allTasks?.tasks ?? allTasks ?? [];
-    const linked = new Set(dependsOn.map((d) => d.dependsOnTaskId));
-    return list.filter((t: any) => t.id !== taskId && !linked.has(t.id));
-  }, [allTasks, dependsOn, taskId]);
+    const linked = new Set<string>([
+      ...dependsOn.map((d) => d.dependsOnTaskId),
+      ...blocks.map((d) => d.taskId),
+    ]);
+    const scoped = currentProjectId && !includeAllProjects
+      ? list.filter((t: any) => (t.projectId ?? t.project?.id) === currentProjectId)
+      : list;
+    const q = depQuery.trim().toLowerCase();
+    return scoped
+      .filter((t: any) => t.id !== taskId && !linked.has(t.id))
+      .filter((t: any) => {
+        if (!q) return true;
+        const projectName = t.project?.name ?? '';
+        return `${t.title ?? ''} ${t.taskNumber ?? ''} ${projectName}`.toLowerCase().includes(q);
+      })
+      .sort((a: any, b: any) => String(a.title ?? '').localeCompare(String(b.title ?? '')));
+  }, [allTasks, dependsOn, blocks, currentProjectId, includeAllProjects, depQuery, taskId]);
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['task-dependencies', taskId] });
@@ -68,7 +87,7 @@ export function TaskDependenciesPanel({ taskId }: { taskId: string }) {
 
   const addDep = useMutation({
     mutationFn: () => api.post(`/tasks/${taskId}/dependencies`, { dependsOnTaskId: predId, type: depType }),
-    onSuccess: () => { invalidate(); setShowAdd(false); setPredId(''); toast.success('Dependency added'); },
+    onSuccess: () => { invalidate(); setShowAdd(false); setPredId(''); setDepQuery(''); toast.success('Dependency added'); },
     onError: (e: any) => toast.error('Could not add dependency', errorMessage(e)),
   });
 
@@ -87,8 +106,6 @@ export function TaskDependenciesPanel({ taskId }: { taskId: string }) {
         <div className="flex min-w-0 items-center gap-3">
           {DONE.has(other.status) ? (
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
-          ) : blocked ? (
-            <Circle className="h-4 w-4 shrink-0 text-slate-300 dark:text-slate-600" />
           ) : (
             <Circle className="h-4 w-4 shrink-0 text-slate-300 dark:text-slate-600" />
           )}
@@ -144,7 +161,13 @@ export function TaskDependenciesPanel({ taskId }: { taskId: string }) {
         </div>
         <button
           type="button"
-          onClick={() => setShowAdd((v) => !v)}
+          onClick={() => {
+            setShowAdd((v) => !v);
+            if (!showAdd) {
+              setDepQuery('');
+              setIncludeAllProjects(false);
+            }
+          }}
           className="flex shrink-0 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-[#0D9468] transition hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-400"
         >
           <Plus className="h-3.5 w-3.5" /> Add Dependency
@@ -152,24 +175,60 @@ export function TaskDependenciesPanel({ taskId }: { taskId: string }) {
       </div>
 
       {showAdd && (
-        <div className="flex flex-wrap items-end gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 dark:border-emerald-500/30 dark:bg-emerald-500/5">
-          <label className="min-w-[200px] flex-1">
+        <div className="flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50/30 p-3.5 dark:border-emerald-500/30 dark:bg-emerald-500/5">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative min-w-0 flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                value={depQuery}
+                onChange={(e) => setDepQuery(e.target.value)}
+                placeholder="Search tasks..."
+                className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-3 text-[13px] text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+              />
+            </div>
+            {currentProjectId && (
+              <label className="flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-emerald-200 bg-white px-3 text-xs font-semibold text-emerald-700 dark:border-emerald-500/30 dark:bg-zinc-900 dark:text-emerald-300">
+                <input
+                  type="checkbox"
+                  checked={includeAllProjects}
+                  onChange={(e) => setIncludeAllProjects(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600"
+                />
+                Include other projects
+              </label>
+            )}
+          </div>
+
+          <label className="block">
             <span className="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-zinc-400">Depends on (predecessor)</span>
-            <select value={predId} onChange={(e) => setPredId(e.target.value)} className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+            <select value={predId} onChange={(e) => setPredId(e.target.value)} className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
               <option value="">Select task…</option>
-              {candidates.map((t: any) => <option key={t.id} value={t.id}>{t.title}</option>)}
+              {candidates.map((t: any) => {
+                const projectName = t.project?.name ?? (t.projectId === currentProjectId ? currentProjectName : '');
+                return <option key={t.id} value={t.id}>{t.title}{projectName ? ` — ${projectName}` : ''}</option>;
+              })}
             </select>
           </label>
-          <label>
-            <span className="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-zinc-400">Relationship</span>
-            <select value={depType} onChange={(e) => setDepType(e.target.value)} className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
-              {Object.entries(DEP_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
-          </label>
-          <button type="button" disabled={!predId || addDep.isPending} onClick={() => addDep.mutate()} className="flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50">
-            {addDep.isPending ? 'Adding…' : 'Add'}
-          </button>
-          <button type="button" onClick={() => setShowAdd(false)} className="rounded-lg p-1.5 text-slate-400 hover:text-slate-600"><X className="h-4 w-4" /></button>
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+            <label className="min-w-0 flex-1">
+              <span className="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-zinc-400">Relationship</span>
+              <select value={depType} onChange={(e) => setDepType(e.target.value)} className="h-9 w-full flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+                {Object.entries(DEP_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </label>
+            <button type="button" disabled={!predId || addDep.isPending} onClick={() => addDep.mutate()} className="flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50">
+              {addDep.isPending ? 'Adding…' : 'Add'}
+            </button>
+            <button type="button" onClick={() => setShowAdd(false)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-400 transition hover:bg-slate-50 hover:text-slate-600 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800" aria-label="Cancel dependency">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          {currentProjectId && !includeAllProjects && (
+            <p className="text-[11px] text-slate-400">Showing tasks from {currentProjectName || 'this project'}. Use “Include other projects” for cross-project links.</p>
+          )}
+          {!currentProjectId && <p className="text-[11px] text-slate-400">This task is not project-linked, so all visible workspace tasks are available.</p>}
         </div>
       )}
 

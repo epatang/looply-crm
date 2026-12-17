@@ -921,7 +921,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
           {/* Task Dependencies */}
           <Card className="card-premium">
             <CardContent className="p-4">
-              <TaskDependenciesPanel taskId={task.id} />
+              <TaskDependenciesPanel taskId={task.id} currentTask={task} />
             </CardContent>
           </Card>
 
