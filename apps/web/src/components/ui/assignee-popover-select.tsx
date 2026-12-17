@@ -61,6 +61,8 @@ export interface AssigneePopoverSelectProps {
   meId?: string;
   /** Extra classes merged onto the trigger box (e.g. height alignment). */
   triggerClassName?: string;
+  /** Narrow-column mode: single inline avatar + name + × pill, no role badge, no wrapping. */
+  compact?: boolean;
 }
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
@@ -77,6 +79,7 @@ export function AssigneePopoverSelect({
   clearLabel,
   meId,
   triggerClassName,
+  compact = false,
 }: AssigneePopoverSelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -149,7 +152,7 @@ export function AssigneePopoverSelect({
     onChange(selectedIds.filter((x) => x !== id));
   };
 
-  const shownChips = multiple ? selected.slice(0, 3) : selected.slice(0, 1);
+  const shownChips = multiple && !compact ? selected.slice(0, 3) : selected.slice(0, 1);
   const overflow = selected.length - shownChips.length;
 
   return (
@@ -211,31 +214,34 @@ export function AssigneePopoverSelect({
             triggerClassName,
           )}
         >
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+          <div className={cn('flex min-w-0 flex-1 items-center gap-1.5', compact ? 'flex-nowrap' : 'flex-wrap')}>
             {shownChips.length === 0 ? (
-              <span className="text-[13px] text-gray-400 dark:text-zinc-500">{placeholder}</span>
+              <span className="whitespace-nowrap text-[13px] text-gray-400 dark:text-zinc-500">{placeholder}</span>
             ) : (
               <>
                 {shownChips.map((m) => (
                   <span
                     key={m.id}
-                    className="inline-flex items-center gap-2 rounded-lg border border-[#e4e4e7] dark:border-[#27272a] bg-[#fafafa] dark:bg-[#1b1b1d] px-2.5 py-1"
+                    className={cn(
+                      'inline-flex min-w-0 items-center',
+                      compact ? 'gap-1.5' : 'gap-2 rounded-lg border border-[#e4e4e7] dark:border-[#27272a] bg-[#fafafa] dark:bg-[#1b1b1d] px-2.5 py-1',
+                    )}
                   >
-                    <MemberAvatar m={m} size="h-6 w-6" />
-                    <span className="max-w-[140px] truncate text-[13px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">{m.id === meId ? `Me — ${m.email || m.name}` : m.name}</span>
-                    <span className="hidden rounded bg-[#e4e4e7] px-1.5 py-0.5 text-[11px] font-medium text-gray-600 dark:text-zinc-400 sm:inline">{m.role}</span>
+                    <MemberAvatar m={m} size={compact ? 'h-5 w-5' : 'h-6 w-6'} />
+                    <span className={cn('truncate text-[13px] font-semibold text-[#18181B] dark:text-[#FAFAFA]', compact ? 'min-w-0 whitespace-nowrap' : 'max-w-[140px]')}>{m.id === meId && !compact ? `Me — ${m.email || m.name}` : m.name}</span>
+                    {!compact && <span className="hidden rounded bg-[#e4e4e7] px-1.5 py-0.5 text-[11px] font-medium text-gray-600 dark:text-zinc-400 sm:inline">{m.role}</span>}
                     <button
                       type="button"
                       aria-label={`Remove ${m.name}`}
                       onClick={(e) => removeOne(m.id, e)}
-                      className="ml-0.5 text-gray-400 dark:text-zinc-500 transition-colors hover:text-[#EF4444]"
+                      className="ml-0.5 shrink-0 text-gray-400 dark:text-zinc-500 transition-colors hover:text-[#EF4444]"
                     >
                       <X className="h-3 w-3" />
                     </button>
                   </span>
                 ))}
                 {overflow > 0 && (
-                  <span className="rounded-lg bg-[#e4e4e7] px-2 py-1 text-[11px] font-semibold text-gray-600 dark:text-zinc-400">+{overflow}</span>
+                  <span className="shrink-0 rounded-lg bg-[#e4e4e7] px-2 py-1 text-[11px] font-semibold text-gray-600 dark:text-zinc-400">+{overflow}</span>
                 )}
               </>
             )}
@@ -249,7 +255,10 @@ export function AssigneePopoverSelect({
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.16, ease: EASE_OUT }}
-            className="absolute inset-x-0 top-full z-30 mt-1.5 overflow-hidden rounded-2xl border border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#111113] shadow-[0_12px_30px_rgba(24,24,27,0.08)]"
+            className={cn(
+              'absolute top-full z-30 mt-1.5 overflow-hidden rounded-2xl border border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#111113] shadow-[0_12px_30px_rgba(24,24,27,0.08)]',
+              compact ? 'left-0 w-[300px] max-w-[80vw]' : 'inset-x-0',
+            )}
             role="listbox"
             aria-multiselectable={multiple}
           >

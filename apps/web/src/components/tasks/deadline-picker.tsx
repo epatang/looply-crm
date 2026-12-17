@@ -141,7 +141,7 @@ export function DeadlinePicker({
         disabled={disabled}
         onClick={openPicker}
         className={cn(
-          'flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 text-left text-sm transition dark:border-zinc-700 dark:bg-zinc-900',
+          'flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 text-left text-sm whitespace-nowrap transition dark:border-zinc-700 dark:bg-zinc-900',
           shown ? 'text-slate-800 dark:text-zinc-100' : 'text-slate-400 dark:text-zinc-500',
           disabled && 'cursor-not-allowed opacity-60',
           className,
@@ -149,7 +149,7 @@ export function DeadlinePicker({
       >
         <span className="flex min-w-0 items-center gap-2">
           <CalendarClock className="h-4 w-4 shrink-0 text-slate-400 dark:text-zinc-500" />
-          <span className="truncate">{shown || 'Select deadline'}</span>
+          <span className="whitespace-nowrap">{shown || 'Select deadline'}</span>
         </span>
         <ChevronDown className="h-4 w-4 shrink-0 text-slate-400 dark:text-zinc-500" />
       </button>
