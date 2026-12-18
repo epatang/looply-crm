@@ -127,7 +127,7 @@ function toneFor(name?: string) {
 /* Shared bits                                                          */
 /* ------------------------------------------------------------------ */
 
-const PANEL = 'rounded-2xl border border-[#ECEAF4] bg-white';
+const PANEL = 'rounded-2xl border border-[#ECEAF4] bg-white dark:border-slate-800 dark:bg-[#111827] dark:text-slate-100';
 
 /** Open tasks a member can carry before they're "at capacity". */
 const CAPACITY = 6;
@@ -138,7 +138,7 @@ function assigneeName(t: any) {
 }
 
 function Avatar({ m, className }: { m: Pick<TeamMember, 'name' | 'avatar' | 'gender'>; className?: string }) {
-  return <MemberAvatar name={m.name} src={m.avatar} gender={m.gender} className={cn('ring-2 ring-white', className)} />;
+  return <MemberAvatar name={m.name} src={m.avatar} gender={m.gender} className={cn('ring-2 ring-white dark:ring-[#111827]', className)} />;
 }
 
 function MicroBars({ colors, heights, className }: { colors: string[]; heights: number[]; className?: string }) {
@@ -350,7 +350,7 @@ function KpiStrip({
           <Link
             href={c.href}
             className={cn(
-              'relative flex h-full min-h-[124px] flex-col justify-between overflow-hidden rounded-2xl border bg-white p-3.5 shadow-[0_1px_2px_rgba(24,20,50,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] sm:min-h-[150px] sm:p-5',
+              'relative flex h-full min-h-[124px] flex-col justify-between overflow-hidden rounded-2xl border bg-white p-3.5 shadow-[0_1px_2px_rgba(24,20,50,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] sm:min-h-[150px] sm:p-5 dark:border-slate-800 dark:bg-[#111827]',
               c.border,
             )}
           >
@@ -361,23 +361,23 @@ function KpiStrip({
               <MicroBars colors={c.top} heights={[38, 62, 48, 88, 70, 100]} className="h-7" />
             </div>
             <div className="min-w-0">
-              <p className="text-2xl font-bold leading-none tabular-nums text-[#18181B] sm:text-3xl">
+              <p className="text-2xl font-bold leading-none tabular-nums text-[#18181B] dark:text-white sm:text-3xl">
                 <AnimatedNumber value={c.value} duration={0.6} />
               </p>
-              <p className="mt-1.5 truncate text-xs font-medium text-gray-600 sm:text-sm">{c.label}</p>
+              <p className="mt-1.5 truncate text-xs font-medium text-gray-600 dark:text-slate-300 sm:text-sm">{c.label}</p>
               <div className="mt-2 flex origin-right scale-90 items-center justify-between gap-2 sm:mt-2.5 sm:scale-100">
-                <span className="shrink-0 whitespace-nowrap rounded-full bg-[#F6F5FB] px-2 py-0.5 text-[10px] font-semibold text-gray-500 sm:px-2.5 sm:text-[10.5px]">
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-[#F6F5FB] px-2 py-0.5 text-[10px] font-semibold text-gray-500 dark:bg-slate-800 dark:text-slate-400 sm:px-2.5 sm:text-[10.5px]">
                   {c.pill}
                 </span>
                 {c.avatars ? (
                   <span className="flex shrink-0 items-center gap-1.5">
                     <span className="flex -space-x-1.5">
                       {members.slice(0, 4).map((m) => (
-                        <MemberAvatar key={m.key} name={m.name} src={m.avatar} gender={m.gender} className="h-6 w-6 text-[8px] ring-2 ring-white" />
+                        <MemberAvatar key={m.key} name={m.name} src={m.avatar} gender={m.gender} className="h-6 w-6 text-[8px] ring-2 ring-white dark:ring-[#111827]" />
                       ))}
                     </span>
                     {members.length > 4 && (
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#18181B] text-[9px] font-bold tabular-nums text-white ring-2 ring-white">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#18181B] text-[9px] font-bold tabular-nums text-white ring-2 ring-white dark:bg-zinc-200 dark:text-zinc-900 dark:ring-[#111827]">
                         +{members.length - 4}
                       </span>
                     )}
@@ -610,7 +610,7 @@ function ApprovalsPanel({ tasks, canAct }: { tasks: any[]; canAct: boolean }) {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <p className="truncate text-[13px] font-semibold text-gray-800 dark:text-zinc-200">{t.title}</p>
-                <span className="shrink-0 rounded-full bg-[#FFF7ED] px-2 py-0.5 text-[10.5px] font-semibold text-[#EA580C]">{statusLabel(t.status)}</span>
+                <span className="shrink-0 rounded-full bg-[#FFF7ED] px-2 py-0.5 text-[10.5px] font-semibold text-[#EA580C] dark:bg-orange-500/15 dark:text-orange-300">{statusLabel(t.status)}</span>
               </div>
               <p className="mt-0.5 truncate text-[11.5px] text-gray-400 dark:text-zinc-500">
                 {t.project?.name ?? t.category ?? 'General'} · by {assigneeName(t)}
@@ -642,9 +642,9 @@ function ApprovalsPanel({ tasks, canAct }: { tasks: any[]; canAct: boolean }) {
 /* ------------------------------------------------------------------ */
 
 function orbitTag(load: number) {
-  if (load >= 90) return { label: '100% At Capacity', short: '100%', cls: 'bg-[#FFF1F2] text-[#E11D48] ring-[#FECDD3]', ring: '#EF4444' };
-  if (load >= 60) return { label: 'Busy', cls: 'bg-[#FEFCE8] text-[#A16207] ring-[#FDE68A]', ring: '#F59E0B' };
-  return { label: 'Free', cls: 'bg-[#ECFDF5] text-[#059669] ring-[#A7F3D0]', ring: '#10B981' };
+  if (load >= 90) return { label: '100% At Capacity', short: '100%', cls: 'bg-[#FFF1F2] text-[#E11D48] ring-[#FECDD3] dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30', ring: '#EF4444' };
+  if (load >= 60) return { label: 'Busy', cls: 'bg-[#FEFCE8] text-[#A16207] ring-[#FDE68A] dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30', ring: '#F59E0B' };
+  return { label: 'Free', cls: 'bg-[#ECFDF5] text-[#059669] ring-[#A7F3D0] dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30', ring: '#10B981' };
 }
 
 /** SVG circular workload ring wrapped around a member avatar. */
@@ -723,12 +723,12 @@ function TeamOrbit({ rows, tasks }: { rows: MemberLoad[]; tasks: any[] }) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.3, duration: 0.55, ease: EASE }}
-      className="group/orbit relative overflow-hidden rounded-2xl border border-[#ECEAF4] bg-[radial-gradient(circle_at_50%_48%,#F5EAE2_0%,#EDE7FC_52%,#FFFFFF_100%)] p-5"
+      className="group/orbit relative overflow-hidden rounded-2xl border border-[#ECEAF4] bg-[radial-gradient(circle_at_50%_48%,#F5EAE2_0%,#EDE7FC_52%,#FFFFFF_100%)] p-5 dark:border-slate-800 dark:bg-[radial-gradient(circle_at_50%_48%,#1E1B4B_0%,#0F172A_52%,#111827_100%)]"
     >
       <div className="relative mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="text-[16px] font-semibold text-[#18181B]">Team Orbit</h3>
-          <p className="text-[12px] text-gray-500">Capacity across active projects</p>
+          <h3 className="text-[16px] font-semibold text-[#18181B] dark:text-white">Team Orbit</h3>
+          <p className="text-[12px] text-gray-500 dark:text-zinc-400">Capacity across active projects</p>
         </div>
         <div className="flex max-w-[190px] flex-wrap justify-end gap-1">
           {teams.map((t) => (
@@ -740,7 +740,7 @@ function TeamOrbit({ rows, tasks }: { rows: MemberLoad[]; tasks: any[] }) {
                 'rounded-full px-2.5 py-1 text-[10.5px] font-semibold transition active:scale-[0.97]',
                 team === t
                   ? 'bg-[#6D5DF6] text-white shadow-xs'
-                  : 'bg-[#F1EFFA] text-gray-500 hover:bg-[#E9E6F7] hover:text-gray-700',
+                  : 'bg-[#F1EFFA] text-gray-500 hover:bg-[#E9E6F7] hover:text-gray-700 dark:bg-slate-800 dark:text-zinc-400 dark:hover:bg-slate-700 dark:hover:text-zinc-200',
               )}
             >
               {t}
@@ -750,9 +750,9 @@ function TeamOrbit({ rows, tasks }: { rows: MemberLoad[]; tasks: any[] }) {
       </div>
       <div className="relative mx-auto h-[440px] w-full max-w-[440px] min-h-[440px] sm:h-[450px] sm:min-h-[450px]">
         {/* Static concentric orbital rings */}
-        <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[340px] w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#C4B5FD]/70" />
-        <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[216px] w-[216px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#C4B5FD]/50" />
-        <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[128px] w-[128px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#DDD6FE]" />
+        <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[340px] w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#C4B5FD]/70 dark:border-slate-700/80" />
+        <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[216px] w-[216px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#C4B5FD]/50 dark:border-slate-700/60" />
+        <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[128px] w-[128px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#DDD6FE] dark:border-slate-700/50" />
         {RINGS.map((ring, ri) => {
           const members = orbit.slice(cursor, cursor + ring.max);
           cursor += members.length;
@@ -772,14 +772,14 @@ function TeamOrbit({ rows, tasks }: { rows: MemberLoad[]; tasks: any[] }) {
                   >
                     {ring.track === 'outer' ? (
                       <>
-                        <circle cx={d / 2} cy={d / 2} r={ring.radius + 5} fill="none" strokeWidth="1.25" stroke="#E4DFFB" />
-                        <circle cx={d / 2} cy={d / 2} r={ring.radius} fill="none" strokeWidth="1.5" strokeDasharray="4 4" stroke="#C4B5FD" />
-                        {dots.map((p, k) => <circle key={k} cx={p.x} cy={p.y} r="3" fill="#C4B5FD" />)}
+                        <circle cx={d / 2} cy={d / 2} r={ring.radius + 5} fill="none" strokeWidth="1.25" stroke="#E4DFFB" className="dark:stroke-slate-700" />
+                        <circle cx={d / 2} cy={d / 2} r={ring.radius} fill="none" strokeWidth="1.5" strokeDasharray="4 4" stroke="#C4B5FD" className="dark:stroke-slate-600" />
+                        {dots.map((p, k) => <circle key={k} cx={p.x} cy={p.y} r="3" fill="#C4B5FD" className="dark:fill-slate-500" />)}
                       </>
                     ) : (
                       <>
-                        <circle cx={d / 2} cy={d / 2} r={ring.radius} fill="none" strokeWidth="1.5" stroke="#DDD6FE" />
-                        {dots.map((p, k) => <circle key={k} cx={p.x} cy={p.y} r="2" fill="#C4B5FD" opacity="0.7" />)}
+                        <circle cx={d / 2} cy={d / 2} r={ring.radius} fill="none" strokeWidth="1.5" stroke="#DDD6FE" className="dark:stroke-slate-700" />
+                        {dots.map((p, k) => <circle key={k} cx={p.x} cy={p.y} r="2" fill="#C4B5FD" opacity="0.7" className="dark:fill-slate-500" />)}
                       </>
                     )}
                   </svg>
@@ -822,10 +822,10 @@ function TeamOrbit({ rows, tasks }: { rows: MemberLoad[]; tasks: any[] }) {
         })}
         {/* Central matte-lavender capacity badge */}
         <div className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
-          <div className="flex h-20 w-20 flex-col items-center justify-center rounded-full border border-[#C4B5FD] bg-gradient-to-br from-[#EDE9FE] to-[#DDD6FE] text-center shadow-xs">
-            <span className="text-[20px] font-bold leading-none tabular-nums text-[#3B3470]">{booked}%</span>
-            <span className="mt-0.5 text-[9.5px] font-semibold text-[#6D5DF6]">Booked</span>
-            <span className="mt-0.5 text-[8.5px] font-medium text-[#8B84A8]">{active} Active · {free} Free</span>
+          <div className="flex h-20 w-20 flex-col items-center justify-center rounded-full border border-[#C4B5FD] bg-gradient-to-br from-[#EDE9FE] to-[#DDD6FE] text-center shadow-xs dark:border-slate-700 dark:from-slate-800 dark:to-slate-900">
+            <span className="text-[20px] font-bold leading-none tabular-nums text-[#3B3470] dark:text-white">{booked}%</span>
+            <span className="mt-0.5 text-[9.5px] font-semibold text-[#6D5DF6] dark:text-indigo-300">Booked</span>
+            <span className="mt-0.5 text-[8.5px] font-medium text-[#8B84A8] dark:text-zinc-400">{active} Active · {free} Free</span>
           </div>
         </div>
       </div>
@@ -1051,10 +1051,10 @@ function VelocityChart({ trend, open, done, total }: { trend: TrendPoint[]; open
     >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h3 className="text-[16px] font-bold text-[#18181B]">Task Velocity</h3>
-          <p className="text-[12.5px] text-gray-500">Sprint momentum &amp; delivery pace</p>
+          <h3 className="text-[16px] font-bold text-[#18181B] dark:text-white">Task Velocity</h3>
+          <p className="text-[12.5px] text-gray-500 dark:text-zinc-400">Sprint momentum &amp; delivery pace</p>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-[12px] font-semibold text-[#059669]">
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-[12px] font-semibold text-[#059669] dark:bg-emerald-500/15 dark:text-emerald-300">
           <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
           On track
         </span>
@@ -1062,17 +1062,17 @@ function VelocityChart({ trend, open, done, total }: { trend: TrendPoint[]; open
 
       {/* 3-column mini-metric summary strip */}
       <div className="my-4 grid grid-cols-3 gap-2.5">
-        <div className="min-w-0 rounded-xl bg-[#F1EFFA] px-3.5 py-2.5">
-          <p className="truncate text-[10.5px] font-semibold tracking-wider text-[#6D5DF6]">AVG PACE</p>
-          <p className="mt-0.5 truncate text-[14px] font-bold tabular-nums text-[#3B3470]">{avgPace} tasks/day</p>
+        <div className="min-w-0 rounded-xl bg-[#F1EFFA] px-3.5 py-2.5 dark:bg-slate-900/70">
+          <p className="truncate text-[10.5px] font-semibold tracking-wider text-[#6D5DF6] dark:text-indigo-300">AVG PACE</p>
+          <p className="mt-0.5 truncate text-[14px] font-bold tabular-nums text-[#3B3470] dark:text-indigo-200">{avgPace} tasks/day</p>
         </div>
-        <div className="min-w-0 rounded-xl bg-[#ECFDF5] px-3.5 py-2.5">
-          <p className="truncate text-[10.5px] font-semibold tracking-wider text-[#059669]">COMPLETED</p>
-          <p className="mt-0.5 truncate text-[14px] font-bold tabular-nums text-[#065F46]">{done}/{total} tasks</p>
+        <div className="min-w-0 rounded-xl bg-[#ECFDF5] px-3.5 py-2.5 dark:bg-emerald-500/10">
+          <p className="truncate text-[10.5px] font-semibold tracking-wider text-[#059669] dark:text-emerald-300">COMPLETED</p>
+          <p className="mt-0.5 truncate text-[14px] font-bold tabular-nums text-[#065F46] dark:text-emerald-200">{done}/{total} tasks</p>
         </div>
-        <div className="min-w-0 rounded-xl bg-[#FFF3EB] px-3.5 py-2.5">
-          <p className="truncate text-[10.5px] font-semibold tracking-wider text-[#EA580C]">OPEN</p>
-          <p className="mt-0.5 truncate text-[14px] font-bold tabular-nums text-[#9A3412]">{open} left</p>
+        <div className="min-w-0 rounded-xl bg-[#FFF3EB] px-3.5 py-2.5 dark:bg-orange-500/10">
+          <p className="truncate text-[10.5px] font-semibold tracking-wider text-[#EA580C] dark:text-orange-300">OPEN</p>
+          <p className="mt-0.5 truncate text-[14px] font-bold tabular-nums text-[#9A3412] dark:text-orange-200">{open} left</p>
         </div>
       </div>
 
@@ -1087,8 +1087,8 @@ function VelocityChart({ trend, open, done, total }: { trend: TrendPoint[]; open
         {/* 0–100% dashed gridlines + Y labels */}
         {[0, 25, 50, 75, 100].map((t) => (
           <g key={t}>
-            <line x1={LEFT} x2={RIGHT} y1={y(t)} y2={y(t)} strokeWidth="1" strokeDasharray="4 4" stroke="#ECEAF4" />
-            <text x={36} y={y(t) + 3} textAnchor="end" fontSize="9" fontWeight="500" fill="#8B84A8">{t}%</text>
+            <line x1={LEFT} x2={RIGHT} y1={y(t)} y2={y(t)} strokeWidth="1" strokeDasharray="4 4" stroke="#ECEAF4" className="dark:stroke-slate-800" />
+            <text x={36} y={y(t) + 3} textAnchor="end" fontSize="9" fontWeight="500" fill="#8B84A8" className="dark:fill-slate-400">{t}%</text>
           </g>
         ))}
 
@@ -1161,14 +1161,14 @@ function VelocityChart({ trend, open, done, total }: { trend: TrendPoint[]; open
 
         {/* 5 evenly spaced X-axis date labels */}
         {[0, 2, 4, 6, 8].map((i) => (
-          <text key={i} x={cx(i)} y={224} textAnchor="middle" fontSize="10.5" fontWeight="500" fill="#8B84A8">
+          <text key={i} x={cx(i)} y={224} textAnchor="middle" fontSize="10.5" fontWeight="500" fill="#8B84A8" className="dark:fill-slate-400">
             {labelAt(i)}
           </text>
         ))}
       </svg>
 
       {/* Bottom legend */}
-      <div className="mt-1 flex items-center justify-center gap-4 text-[11px] font-medium text-gray-500">
+      <div className="mt-1 flex items-center justify-center gap-4 text-[11px] font-medium text-gray-500 dark:text-zinc-400">
         <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#6D5DF6]" /> Actual</span>
         <span className="flex items-center gap-1.5"><span className="h-0 w-3 border-t-2 border-dashed border-[#A78BFA]" /> Ideal</span>
         <span className="flex items-center gap-1.5"><span className="h-0 w-3 border-t-2 border-dotted border-[#F97316]" /> Projected</span>
