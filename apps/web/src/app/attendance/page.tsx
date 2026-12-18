@@ -19,6 +19,7 @@ import {
   Settings2,
   ShieldCheck,
   UserCheck,
+  UserCog,
   UserRoundX,
   Users,
   X,
@@ -32,6 +33,7 @@ import { errorMessage, useToast } from '@/components/ui/toast';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 
 const AttendanceCamera = dynamic(() => import('../attendance-camera'), { ssr: false });
+const AttendanceManagePanel = dynamic(() => import('./attendance-manage-panel'), { ssr: false });
 
 type AttendanceSession = {
   id: string;
@@ -144,6 +146,7 @@ const STATUS_LABELS: Record<string, string> = {
   present: 'Present',
   working: 'Working',
   checked_out: 'Checked out',
+  on_leave: 'On leave',
   pending: 'Pending review',
   approved: 'Approved',
   rejected: 'Rejected',
@@ -158,6 +161,7 @@ const STATUS_STYLES: Record<string, string> = {
   present: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-100',
   working: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-200',
   checked_out: 'bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-400 ring-sky-100',
+  on_leave: 'bg-violet-50 dark:bg-violet-500/10 text-violet-700 dark:text-violet-300 ring-violet-100',
   pending: 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 ring-amber-100',
   approved: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-100',
   rejected: 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 ring-rose-100',
@@ -441,6 +445,7 @@ export default function AttendancePage() {
     void queryClient.invalidateQueries({ queryKey: ['attendance'] });
     void queryClient.invalidateQueries({ queryKey: ['attendance-dashboard'] });
     void queryClient.invalidateQueries({ queryKey: ['attendance-corrections'] });
+    void queryClient.invalidateQueries({ queryKey: ['attendance-manage'] });
   };
 
   const updateSettings = useMutation({
@@ -534,7 +539,6 @@ export default function AttendancePage() {
   // Tick every second only while a session is open; punching out clears the
   // interval so the display freezes at the exact persisted total.
   useEffect(() => {
-    setNowMs(Date.now());
     if (!activeCheckIn) return;
     const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(timer);
@@ -558,6 +562,7 @@ export default function AttendancePage() {
   const tabs = isHr
     ? [
       { id: 'dashboard', label: 'Dashboard', icon: CalendarDays },
+      { id: 'manage', label: 'Manage attendance', icon: UserCog },
       { id: 'records', label: 'Records', icon: FileClock },
       { id: 'reports', label: 'Monthly reports', icon: Download },
       { id: 'corrections', label: 'Corrections', icon: ShieldCheck },
@@ -854,6 +859,10 @@ export default function AttendancePage() {
         </Card>
       )}
 
+      {tab === 'manage' && isHr && (
+        <AttendanceManagePanel timeZone={timeZone} onSelectPhoto={setSelectedPhoto} onChanged={invalidateAttendance} />
+      )}
+
       {(tab === 'records' || tab === 'history') && (
         <Card className="card-premium">
           <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 pb-3">
@@ -862,7 +871,7 @@ export default function AttendancePage() {
               {isHr && <label className="relative"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-400 dark:text-zinc-500" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search employees" className="h-9 w-48 rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] pl-8 pr-3 text-sm outline-none focus:border-brand-400" /></label>}
               <select aria-label="Filter by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-9 rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 text-sm text-gray-600 dark:text-zinc-400">
                 <option value="">All statuses</option>
-                <option value="on_time">On time</option><option value="slightly_late">Slightly late</option><option value="late">Late</option><option value="half_day">Half day</option><option value="absent">Absent</option>
+                <option value="on_time">On time</option><option value="slightly_late">Slightly late</option><option value="late">Late</option><option value="half_day">Half day</option><option value="absent">Absent</option><option value="present">Present</option><option value="on_leave">On leave</option>
               </select>
               <input aria-label="Filter attendance month" type="month" value={month} onChange={(event) => setMonth(event.target.value)} className="h-9 rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 text-sm text-gray-600 dark:text-zinc-400" />
             </div>
@@ -1011,7 +1020,7 @@ export default function AttendancePage() {
         </div>
       )}
 
-      {cameraAction && <AttendanceCamera action={cameraAction} onClose={() => setCameraAction(null)} onComplete={(fresh) => { setCameraAction(null); if (fresh) queryClient.setQueryData(['attendance-today'], fresh); invalidateAttendance(); }} />}
+      {cameraAction && <AttendanceCamera action={cameraAction} onClose={() => setCameraAction(null)} onComplete={(fresh) => { setCameraAction(null); if (fresh) queryClient.setQueryData(['attendance-today'], fresh); invalidateAttendance(); }} onSync={() => { setCameraAction(null); invalidateAttendance(); }} />}
       {selectedPhoto && <ProtectedPhotoDialog url={selectedPhoto} onClose={() => setSelectedPhoto('')} />}
       {editingRecord && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-gray-950/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="edit-attendance-title">

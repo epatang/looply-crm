@@ -10,10 +10,13 @@ export default function AttendanceCamera({
   action,
   onClose,
   onComplete,
+  onSync,
 }: {
   action: 'check-in' | 'check-out';
   onClose: () => void;
   onComplete: (today: unknown) => void;
+  /** Called after a rejected punch (4xx) so the page re-fetches the real session state. */
+  onSync: () => void;
 }) {
   const toast = useToast();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -70,6 +73,11 @@ export default function AttendanceCamera({
     };
   }, [stopCamera]);
 
+  const close = () => {
+    stopCamera();
+    onClose();
+  };
+
   const capture = async () => {
     const video = videoRef.current;
     if (!video || !video.videoWidth || !video.videoHeight) {
@@ -95,12 +103,21 @@ export default function AttendanceCamera({
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       stopCamera();
-      toast.success(action === 'check-in' ? 'Punched in' : 'Punched out', 'Your attendance photo was securely saved.');
+      if (response.data?.notice) toast.info('Attendance synced', response.data.message);
+      else toast.success(action === 'check-in' ? 'Punched in' : 'Punched out', 'Your attendance photo was securely saved.');
       onComplete(response.data);
     } catch (error) {
       const message = errorMessage(error, 'Could not save your attendance.');
-      setCameraError(message);
+      const status = (error as { response?: { status?: number } })?.response?.status;
       toast.error('Attendance was not saved', message);
+      // A 4xx means the request no longer matches the server state: release the
+      // camera and re-sync the buttons instead of leaving the user stuck here.
+      if (status && status >= 400 && status < 500) {
+        stopCamera();
+        onSync();
+        return;
+      }
+      setCameraError(message);
     } finally {
       setSaving(false);
     }
@@ -116,7 +133,7 @@ export default function AttendanceCamera({
             </h2>
             <p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">Take a current photo to securely record this attendance action.</p>
           </div>
-          <Button type="button" variant="ghost" size="icon" aria-label="Close camera" onClick={onClose}>
+          <Button type="button" variant="ghost" size="icon" aria-label="Close camera" onClick={close}>
             <X className="h-4 w-4" />
           </Button>
         </div>
@@ -133,7 +150,7 @@ export default function AttendanceCamera({
           </div>
           {cameraError && <p role="alert" className="rounded-lg bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-400">{cameraError}</p>}
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={close}>Cancel</Button>
             <Button type="button" onClick={capture} disabled={!ready || saving} className="gradient-brand-btn text-white">
               {saving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <><Camera className="h-4 w-4" /><Check className="h-4 w-4" /></>}
               {saving ? 'Saving…' : 'Capture and punch'}

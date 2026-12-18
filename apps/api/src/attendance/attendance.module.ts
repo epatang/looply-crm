@@ -31,16 +31,22 @@ import { HR_ROLES, hasAnyRole, RolesGuard } from '../common/roles';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   calculateDailyAttendance,
+  displayAttendanceStatus,
   getLocalDateKey,
   getMonthDateKeys,
   halfDayDeductionEquivalent,
+  isAdminAttendanceStatus,
   isLateArrival,
   isWorkingDate,
   liveAttendanceStatus,
   localDateTimeToUtc,
+  staleSessionCloseTime,
   type AttendancePolicy,
   type AttendanceSessionValue,
 } from './attendance.utils';
+
+const AUTO_CLOSED_NOTE = 'Auto-closed (missed punch-out)';
+const PRESENT_OVERRIDES = new Set(['present', 'late', 'half_day']);
 
 const ATTENDANCE_DIR = join(process.cwd(), 'private', 'attendance');
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
@@ -235,8 +241,49 @@ export class AttendanceService {
     });
   }
 
+  /**
+   * Close every session still open from a previous local (IST) day. The database
+   * allows only one open session per user, so a forgotten punch-out would
+   * otherwise block every future punch-in with "already have an open session".
+   */
+  private async closeStaleSessions(
+    organizationId: string,
+    timeZone: string,
+    settings: AttendancePolicy,
+    userId?: string,
+  ) {
+    const todayStart = this.bounds(getLocalDateKey(new Date(), timeZone), timeZone).start;
+    const stale = await this.prisma.attendanceSession.findMany({
+      where: { organizationId, checkOut: null, checkIn: { lt: todayStart }, ...(userId ? { userId } : {}) },
+      select: { id: true, recordId: true, userId: true, checkIn: true, record: { select: { date: true, notes: true } } },
+    });
+    for (const session of stale) {
+      const closeAt = staleSessionCloseTime(session.checkIn, timeZone, settings);
+      const closed = await this.prisma.attendanceSession.updateMany({
+        where: { id: session.id, checkOut: null },
+        data: { checkOut: closeAt, source: 'auto_closed' },
+      });
+      if (closed.count !== 1) continue;
+      const notes = session.record.notes ?? '';
+      if (!notes.includes(AUTO_CLOSED_NOTE)) {
+        await this.prisma.attendanceRecord.update({
+          where: { id: session.recordId },
+          data: { notes: notes ? `${notes}\n${AUTO_CLOSED_NOTE}` : AUTO_CLOSED_NOTE },
+        });
+      }
+      await this.updateRecordMetrics(session.recordId, getLocalDateKey(session.record.date, timeZone), timeZone, settings);
+      await this.audit(organizationId, session.userId, 'attendance.auto_closed', session.recordId, {
+        sessionId: session.id,
+        checkIn: session.checkIn.toISOString(),
+        checkOut: closeAt.toISOString(),
+      });
+    }
+    return stale.length;
+  }
+
   async today(user: any) {
     const { timeZone, settings } = await this.context(user.organizationId);
+    await this.closeStaleSessions(user.organizationId, timeZone, settings, user.id);
     const now = new Date();
     const dateKey = getLocalDateKey(now, timeZone);
     const { start, end } = this.bounds(dateKey, timeZone);
@@ -276,9 +323,18 @@ export class AttendanceService {
       timeZone,
       settings,
     );
+    const todaySessions = record ? this.sessionsForRecord(record) : [];
+    const activeSession = (record?.sessions ?? []).find((session: any) => !session.checkOut) ?? null;
+    const completedSecondsToday = todaySessions.reduce((sum, session) => sum + (session.checkOut
+      ? Math.max(0, Math.floor((session.checkOut.getTime() - session.checkIn.getTime()) / 1000))
+      : 0), 0);
     return {
       date: dateKey,
       timeZone,
+      hasOpenSession: !!activeSession,
+      activeSessionId: activeSession?.id ?? null,
+      activePunchInAt: activeSession?.checkIn ?? null,
+      completedSecondsToday,
       settings: {
         officeStartTime: settings.officeStartTime,
         officeEndTime: settings.officeEndTime,
@@ -294,8 +350,25 @@ export class AttendanceService {
     };
   }
 
+  /** Current state plus a notice, used when a punch request no longer matches the server state. */
+  private async syncedToday(user: any, notice: 'already_punched_in' | 'already_punched_out') {
+    return {
+      ...(await this.today(user)),
+      notice,
+      message: notice === 'already_punched_in'
+        ? 'You are already punched in. Your active session is still running.'
+        : 'You are already punched out. Punch in to start a new session.',
+    };
+  }
+
   async checkIn(user: any, file: PhotoFile) {
     const { timeZone, settings } = await this.context(user.organizationId);
+    await this.closeStaleSessions(user.organizationId, timeZone, settings, user.id);
+    const existingOpen = await this.prisma.attendanceSession.findFirst({
+      where: { userId: user.id, checkOut: null },
+      select: { id: true },
+    });
+    if (existingOpen) return this.syncedToday(user, 'already_punched_in');
     const now = new Date();
     const dateKey = getLocalDateKey(now, timeZone);
     const photoKey = this.savePhoto(user.organizationId, file);
@@ -303,7 +376,8 @@ export class AttendanceService {
     try {
       const record = await this.findOrCreateRecord(user.id, user.organizationId, dateKey, timeZone);
       if (record.sessions.some((session) => !session.checkOut)) {
-        throw new BadRequestException('You already have an open attendance session.');
+        await this.removePhoto(photoKey);
+        return this.syncedToday(user, 'already_punched_in');
       }
       const session = await this.prisma.attendanceSession.create({
         data: {
@@ -323,8 +397,9 @@ export class AttendanceService {
       return this.today(user);
     } catch (error) {
       if (!attached) await this.removePhoto(photoKey);
+      // Lost a race with another punch-in (one open session per user is enforced in the DB).
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new BadRequestException('You already have an open attendance session.');
+        return this.syncedToday(user, 'already_punched_in');
       }
       throw error;
     }
@@ -332,11 +407,15 @@ export class AttendanceService {
 
   async checkOut(user: any, file: PhotoFile) {
     const { timeZone, settings } = await this.context(user.organizationId);
+    await this.closeStaleSessions(user.organizationId, timeZone, settings, user.id);
     const now = new Date();
-    const dateKey = getLocalDateKey(now, timeZone);
-    const record = await this.findOrCreateRecord(user.id, user.organizationId, dateKey, timeZone);
-    const openSession = [...record.sessions].reverse().find((session) => !session.checkOut);
-    if (!openSession) throw new BadRequestException('Check in before checking out.');
+    const openSession = await this.prisma.attendanceSession.findFirst({
+      where: { userId: user.id, organizationId: user.organizationId, checkOut: null },
+      orderBy: { checkIn: 'desc' },
+      select: { id: true, recordId: true, record: { select: { date: true } } },
+    });
+    if (!openSession) return this.syncedToday(user, 'already_punched_out');
+    const dateKey = getLocalDateKey(openSession.record.date, timeZone);
     const photoKey = this.savePhoto(user.organizationId, file);
     let attached = false;
     try {
@@ -344,10 +423,13 @@ export class AttendanceService {
         where: { id: openSession.id, checkOut: null },
         data: { checkOut: now, checkOutPhotoKey: photoKey },
       });
-      if (updated.count !== 1) throw new BadRequestException('This attendance session has already been checked out.');
+      if (updated.count !== 1) {
+        await this.removePhoto(photoKey);
+        return this.syncedToday(user, 'already_punched_out');
+      }
       attached = true;
-      await this.updateRecordMetrics(record.id, dateKey, timeZone, settings);
-      await this.audit(user.organizationId, user.id, 'attendance.check_out', record.id, {
+      await this.updateRecordMetrics(openSession.recordId, dateKey, timeZone, settings);
+      await this.audit(user.organizationId, user.id, 'attendance.check_out', openSession.recordId, {
         sessionId: openSession.id,
         checkOut: now.toISOString(),
       });
@@ -384,6 +466,8 @@ export class AttendanceService {
         : [];
     return {
       ...record,
+      status: record.statusOverride ?? record.status,
+      computedStatus: record.status,
       totalHours: record.totalHours?.toNumber?.() ?? record.totalHours,
       sessions: sessions.map((session: any) => this.serializeSession(session)),
     };
@@ -442,7 +526,10 @@ export class AttendanceService {
         lt: localDateTimeToUtc(endKey, '00:00', timeZone),
       };
     }
-    if (query.status) where.status = String(query.status);
+    if (query.status) {
+      const status = String(query.status);
+      where.OR = [{ statusOverride: status }, { statusOverride: null, status }];
+    }
     if (query.search && isHr) {
       const search = String(query.search).trim().slice(0, 100);
       if (search) where.user = {
@@ -555,7 +642,10 @@ export class AttendanceService {
 
     return users.map((employee) => {
       const employeeRecords = recordsByUser.get(employee.id) ?? new Map<string, any>();
-      const approvedLeaveDates = leaveDatesByUser.get(employee.id) ?? new Set<string>();
+      const approvedLeaveDates = new Set(leaveDatesByUser.get(employee.id) ?? []);
+      for (const [date, record] of employeeRecords) {
+        if (record.statusOverride === 'on_leave') approvedLeaveDates.add(date);
+      }
       const expectedDates = dates.filter((date) =>
         isWorkingDate(date, settings, holidays) && !approvedLeaveDates.has(date),
       );
@@ -592,11 +682,15 @@ export class AttendanceService {
 
         if (!reportDates.includes(date)) continue;
         const sessions = this.sessionsForRecord(record);
-        if (metrics.isHalfDay || metrics.status === 'half_day') halfDays += 1;
-        else if (metrics.status === 'absent') absentDays += 1;
-        else if (sessions.length > 0) presentDays += 1;
-        if (sessions.length > 0 && metrics.lateMinutes === 0) onTimeDays += 1;
-        if (metrics.lateMinutes > 0) lateDays += 1;
+        const override: string | null = record.statusOverride ?? null;
+        const status = override ?? metrics.status;
+        const attended = sessions.length > 0 || !!override;
+        if (status === 'half_day' || (!override && metrics.isHalfDay)) halfDays += 1;
+        else if (status === 'absent') absentDays += 1;
+        else if (attended) presentDays += 1;
+        const late = override ? override === 'late' : metrics.lateMinutes > 0;
+        if (attended && !late && override !== 'absent') onTimeDays += 1;
+        if (late) lateDays += 1;
       }
 
       const noShowDays = reportDates.filter((date) => !employeeRecords.has(date)).length;
@@ -639,6 +733,7 @@ export class AttendanceService {
   async dashboard(user: any, month: string) {
     if (!hasAnyRole(user, HR_ROLES)) throw new ForbiddenException('Only HR can view the attendance dashboard.');
     const { timeZone, settings } = await this.context(user.organizationId);
+    await this.closeStaleSessions(user.organizationId, timeZone, settings);
     const monthKey = isValidMonth(month) ? month : getLocalDateKey(new Date(), timeZone).slice(0, 7);
     const todayKey = getLocalDateKey(new Date(), timeZone);
     const report = await this.getMonthlyReport(
@@ -673,16 +768,26 @@ export class AttendanceService {
     // "Present today" = at least one punch-in today (IST day bounds), whether the
     // session is still open or already closed. The half-day payroll status is not
     // used here: a short completed session must never flip someone to absent.
+    // Admin overrides win: present/late/half_day count as present, on_leave as
+    // leave, and absent removes the employee from the present count.
     const now = new Date();
+    for (const record of teamToday) {
+      if (record.statusOverride === 'on_leave') onLeaveIds.add(record.userId);
+    }
     const evaluatedToday = teamToday
       .map((record) => ({
         record,
         metrics: calculateDailyAttendance(this.sessionsForRecord(record), todayKey, now, timeZone, settings),
       }))
-      .filter(({ metrics }) => metrics.firstCheckIn !== null);
+      .filter(({ record, metrics }) => record.statusOverride
+        ? PRESENT_OVERRIDES.has(record.statusOverride)
+        : metrics.firstCheckIn !== null);
+    const isLateToday = ({ record, metrics }: (typeof evaluatedToday)[number]) => record.statusOverride
+      ? record.statusOverride === 'late'
+      : isLateArrival(metrics, settings);
     const presentUserIds = new Set(evaluatedToday.map(({ record }) => record.userId));
     const presentToday = presentUserIds.size;
-    const lateArrivals = evaluatedToday.filter(({ metrics }) => isLateArrival(metrics, settings)).length;
+    const lateArrivals = evaluatedToday.filter(isLateToday).length;
     const onTimeEmployees = Math.max(0, presentToday - lateArrivals);
     const halfDays = evaluatedToday.filter(({ metrics }) => metrics.isHalfDay).length;
     const currentlyWorking = evaluatedToday.filter(({ metrics }) => metrics.isOngoing).length;
@@ -702,7 +807,7 @@ export class AttendanceService {
         checkIn: record.checkIn,
       }));
     const lateEmployees = evaluatedToday
-      .filter(({ metrics }) => isLateArrival(metrics, settings))
+      .filter(isLateToday)
       .map(({ record }) => report.find((entry) => entry.user.id === record.userId)?.user)
       .filter(Boolean);
     return {
@@ -1171,6 +1276,289 @@ export class AttendanceService {
     return updated ? this.serializeRecord(updated) : null;
   }
 
+  private requireAttendanceAdmin(user: any) {
+    if (!hasAnyRole(user, HR_ROLES)) throw new ForbiddenException('Only Admin or HR can manage employee attendance.');
+  }
+
+  /** Every active employee's attendance for one IST date, for the admin management panel. */
+  async manage(user: any, query: any) {
+    this.requireAttendanceAdmin(user);
+    const organizationId = user.organizationId;
+    const { timeZone, settings } = await this.context(organizationId);
+    await this.closeStaleSessions(organizationId, timeZone, settings);
+    const now = new Date();
+    const todayKey = getLocalDateKey(now, timeZone);
+    const dateKey = typeof query.date === 'string' && isValidDateKey(query.date) ? query.date : todayKey;
+    if (dateKey > todayKey) throw new BadRequestException('Attendance cannot be managed for a future date.');
+    const { start, end } = this.bounds(dateKey, timeZone);
+    const [users, records, leaves, holidays] = await Promise.all([
+      this.prisma.user.findMany({
+        where: { organizationId, isActive: true },
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          email: true,
+          avatar: true,
+          department: { select: { id: true, name: true } },
+        },
+        orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
+      }),
+      this.prisma.attendanceRecord.findMany({
+        where: { user: { organizationId }, date: { gte: start, lt: end } },
+        include: { sessions: { orderBy: { checkIn: 'asc' } } },
+      }),
+      this.prisma.leaveRequest.findMany({
+        where: { status: 'approved', user: { organizationId }, startDate: { lt: end }, endDate: { gte: start } },
+        select: { userId: true },
+      }),
+      this.holidayKeys(organizationId, timeZone, dateKey, getLocalDateKey(end, timeZone)),
+    ]);
+    const workingDay = isWorkingDate(dateKey, settings, holidays);
+    const leaveIds = new Set(leaves.map(({ userId }) => userId));
+    const recordByUser = new Map(records.map((record) => [record.userId, record]));
+    const allRows = users.map((employee) => {
+      const record = recordByUser.get(employee.id) ?? null;
+      const sessions = record ? this.sessionsForRecord(record) : [];
+      const metrics = calculateDailyAttendance(sessions, dateKey, now, timeZone, settings);
+      const sources = new Set((record?.sessions ?? []).map((session) => session.source));
+      const flags: string[] = [];
+      if (sources.has('auto_closed')) flags.push('Auto-closed');
+      if (sources.has('admin_closed')) flags.push('Force punched out');
+      if (sources.has('manual')) flags.push('Edited');
+      if (record?.statusOverride) flags.push('Status override');
+      if (leaveIds.has(employee.id)) flags.push('Approved leave');
+      return {
+        user: employee,
+        date: dateKey,
+        recordId: record?.id ?? null,
+        status: displayAttendanceStatus({
+          override: record?.statusOverride,
+          metrics,
+          policy: settings,
+          isToday: dateKey === todayKey,
+          onLeave: leaveIds.has(employee.id),
+          workingDay,
+        }),
+        statusOverride: record?.statusOverride ?? null,
+        firstCheckIn: metrics.firstCheckIn,
+        lastCheckOut: metrics.lastCheckOut,
+        workingMinutes: metrics.workingMinutes,
+        lateMinutes: metrics.lateMinutes,
+        isOngoing: metrics.isOngoing,
+        sessionsCount: sessions.length,
+        sessions: record ? this.serializeRecord(record).sessions : [],
+        notes: record?.notes ?? null,
+        flags,
+      };
+    });
+    const summary = allRows.reduce<Record<string, number>>((counts, row) => {
+      counts[row.status] = (counts[row.status] ?? 0) + 1;
+      return counts;
+    }, { total: allRows.length });
+    const search = typeof query.search === 'string' ? query.search.trim().toLowerCase().slice(0, 100) : '';
+    const departmentId = typeof query.departmentId === 'string' ? query.departmentId : '';
+    const status = typeof query.status === 'string' ? query.status : '';
+    const rows = allRows.filter((row) =>
+      (!search || `${row.user.firstName ?? ''} ${row.user.lastName ?? ''} ${row.user.email ?? ''}`.toLowerCase().includes(search)) &&
+      (!departmentId || (departmentId === 'none' ? !row.user.department : row.user.department?.id === departmentId)) &&
+      (!status || row.status === status),
+    );
+    const departments = [...new Map(users
+      .filter((employee) => employee.department)
+      .map((employee) => [employee.department!.id, employee.department!])).values()]
+      .sort((a, b) => a.name.localeCompare(b.name));
+    return { date: dateKey, today: todayKey, timeZone, workingDay, summary, departments, rows };
+  }
+
+  async forcePunchOut(user: any, employeeId: string, body: any) {
+    this.requireAttendanceAdmin(user);
+    const { timeZone, settings } = await this.context(user.organizationId);
+    const open = await this.prisma.attendanceSession.findFirst({
+      where: { userId: employeeId, organizationId: user.organizationId, checkOut: null },
+      select: { id: true, recordId: true, checkIn: true, record: { select: { date: true, notes: true } } },
+    });
+    if (!open) throw new BadRequestException('This employee has no open attendance session.');
+    const now = new Date();
+    const closeAt = body?.time
+      ? parseLocalTime(getLocalDateKey(open.checkIn, timeZone), body.time, timeZone, 'Punch-out time')
+      : now;
+    if (closeAt <= open.checkIn) throw new BadRequestException('Punch-out time must be after the punch-in time.');
+    if (closeAt > now) throw new BadRequestException('Punch-out time cannot be in the future.');
+    const reason = typeof body?.reason === 'string' ? body.reason.trim().slice(0, 500) : '';
+    const closed = await this.prisma.attendanceSession.updateMany({
+      where: { id: open.id, checkOut: null },
+      data: { checkOut: closeAt, source: 'admin_closed' },
+    });
+    if (closed.count !== 1) throw new BadRequestException('This session has already been punched out.');
+    if (reason) {
+      const line = `Force punch-out: ${reason}`;
+      await this.prisma.attendanceRecord.update({
+        where: { id: open.recordId },
+        data: { notes: open.record.notes ? `${open.record.notes}\n${line}` : line },
+      });
+    }
+    await this.updateRecordMetrics(open.recordId, getLocalDateKey(open.record.date, timeZone), timeZone, settings);
+    await this.audit(user.organizationId, user.id, 'attendance.force_punch_out', open.recordId, {
+      employeeId,
+      sessionId: open.id,
+      checkOut: closeAt.toISOString(),
+      reason: reason || null,
+    });
+    return { ok: true, checkOut: closeAt };
+  }
+
+  /**
+   * Admin add/edit of one employee's day: replaces the day's punch sessions
+   * (keeping photos of retained sessions), sets or clears a status override,
+   * and saves the admin note. Times are HH:mm in the organization time zone.
+   */
+  async saveDay(user: any, employeeId: string, dateKey: string, body: any) {
+    this.requireAttendanceAdmin(user);
+    if (!isValidDateKey(dateKey)) throw new BadRequestException('date must use a valid YYYY-MM-DD date.');
+    const { timeZone, settings } = await this.context(user.organizationId);
+    const now = new Date();
+    const todayKey = getLocalDateKey(now, timeZone);
+    if (dateKey > todayKey) throw new BadRequestException('Attendance cannot be marked for a future date.');
+    const employee = await this.prisma.user.findFirst({
+      where: { id: employeeId, organizationId: user.organizationId },
+      select: { id: true },
+    });
+    if (!employee) throw new NotFoundException('Employee not found.');
+    const rawStatus = body?.status;
+    const statusOverride = rawStatus === undefined || rawStatus === null || rawStatus === '' || rawStatus === 'auto'
+      ? null
+      : rawStatus;
+    if (statusOverride !== null && !isAdminAttendanceStatus(statusOverride)) {
+      throw new BadRequestException('status must be present, absent, half_day, on_leave, late, or auto.');
+    }
+    if (body?.notes !== undefined && body.notes !== null && typeof body.notes !== 'string') {
+      throw new BadRequestException('notes must be text.');
+    }
+    const notes = typeof body?.notes === 'string' ? body.notes.trim().slice(0, 1000) || null : undefined;
+    if (!Array.isArray(body?.sessions) || body.sessions.length > 20) {
+      throw new BadRequestException('sessions must be a list of up to 20 punch sessions.');
+    }
+    const proposed = body.sessions.map((session: any, index: number) => ({
+      id: typeof session?.id === 'string' ? session.id : null,
+      checkIn: parseLocalTime(dateKey, session?.checkIn, timeZone, `Session ${index + 1} punch in`),
+      checkOut: session?.checkOut
+        ? parseLocalTime(dateKey, session.checkOut, timeZone, `Session ${index + 1} punch out`)
+        : null,
+    })).sort((a: { checkIn: Date }, b: { checkIn: Date }) => a.checkIn.getTime() - b.checkIn.getTime()) as {
+      id: string | null; checkIn: Date; checkOut: Date | null;
+    }[];
+    proposed.forEach((session, index) => {
+      if (session.checkIn > now || (session.checkOut && session.checkOut > now)) {
+        throw new BadRequestException('Punch times cannot be in the future.');
+      }
+      if (session.checkOut && session.checkOut <= session.checkIn) {
+        throw new BadRequestException('Each punch out must be after its punch in.');
+      }
+      if (!session.checkOut && (index !== proposed.length - 1 || dateKey !== todayKey)) {
+        throw new BadRequestException('Only the last session of today can be left open; add a punch-out time.');
+      }
+      const previous = proposed[index - 1];
+      if (previous && (!previous.checkOut || previous.checkOut > session.checkIn)) {
+        throw new BadRequestException('Punch sessions cannot overlap.');
+      }
+    });
+
+    const { start, end } = this.bounds(dateKey, timeZone);
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const record = await tx.attendanceRecord.findFirst({
+          where: { userId: employeeId, date: { gte: start, lt: end } },
+          include: { sessions: true },
+        }) ?? await tx.attendanceRecord.create({
+          data: { userId: employeeId, date: start, status: 'absent' },
+          include: { sessions: true },
+        });
+        const existing = new Map(record.sessions.map((session) => [session.id, session]));
+        const keptIds = new Set(proposed.filter((session) => session.id && existing.has(session.id)).map((session) => session.id!));
+        await tx.attendanceSession.deleteMany({
+          where: { recordId: record.id, id: { notIn: [...keptIds] } },
+        });
+        for (const session of proposed) {
+          const current = session.id ? existing.get(session.id) : undefined;
+          if (current) {
+            const changed = current.checkIn.getTime() !== session.checkIn.getTime() ||
+              (current.checkOut?.getTime() ?? null) !== (session.checkOut?.getTime() ?? null);
+            if (changed) {
+              await tx.attendanceSession.update({
+                where: { id: current.id },
+                data: { checkIn: session.checkIn, checkOut: session.checkOut, source: 'manual' },
+              });
+            }
+          } else {
+            await tx.attendanceSession.create({
+              data: {
+                organizationId: user.organizationId,
+                recordId: record.id,
+                userId: employeeId,
+                checkIn: session.checkIn,
+                checkOut: session.checkOut,
+                source: 'manual',
+              },
+            });
+          }
+        }
+        const metrics = calculateDailyAttendance(proposed, dateKey, now, timeZone, settings);
+        const allClosed = proposed.length > 0 && proposed.every((session) => session.checkOut !== null);
+        await tx.attendanceRecord.update({
+          where: { id: record.id },
+          data: {
+            ...(notes !== undefined ? { notes } : {}),
+            statusOverride,
+            checkIn: metrics.firstCheckIn,
+            checkOut: allClosed ? metrics.lastCheckOut : null,
+            totalHours: allClosed ? new Prisma.Decimal((metrics.workingMinutes / 60).toFixed(2)) : null,
+            status: metrics.status,
+            lateMinutes: metrics.lateMinutes,
+            earlyDepartureMinutes: metrics.earlyDepartureMinutes,
+            overtimeMinutes: metrics.overtimeMinutes,
+            halfDay: metrics.isHalfDay,
+          },
+        });
+        await tx.auditLog.create({
+          data: {
+            organizationId: user.organizationId,
+            userId: user.id,
+            action: 'attendance.admin_saved_day',
+            resource: 'attendance',
+            resourceId: record.id,
+            changes: {
+              employeeId,
+              date: dateKey,
+              before: {
+                statusOverride: record.statusOverride,
+                notes: record.notes,
+                sessions: record.sessions.map((session) => ({
+                  checkIn: session.checkIn.toISOString(),
+                  checkOut: session.checkOut?.toISOString() ?? null,
+                })),
+              },
+              after: {
+                statusOverride,
+                notes: notes !== undefined ? notes : record.notes,
+                sessions: proposed.map((session) => ({
+                  checkIn: session.checkIn.toISOString(),
+                  checkOut: session.checkOut?.toISOString() ?? null,
+                })),
+              },
+            },
+          },
+        });
+        return { ok: true, recordId: record.id };
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new BadRequestException('This employee already has another open session. Punch it out before leaving a session open.');
+      }
+      throw error;
+    }
+  }
+
   private async audit(organizationId: string, userId: string, action: string, resourceId: string, changes: Prisma.InputJsonValue) {
     await this.prisma.auditLog.create({
       data: {
@@ -1221,6 +1609,21 @@ export class AttendanceController {
   @Get('dashboard')
   dashboard(@Request() req: any, @Query('month') month?: string) {
     return this.attendance.dashboard(req.user, month ?? '');
+  }
+
+  @Get('manage')
+  manage(@Request() req: any, @Query() query: any) {
+    return this.attendance.manage(req.user, query);
+  }
+
+  @Post('manage/:userId/force-punch-out')
+  forcePunchOut(@Request() req: any, @Param('userId') userId: string, @Body() body: any) {
+    return this.attendance.forcePunchOut(req.user, userId, body);
+  }
+
+  @Put('manage/:userId/:date')
+  saveDay(@Request() req: any, @Param('userId') userId: string, @Param('date') date: string, @Body() body: any) {
+    return this.attendance.saveDay(req.user, userId, date, body);
   }
 
   @Get('report')

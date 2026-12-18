@@ -1,0 +1,1 @@
+ALTER TABLE "AttendanceRecord" ADD COLUMN "statusOverride" TEXT;

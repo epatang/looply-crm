@@ -2,11 +2,14 @@ import {
   calculateDailyAttendance,
   getLocalDateKey,
   getMonthDateKeys,
+  displayAttendanceStatus,
   halfDayDeductionEquivalent,
+  isAdminAttendanceStatus,
   isLateArrival,
   isWorkingDate,
   liveAttendanceStatus,
   localDateTimeToUtc,
+  staleSessionCloseTime,
   type AttendancePolicy,
 } from './attendance.utils';
 
@@ -26,6 +29,33 @@ const policy: AttendancePolicy = {
 };
 
 describe('attendance utilities', () => {
+  it('closes a stale open session at that IST day shift end, or just after a late check-in', () => {
+    const tz = 'Asia/Kolkata';
+    const morning = localDateTimeToUtc('2026-12-15', '11:00', tz);
+    expect(staleSessionCloseTime(morning, tz, policy).toISOString())
+      .toBe(localDateTimeToUtc('2026-12-15', '19:00', tz).toISOString());
+
+    const lateNight = localDateTimeToUtc('2026-12-15', '23:59', tz);
+    const closed = staleSessionCloseTime(lateNight, tz, policy);
+    expect(closed > lateNight).toBe(true);
+    expect(getLocalDateKey(closed, tz)).toBe('2026-12-15');
+  });
+
+  it('derives the admin display status with overrides, live sessions, and leave', () => {
+    const base = { policy, isToday: true, onLeave: false, workingDay: true };
+    const punched = { firstCheckIn: new Date(), isOngoing: false, lateMinutes: 5, status: 'absent' };
+    expect(displayAttendanceStatus({ ...base, override: 'on_leave', metrics: punched })).toBe('on_leave');
+    expect(displayAttendanceStatus({ ...base, override: null, metrics: { ...punched, isOngoing: true } })).toBe('working');
+    expect(displayAttendanceStatus({ ...base, override: null, metrics: punched })).toBe('present');
+    expect(displayAttendanceStatus({ ...base, override: null, metrics: { ...punched, lateMinutes: 40 } })).toBe('late');
+    expect(displayAttendanceStatus({ ...base, isToday: false, override: null, metrics: punched })).toBe('absent');
+    const none = { firstCheckIn: null, isOngoing: false, lateMinutes: 0, status: 'absent' };
+    expect(displayAttendanceStatus({ ...base, override: null, metrics: none, onLeave: true })).toBe('on_leave');
+    expect(displayAttendanceStatus({ ...base, override: null, metrics: none, workingDay: false })).toBe('off');
+    expect(isAdminAttendanceStatus('half_day')).toBe(true);
+    expect(isAdminAttendanceStatus('working')).toBe(false);
+  });
+
   it('reports a short completed IST session as checked out (present), not absent', () => {
     const tz = 'Asia/Kolkata';
     const checkIn = localDateTimeToUtc('2026-12-17', '18:20', tz);

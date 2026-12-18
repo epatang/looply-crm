@@ -230,6 +230,57 @@ export function isLateArrival(
   return metrics.lateMinutes > policy.gracePeriodMinutes;
 }
 
+/**
+ * Close time for a session left open on a previous local day: the configured
+ * shift end of that day, or one minute after check-in when the employee punched
+ * in after the shift ended (never spilling past that day's local midnight).
+ */
+export function staleSessionCloseTime(
+  checkIn: Date,
+  timeZone: string,
+  policy: Pick<AttendancePolicy, 'officeEndTime'>,
+): Date {
+  const dateKey = getLocalDateKey(checkIn, timeZone);
+  const shiftEnd = localDateTimeToUtc(dateKey, policy.officeEndTime, timeZone);
+  if (checkIn < shiftEnd) return shiftEnd;
+  const next = new Date(`${dateKey}T00:00:00.000Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  const dayEnd = localDateTimeToUtc(next.toISOString().slice(0, 10), '00:00', timeZone);
+  return new Date(Math.min(checkIn.getTime() + 60_000, dayEnd.getTime() - 1000));
+}
+
+export const ADMIN_ATTENDANCE_STATUSES = ['present', 'absent', 'half_day', 'on_leave', 'late'] as const;
+export type AdminAttendanceStatus = typeof ADMIN_ATTENDANCE_STATUSES[number];
+
+export function isAdminAttendanceStatus(value: unknown): value is AdminAttendanceStatus {
+  return typeof value === 'string' && (ADMIN_ATTENDANCE_STATUSES as readonly string[]).includes(value);
+}
+
+/**
+ * Single status shown in the admin panel: an admin override always wins; an
+ * open session is `working`; today's punches are present/late (the half-day
+ * rules only apply once the day is over); otherwise leave / absent / off.
+ */
+export function displayAttendanceStatus(input: {
+  override: string | null | undefined;
+  metrics: Pick<DailyAttendanceMetrics, 'firstCheckIn' | 'isOngoing' | 'lateMinutes' | 'status'>;
+  policy: Pick<AttendancePolicy, 'gracePeriodMinutes'>;
+  isToday: boolean;
+  onLeave: boolean;
+  workingDay: boolean;
+}): string {
+  const { override, metrics, policy, isToday, onLeave, workingDay } = input;
+  if (override) return override;
+  if (metrics.isOngoing) return 'working';
+  if (metrics.firstCheckIn) {
+    if (isToday) return isLateArrival(metrics, policy) ? 'late' : 'present';
+    if (metrics.status === 'late' || metrics.status === 'half_day' || metrics.status === 'absent') return metrics.status;
+    return 'present';
+  }
+  if (onLeave) return 'on_leave';
+  return workingDay ? 'absent' : 'off';
+}
+
 export function halfDayDeductionEquivalent(halfDayCount: number, halfDaysPerDeduction: number): number {
   if (halfDaysPerDeduction <= 0) throw new RangeError('Half-day conversion must be positive');
   return halfDayCount / halfDaysPerDeduction;

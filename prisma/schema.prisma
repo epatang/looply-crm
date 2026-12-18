@@ -915,6 +915,7 @@ model AttendanceRecord {
   checkOut  DateTime?
   totalHours Decimal? @db.Decimal(5, 2)
   status    String   @default("absent")
+  statusOverride String?
   lateMinutes Int    @default(0)
   earlyDepartureMinutes Int @default(0)
   overtimeMinutes Int @default(0)
