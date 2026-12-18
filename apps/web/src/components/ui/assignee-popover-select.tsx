@@ -63,6 +63,8 @@ export interface AssigneePopoverSelectProps {
   triggerClassName?: string;
   /** Narrow-column mode: single inline avatar + name + × pill, no role badge, no wrapping. */
   compact?: boolean;
+  /** Hide the label / auto-assign header bar (e.g. inside compact approval-stage cards). */
+  hideHeader?: boolean;
 }
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
@@ -80,6 +82,7 @@ export function AssigneePopoverSelect({
   meId,
   triggerClassName,
   compact = false,
+  hideHeader = false,
 }: AssigneePopoverSelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -158,6 +161,7 @@ export function AssigneePopoverSelect({
   return (
     <div ref={wrapRef}>
       {/* Header bar: label + auto-assign toggle */}
+      {!hideHeader && (
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-[13px] font-medium text-gray-600 dark:text-zinc-400">
           <UserIcon className="h-3.5 w-3.5 text-gray-400 dark:text-zinc-500" />
@@ -193,6 +197,7 @@ export function AssigneePopoverSelect({
           </button>
         )}
       </div>
+      )}
 
       {/* Trigger + anchored dropdown */}
       <div className="relative">
@@ -229,7 +234,7 @@ export function AssigneePopoverSelect({
                   >
                     <MemberAvatar m={m} size={compact ? 'h-5 w-5' : 'h-6 w-6'} />
                     <span className={cn('truncate text-[13px] font-semibold text-[#18181B] dark:text-[#FAFAFA]', compact ? 'min-w-0 whitespace-nowrap' : 'max-w-[140px]')}>{m.id === meId && !compact ? `Me — ${m.email || m.name}` : m.name}</span>
-                    {!compact && <span className="hidden rounded bg-[#e4e4e7] px-1.5 py-0.5 text-[11px] font-medium text-gray-600 dark:text-zinc-400 sm:inline">{m.role}</span>}
+                    {!compact && <span className="hidden shrink-0 whitespace-nowrap rounded bg-[#e4e4e7] px-1.5 py-0.5 text-[11px] font-medium text-gray-600 dark:text-zinc-400 sm:inline">{m.role}</span>}
                     <button
                       type="button"
                       aria-label={`Remove ${m.name}`}

@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Plus, Search, List, LayoutGrid, X, CalendarDays, MoreVertical, Eye, Pencil, Trash2, UserPlus, UserCheck, Send, Loader2, RotateCcw, CheckCircle2, Lock, Layers, ChevronDown, ListChecks, Globe, Play, Activity, ClipboardList, Clock, Zap, Paperclip, Tag, Link2, UploadCloud, GitBranch, Flag, FolderOpen, Building2, User, Users, Info, Check, StickyNote } from 'lucide-react';
+import { Plus, Search, List, LayoutGrid, X, CalendarDays, MoreVertical, Eye, Pencil, Trash2, UserPlus, UserCheck, Send, Loader2, RotateCcw, CheckCircle2, Lock, Layers, ChevronDown, ListChecks, Globe, Play, Activity, ClipboardList, Clock, Zap, Paperclip, Tag, Link2, UploadCloud, GitBranch, Flag, FolderOpen, Building2, Info, StickyNote } from 'lucide-react';
 import api from '@/lib/api-client';
 import { Card, CardContent } from '@/components/ui/card';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
@@ -163,7 +163,7 @@ function TasksPageInner() {
     searchParams.get('approval') === 'toApprove' ? 'toApprove' : searchParams.get('approval') === 'raised' ? 'raised' : 'all';
   const [formError, setFormError] = useState('');
   const [catChoice, setCatChoice] = useState('');
-  const [advOpen, setAdvOpen] = useState(true);
+  const [advOpen, setAdvOpen] = useState(false);
   const [advTab, setAdvTab] = useState<'workflow' | 'details' | 'subtasks' | 'dependencies' | 'access'>('details');
   const [attachFiles, setAttachFiles] = useState<File[]>([]);
   const [tagDraft, setTagDraft] = useState('');
@@ -332,7 +332,7 @@ function TasksPageInner() {
     setForm({ ...emptyForm, assigneeIds: [], approverId: '', approvalChain: false });
     setApprovalFlow('admin');
     approverTouched.current = false;
-    setAdvOpen(true);
+    setAdvOpen(false);
     setAdvTab('details');
     setCatChoice(''); setCustomCategory(''); setFormError('');
     setSubtasks([]);
@@ -365,7 +365,7 @@ function TasksPageInner() {
     });
     setApprovalFlow(task.approvalChain ? 'multi' : task.requiresApproval ? 'admin' : 'none');
     approverTouched.current = true;
-    setAdvOpen(true);
+    setAdvOpen(false);
     setAdvTab('details');
     setWorkflowChoice(task.clientVisible ? 'client' : task.requiresApproval ? 'review' : 'standard');
     const cat = task.category ?? '';
@@ -942,7 +942,7 @@ function TasksPageInner() {
               </div>
             )}
           </div>
-          <Button onClick={() => { setEditing(null); setForm({ ...emptyForm, assigneeIds: [], isSelfTask: false, approverId: '', approvalChain: false }); setApprovalFlow('admin'); approverTouched.current = false; setAdvOpen(true); setAdvTab('details'); setWorkflowChoice('standard'); setCatChoice(''); setCustomCategory(''); setFormError(''); saveTask.reset(); setShowCreate(true); }} className="h-8 whitespace-nowrap rounded-xl border-0 bg-emerald-600 px-2.5 text-xs font-semibold text-white shadow-md shadow-emerald-600/25 transition hover:bg-emerald-700 btn-micro sm:px-4">
+          <Button onClick={() => { setEditing(null); setForm({ ...emptyForm, assigneeIds: [], isSelfTask: false, approverId: '', approvalChain: false }); setApprovalFlow('admin'); approverTouched.current = false; setAdvOpen(false); setAdvTab('details'); setWorkflowChoice('standard'); setCatChoice(''); setCustomCategory(''); setFormError(''); saveTask.reset(); setShowCreate(true); }} className="h-8 whitespace-nowrap rounded-xl border-0 bg-emerald-600 px-2.5 text-xs font-semibold text-white shadow-md shadow-emerald-600/25 transition hover:bg-emerald-700 btn-micro sm:px-4">
             <Plus className="mr-1 h-4 w-4" /> Create Task
           </Button>
         </div>
@@ -1477,7 +1477,7 @@ function TasksPageInner() {
                     onClick={() => setAdvOpen((o) => !o)}
                     className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap text-sm font-bold text-[#0D9468] dark:text-emerald-400"
                   >
-                    <Check className="h-4 w-4 shrink-0" />
+                    <ChevronDown className={`h-4 w-4 shrink-0 transition-transform duration-200 ${advOpen ? '' : '-rotate-90'}`} />
                     Advanced Options
                   </button>
                   {advOpen && (
@@ -1573,53 +1573,45 @@ function TasksPageInner() {
                                 {approvalFlow === 'none' ? (
                                   <p className="rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2.5 text-[12px] text-slate-500 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-400">No approval required — the task moves straight to completion.</p>
                                 ) : (
-                                  <div className="space-y-2">
-                                    <div className="flex items-start gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-3 dark:border-emerald-500/25 dark:bg-emerald-500/5">
-                                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-[11px] font-extrabold text-white">1</span>
-                                      <div className="min-w-0 flex-1">
-                                        <p className="flex items-center gap-1.5 text-[12px] font-bold text-gray-800 dark:text-zinc-200">
-                                          <User className="h-3.5 w-3.5 text-slate-400" />
-                                          {approvalFlow === 'admin' ? 'Manager Approval' : 'Strategist Review'}
-                                        </p>
-                                        <div className="mt-1.5">
-                                          <AssigneePopoverSelect
-                                            label=""
-                                            placeholder={approvalFlow === 'admin' ? 'Manager (default)' : 'Select approver...'}
-                                            members={memberDirectory.filter((u: any) => u.isActive !== false)}
-                                            selectedIds={form.approverId ? [form.approverId] : []}
-                                            onChange={(ids) => { approverTouched.current = true; setForm({ ...form, approverId: ids[0] ?? '' }); }}
-                                            multiple={false}
-                                            triggerClassName="h-10 min-h-10"
-                                          />
-                                        </div>
+                                  <div className="space-y-2.5">
+                                    <div className="space-y-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-3 dark:border-emerald-500/25 dark:bg-emerald-500/5">
+                                      <div className="flex items-center gap-2.5">
+                                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0D9468] text-xs font-bold text-white">1</span>
+                                        <p className="text-sm font-semibold text-slate-900 dark:text-zinc-100">{approvalFlow === 'admin' ? 'Manager Approval' : 'Strategist Review'}</p>
                                       </div>
+                                      <AssigneePopoverSelect
+                                        hideHeader
+                                        placeholder={approvalFlow === 'admin' ? 'Manager (default)' : 'Select approver...'}
+                                        members={memberDirectory.filter((u: any) => u.isActive !== false)}
+                                        selectedIds={form.approverId ? [form.approverId] : []}
+                                        onChange={(ids) => { approverTouched.current = true; setForm({ ...form, approverId: ids[0] ?? '' }); }}
+                                        multiple={false}
+                                        triggerClassName="h-10 min-h-10 rounded-lg px-2.5"
+                                      />
                                     </div>
                                     {approvalFlow === 'multi' && (
-                                      <div className="flex items-start gap-3 rounded-xl border border-violet-200/80 bg-violet-50/50 p-3 dark:border-violet-500/25 dark:bg-violet-500/5">
-                                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-500 text-[11px] font-extrabold text-white">2</span>
-                                        <div className="min-w-0 flex-1">
-                                          <p className="flex items-center gap-1.5 text-[12px] font-bold text-gray-800 dark:text-zinc-200">
-                                            <Users className="h-3.5 w-3.5 text-slate-400" />
-                                            Client Approval
-                                          </p>
-                                          <select
-                                            value={form.clientApprovalRequired ? 'client' : 'internal'}
-                                            onChange={(e) => setForm({ ...form, clientApprovalRequired: e.target.value === 'client' })}
-                                            className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
-                                          >
-                                            <option value="client">Client (Project)</option>
-                                            <option value="internal">Internal Team</option>
-                                          </select>
+                                      <div className="space-y-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-3 dark:border-emerald-500/25 dark:bg-emerald-500/5">
+                                        <div className="flex items-center gap-2.5">
+                                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0D9468] text-xs font-bold text-white">2</span>
+                                          <p className="text-sm font-semibold text-slate-900 dark:text-zinc-100">Client Approval</p>
+                                          <button type="button" onClick={() => applyApprovalFlow('admin')} className="ml-auto rounded-md p-1 text-slate-400 transition hover:bg-white hover:text-rose-500 dark:hover:bg-zinc-800" aria-label="Remove stage">
+                                            <X className="h-3.5 w-3.5" />
+                                          </button>
                                         </div>
-                                        <button type="button" onClick={() => applyApprovalFlow('admin')} className="rounded-md p-1 text-slate-400 transition hover:bg-white hover:text-rose-500 dark:hover:bg-zinc-800" aria-label="Remove stage">
-                                          <X className="h-3.5 w-3.5" />
-                                        </button>
+                                        <select
+                                          value={form.clientApprovalRequired ? 'client' : 'internal'}
+                                          onChange={(e) => setForm({ ...form, clientApprovalRequired: e.target.value === 'client' })}
+                                          className="h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                                        >
+                                          <option value="client">Client (Project)</option>
+                                          <option value="internal">Internal Team</option>
+                                        </select>
                                       </div>
                                     )}
                                     <button
                                       type="button"
                                       onClick={() => { if (approvalFlow !== 'multi') applyApprovalFlow('multi'); }}
-                                      className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#0D9468] transition hover:bg-emerald-500/10 dark:text-emerald-400"
+                                      className="mt-2 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#0D9468] transition hover:bg-emerald-500/10 dark:text-emerald-400"
                                     >
                                       <Plus className="h-3.5 w-3.5" /> Add Approval Stage
                                     </button>
