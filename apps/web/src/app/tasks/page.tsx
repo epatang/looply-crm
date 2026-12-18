@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Plus, Search, List, LayoutGrid, X, CalendarDays, MoreVertical, Eye, Pencil, Trash2, UserPlus, UserCheck, Send, Loader2, RotateCcw, CheckCircle2, Lock, Layers, ChevronDown, ListChecks, Globe, Play, Activity, ClipboardList, Clock, Zap, Paperclip, Tag, Link2, UploadCloud, GitBranch, Flag, FolderOpen, Building2, User, StickyNote } from 'lucide-react';
+import { Plus, Search, List, LayoutGrid, X, CalendarDays, MoreVertical, Eye, Pencil, Trash2, UserPlus, UserCheck, Send, Loader2, RotateCcw, CheckCircle2, Lock, Layers, ChevronDown, ListChecks, Globe, Play, Activity, ClipboardList, Clock, Zap, Paperclip, Tag, Link2, UploadCloud, GitBranch, Flag, FolderOpen, Building2, User, Users, Info, Check, StickyNote } from 'lucide-react';
 import api from '@/lib/api-client';
 import { Card, CardContent } from '@/components/ui/card';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
@@ -1364,9 +1364,9 @@ function TasksPageInner() {
                     <button
                       type="button"
                       onClick={() => !form.isIndividual && toggleIndividual()}
-                      className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-left transition ${form.isIndividual ? 'border-[1.5px] border-purple-500 bg-purple-50 dark:border-purple-500 dark:bg-purple-950/30' : 'border border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900'}`}
+                      className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-left transition ${form.isIndividual ? 'border-[1.5px] border-[#0D9468] bg-[#ECFDF5] dark:border-emerald-500 dark:bg-emerald-950/40' : 'border border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900'}`}
                     >
-                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${form.isIndividual ? 'bg-purple-100 text-purple-600 dark:bg-purple-500/20 dark:text-purple-300' : 'bg-slate-100 text-slate-700 dark:bg-zinc-800 dark:text-zinc-300'}`}>
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${form.isIndividual ? 'bg-emerald-100 text-[#0D9468] dark:bg-emerald-500/20 dark:text-emerald-400' : 'bg-slate-100 text-slate-700 dark:bg-zinc-800 dark:text-zinc-300'}`}>
                         <Lock className="h-[18px] w-[18px]" />
                       </span>
                       <span>
@@ -1475,9 +1475,9 @@ function TasksPageInner() {
                   <button
                     type="button"
                     onClick={() => setAdvOpen((o) => !o)}
-                    className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-[#0D9468] dark:text-emerald-400"
+                    className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap text-sm font-bold text-[#0D9468] dark:text-emerald-400"
                   >
-                    <ChevronDown className={`h-4 w-4 shrink-0 transition-transform duration-200 ${advOpen ? '' : '-rotate-90'}`} />
+                    <Check className="h-4 w-4 shrink-0" />
                     Advanced Options
                   </button>
                   {advOpen && (
@@ -1502,18 +1502,20 @@ function TasksPageInner() {
                       </div>
                       <div className="space-y-3.5 pt-3">
                         {advTab === 'workflow' && (
-                          <div className="grid grid-cols-1 gap-4">
-                            {/* Left — workflow type + stage preview */}
-                            <div className="space-y-3">
+                          <div className="space-y-3.5">
+                            {/* Top row — Workflow Type & Approval Flow */}
+                            <div className="grid grid-cols-2 gap-3.5">
                               <div>
-                                <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-zinc-500">Workflow Type *</label>
+                                <label className="mb-1.5 flex h-5 items-center gap-1.5 text-sm font-medium text-gray-700 dark:text-zinc-300">
+                                  Workflow Type <span className="text-rose-500">*</span>
+                                </label>
                                 <select
                                   value={form.taskType}
                                   onChange={(e) => setForm({ ...form, taskType: e.target.value })}
-                                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                                  className="h-10 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
                                 >
                                   <option value="general">General Task</option>
-                                  <option value="manager_reviewed">Manager-Reviewed</option>
+                                  <option value="manager_reviewed">Manager-Reviewed Task</option>
                                   <option value="creative">Creative Task</option>
                                   <option value="social">Social Media Posting</option>
                                   <option value="research">Research Task</option>
@@ -1521,96 +1523,111 @@ function TasksPageInner() {
                                   <option value="operations">Operations Task</option>
                                   <option value="client_deliverable">Client Deliverable</option>
                                 </select>
+                                {['creative', 'social', 'client_deliverable'].includes(form.taskType) && (
+                                  <label className="mt-2 flex items-center gap-2.5 cursor-pointer">
+                                    <input type="checkbox" checked={form.clientApprovalRequired} onChange={(e) => setForm({ ...form, clientApprovalRequired: e.target.checked })} className="h-4 w-4 rounded border-gray-300 text-emerald-600 dark:text-emerald-400" />
+                                    <span className="text-sm text-gray-700 dark:text-zinc-300">Client Approval Required</span>
+                                  </label>
+                                )}
                               </div>
-                              {['creative', 'social', 'client_deliverable'].includes(form.taskType) && (
-                                <label className="flex items-center gap-2.5 cursor-pointer">
-                                  <input type="checkbox" checked={form.clientApprovalRequired} onChange={(e) => setForm({ ...form, clientApprovalRequired: e.target.checked })} className="h-4 w-4 rounded border-gray-300 text-emerald-600 dark:text-emerald-400" />
-                                  <span className="text-sm text-gray-700 dark:text-zinc-300">Client Approval Required</span>
+                              <div>
+                                <label className="mb-1.5 flex h-5 items-center gap-1.5 text-sm font-medium text-gray-700 dark:text-zinc-300">
+                                  Approval Flow <span className="text-rose-500">*</span>
+                                  <Info className="h-3.5 w-3.5 text-slate-400" />
                                 </label>
-                              )}
-                              <div>
-                                <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-zinc-500">Workflow Stages (Preview)</label>
-                                <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
-                                  <div className="flex flex-wrap items-center gap-1.5">
-                                    <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-zinc-700 dark:text-zinc-300">To Do</span>
-                                    {(TASK_WORKFLOWS[form.taskType] ?? TASK_WORKFLOWS.general).steps.map((s) => (
-                                      <span key={s.key} className="flex items-center gap-1.5">
-                                        <span className="text-slate-300 dark:text-zinc-600">→</span>
-                                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${s.client ? 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300' : s.final ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300'}`}>{s.label}</span>
-                                      </span>
-                                    ))}
-                                    {approvalFlow === 'multi' && !((TASK_WORKFLOWS[form.taskType] ?? TASK_WORKFLOWS.general).steps.some((s) => s.key === 'admin_review')) && (
-                                      <span className="flex items-center gap-1.5">
-                                        <span className="text-slate-300 dark:text-zinc-600">→</span>
-                                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">Admin Review</span>
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                            {/* Right — approval flow + stages */}
-                            <div className="space-y-3">
-                              <div>
-                                <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-zinc-500">Approval Flow *</label>
                                 <select
                                   value={approvalFlow}
                                   onChange={(e) => applyApprovalFlow(e.target.value as typeof approvalFlow)}
-                                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                                  className="h-10 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
                                 >
-                                  <option value="none">No Approval Required</option>
-                                  <option value="admin">Admin Approval (Default)</option>
                                   <option value="custom">Custom (Specific Approver)</option>
+                                  <option value="none">No Approval Required</option>
+                                  <option value="admin">Manager Approval</option>
                                   <option value="multi">Multi-Stage Approval</option>
                                 </select>
                               </div>
-                              {approvalFlow === 'none' ? (
-                                <p className="rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2.5 text-[12px] text-slate-500 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-400">No approval required — the task moves straight to completion.</p>
-                              ) : (
-                                <div className="space-y-2">
-                                  <div className="flex items-start gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-3 dark:border-emerald-500/25 dark:bg-emerald-500/5">
-                                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-[11px] font-extrabold text-white">1</span>
-                                    <div className="min-w-0 flex-1">
-                                      <p className="text-[12px] font-bold text-gray-800 dark:text-zinc-200">
-                                        {approvalFlow === 'admin' ? 'Admin Approval' : approvalFlow === 'custom' ? 'Custom Approval' : 'Stage 1 · Approval'}
-                                      </p>
-                                      <div className="mt-1.5">
-                                        <AssigneePopoverSelect
-                                          label=""
-                                          placeholder={approvalFlow === 'admin' ? 'Admin (default)' : 'Select approver...'}
-                                          members={memberDirectory.filter((u: any) => u.isActive !== false)}
-                                          selectedIds={form.approverId ? [form.approverId] : []}
-                                          onChange={(ids) => { approverTouched.current = true; setForm({ ...form, approverId: ids[0] ?? '' }); }}
-                                          multiple={false}
-                                          triggerClassName="h-10 min-h-10"
-                                        />
-                                      </div>
-                                    </div>
-                                  </div>
-                                  {approvalFlow === 'multi' && (
-                                    <div className="flex items-start gap-3 rounded-xl border border-amber-200/80 bg-amber-50/50 p-3 dark:border-amber-500/25 dark:bg-amber-500/5">
-                                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-500 text-[11px] font-extrabold text-white">2</span>
-                                      <div className="min-w-0 flex-1">
-                                        <p className="text-[12px] font-bold text-gray-800 dark:text-zinc-200">Sequential Admin Review</p>
-                                        <p className="mt-0.5 text-[11px] text-slate-500 dark:text-zinc-400">Adds an Admin Review step to the workflow pipeline after stage 1.</p>
-                                      </div>
-                                      <button type="button" onClick={() => applyApprovalFlow('admin')} className="rounded-md p-1 text-slate-400 transition hover:bg-white hover:text-rose-500 dark:hover:bg-zinc-800" aria-label="Remove stage">
-                                        <X className="h-3.5 w-3.5" />
-                                      </button>
-                                    </div>
+                            </div>
+
+                            {/* Bottom row — stage preview + approval stage list */}
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <label className="mb-1.5 block text-[13px] font-medium text-gray-700 dark:text-zinc-300">Workflow Stages (Preview)</label>
+                                <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
+                                  <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-zinc-700 dark:text-zinc-300">To Do</span>
+                                  {(TASK_WORKFLOWS[form.taskType] ?? TASK_WORKFLOWS.general).steps.map((s) => (
+                                    <span key={s.key} className="flex items-center gap-1.5">
+                                      <span className="text-slate-300 dark:text-zinc-600">→</span>
+                                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${s.final ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : s.client ? 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300' : s.key === 'work' ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300' : /review|submit/i.test(s.label) ? 'bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300' : 'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300'}`}>{s.label}</span>
+                                    </span>
+                                  ))}
+                                  {approvalFlow === 'multi' && !((TASK_WORKFLOWS[form.taskType] ?? TASK_WORKFLOWS.general).steps.some((s) => s.key === 'admin_review')) && (
+                                    <span className="flex items-center gap-1.5">
+                                      <span className="text-slate-300 dark:text-zinc-600">→</span>
+                                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">Strategist Review</span>
+                                    </span>
                                   )}
-                                  {approvalFlow !== 'multi' && (
+                                </div>
+                              </div>
+                              <div>
+                                <label className="mb-1.5 block text-[13px] font-medium text-gray-700 dark:text-zinc-300">Approval Stages</label>
+                                {approvalFlow === 'none' ? (
+                                  <p className="rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2.5 text-[12px] text-slate-500 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-400">No approval required — the task moves straight to completion.</p>
+                                ) : (
+                                  <div className="space-y-2">
+                                    <div className="flex items-start gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-3 dark:border-emerald-500/25 dark:bg-emerald-500/5">
+                                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-[11px] font-extrabold text-white">1</span>
+                                      <div className="min-w-0 flex-1">
+                                        <p className="flex items-center gap-1.5 text-[12px] font-bold text-gray-800 dark:text-zinc-200">
+                                          <User className="h-3.5 w-3.5 text-slate-400" />
+                                          {approvalFlow === 'admin' ? 'Manager Approval' : 'Strategist Review'}
+                                        </p>
+                                        <div className="mt-1.5">
+                                          <AssigneePopoverSelect
+                                            label=""
+                                            placeholder={approvalFlow === 'admin' ? 'Manager (default)' : 'Select approver...'}
+                                            members={memberDirectory.filter((u: any) => u.isActive !== false)}
+                                            selectedIds={form.approverId ? [form.approverId] : []}
+                                            onChange={(ids) => { approverTouched.current = true; setForm({ ...form, approverId: ids[0] ?? '' }); }}
+                                            multiple={false}
+                                            triggerClassName="h-10 min-h-10"
+                                          />
+                                        </div>
+                                      </div>
+                                    </div>
+                                    {approvalFlow === 'multi' && (
+                                      <div className="flex items-start gap-3 rounded-xl border border-violet-200/80 bg-violet-50/50 p-3 dark:border-violet-500/25 dark:bg-violet-500/5">
+                                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-500 text-[11px] font-extrabold text-white">2</span>
+                                        <div className="min-w-0 flex-1">
+                                          <p className="flex items-center gap-1.5 text-[12px] font-bold text-gray-800 dark:text-zinc-200">
+                                            <Users className="h-3.5 w-3.5 text-slate-400" />
+                                            Client Approval
+                                          </p>
+                                          <select
+                                            value={form.clientApprovalRequired ? 'client' : 'internal'}
+                                            onChange={(e) => setForm({ ...form, clientApprovalRequired: e.target.value === 'client' })}
+                                            className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                                          >
+                                            <option value="client">Client (Project)</option>
+                                            <option value="internal">Internal Team</option>
+                                          </select>
+                                        </div>
+                                        <button type="button" onClick={() => applyApprovalFlow('admin')} className="rounded-md p-1 text-slate-400 transition hover:bg-white hover:text-rose-500 dark:hover:bg-zinc-800" aria-label="Remove stage">
+                                          <X className="h-3.5 w-3.5" />
+                                        </button>
+                                      </div>
+                                    )}
                                     <button
                                       type="button"
-                                      onClick={() => applyApprovalFlow('multi')}
-                                      className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-emerald-600 transition hover:bg-emerald-500/10 dark:text-emerald-400"
+                                      onClick={() => { if (approvalFlow !== 'multi') applyApprovalFlow('multi'); }}
+                                      className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#0D9468] transition hover:bg-emerald-500/10 dark:text-emerald-400"
                                     >
                                       <Plus className="h-3.5 w-3.5" /> Add Approval Stage
                                     </button>
-                                  )}
-                                </div>
-                              )}
+                                  </div>
+                                )}
+                              </div>
                             </div>
+
                             <div>
                               <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-zinc-500">Workflow template</label>
                               <select
@@ -1709,6 +1726,35 @@ function TasksPageInner() {
                                 </div>
                               </div>
                             )}
+                            <div>
+                              <label className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-gray-700 dark:text-zinc-300"><Paperclip className="h-3.5 w-3.5 text-slate-400" /> Attachments</label>
+                              <label
+                                onDragOver={(e) => e.preventDefault()}
+                                onDrop={(e) => { e.preventDefault(); setAttachFiles((f) => [...f, ...Array.from(e.dataTransfer.files)]); }}
+                                className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-[1.5px] border-dashed border-slate-300 bg-slate-50/50 p-4 text-center transition-colors hover:border-[#0D9468] dark:border-slate-700 dark:bg-slate-800/30"
+                              >
+                                <UploadCloud className="h-6 w-6 text-slate-400" />
+                                <p className="mt-1.5 text-[13px] text-slate-600 dark:text-zinc-300">Drag &amp; drop files here or <span className="font-bold text-[#0D9468]">Browse</span></p>
+                                <p className="mt-0.5 text-[11px] text-slate-400 dark:text-zinc-500">Supports PDF, DOC, XLS, PPT, JPG, PNG (Max 25 MB per file)</p>
+                                <input type="file" multiple className="hidden" onChange={(e) => { if (e.target.files) setAttachFiles((f) => [...f, ...Array.from(e.target.files!)]); e.target.value = ''; }} />
+                              </label>
+                              {attachFiles.length > 0 && (
+                                <div className="mt-2 space-y-1">
+                                  {attachFiles.map((f, i) => (
+                                    <div key={`${f.name}-${i}`} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] dark:border-zinc-700 dark:bg-zinc-900">
+                                      <Paperclip className="h-3 w-3 shrink-0 text-slate-400" />
+                                      <span className="min-w-0 flex-1 truncate text-slate-700 dark:text-zinc-200">{f.name}</span>
+                                      <span className="shrink-0 text-[10px] text-slate-400">{(f.size / 1024).toFixed(0)} KB</span>
+                                      <button type="button" onClick={() => setAttachFiles((fs) => fs.filter((_, j) => j !== i))} className="text-slate-400 hover:text-rose-500"><X className="h-3.5 w-3.5" /></button>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                            <div>
+                              <label className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-gray-700 dark:text-zinc-300"><StickyNote className="h-3.5 w-3.5 text-slate-400" /> Notes (Internal)</label>
+                              <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Add internal notes (visible to your team only)..." rows={2} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100 dark:placeholder:text-zinc-500" />
+                            </div>
                           </div>
                         )}
 
@@ -1767,36 +1813,6 @@ function TasksPageInner() {
                   )}
                 </div>
 
-                {/* Attachments dropzone + Internal Notes — always visible */}
-                <div>
-                  <label className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-gray-700 dark:text-zinc-300"><Paperclip className="h-3.5 w-3.5 text-slate-400" /> Attachments</label>
-                  <label
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={(e) => { e.preventDefault(); setAttachFiles((f) => [...f, ...Array.from(e.dataTransfer.files)]); }}
-                    className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-[1.5px] border-dashed border-slate-300 bg-slate-50/50 p-4 text-center transition-colors hover:border-[#0D9468] dark:border-slate-700 dark:bg-slate-800/30"
-                  >
-                    <UploadCloud className="h-6 w-6 text-slate-400" />
-                    <p className="mt-1.5 text-[13px] text-slate-600 dark:text-zinc-300">Drag &amp; drop files here or <span className="font-bold text-[#0D9468]">Browse</span></p>
-                    <p className="mt-0.5 text-[11px] text-slate-400 dark:text-zinc-500">Supports PDF, DOC, XLS, PPT, JPG, PNG (Max 25 MB per file)</p>
-                    <input type="file" multiple className="hidden" onChange={(e) => { if (e.target.files) setAttachFiles((f) => [...f, ...Array.from(e.target.files!)]); e.target.value = ''; }} />
-                  </label>
-                  {attachFiles.length > 0 && (
-                    <div className="mt-2 space-y-1">
-                      {attachFiles.map((f, i) => (
-                        <div key={`${f.name}-${i}`} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] dark:border-zinc-700 dark:bg-zinc-900">
-                          <Paperclip className="h-3 w-3 shrink-0 text-slate-400" />
-                          <span className="min-w-0 flex-1 truncate text-slate-700 dark:text-zinc-200">{f.name}</span>
-                          <span className="shrink-0 text-[10px] text-slate-400">{(f.size / 1024).toFixed(0)} KB</span>
-                          <button type="button" onClick={() => setAttachFiles((fs) => fs.filter((_, j) => j !== i))} className="text-slate-400 hover:text-rose-500"><X className="h-3.5 w-3.5" /></button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <div>
-                  <label className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-gray-700 dark:text-zinc-300"><StickyNote className="h-3.5 w-3.5 text-slate-400" /> Notes (Internal)</label>
-                  <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Add internal notes (visible to your team only)..." rows={2} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100 dark:placeholder:text-zinc-500" />
-                </div>
                 </div>
                 <div className="shrink-0 space-y-2 border-t border-slate-100 bg-white px-6 py-4 dark:border-slate-800 dark:bg-slate-900">
                   <div className="grid grid-cols-2 gap-3.5">
