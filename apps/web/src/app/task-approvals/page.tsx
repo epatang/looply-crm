@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } 
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Clock, Download, ExternalLink, FileText, Filter, Image as ImageIcon, Link2, Loader2, PlusCircle, RotateCcw, X,
+  Bell, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Clock, Download, ExternalLink, FileText, Filter, Image as ImageIcon, Link2, Loader2, MessageSquare, PlusCircle, RotateCcw, Send, X,
 } from 'lucide-react';
 import api from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
@@ -80,13 +80,15 @@ function isImage(f: any) { return (f.mimeType ?? '').startsWith('image/'); }
 function isVideo(f: any) { return (f.mimeType ?? '').startsWith('video/'); }
 
 export default function TaskApprovalsPage() {
-  const { role, hasRole } = useAuth();
+  const { role, hasRole, user } = useAuth();
   const canReview = isManager(role) || hasRole('Strategist');
+  const meName = user ? (fullName(user as any) !== '—' ? fullName(user as any) : ((user as any).email ?? 'Reviewer')) : 'Reviewer';
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<TabKey>('pending');
   const [projectFilter, setProjectFilter] = useState('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [remarks, setRemarks] = useState('');
+  const [commentDraft, setCommentDraft] = useState('');
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [page, setPage] = useState(1);
   const [error, setError] = useState('');
@@ -166,6 +168,9 @@ export default function TaskApprovalsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filtered]);
 
+  // Clear the comment draft whenever a different task is inspected
+  useEffect(() => { setCommentDraft(''); }, [selectedId]);
+
   const selectedRow = useMemo(() => tasks.find((t) => t.id === selectedId) ?? null, [tasks, selectedId]);
 
   // Full detail (comments + attachments) for the inspector panel
@@ -187,12 +192,42 @@ export default function TaskApprovalsPage() {
       invalidate();
       setRemarks('');
       setError('');
-      // Advance selection to the next pending task
+      // Advance selection to the next pending task (pending tab only — other
+      // tabs let the selection effect re-pick inside the active pool)
+      if (tab !== 'pending') return;
       const idx = pools.pending.findIndex((t) => t.id === vars.id);
       const next = pools.pending[idx + 1] ?? pools.pending.filter((t) => t.id !== vars.id)[0];
       setSelectedId(next?.id ?? null);
     },
     onError: (e: any) => setError(e?.response?.data?.message ?? 'Action failed'),
+  });
+
+  // Inline comment composer — posts to the existing task comments API
+  const postComment = useMutation({
+    mutationFn: (content: string) => api.post(`/tasks/${selectedId}/comments`, { content }).then((r) => r.data),
+    onSuccess: () => {
+      invalidate();
+      setCommentDraft('');
+      setError('');
+    },
+    onError: (e: any) => setError(e?.response?.data?.message ?? 'Failed to post update'),
+  });
+
+  // "Request Update" — pings every assignee via the existing workflow 'revision'
+  // action (logs a task comment + sends the changes_requested notification).
+  const requestUpdate = useMutation({
+    mutationFn: () => {
+      const extra = commentDraft.trim();
+      const note = `Update requested by ${meName}${extra ? `: ${extra}` : ' — please share an update on the requested changes.'}`;
+      return api.post(`/tasks/${selectedId}/workflow-step`, { action: 'revision', note }).then((r) => r.data);
+    },
+    onSuccess: () => {
+      invalidate();
+      setCommentDraft('');
+      setRemarks('');
+      setError('');
+    },
+    onError: (e: any) => setError(e?.response?.data?.message ?? 'Failed to request update'),
   });
 
   const requestChanges = () => {
@@ -262,8 +297,15 @@ export default function TaskApprovalsPage() {
     setRemarks,
     remarksRef,
     canReview: canReview && tab === 'pending',
+    canAct: canReview,
     busy: decide.isPending,
     error,
+    commentDraft,
+    setCommentDraft,
+    commentBusy: postComment.isPending,
+    updateBusy: requestUpdate.isPending,
+    onPostComment: (c: string) => { if (c.trim() && selectedId) postComment.mutate(c.trim()); },
+    onRequestUpdate: () => { if (selectedId) requestUpdate.mutate(); },
     onApprove: approve,
     onRequestChanges: requestChanges,
     onCancel: () => { setRemarks(''); setError(''); setSelectedId(null); },
@@ -526,7 +568,8 @@ export default function TaskApprovalsPage() {
 }
 
 function TaskDetailsPanel({
-  task, loading, remarks, setRemarks, remarksRef, canReview, busy, error,
+  task, loading, remarks, setRemarks, remarksRef, canReview, canAct, busy, error,
+  commentDraft, setCommentDraft, commentBusy, updateBusy, onPostComment, onRequestUpdate,
   onApprove, onRequestChanges, onCancel, onOpenFull, onClose, onPreview, mobile,
 }: {
   task: any;
@@ -535,8 +578,16 @@ function TaskDetailsPanel({
   setRemarks: (v: string) => void;
   remarksRef: RefObject<HTMLTextAreaElement | null>;
   canReview: boolean;
+  /** Role-level reviewer permission — enables quick actions + comment composer on every tab. */
+  canAct: boolean;
   busy: boolean;
   error: string;
+  commentDraft: string;
+  setCommentDraft: (v: string) => void;
+  commentBusy: boolean;
+  updateBusy: boolean;
+  onPostComment: (content: string) => void;
+  onRequestUpdate: () => void;
   onApprove: () => void;
   onRequestChanges: () => void;
   onCancel: () => void;
@@ -550,6 +601,11 @@ function TaskDetailsPanel({
   const attCount = attachments.length + (deliverableUrl ? 1 : 0);
   const assignee = task?.assignees?.[0]?.user ?? task?.createdBy ?? null;
   const closed = DONE_STATUSES.includes(task?.status) || task?.status === 'cancelled';
+  // Comments arrive newest-first from the API — show oldest→newest like a feed
+  const comments: any[] = [...(task?.comments ?? [])].reverse();
+  // Quick action row shows wherever the full pending-decision bar is hidden
+  // (Changes Required / read-only tabs) but the task is still open.
+  const showQuickActions = canAct && !closed && !canReview;
 
   if (!task) {
     return (
@@ -622,11 +678,41 @@ function TaskDetailsPanel({
           )}
         </div>
 
+        {/* Quick actions — Request Update / Approve / Open Full Task (non-pending tabs) */}
+        {showQuickActions && (
+          <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
+            <button
+              type="button"
+              onClick={onRequestUpdate}
+              disabled={updateBusy}
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-[12.5px] font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            >
+              {updateBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Bell className="h-3.5 w-3.5" />} Request Update
+            </button>
+            <button
+              type="button"
+              onClick={onApprove}
+              disabled={busy || updateBusy}
+              className="flex items-center justify-center gap-1.5 rounded-lg bg-[#0D9468] px-3 py-2 text-[12.5px] font-semibold text-white transition hover:bg-[#0A7A55] active:scale-[0.98] disabled:opacity-50"
+            >
+              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Approve
+            </button>
+            <button
+              type="button"
+              onClick={onOpenFull}
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[12.5px] font-medium text-slate-600 transition hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              title="Open full task"
+            >
+              <ExternalLink className="h-3.5 w-3.5" /> Open Full Task
+            </button>
+          </div>
+        )}
+
         {/* Submission / attachments */}
         <div>
           <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Submission / Attachments ({attCount})</p>
           {attCount === 0 ? (
-            <p className="rounded-lg border border-dashed border-slate-200 px-3 py-3 text-center text-[11.5px] text-gray-400 dark:border-zinc-700 dark:text-zinc-500">No attachments submitted</p>
+            <p className="rounded-lg border border-dashed border-slate-200 px-3 py-3 text-center text-[11.5px] text-gray-400 dark:border-zinc-700 dark:text-zinc-500">No attachments submitted yet — ask assignee to upload revised deliverable.</p>
           ) : (
             <div className="space-y-1.5">
               {deliverableUrl && (
@@ -667,6 +753,51 @@ function TaskDetailsPanel({
                   </button>
                 );
               })}
+            </div>
+          )}
+        </div>
+
+        {/* Updates & revision comments feed */}
+        <div>
+          <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+            <MessageSquare className="h-3 w-3" /> Updates &amp; Revision Comments ({comments.length})
+          </p>
+          {comments.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-slate-200 px-3 py-3 text-center text-[11.5px] text-gray-400 dark:border-zinc-700 dark:text-zinc-500">No updates yet — comments and revision feedback will appear here.</p>
+          ) : (
+            <div className="space-y-2.5">
+              {comments.map((c: any) => (
+                <div key={c.id} className="flex items-start gap-2">
+                  <UserAvatar user={c.user} size="xs" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-baseline gap-x-1.5">
+                      <span className="text-[12px] font-semibold text-gray-800 dark:text-zinc-200">{c.user ? fullName(c.user) : 'System'}</span>
+                      <span className="text-[10px] text-gray-400 dark:text-zinc-500">{c.createdAt ? `${fmtDate(c.createdAt)}, ${fmtTime(c.createdAt)}` : ''}</span>
+                    </div>
+                    <p className="mt-0.5 whitespace-pre-wrap text-[12.5px] leading-relaxed text-gray-600 dark:text-zinc-300">{c.content}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {canAct && (
+            <div className="mt-2.5 flex items-end gap-2">
+              <textarea
+                rows={2}
+                value={commentDraft}
+                onChange={(e) => setCommentDraft(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); onPostComment(commentDraft); } }}
+                placeholder="Ask for an update or leave feedback..."
+                className="min-w-0 flex-1 resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-[12.5px] outline-none transition focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-indigo-500/50"
+              />
+              <button
+                type="button"
+                onClick={() => onPostComment(commentDraft)}
+                disabled={commentBusy || !commentDraft.trim()}
+                className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[#0D9468] px-3 text-[12px] font-semibold text-white transition hover:bg-[#0A7A55] disabled:opacity-50"
+              >
+                {commentBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />} Post Update
+              </button>
             </div>
           )}
         </div>
