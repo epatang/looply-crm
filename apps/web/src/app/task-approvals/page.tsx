@@ -712,7 +712,7 @@ function TaskDetailsPanel({
         <div>
           <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Submission / Attachments ({attCount})</p>
           {attCount === 0 ? (
-            <p className="rounded-lg border border-dashed border-slate-200 px-3 py-3 text-center text-[11.5px] text-gray-400 dark:border-zinc-700 dark:text-zinc-500">No attachments submitted yet — ask assignee to upload revised deliverable.</p>
+            <p className="rounded-lg border border-dashed border-slate-200 px-3 py-3 text-center text-[11.5px] text-gray-400 dark:border-zinc-700 dark:text-zinc-500">No attachments submitted yet — waiting for revised deliverable.</p>
           ) : (
             <div className="space-y-1.5">
               {deliverableUrl && (

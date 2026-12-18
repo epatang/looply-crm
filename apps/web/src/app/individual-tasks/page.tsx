@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import {
-  Search, X, Loader2, Lock, ClipboardCheck, UserPlus, UserCheck, User,
+  Search, X, Loader2, Lock, ClipboardCheck, UserPlus, UserCheck, User, Bell,
   CalendarDays, RotateCcw, Play, CheckCircle2, LayoutGrid, Kanban,
 } from 'lucide-react';
 import api from '@/lib/api-client';
@@ -18,6 +18,7 @@ import { isManager } from '@/lib/roles';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { useToast, errorMessage } from '@/components/ui/toast';
 import { cn } from '@/lib/utils';
+import { TaskQuickUpdateDrawer } from '@/components/tasks/task-quick-update-drawer';
 
 const DONE = ['completed', 'approved'];
 const PENDING = ['in_review', 'changes_requested', 'client_review', 'submitted'];
@@ -72,6 +73,7 @@ export default function IndividualTasksPage() {
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropCol, setDropCol] = useState<string | null>(null);
   const [quickAdd, setQuickAdd] = useState('');
+  const [quickTask, setQuickTask] = useState<any>(null);
 
   const params: any = { individual: 'true', limit: 100 };
   if (search.trim()) params.search = search.trim();
@@ -435,6 +437,11 @@ export default function IndividualTasksPage() {
                               {act.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3" />} Done
                             </button>
                           ) : null}
+                          {t.status === 'changes_requested' && (
+                            <button type="button" onClick={() => setQuickTask(t)} className="flex h-7 items-center justify-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 text-[10.5px] font-bold text-amber-700 transition hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-400 dark:hover:bg-amber-500/20">
+                              <Bell className="h-3 w-3" /> Update
+                            </button>
+                          )}
                           <Link href={`/tasks/${t.id}`} className="flex h-7 items-center justify-center rounded-md border border-slate-200 px-2 text-[10.5px] font-bold text-slate-600 transition hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800">Edit</Link>
                         </div>
                       </div>
@@ -526,6 +533,15 @@ export default function IndividualTasksPage() {
                   ) : (
                     <span className="flex h-8 flex-1 items-center justify-center text-[12px] font-semibold text-slate-400 dark:text-zinc-500">{t.status.replace(/_/g, ' ')}</span>
                   )}
+                  {t.status === 'changes_requested' && (
+                    <button
+                      type="button"
+                      onClick={() => setQuickTask(t)}
+                      className="flex h-8 items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 text-[12px] font-bold text-amber-700 transition hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-400 dark:hover:bg-amber-500/20"
+                    >
+                      <Bell className="h-3.5 w-3.5" /> Update
+                    </button>
+                  )}
                   <Link
                     href={`/tasks/${t.id}`}
                     className="flex h-8 items-center justify-center rounded-lg border border-slate-200 px-3 text-[12px] font-bold text-slate-600 transition hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
@@ -538,6 +554,9 @@ export default function IndividualTasksPage() {
           })}
         </div>
       )}
+
+      {/* Quick-update drawer — Revisions Required / Changes Requested tasks */}
+      <TaskQuickUpdateDrawer task={quickTask} onClose={() => setQuickTask(null)} onChanged={invalidate} />
 
       {/* Assign / Self task modal */}
       {modal && (

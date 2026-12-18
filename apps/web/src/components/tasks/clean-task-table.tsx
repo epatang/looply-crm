@@ -4,7 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
-  Check, ChevronDown, ChevronRight, Loader2, Lock, MoreHorizontal, Pencil, RotateCcw, Trash2, X,
+  Bell, Check, ChevronDown, ChevronRight, Loader2, Lock, MoreHorizontal, Pencil, RotateCcw, Trash2, X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { fullName } from '@/lib/format';
@@ -47,8 +47,8 @@ function dueParts(t: any): { date: string; sub: string; subCls: string } {
   return { date, sub: `(${diff} day${diff === 1 ? '' : 's'} to go)`, subCls: 'text-emerald-600 dark:text-emerald-400' };
 }
 
-function RowMenu({ task: t, canEdit, onEdit, onDelete, onRetrieve }: {
-  task: any; canEdit: boolean; onEdit?: (t: any) => void; onDelete?: (t: any) => void; onRetrieve?: (t: any) => void;
+function RowMenu({ task: t, canEdit, onEdit, onDelete, onRetrieve, onQuickUpdate }: {
+  task: any; canEdit: boolean; onEdit?: (t: any) => void; onDelete?: (t: any) => void; onRetrieve?: (t: any) => void; onQuickUpdate?: (t: any) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
@@ -85,9 +85,10 @@ function RowMenu({ task: t, canEdit, onEdit, onDelete, onRetrieve }: {
       {open && pos && typeof document !== 'undefined' && createPortal(
         <div data-row-menu className="fixed z-[9999] w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900" style={{ top: pos.top, left: pos.left }} onClick={(e) => e.stopPropagation()}>
           {canEdit && onEdit && <button type="button" className={item} onClick={() => { setOpen(false); onEdit(t); }}><Pencil className="h-3.5 w-3.5" /> Edit</button>}
+          {onQuickUpdate && t.status === 'changes_requested' && <button type="button" className={item} onClick={() => { setOpen(false); onQuickUpdate(t); }}><Bell className="h-3.5 w-3.5" /> Request Update / Add Feedback</button>}
           {isDone(t) && onRetrieve && <button type="button" className={item} onClick={() => { setOpen(false); onRetrieve(t); }}><RotateCcw className="h-3.5 w-3.5" /> Retrieve</button>}
           {onDelete && <button type="button" className={cn(item, 'text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40')} onClick={() => { setOpen(false); onDelete(t); }}><Trash2 className="h-3.5 w-3.5" /> Delete</button>}
-          {!canEdit && !onDelete && !onRetrieve && <p className="px-3 py-2 text-xs text-slate-400">No actions</p>}
+          {!canEdit && !onDelete && !onRetrieve && !onQuickUpdate && <p className="px-3 py-2 text-xs text-slate-400">No actions</p>}
         </div>,
         document.body,
       )}
@@ -100,7 +101,7 @@ const tdCls = 'border-r border-slate-200 px-3.5 py-2.5 align-middle dark:border-
 
 export function CleanTaskTable({
   tasks, groupBy = 'tasklist', flat = true, users = [], canEdit,
-  viewerRole, viewerId, onEdit, onDelete, onStatus, onRetrieve, onReview, onSubmitApproval, onBulkDelete, hideCols,
+  viewerRole, viewerId, onEdit, onDelete, onStatus, onRetrieve, onReview, onSubmitApproval, onBulkDelete, hideCols, onQuickUpdate,
 }: {
   tasks: any[];
   groupBy?: string;
@@ -117,6 +118,8 @@ export function CleanTaskTable({
   onSubmitApproval?: (ids: string[], routeTo: 'strategist' | 'admin') => void;
   onBulkDelete?: (ids: string[]) => void;
   hideCols?: Set<string>;
+  /** Opens the quick-update drawer — offered on "..." menu + Changes Requested pill. */
+  onQuickUpdate?: (t: any) => void;
 }) {
   const isManagerViewer = isManagerRole(viewerRole);
   const hidden = (c: string) => !!hideCols?.has(c);
@@ -199,7 +202,18 @@ export function CleanTaskTable({
           <StatusBadgePopover task={t} isManagerViewer={isManagerViewer} viewerRole={viewerRole} viewerId={viewerId} onStatus={onStatus} onReview={onReview} />
         </td>
         {!hidden('approval') && <td className={cn(tdCls, 'w-[130px] min-w-[130px]')}>
-          <span className={cn('inline-flex rounded-md px-2 py-0.5 text-[10.5px] font-bold ring-1 ring-inset', appr.cls)}>{appr.label}</span>
+          {onQuickUpdate && t.status === 'changes_requested' ? (
+            <button
+              type="button"
+              onClick={() => onQuickUpdate(t)}
+              title="Request update / add feedback"
+              className={cn('inline-flex rounded-md px-2 py-0.5 text-[10.5px] font-bold ring-1 ring-inset transition hover:brightness-95', appr.cls)}
+            >
+              {appr.label}
+            </button>
+          ) : (
+            <span className={cn('inline-flex rounded-md px-2 py-0.5 text-[10.5px] font-bold ring-1 ring-inset', appr.cls)}>{appr.label}</span>
+          )}
         </td>}
         {!hidden('priority') && <td className={cn(tdCls, 'w-[100px] min-w-[100px]')}>
           <span className={cn('inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10.5px] font-bold', pri.cls)}>
@@ -220,7 +234,7 @@ export function CleanTaskTable({
           </div>
         </td>}
         <td className={cn(tdCls, 'w-[44px] min-w-[44px] text-right')}>
-          <RowMenu task={t} canEdit={canEdit} onEdit={onEdit} onDelete={onDelete} onRetrieve={onRetrieve} />
+          <RowMenu task={t} canEdit={canEdit} onEdit={onEdit} onDelete={onDelete} onRetrieve={onRetrieve} onQuickUpdate={onQuickUpdate} />
         </td>
       </tr>
     );

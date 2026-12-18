@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Plus, Search, List, LayoutGrid, X, CalendarDays, MoreVertical, Eye, Pencil, Trash2, UserPlus, UserCheck, Send, Loader2, RotateCcw, CheckCircle2, Lock, Layers, ChevronDown, ListChecks, Globe, Play, Activity, ClipboardList, Clock, Zap, Paperclip, Tag, Link2, UploadCloud, GitBranch, Flag, FolderOpen, Building2, Info, StickyNote } from 'lucide-react';
+import { Plus, Search, List, LayoutGrid, X, CalendarDays, MoreVertical, Eye, Pencil, Trash2, UserPlus, UserCheck, Send, Loader2, RotateCcw, CheckCircle2, Lock, Layers, ChevronDown, ListChecks, Globe, Play, Activity, ClipboardList, Clock, Zap, Paperclip, Tag, Link2, UploadCloud, GitBranch, Flag, FolderOpen, Building2, Info, StickyNote, Bell } from 'lucide-react';
 import api from '@/lib/api-client';
 import { Card, CardContent } from '@/components/ui/card';
 import { StatusBadge, PriorityBadge } from '@/components/ui/badge';
@@ -22,6 +22,7 @@ import { AssigneePopoverSelect } from '@/components/ui/assignee-popover-select';
 import { useToast, errorMessage } from '@/components/ui/toast';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { TaskSubtasksBuilder, subtaskTitles, type SubtaskDraft } from '@/components/task-subtasks-builder';
+import { TaskQuickUpdateDrawer } from '@/components/tasks/task-quick-update-drawer';
 import { TASK_WORKFLOWS } from '@/lib/task-workflows';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { cn } from '@/lib/utils';
@@ -51,7 +52,7 @@ const AGENCY_TEAMS = [
   'Operations',
 ];
 
-function TaskMenu({ task, manager, canDelete, onEdit, onDelete }: { task: any; manager: boolean; canDelete: boolean; onEdit: (t: any) => void; onDelete: (t: any) => void }) {
+function TaskMenu({ task, manager, canDelete, onEdit, onDelete, onQuickUpdate }: { task: any; manager: boolean; canDelete: boolean; onEdit: (t: any) => void; onDelete: (t: any) => void; onQuickUpdate?: (t: any) => void }) {
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
 
@@ -91,6 +92,11 @@ function TaskMenu({ task, manager, canDelete, onEdit, onDelete }: { task: any; m
             <Link href={`/tasks/${task.id}`} onClick={close} className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:bg-[#1B1B1D]">
               <Eye className="h-3.5 w-3.5 text-gray-400 dark:text-zinc-500" /> View Details
             </Link>
+            {onQuickUpdate && task.status === 'changes_requested' && (
+              <button type="button" onClick={() => { close(); onQuickUpdate(task); }} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[13px] text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:bg-amber-500/10">
+                <Bell className="h-3.5 w-3.5" /> Request Update / Add Feedback
+              </button>
+            )}
             <Link href="/creative?new=1" onClick={close} className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-brand-700 dark:text-brand-300 hover:bg-brand-50 dark:bg-brand-500/10">
               <Send className="h-3.5 w-3.5 text-brand-500 dark:text-brand-400" /> Submit for Approval
             </Link>
@@ -150,6 +156,7 @@ function TasksPageInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showCreate, editing, prefillAssignee]);
   const [quick, setQuick] = useState<'active' | 'done' | 'overdue' | null>(null);
+  const [quickTask, setQuickTask] = useState<any>(null);
   const [viewTab, setViewTab] = useState<'all' | 'mine' | 'byMe' | 'today'>('all');
   const [activeKpi, setActiveKpi] = useState<KpiKey | null>(null);
   const [dueFrom, setDueFrom] = useState('');
@@ -1192,6 +1199,7 @@ function TasksPageInner() {
           onSubmitApproval={(ids, routeTo) => submitApproval.mutate({ ids, routeTo })}
           onBulkDelete={isAdmin ? (ids) => setDelTarget({ ids, label: `${ids.length} task${ids.length === 1 ? '' : 's'}` }) : undefined}
           onReview={(id, action, feedback) => reviewTask.mutate({ id, action, feedback })}
+          onQuickUpdate={setQuickTask}
           hideCols={hideCols}
         />
       ) : (
@@ -1295,7 +1303,7 @@ function TasksPageInner() {
                         </div>
                       )}
                       <div className="absolute right-2 top-2 rounded-lg bg-white/90 dark:bg-[#111113]/90 opacity-70 backdrop-blur-sm transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                        <TaskMenu task={task} manager={manager} canDelete={isAdmin} onEdit={openEdit} onDelete={confirmDelete} />
+                        <TaskMenu task={task} manager={manager} canDelete={isAdmin} onEdit={openEdit} onDelete={confirmDelete} onQuickUpdate={setQuickTask} />
                       </div>
                       {/* Quick status-move dropdown */}
                       <div className="mt-2">
@@ -1848,6 +1856,9 @@ function TasksPageInner() {
         </div>,
         document.body,
       )}
+
+      {/* Quick-update drawer — Revisions Required / Changes Requested tasks */}
+      <TaskQuickUpdateDrawer task={quickTask} onClose={() => setQuickTask(null)} onChanged={invalidateTasks} />
 
       {/* Add Individual Task (Private 1-on-1) modal — Admin only */}
       {showIndividual && typeof document !== 'undefined' && createPortal(
