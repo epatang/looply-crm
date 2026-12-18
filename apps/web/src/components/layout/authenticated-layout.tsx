@@ -165,12 +165,12 @@ export function AuthenticatedLayout({ children }: { children: React.ReactNode })
     <TimeTrackerProvider>
       <NotificationAlarms />
       <ScrollProgress />
-      <div className="relative z-10 flex min-h-screen gap-3 overflow-x-clip bg-[#ECE8F8] p-2 sm:gap-4 sm:p-4">
+      <div className="relative z-10 flex min-h-screen gap-3 overflow-x-clip bg-[#ECE8F8] p-2 sm:gap-4 sm:p-4 dark:bg-[#0B0F19]">
         <DesktopSidebar />
         <MobileSidebar open={isMobileSidebarOpen} onClose={() => setIsMobileSidebarOpen(false)} />
 
         {/* Main floating workspace — the only header lives inside this card */}
-        <div className="min-w-0 flex-1 overflow-x-clip rounded-[20px] lg:ml-[266px] border border-[#E5E1F2] bg-[#FFFFFF] shadow-[0_8px_30px_rgba(24,20,50,0.04)] sm:rounded-[24px]">
+        <div className="min-w-0 flex-1 overflow-x-clip rounded-[20px] lg:ml-[266px] border border-[#E5E1F2] bg-[#FFFFFF] shadow-[0_8px_30px_rgba(24,20,50,0.04)] sm:rounded-[24px] dark:border-slate-800 dark:bg-[#0F172A] dark:shadow-[0_8px_30px_rgba(0,0,0,0.45)]">
           {isHome ? (
             <WorkspaceHeader onOpenMenu={openMenu} range={range} onRangeChange={setRange} />
           ) : (

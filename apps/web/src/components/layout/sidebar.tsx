@@ -386,9 +386,9 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
             }}
             placeholder="Search tasks..."
             aria-label="Search tasks"
-            className="h-9 w-full rounded-full border border-[#E4E0F0] bg-white pl-9 pr-11 text-[12.5px] text-gray-700 shadow-xs placeholder:text-gray-400 focus:border-[#6D5DF6]/50 focus:outline-none focus:ring-2 focus:ring-[#6D5DF6]/15"
+            className="h-9 w-full rounded-full border border-[#E4E0F0] bg-white pl-9 pr-11 text-[12.5px] text-gray-700 shadow-xs placeholder:text-gray-400 focus:border-[#6D5DF6]/50 focus:outline-none focus:ring-2 focus:ring-[#6D5DF6]/15 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500"
           />
-          <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md border border-[#E4E0F0] bg-[#fafafa] px-1.5 py-px font-sans text-[10px] font-semibold text-gray-400">
+          <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md border border-[#E4E0F0] bg-[#fafafa] px-1.5 py-px font-sans text-[10px] font-semibold text-gray-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-500">
             ⌘K
           </kbd>
         </label>
@@ -433,11 +433,11 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
                               className={cn(
                                 'flex min-h-9 items-center gap-2.5 rounded-xl border px-3 py-2 text-[13px] transition-colors',
                                 active
-                                  ? 'border-[#E6E2F3] bg-white font-semibold text-[#18181B] shadow-2xs rounded-xl'
-                                  : 'border-transparent font-medium text-gray-500 hover:bg-white/70 hover:text-gray-800',
+                                  ? 'border-[#E6E2F3] bg-white font-semibold text-[#18181B] shadow-2xs rounded-xl dark:border-slate-700 dark:bg-slate-800 dark:text-white'
+                                  : 'border-transparent font-medium text-gray-500 hover:bg-white/70 hover:text-gray-800 dark:text-slate-400 dark:hover:bg-slate-800/80 dark:hover:text-slate-200',
                               )}
                             >
-                              <Icon className={cn('h-[17px] w-[17px] shrink-0', active ? 'text-[#6D5DF6]' : 'text-gray-400')} />
+                              <Icon className={cn('h-[17px] w-[17px] shrink-0', active ? 'text-[#6D5DF6] dark:text-indigo-400' : 'text-gray-400 dark:text-zinc-500')} />
                               <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate">
                                 {item.name}
                                 {item.href === '/meetings' && activeMeetings > 0 && (
@@ -467,7 +467,7 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
 
         {/* PROJECTS */}
         {projectRows.length > 0 && (
-          <section className="border-t border-[#EAE6F5] pt-3">
+          <section className="border-t border-[#EAE6F5] pt-3 dark:border-slate-800">
             <p className="px-3 pb-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-gray-400 dark:text-zinc-500">Projects</p>
             <ul className="space-y-1">
               {projectRows.map((p) => (
@@ -481,7 +481,7 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
                       <span className="shrink-0 text-[11px] font-bold tabular-nums text-gray-500 dark:text-zinc-400">{p.pct}%</span>
                     </span>
                     <span className="mt-1.5 flex items-center gap-2 pl-4">
-                      <span className="h-1 flex-1 overflow-hidden rounded-full bg-[#e4e4e7]">
+                      <span className="h-1 flex-1 overflow-hidden rounded-full bg-[#e4e4e7] dark:bg-zinc-700">
                         <span className="block h-full rounded-full transition-[width] duration-700" style={{ width: `${p.pct}%`, background: p.color }} />
                       </span>
                       <span className="shrink-0 text-[10px] font-semibold tabular-nums text-gray-400 dark:text-zinc-500">{p.open} open</span>
@@ -494,34 +494,34 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
         )}
 
         {/* Sprint card — inside the scroll area so it never covers nav links */}
-        <section className="rounded-2xl border border-[#F3E5C3] bg-[#FDF6E7] p-3.5">
+        <section className="rounded-2xl border border-[#F3E5C3] bg-[#FDF6E7] p-3.5 dark:border-amber-500/25 dark:bg-amber-500/10">
           <div className="flex items-center gap-2">
-            <Zap className="h-4 w-4 text-[#B8860B]" />
-            <p className="text-[12px] font-bold text-[#4A3F22]">Current sprint</p>
+            <Zap className="h-4 w-4 text-[#B8860B] dark:text-amber-400" />
+            <p className="text-[12px] font-bold text-[#4A3F22] dark:text-amber-200">Current sprint</p>
           </div>
-          <p className="mt-1.5 text-[22px] font-extrabold leading-none tabular-nums text-[#2E2812]">
+          <p className="mt-1.5 text-[22px] font-extrabold leading-none tabular-nums text-[#2E2812] dark:text-amber-100">
             {cycle.inProgress}
-            <span className="ml-1.5 text-[11px] font-semibold text-[#8A7A4E]">active tasks</span>
+            <span className="ml-1.5 text-[11px] font-semibold text-[#8A7A4E] dark:text-amber-300/80">active tasks</span>
           </p>
           <div className="mt-2.5 flex h-1.5 w-full gap-1">
             {['#F97316', '#EAB308', '#10b981'].map((color, seg) => {
               const fill = Math.max(0, Math.min(100, ((cycle.pct - seg * (100 / 3)) / (100 / 3)) * 100));
               return (
-                <span key={color} className="h-full flex-1 overflow-hidden rounded-full bg-[#F3E5C3]">
+                <span key={color} className="h-full flex-1 overflow-hidden rounded-full bg-[#F3E5C3] dark:bg-amber-500/20">
                   <span className="block h-full rounded-full transition-[width] duration-700" style={{ width: `${fill}%`, background: color }} />
                 </span>
               );
             })}
           </div>
-          <p className="mt-1.5 text-[10.5px] font-semibold tabular-nums text-[#8A7A4E]">
+          <p className="mt-1.5 text-[10.5px] font-semibold tabular-nums text-[#8A7A4E] dark:text-amber-300/80">
             Day {now.getDate()} of {daysInMonth} · {cycle.pct}% complete
           </p>
         </section>
       </div>
 
       {/* Pinned bottom: user */}
-      <div className="shrink-0 border-t border-[#EAE6F5] p-3">
-        <div className="flex items-center gap-3 rounded-2xl bg-white p-2.5 shadow-xs ring-1 ring-[#EAE6F5]">
+      <div className="shrink-0 border-t border-[#EAE6F5] p-3 dark:border-slate-800">
+        <div className="flex items-center gap-3 rounded-2xl bg-white p-2.5 shadow-xs ring-1 ring-[#EAE6F5] dark:bg-slate-900 dark:ring-slate-800">
           <button
             type="button"
             onClick={() => setAvatarOpen(true)}
@@ -529,7 +529,7 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
             title="Update profile photo"
           >
             <UserAvatar user={user} className="h-full w-full text-xs" />
-            <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#6D5DF6] text-white ring-2 ring-white">
+            <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#6D5DF6] text-white ring-2 ring-white dark:ring-slate-900">
               <Camera className="h-2.5 w-2.5" />
             </span>
           </button>
@@ -558,7 +558,7 @@ export function DesktopSidebar() {
   return (
     <aside
       id="primary-navigation"
-      className="fixed bottom-4 left-4 top-4 z-30 hidden w-[250px] flex-col overflow-hidden rounded-[24px] border border-[#E5E1F2] bg-[#F6F5FB] lg:flex"
+      className="fixed bottom-4 left-4 top-4 z-30 hidden w-[250px] flex-col overflow-hidden rounded-[24px] border border-[#E5E1F2] bg-[#F6F5FB] lg:flex dark:border-slate-800 dark:bg-[#0F172A]"
     >
       <SidebarContent />
     </aside>
@@ -586,7 +586,7 @@ export function MobileSidebar({ open, onClose }: { open: boolean; onClose: () =>
             role="dialog"
             aria-modal="true"
             aria-label="Navigation"
-            className="fixed inset-y-0 left-0 z-50 w-[275px] max-w-[88vw] border-r border-[#E5E1F2] bg-[#F6F5FB] shadow-2xl lg:hidden"
+            className="fixed inset-y-0 left-0 z-50 w-[275px] max-w-[88vw] border-r border-[#E5E1F2] bg-[#F6F5FB] shadow-2xl lg:hidden dark:border-slate-800 dark:bg-[#0F172A]"
             initial={{ x: '-100%' }}
             animate={{ x: 0 }}
             exit={{ x: '-100%' }}

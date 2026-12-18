@@ -174,7 +174,7 @@ export function NotificationsMenu() {
               className="absolute right-1 top-1"
             >
               <span className="absolute inset-0 animate-ping rounded-full bg-brand-500 opacity-50" />
-              <span className="relative flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-500 px-1 text-[9px] font-bold text-white ring-2 ring-white">
+              <span className="relative flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-500 px-1 text-[9px] font-bold text-white ring-2 ring-white dark:ring-[#0F172A]">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             </motion.span>
