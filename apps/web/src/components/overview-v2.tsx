@@ -1985,11 +1985,11 @@ function SmartInsights(props: { rows: Row[]; overdue: number; pendingApprovals: 
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.42, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-      className="relative overflow-hidden rounded-2xl border border-[#E4DDFB] bg-gradient-to-br from-[#F7F4FF] via-white to-[#FFF6F0] p-5 dark:border-[#27272A]"
+      className="relative overflow-hidden rounded-2xl border border-[#E4DDFB] bg-gradient-to-br from-[#F7F4FF] via-white to-[#FFF6F0] p-5 dark:border-slate-800 dark:from-emerald-950/30 dark:via-[#111827] dark:to-[#111827]"
     >
       <motion.span
         aria-hidden
-        className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[#6ee7b7]/40 blur-2xl"
+        className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[#6ee7b7]/40 blur-2xl dark:bg-emerald-500/20"
         animate={{ scale: [1, 1.25, 1], opacity: [0.5, 0.9, 0.5] }}
         transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
       />
@@ -2002,8 +2002,8 @@ function SmartInsights(props: { rows: Row[]; overdue: number; pendingApprovals: 
           <Sparkles className="h-4 w-4" />
         </motion.span>
         <div>
-          <h3 className="text-[16px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">Smart insights</h3>
-          <p className="text-[12px] text-gray-500 dark:text-zinc-400">What needs attention right now</p>
+          <h3 className="text-[16px] font-semibold text-slate-900 dark:text-white">Smart insights</h3>
+          <p className="text-[12px] text-slate-500 dark:text-slate-400">What needs attention right now</p>
         </div>
       </div>
 
@@ -2014,14 +2014,14 @@ function SmartInsights(props: { rows: Row[]; overdue: number; pendingApprovals: 
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.5 + i * 0.08, duration: 0.45 }}
-            className="flex items-start gap-3 rounded-xl border border-white bg-white/80 dark:bg-[#111113]/80 p-3 shadow-[0_1px_0_rgba(24,24,27,0.03)] backdrop-blur"
+            className="flex items-start gap-3 rounded-xl border border-slate-200/80 bg-slate-50 p-3 shadow-[0_1px_0_rgba(24,24,27,0.03)] transition-colors hover:bg-slate-100/70 dark:border-slate-800 dark:bg-slate-900/90 dark:hover:bg-slate-800/80"
           >
             <span className={cn('mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full', TONE[it.tone])}><it.icon className="h-4 w-4" /></span>
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-semibold text-[#18181B] dark:text-[#FAFAFA]">{it.title}</p>
-              <p className="text-[12px] leading-snug text-gray-500 dark:text-zinc-400">{it.body}</p>
+              <p className="text-[13px] font-semibold text-slate-900 dark:text-white">{it.title}</p>
+              <p className="text-[12px] leading-snug text-slate-600 dark:text-slate-400">{it.body}</p>
               {it.href && (
-                <Link href={it.href} className="group mt-1.5 inline-flex items-center gap-1 text-[12px] font-semibold text-[#6D5DF6]">
+                <Link href={it.href} className="group mt-1.5 inline-flex items-center gap-1 text-[12px] font-semibold text-indigo-600 hover:underline dark:text-indigo-400">
                   {it.action}
                   <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-1" />
                 </Link>
