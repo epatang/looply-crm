@@ -3,13 +3,14 @@
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Image as ImageIcon, LogOut, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { History, Image as ImageIcon, LogOut, Pencil, Plus, Search, Trash2, UserCheck, X } from 'lucide-react';
 import api from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { errorMessage, useToast } from '@/components/ui/toast';
+import { ProtectedThumb } from './photo-thumb';
 
 type ManageSession = {
   id: string;
@@ -56,6 +57,7 @@ type ManageResponse = {
 
 type DraftSession = { id: string | null; checkIn: string; checkOut: string };
 type EditorState = { userId: string; date: string; status: string; notes: string; sessions: DraftSession[] };
+type EditorInitial = { userId: string; date: string; status?: string };
 
 const STATUS_FILTERS = [
   ['', 'All'],
@@ -171,7 +173,7 @@ function AttendanceEditor({
   onClose,
   onSaved,
 }: {
-  initial: { userId: string; date: string };
+  initial: EditorInitial;
   lockEmployee: boolean;
   timeZone: string;
   maxDate: string;
@@ -179,7 +181,7 @@ function AttendanceEditor({
   onSaved: () => void;
 }) {
   const toast = useToast();
-  const [form, setForm] = useState<EditorState>({ ...initial, status: 'auto', notes: '', sessions: [] });
+  const [form, setForm] = useState<EditorState>({ ...initial, status: initial.status ?? 'auto', notes: '', sessions: [] });
   const [loadedKey, setLoadedKey] = useState('');
   const dayQuery = useManageDay(form.date);
   const employees = dayQuery.data?.rows ?? [];
@@ -192,7 +194,7 @@ function AttendanceEditor({
     setLoadedKey(key);
     setForm((current) => ({
       ...current,
-      status: row?.statusOverride ?? 'auto',
+      status: row?.statusOverride ?? initial.status ?? 'auto',
       notes: row?.notes ?? '',
       sessions: (row?.sessions ?? []).map((session) => ({
         id: session.id,
@@ -358,10 +360,16 @@ function SessionsDialog({ row, timeZone, onClose, onSelectPhoto }: { row: Manage
 
 export default function AttendanceManagePanel({
   timeZone,
+  shiftLabel,
+  title = 'Manage attendance',
+  showDatePicker = true,
   onSelectPhoto,
   onChanged,
 }: {
   timeZone: string;
+  shiftLabel?: string;
+  title?: string;
+  showDatePicker?: boolean;
   onSelectPhoto: (url: string) => void;
   onChanged: () => void;
 }) {
@@ -370,7 +378,7 @@ export default function AttendanceManagePanel({
   const [search, setSearch] = useState('');
   const [departmentId, setDepartmentId] = useState('');
   const [status, setStatus] = useState('');
-  const [editor, setEditor] = useState<{ userId: string; date: string; lock: boolean } | null>(null);
+  const [editor, setEditor] = useState<{ userId: string; date: string; lock: boolean; status?: string } | null>(null);
   const [forceRow, setForceRow] = useState<ManageRow | null>(null);
   const [sessionsRow, setSessionsRow] = useState<ManageRow | null>(null);
   const query = useManageDay(date);
@@ -397,22 +405,22 @@ export default function AttendanceManagePanel({
     <Card className="card-premium">
       <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 pb-3">
         <div>
-          <CardTitle>Manage attendance</CardTitle>
+          <CardTitle>{title}</CardTitle>
           <p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">
             Every employee&apos;s punches for {activeDate ? formatDateLabel(activeDate) : 'today'} ({zone})
             {data && !data.workingDay && ' · non-working day'}
           </p>
         </div>
         <Button type="button" onClick={() => setEditor({ userId: '', date: activeDate, lock: false })} disabled={!activeDate} className="gradient-brand-btn text-white">
-          <Plus className="h-4 w-4" />Mark / Add Attendance
+          <Plus className="h-4 w-4" />Manual Punch
         </Button>
       </CardHeader>
       <CardContent className="space-y-4 p-0">
         <div className="flex flex-wrap items-center gap-2 px-5">
-          <div className="w-40"><DateTimePicker mode="date" value={activeDate} onChange={(value) => setDate(data && value > data.today ? data.today : value)} className="h-9" /></div>
+          {showDatePicker && <div className="w-40"><DateTimePicker mode="date" value={activeDate} onChange={(value) => setDate(data && value > data.today ? data.today : value)} className="h-9" /></div>}
           <label className="relative">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-400 dark:text-zinc-500" />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search employees" className={`${INPUT} w-52 pl-8`} />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search Staff..." className={`${INPUT} w-52 pl-8`} />
           </label>
           <select aria-label="Filter by department" value={departmentId} onChange={(event) => setDepartmentId(event.target.value)} className={INPUT}>
             <option value="">All departments</option>
@@ -431,12 +439,16 @@ export default function AttendanceManagePanel({
           <table className="w-full min-w-[1100px] text-left">
             <thead>
               <tr className="border-y border-gray-100 bg-gray-50/60 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:border-zinc-800 dark:bg-[#1B1B1D]/60 dark:text-zinc-500">
-                <th className="px-4 py-3">Employee</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">First punch in</th><th className="px-4 py-3">Last punch out</th><th className="px-4 py-3">Total hours</th><th className="px-4 py-3">Sessions</th><th className="px-4 py-3">Notes / flags</th><th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-3">Employee</th><th className="px-4 py-3">Shift</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">First Punch</th><th className="px-4 py-3">Punch Out</th><th className="px-4 py-3">Verification Photo</th><th className="px-4 py-3">Hours</th><th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {query.isPending && <tr><td colSpan={9} className="px-4 py-10 text-center text-sm text-gray-400 dark:text-zinc-500">Loading attendance…</td></tr>}
-              {rows.map((row) => (
+              {query.isPending && <tr><td colSpan={8} className="px-4 py-10 text-center text-sm text-gray-400 dark:text-zinc-500">Loading attendance…</td></tr>}
+              {rows.map((row) => {
+                const verifyUrl = [...row.sessions].reverse().find((s) => s.checkInPhotoUrl)?.checkInPhotoUrl
+                  ?? [...row.sessions].reverse().find((s) => s.checkOutPhotoUrl)?.checkOutPhotoUrl
+                  ?? null;
+                return (
                 <tr key={row.user.id} className="border-b border-gray-50 transition-colors hover:bg-gray-50/50 dark:border-zinc-800/60 dark:hover:bg-[#1B1B1D]/50">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2.5">
@@ -444,40 +456,51 @@ export default function AttendanceManagePanel({
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-gray-800 dark:text-zinc-200">{employeeName(row)}</p>
                         <p className="truncate text-[11px] text-gray-400 dark:text-zinc-500">{row.user.department?.name ?? 'No department'}</p>
+                        {!!row.flags.length && (
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {row.flags.map((flag) => <span key={flag} className="rounded-md bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-600 dark:bg-zinc-800 dark:text-zinc-400">{flag}</span>)}
+                          </div>
+                        )}
+                        {row.notes && <p className="mt-0.5 max-w-[200px] truncate text-[11px] text-gray-400 dark:text-zinc-500" title={row.notes}>{row.notes}</p>}
                       </div>
                     </div>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-600 dark:text-zinc-400">{formatDateLabel(row.date)}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-600 dark:text-zinc-400">{shiftLabel ?? '—'}</td>
                   <td className="px-4 py-3"><StatusPill status={row.status} /></td>
                   <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-600 dark:text-zinc-400">{formatTime(row.firstCheckIn, zone)}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-600 dark:text-zinc-400">{row.isOngoing ? 'Ongoing' : formatTime(row.lastCheckOut, zone)}</td>
-                  <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-gray-700 dark:text-zinc-300">{row.sessionsCount ? formatDuration(row.workingMinutes) : '—'}</td>
-                  <td className="px-4 py-3 text-sm text-gray-600 dark:text-zinc-400">{row.sessionsCount}</td>
-                  <td className="max-w-[220px] px-4 py-3">
-                    <div className="flex flex-wrap gap-1">
-                      {row.flags.map((flag) => <span key={flag} className="rounded-md bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-600 dark:bg-zinc-800 dark:text-zinc-400">{flag}</span>)}
-                    </div>
-                    {row.notes && <p className="mt-1 truncate text-[11px] text-gray-400 dark:text-zinc-500" title={row.notes}>{row.notes}</p>}
-                    {!row.flags.length && !row.notes && <span className="text-xs text-gray-300 dark:text-zinc-600">—</span>}
+                  <td className="px-4 py-3">
+                    <ProtectedThumb
+                      url={verifyUrl}
+                      onSelect={onSelectPhoto}
+                      className="h-9 w-9 rounded-lg border border-gray-200 dark:border-zinc-700"
+                    />
                   </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-gray-700 dark:text-zinc-300">{row.sessionsCount ? formatDuration(row.workingMinutes) : '—'}</td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-1.5">
-                      {row.isOngoing && (
-                        <Button type="button" size="sm" variant="outline" onClick={() => setForceRow(row)} className="border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400">
-                          <LogOut className="h-3.5 w-3.5" />Force punch out
+                      {!['present', 'working'].includes(row.status) && (
+                        <Button type="button" size="sm" variant="outline" onClick={() => setEditor({ userId: row.user.id, date: row.date, lock: true, status: 'present' })} className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-500/30 dark:text-emerald-400">
+                          <UserCheck className="h-3.5 w-3.5" />Mark Present
                         </Button>
                       )}
                       <Button type="button" size="sm" variant="outline" onClick={() => setEditor({ userId: row.user.id, date: row.date, lock: true })}>
                         <Pencil className="h-3.5 w-3.5" />Edit
                       </Button>
-                      <Button type="button" size="sm" variant="ghost" disabled={!row.sessionsCount} onClick={() => setSessionsRow(row)} aria-label={`View sessions for ${employeeName(row)}`}>
-                        <ImageIcon className="h-3.5 w-3.5" />Sessions
+                      <Button type="button" size="sm" variant="ghost" disabled={!row.sessionsCount} onClick={() => setSessionsRow(row)} aria-label={`History for ${employeeName(row)}`}>
+                        <History className="h-3.5 w-3.5" />History
                       </Button>
+                      {row.isOngoing && (
+                        <Button type="button" size="sm" variant="outline" onClick={() => setForceRow(row)} className="border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400">
+                          <LogOut className="h-3.5 w-3.5" />Force Out
+                        </Button>
+                      )}
                     </div>
                   </td>
                 </tr>
-              ))}
-              {!query.isPending && !rows.length && <tr><td colSpan={9} className="px-4 py-12 text-center text-sm text-gray-400 dark:text-zinc-500">No employees match these filters.</td></tr>}
+                );
+              })}
+              {!query.isPending && !rows.length && <tr><td colSpan={8} className="px-4 py-12 text-center text-sm text-gray-400 dark:text-zinc-500">No employees match these filters.</td></tr>}
             </tbody>
           </table>
         </div>
