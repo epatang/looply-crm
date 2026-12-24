@@ -30,6 +30,7 @@ import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { cn } from '@/lib/utils';
 import { OnShiftSlider, FacePile, type OnShiftRow } from './on-shift';
 import { ProtectedThumb } from './photo-thumb';
+import TeamLeaveSummary from './team-summary';
 
 const AttendanceCamera = dynamic(() => import('../attendance-camera'), { ssr: false });
 const AttendanceManagePanel = dynamic(() => import('./attendance-manage-panel'), { ssr: false });
@@ -343,9 +344,11 @@ function PhotoButton({ url, label, onSelect }: { url: string | null; label: stri
 export default function AttendancePage() {
   const { role, user } = useAuth();
   const isHr = role === 'admin' || role === 'hr';
+  const isManager = role === 'manager';
+  const canViewTeam = isHr || isManager;
   const queryClient = useQueryClient();
   const toast = useToast();
-  const [tab, setTab] = useState(isHr ? 'dashboard' : 'overview');
+  const [tab, setTab] = useState(canViewTeam ? 'dashboard' : 'overview');
   const [month, setMonth] = useState(currentMonth);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -391,7 +394,7 @@ export default function AttendancePage() {
   const manageTodayQuery = useQuery<ManageToday>({
     queryKey: ['attendance-manage', ''],
     queryFn: () => api.get('/attendance/manage', { params: {} }).then((response) => response.data as ManageToday),
-    enabled: isHr && (tab === 'dashboard' || tab === 'overview'),
+    enabled: canViewTeam && (tab === 'dashboard' || tab === 'overview'),
     refetchInterval: 60_000,
   });
   const reportQuery = useQuery<AttendanceReportRow[]>({
@@ -555,7 +558,7 @@ export default function AttendancePage() {
   const presenceMetrics = useMemo(() => {
     const working = manageRows.filter((r) => r.isOngoing);
     const punched = manageRows.filter((r) => !!r.firstCheckIn);
-    const late = manageRows.filter((r) => r.status === 'late');
+    const late = manageRows.filter((r) => r.status === 'late' || r.status === 'half_day');
     const notIn = manageRows.filter((r) => !r.firstCheckIn && !['off', 'on_leave'].includes(r.status));
     return [
       { key: 'working', label: 'Currently Working', count: dashboard?.currentlyWorking ?? working.length, users: working.map((r) => r.user), valueCls: 'text-emerald-600 dark:text-emerald-400', muted: false },
@@ -573,16 +576,24 @@ export default function AttendancePage() {
     ? [
       { id: 'dashboard', label: 'Dashboard', icon: CalendarDays },
       { id: 'manage', label: 'Manage attendance', icon: UserCog },
+      { id: 'team-leave', label: 'Team Leave & Summary', icon: Users },
       { id: 'records', label: 'Records', icon: FileClock },
       { id: 'reports', label: 'Monthly reports', icon: Download },
       { id: 'corrections', label: 'Corrections', icon: ShieldCheck },
       { id: 'settings', label: 'Settings', icon: Settings2 },
     ]
-    : [
-      { id: 'overview', label: 'My attendance', icon: Clock3 },
-      { id: 'history', label: 'History', icon: CalendarDays },
-      { id: 'corrections', label: 'Corrections', icon: ShieldCheck },
-    ];
+    : isManager
+      ? [
+        { id: 'dashboard', label: 'Dashboard', icon: CalendarDays },
+        { id: 'team-leave', label: 'Team Leave & Summary', icon: Users },
+        { id: 'history', label: 'History', icon: FileClock },
+        { id: 'corrections', label: 'Corrections', icon: ShieldCheck },
+      ]
+      : [
+        { id: 'overview', label: 'My attendance', icon: Clock3 },
+        { id: 'history', label: 'History', icon: CalendarDays },
+        { id: 'corrections', label: 'Corrections', icon: ShieldCheck },
+      ];
 
   const openEdit = (record: AttendanceRecord) => {
     setEditingRecord(record);
@@ -707,21 +718,6 @@ export default function AttendancePage() {
                     </p>
                   </div>
                 </div>
-                {monthly && (
-                  <div className="mt-4 flex flex-wrap items-center gap-1.5">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-zinc-500">This month</span>
-                    {([
-                      ['Present', monthly.presentDays, 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/30'],
-                      ['Half days', monthly.halfDays, 'bg-orange-50 text-orange-700 ring-orange-200 dark:bg-orange-500/10 dark:text-orange-400 dark:ring-orange-500/30'],
-                      ['Leaves', monthly.leaveDays ?? 0, 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/30'],
-                      ['Absent', monthly.absentDays, 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:ring-rose-500/30'],
-                    ] as const).map(([label, n, cls]) => (
-                      <span key={label} className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold ring-1 ring-inset', cls)}>
-                        {label} <span className="tabular-nums">{n}</span>
-                      </span>
-                    ))}
-                  </div>
-                )}
                 <div className="mt-5 grid grid-cols-2 gap-3.5">
                   <button
                     type="button"
@@ -743,6 +739,23 @@ export default function AttendancePage() {
                     <span className="flex items-center gap-2 text-sm font-bold"><LogOut className="h-4 w-4" />Punch Out &amp; End Session</span>
                     <span className="mt-0.5 max-w-full truncate px-2 text-[11px] font-medium text-white/85">{activeSession ? 'End shift & verify photo' : 'No active session'}</span>
                   </button>
+                </div>
+                {/* My Attendance & Leave Summary — visible to every role */}
+                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
+                  {([
+                    ['Present Days', monthly?.presentDays ?? 0, 'text-emerald-600 dark:text-emerald-400'],
+                    ['Half Days', monthly?.halfDays ?? 0, 'text-orange-600 dark:text-orange-400'],
+                    ['Leaves Taken', monthly?.leaveDays ?? 0, 'text-violet-600 dark:text-violet-400'],
+                    ['Absent Days', monthly?.absentDays ?? 0, 'text-rose-600 dark:text-rose-400'],
+                    ['Leave Balance', today?.leaveBalance ?? null, 'text-sky-600 dark:text-sky-400'],
+                  ] as const).map(([label, value, cls], index) => (
+                    <div key={label} className={cn('rounded-xl bg-gray-50/80 px-3 py-2.5 dark:bg-[#1B1B1D]/80', index === 4 && 'col-span-2 sm:col-span-1')}>
+                      <p className="text-[9.5px] font-bold uppercase tracking-wider text-gray-400 dark:text-zinc-500">{label}</p>
+                      <p className={cn('mt-0.5 text-lg font-extrabold tabular-nums', cls)}>
+                        {value === null ? 'N/A' : typeof value === 'number' && label === 'Leave Balance' ? `${value} left` : value}
+                      </p>
+                    </div>
+                  ))}
                 </div>
                 <div className="mt-4 flex items-center gap-3 border-t border-gray-100 pt-4 dark:border-zinc-800">
                   {todayPhoto ? (
@@ -773,7 +786,7 @@ export default function AttendancePage() {
               </CardContent>
             </Card>
 
-            {isHr ? (
+            {canViewTeam ? (
               <Card className="card-premium">
                 <CardHeader className="flex-row items-start justify-between gap-3 pb-3">
                   <div>
@@ -783,9 +796,9 @@ export default function AttendancePage() {
                   <Users className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
                 </CardHeader>
                 <CardContent>
-                  {dashboardQuery.isPending && manageTodayQuery.isPending ? (
+                  {manageTodayQuery.isPending ? (
                     <p className="py-8 text-sm text-gray-400 dark:text-zinc-500">Loading attendance summary…</p>
-                  ) : dashboardQuery.isError && manageTodayQuery.isError ? (
+                  ) : isHr && dashboardQuery.isError && manageTodayQuery.isError ? (
                     <p role="alert" className="py-8 text-sm text-rose-600 dark:text-rose-400">Could not load team attendance.</p>
                   ) : (
                     <div className="grid grid-cols-2 gap-3">
@@ -819,7 +832,7 @@ export default function AttendancePage() {
             )}
           </div>
 
-          {isHr && (
+          {canViewTeam && (
             <>
               <Card className="card-premium">
                 <CardContent className="p-5">
@@ -837,6 +850,10 @@ export default function AttendancePage() {
             </>
           )}
         </div>
+      )}
+
+      {tab === 'team-leave' && canViewTeam && (
+        <TeamLeaveSummary timeZone={timeZone} onSelectPhoto={setSelectedPhoto} />
       )}
 
       {tab === 'reports' && isHr && (
@@ -878,7 +895,7 @@ export default function AttendancePage() {
       {(tab === 'records' || tab === 'history') && (
         <Card className="card-premium">
           <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 pb-3">
-            <div><CardTitle>{isHr ? 'Attendance records' : 'My attendance history'}</CardTitle><p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">Punch sessions, hours, punctuality and verification photos</p></div>
+            <div><CardTitle>{isHr ? 'Attendance records' : 'My attendance history'}</CardTitle><p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">Punch sessions, hours, punctuality and verification photos{!canViewTeam && today?.leaveBalance != null ? ` · Leave balance: ${today.leaveBalance} days` : ''}</p></div>
             <div className="flex flex-wrap gap-2">
               {isHr && <label className="relative"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-400 dark:text-zinc-500" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search employees" className="h-9 w-48 rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] pl-8 pr-3 text-sm outline-none focus:border-brand-400" /></label>}
               <select aria-label="Filter by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-9 rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3 text-sm text-gray-600 dark:text-zinc-400">

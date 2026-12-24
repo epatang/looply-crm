@@ -27,7 +27,7 @@ import { extname, join, resolve, sep } from 'path';
 import type { Response } from 'express';
 import { Prisma } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { HR_ROLES, hasAnyRole, RolesGuard } from '../common/roles';
+import { HR_ROLES, MANAGER_ROLES, hasAnyRole, RolesGuard } from '../common/roles';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   calculateDailyAttendance,
@@ -108,6 +108,33 @@ function normalizeSettings(settings: any): AttendancePolicy {
 export class AttendanceService {
   constructor(private readonly prisma: PrismaService) {
     mkdirSync(ATTENDANCE_DIR, { recursive: true });
+  }
+
+  /**
+   * Users the caller may see team attendance for: HR/Admin → null (everyone),
+   * managers → members of their department(s) plus departments they head,
+   * employees → just themselves.
+   */
+  private async scopeUserIds(organizationId: string, user: any): Promise<string[] | null> {
+    if (hasAnyRole(user, HR_ROLES)) return null;
+    if (!hasAnyRole(user, MANAGER_ROLES)) return [user.id];
+    const me = await this.prisma.user.findFirst({
+      where: { id: user.id, organizationId },
+      select: { departmentId: true },
+    });
+    const departmentIds = new Set<string>();
+    if (me?.departmentId) departmentIds.add(me.departmentId);
+    const headed = await this.prisma.department.findMany({
+      where: { organizationId, headId: user.id },
+      select: { id: true },
+    });
+    headed.forEach((department) => departmentIds.add(department.id));
+    if (!departmentIds.size) return [user.id];
+    const members = await this.prisma.user.findMany({
+      where: { organizationId, isActive: true, departmentId: { in: [...departmentIds] } },
+      select: { id: true },
+    });
+    return [...new Set([...members.map((member) => member.id), user.id])];
   }
 
   private async context(organizationId: string) {
@@ -295,7 +322,7 @@ export class AttendanceService {
     const weekEndKey = weekEnd.toISOString().slice(0, 10);
     const weekStartInstant = localDateTimeToUtc(weekStartKey, '00:00', timeZone);
     const weekEndInstant = localDateTimeToUtc(weekEndKey, '00:00', timeZone);
-    const [record, report, weeklyRecords] = await Promise.all([
+    const [record, report, weeklyRecords, profile] = await Promise.all([
       this.prisma.attendanceRecord.findFirst({
         where: { userId: user.id, date: { gte: start, lt: end } },
         include: { sessions: { orderBy: { checkIn: 'asc' } } },
@@ -308,6 +335,10 @@ export class AttendanceService {
           date: { gte: weekStartInstant, lt: weekEndInstant },
         },
         include: { sessions: { orderBy: { checkIn: 'asc' } } },
+      }),
+      this.prisma.employeeProfile.findUnique({
+        where: { userId: user.id },
+        select: { leaveBalance: true },
       }),
     ]);
     const weeklyMinutes = weeklyRecords.reduce((sum, item) => {
@@ -347,6 +378,7 @@ export class AttendanceService {
       liveStatus: liveAttendanceStatus(metrics),
       weeklyMinutes,
       monthly: report[0] ?? null,
+      leaveBalance: profile?.leaveBalance ?? null,
     };
   }
 
@@ -500,16 +532,19 @@ export class AttendanceService {
   }
 
   async list(user: any, query: any) {
-    const isHr = hasAnyRole(user, HR_ROLES);
-    if (!isHr && query.userId && query.userId !== user.id) {
+    const scopeIds = await this.scopeUserIds(user.organizationId, user);
+    const isHr = scopeIds === null;
+    const canBrowseTeam = isHr || scopeIds.length > 1;
+    if (!isHr && query.userId && !scopeIds.includes(query.userId)) {
       throw new ForbiddenException('You may only view your own attendance records.');
     }
     const { timeZone } = await this.context(user.organizationId);
     const where: Prisma.AttendanceRecordWhereInput = {
       user: { organizationId: user.organizationId },
     };
-    if (!isHr || query.mine === 'true') where.userId = user.id;
-    else if (query.userId) where.userId = query.userId;
+    if (query.userId) where.userId = query.userId;
+    else if (!isHr) where.userId = scopeIds.length === 1 ? user.id : { in: scopeIds };
+    else if (query.mine === 'true') where.userId = user.id;
     if (query.date) {
       const dateKey = String(query.date);
       if (!isValidDateKey(dateKey)) throw new BadRequestException('date must use a valid YYYY-MM-DD date.');
@@ -530,7 +565,7 @@ export class AttendanceService {
       const status = String(query.status);
       where.OR = [{ statusOverride: status }, { statusOverride: null, status }];
     }
-    if (query.search && isHr) {
+    if (query.search && canBrowseTeam) {
       const search = String(query.search).trim().slice(0, 100);
       if (search) where.user = {
         organizationId: user.organizationId,
@@ -570,6 +605,7 @@ export class AttendanceService {
     timeZone: string,
     settings: AttendancePolicy,
     includeToday: boolean,
+    userIds?: string[],
   ) {
     if (!isValidMonth(month)) throw new BadRequestException('month must use YYYY-MM format.');
     const [year, monthNumber] = month.split('-').map(Number);
@@ -585,7 +621,10 @@ export class AttendanceService {
     const nextMonth = new Date(Date.UTC(year, monthNumber, 1)).toISOString().slice(0, 10);
     const [users, records, holidays, leaves] = await Promise.all([
       this.prisma.user.findMany({
-        where: { organizationId, isActive: true, ...(userId ? { id: userId } : {}) },
+        where: {
+          organizationId, isActive: true,
+          ...(userId ? { id: userId } : userIds ? { id: { in: userIds } } : {}),
+        },
         select: {
           id: true,
           firstName: true,
@@ -598,7 +637,7 @@ export class AttendanceService {
       this.prisma.attendanceRecord.findMany({
         where: {
           user: { organizationId, isActive: true },
-          ...(userId ? { userId } : {}),
+          ...(userId ? { userId } : userIds ? { userId: { in: userIds } } : {}),
           date: {
             gte: localDateTimeToUtc(startKey, '00:00', timeZone),
             lt: localDateTimeToUtc(nextMonth, '00:00', timeZone),
@@ -610,7 +649,10 @@ export class AttendanceService {
       this.prisma.leaveRequest.findMany({
         where: {
           status: 'approved',
-          user: { organizationId, isActive: true, ...(userId ? { id: userId } : {}) },
+          user: {
+            organizationId, isActive: true,
+            ...(userId ? { id: userId } : userIds ? { id: { in: userIds } } : {}),
+          },
           startDate: { lt: localDateTimeToUtc(nextMonth, '00:00', timeZone) },
           endDate: { gte: localDateTimeToUtc(startKey, '00:00', timeZone) },
         },
@@ -830,6 +872,81 @@ export class AttendanceService {
       averageWorkingHours: Math.round((averageWorkingMinutes / 60) * 100) / 100,
       monthly: report,
     };
+  }
+
+  /**
+   * Unified month-to-date leave & attendance summary for Admin/HR (everyone)
+   * and managers (their department scope only). Employees are rejected.
+   */
+  async teamSummary(user: any, query: any) {
+    const isHr = hasAnyRole(user, HR_ROLES);
+    const isManager = hasAnyRole(user, MANAGER_ROLES);
+    if (!isHr && !isManager) {
+      throw new ForbiddenException('Only Admin, HR or managers can view the team leave summary.');
+    }
+    const { timeZone, settings } = await this.context(user.organizationId);
+    const scopeIds = await this.scopeUserIds(user.organizationId, user);
+    const currentMonthKey = getLocalDateKey(new Date(), timeZone).slice(0, 7);
+    const month = typeof query.month === 'string' && isValidMonth(query.month) ? query.month : currentMonthKey;
+    const report = await this.getMonthlyReport(
+      user.organizationId, undefined, month, timeZone, settings,
+      month === currentMonthKey, scopeIds ?? undefined,
+    );
+    const ids = report.map((entry) => entry.user.id);
+    const [profiles, people] = await Promise.all([
+      this.prisma.employeeProfile.findMany({
+        where: { userId: { in: ids } },
+        select: { userId: true, leaveBalance: true },
+      }),
+      this.prisma.user.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, avatar: true, department: { select: { id: true, name: true } } },
+      }),
+    ]);
+    const balanceByUser = new Map(profiles.map((profile) => [profile.userId, profile.leaveBalance]));
+    const personById = new Map(people.map((person) => [person.id, person]));
+    const LOW_BALANCE_THRESHOLD = 5;
+
+    let rows = report.map((entry) => {
+      const person = personById.get(entry.user.id);
+      return {
+        user: {
+          ...entry.user,
+          avatar: person?.avatar ?? null,
+          department: (person?.department ?? entry.user.department ?? null) as { id: string; name: string } | null,
+        },
+        presentDays: entry.presentDays,
+        halfDays: entry.halfDays,
+        absentDays: entry.absentDays,
+        leaveDays: entry.leaveDays,
+        leaveBalance: balanceByUser.has(entry.user.id) ? balanceByUser.get(entry.user.id) ?? null : null,
+      };
+    });
+
+    // KPI strip totals reflect the full visible scope, before UI filters.
+    const summary = {
+      totalStaff: rows.length,
+      totalPresentDays: rows.reduce((sum, row) => sum + row.presentDays, 0),
+      totalHalfDays: rows.reduce((sum, row) => sum + row.halfDays, 0),
+      totalLeavesTaken: rows.reduce((sum, row) => sum + row.leaveDays, 0),
+    };
+
+    const search = typeof query.search === 'string' ? query.search.trim().toLowerCase().slice(0, 100) : '';
+    const departmentId = typeof query.departmentId === 'string' ? query.departmentId : '';
+    const filter = typeof query.filter === 'string' ? query.filter : '';
+    const departments = [...new Map(rows
+      .filter((row) => row.user.department?.id)
+      .map((row) => [row.user.department!.id, row.user.department!])).values()]
+      .sort((a, b) => a.name.localeCompare(b.name));
+    rows = rows.filter((row) =>
+      (!search || `${row.user.firstName ?? ''} ${row.user.lastName ?? ''} ${row.user.email ?? ''}`.toLowerCase().includes(search)) &&
+      (!departmentId || (departmentId === 'none' ? !row.user.department : row.user.department?.id === departmentId)) &&
+      (!filter ||
+        (filter === 'has_leaves' && row.leaveDays > 0) ||
+        (filter === 'has_half_days' && row.halfDays > 0) ||
+        (filter === 'low_balance' && row.leaveBalance !== null && row.leaveBalance <= LOW_BALANCE_THRESHOLD)),
+    );
+    return { month, timeZone, lowBalanceThreshold: LOW_BALANCE_THRESHOLD, summary, departments, rows };
   }
 
   async getSettings(user: any) {
@@ -1283,11 +1400,14 @@ export class AttendanceService {
     if (!hasAnyRole(user, HR_ROLES)) throw new ForbiddenException('Only Admin or HR can manage employee attendance.');
   }
 
-  /** Every active employee's attendance for one IST date, for the admin management panel. */
+  /** Every visible employee's attendance for one IST date, for the admin/manager panel. */
   async manage(user: any, query: any) {
-    this.requireAttendanceAdmin(user);
+    if (!hasAnyRole(user, HR_ROLES) && !hasAnyRole(user, MANAGER_ROLES)) {
+      throw new ForbiddenException('Only Admin, HR or managers can view team attendance.');
+    }
     const organizationId = user.organizationId;
     const { timeZone, settings } = await this.context(organizationId);
+    const scopeIds = await this.scopeUserIds(organizationId, user);
     await this.closeStaleSessions(organizationId, timeZone, settings);
     const now = new Date();
     const todayKey = getLocalDateKey(now, timeZone);
@@ -1296,7 +1416,10 @@ export class AttendanceService {
     const { start, end } = this.bounds(dateKey, timeZone);
     const [users, records, leaves, holidays] = await Promise.all([
       this.prisma.user.findMany({
-        where: { organizationId, isActive: true },
+        where: {
+          organizationId, isActive: true,
+          ...(scopeIds ? { id: { in: scopeIds } } : {}),
+        },
         select: {
           id: true,
           firstName: true,
@@ -1308,11 +1431,19 @@ export class AttendanceService {
         orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
       }),
       this.prisma.attendanceRecord.findMany({
-        where: { user: { organizationId }, date: { gte: start, lt: end } },
+        where: {
+          user: { organizationId },
+          ...(scopeIds ? { userId: { in: scopeIds } } : {}),
+          date: { gte: start, lt: end },
+        },
         include: { sessions: { orderBy: { checkIn: 'asc' } } },
       }),
       this.prisma.leaveRequest.findMany({
-        where: { status: 'approved', user: { organizationId }, startDate: { lt: end }, endDate: { gte: start } },
+        where: {
+          status: 'approved', user: { organizationId },
+          ...(scopeIds ? { userId: { in: scopeIds } } : {}),
+          startDate: { lt: end }, endDate: { gte: start },
+        },
         select: { userId: true },
       }),
       this.holidayKeys(organizationId, timeZone, dateKey, getLocalDateKey(end, timeZone)),
@@ -1323,7 +1454,7 @@ export class AttendanceService {
     // Month-to-date present / half-day / leave / absent counts for the selected day.
     const monthKey = dateKey.slice(0, 7);
     const monthReport = await this.getMonthlyReport(
-      organizationId, undefined, monthKey, timeZone, settings, monthKey === todayKey.slice(0, 7),
+      organizationId, undefined, monthKey, timeZone, settings, monthKey === todayKey.slice(0, 7), scopeIds ?? undefined,
     );
     const statsByUser = new Map(monthReport.map((entry) => [entry.user.id, entry]));
     const monthStatsFor = (userId: string) => {
@@ -1640,6 +1771,11 @@ export class AttendanceController {
   @Put('manage/:userId/:date')
   saveDay(@Request() req: any, @Param('userId') userId: string, @Param('date') date: string, @Body() body: any) {
     return this.attendance.saveDay(req.user, userId, date, body);
+  }
+
+  @Get('team-summary')
+  teamSummary(@Request() req: any, @Query() query: any) {
+    return this.attendance.teamSummary(req.user, query);
   }
 
   @Get('report')
