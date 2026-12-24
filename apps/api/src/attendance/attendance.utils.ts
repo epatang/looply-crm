@@ -30,7 +30,12 @@ export interface DailyAttendanceMetrics {
   status: string;
   isHalfDay: boolean;
   isOngoing: boolean;
+  /** True when the first punch-in landed after the 10:30 org-local cutoff. */
+  checkInAfterCutoff: boolean;
 }
+
+/** Punch-in cutoff (org-local HH:mm): after this, the day is a half day. */
+export const HALF_DAY_CHECK_IN_CUTOFF = '10:30';
 
 const dateFormatterCache = new Map<string, Intl.DateTimeFormat>();
 
@@ -194,6 +199,12 @@ export function calculateDailyAttendance(
     }
   }
 
+  // Hard rule: any punch-in after 10:30 org-local time marks the day as a
+  // half day, regardless of how long the employee ends up working.
+  const checkInCutoff = localDateTimeToUtc(dateKey, HALF_DAY_CHECK_IN_CUTOFF, timeZone);
+  const checkInAfterCutoff = !!firstCheckIn && firstCheckIn.getTime() > checkInCutoff.getTime();
+  if (checkInAfterCutoff) status = 'half_day';
+
   return {
     firstCheckIn,
     lastCheckOut,
@@ -206,6 +217,7 @@ export function calculateDailyAttendance(
     status,
     isHalfDay: status === 'half_day',
     isOngoing,
+    checkInAfterCutoff,
   };
 }
 
@@ -224,10 +236,10 @@ export function liveAttendanceStatus(
 }
 
 export function isLateArrival(
-  metrics: Pick<DailyAttendanceMetrics, 'lateMinutes'>,
+  metrics: Pick<DailyAttendanceMetrics, 'lateMinutes'> & Partial<Pick<DailyAttendanceMetrics, 'checkInAfterCutoff'>>,
   policy: Pick<AttendancePolicy, 'gracePeriodMinutes'>,
 ): boolean {
-  return metrics.lateMinutes > policy.gracePeriodMinutes;
+  return metrics.lateMinutes > policy.gracePeriodMinutes || metrics.checkInAfterCutoff === true;
 }
 
 /**
@@ -263,7 +275,7 @@ export function isAdminAttendanceStatus(value: unknown): value is AdminAttendanc
  */
 export function displayAttendanceStatus(input: {
   override: string | null | undefined;
-  metrics: Pick<DailyAttendanceMetrics, 'firstCheckIn' | 'isOngoing' | 'lateMinutes' | 'status'>;
+  metrics: Pick<DailyAttendanceMetrics, 'firstCheckIn' | 'isOngoing' | 'lateMinutes' | 'status'> & Partial<Pick<DailyAttendanceMetrics, 'checkInAfterCutoff'>>;
   policy: Pick<AttendancePolicy, 'gracePeriodMinutes'>;
   isToday: boolean;
   onLeave: boolean;
@@ -271,6 +283,8 @@ export function displayAttendanceStatus(input: {
 }): string {
   const { override, metrics, policy, isToday, onLeave, workingDay } = input;
   if (override) return override;
+  // Punch-in after the 10:30 cutoff shows as Half Day even while the session runs.
+  if (metrics.checkInAfterCutoff) return 'half_day';
   if (metrics.isOngoing) return 'working';
   if (metrics.firstCheckIn) {
     if (isToday) return isLateArrival(metrics, policy) ? 'late' : 'present';

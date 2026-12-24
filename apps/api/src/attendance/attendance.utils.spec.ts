@@ -65,7 +65,9 @@ describe('attendance utilities', () => {
     const open = calculateDailyAttendance([{ checkIn, checkOut: null }], '2026-12-17', now, tz, policy);
     const none = calculateDailyAttendance([], '2026-12-17', now, tz, policy);
 
-    expect(closed.status).toBe('absent');
+    // 18:20 is after the 10:30 cutoff → half day, but still "checked out" live.
+    expect(closed.status).toBe('half_day');
+    expect(closed.checkInAfterCutoff).toBe(true);
     expect(liveAttendanceStatus(closed)).toBe('checked_out');
     expect(liveAttendanceStatus(open)).toBe('working');
     expect(liveAttendanceStatus(none)).toBe('not_punched_in');
@@ -81,19 +83,22 @@ describe('attendance utilities', () => {
     expect(() => localDateTimeToUtc('2026-03-08', '02:30', 'America/New_York')).toThrow(RangeError);
   });
 
-  it('classifies on-time, grace-period, and late arrivals', () => {
+  it('marks punch-ins after the 10:30 cutoff as half days', () => {
     const makeSession = (time: string) => [{
       checkIn: localDateTimeToUtc('2026-05-04', time, 'UTC'),
       checkOut: null,
     }];
     const now = new Date('2026-05-04T11:00:00.000Z');
 
-    expect(calculateDailyAttendance(makeSession('10:30'), '2026-05-04', now, 'UTC', policy).status)
-      .toBe('on_time');
-    expect(calculateDailyAttendance(makeSession('10:45'), '2026-05-04', now, 'UTC', policy).status)
-      .toBe('slightly_late');
-    expect(calculateDailyAttendance(makeSession('10:46'), '2026-05-04', now, 'UTC', policy).status)
-      .toBe('late');
+    const onTime = calculateDailyAttendance(makeSession('10:30'), '2026-05-04', now, 'UTC', policy);
+    expect(onTime.status).toBe('on_time');
+    expect(onTime.checkInAfterCutoff).toBe(false);
+
+    const late = calculateDailyAttendance(makeSession('10:31'), '2026-05-04', now, 'UTC', policy);
+    expect(late.status).toBe('half_day');
+    expect(late.checkInAfterCutoff).toBe(true);
+    expect(late.isHalfDay).toBe(true);
+    expect(isLateArrival(late, policy)).toBe(true);
   });
 
   it('keeps ongoing work separate and calculates totals across multiple sessions', () => {

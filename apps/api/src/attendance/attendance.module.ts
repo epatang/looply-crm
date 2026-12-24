@@ -640,12 +640,14 @@ export class AttendanceService {
       }
     }
 
+    const countableDateSet = new Set(dates);
     return users.map((employee) => {
       const employeeRecords = recordsByUser.get(employee.id) ?? new Map<string, any>();
       const approvedLeaveDates = new Set(leaveDatesByUser.get(employee.id) ?? []);
       for (const [date, record] of employeeRecords) {
         if (record.statusOverride === 'on_leave') approvedLeaveDates.add(date);
       }
+      const leaveDays = [...approvedLeaveDates].filter((date) => countableDateSet.has(date)).length;
       const expectedDates = dates.filter((date) =>
         isWorkingDate(date, settings, holidays) && !approvedLeaveDates.has(date),
       );
@@ -704,6 +706,7 @@ export class AttendanceService {
         presentDays,
         absentDays,
         halfDays,
+        leaveDays,
         lateDays,
         onTimeDays,
         workingMinutes,
@@ -1317,6 +1320,18 @@ export class AttendanceService {
     const workingDay = isWorkingDate(dateKey, settings, holidays);
     const leaveIds = new Set(leaves.map(({ userId }) => userId));
     const recordByUser = new Map(records.map((record) => [record.userId, record]));
+    // Month-to-date present / half-day / leave / absent counts for the selected day.
+    const monthKey = dateKey.slice(0, 7);
+    const monthReport = await this.getMonthlyReport(
+      organizationId, undefined, monthKey, timeZone, settings, monthKey === todayKey.slice(0, 7),
+    );
+    const statsByUser = new Map(monthReport.map((entry) => [entry.user.id, entry]));
+    const monthStatsFor = (userId: string) => {
+      const entry = statsByUser.get(userId);
+      return entry
+        ? { presentDays: entry.presentDays, halfDays: entry.halfDays, leaveDays: entry.leaveDays, absentDays: entry.absentDays }
+        : { presentDays: 0, halfDays: 0, leaveDays: 0, absentDays: 0 };
+    };
     const allRows = users.map((employee) => {
       const record = recordByUser.get(employee.id) ?? null;
       const sessions = record ? this.sessionsForRecord(record) : [];
@@ -1350,6 +1365,7 @@ export class AttendanceService {
         sessions: record ? this.serializeRecord(record).sessions : [],
         notes: record?.notes ?? null,
         flags,
+        monthStats: monthStatsFor(employee.id),
       };
     });
     const summary = allRows.reduce<Record<string, number>>((counts, row) => {

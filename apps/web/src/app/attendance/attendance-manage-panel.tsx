@@ -43,6 +43,7 @@ type ManageRow = {
   sessions: ManageSession[];
   notes: string | null;
   flags: string[];
+  monthStats?: { presentDays: number; halfDays: number; leaveDays: number; absentDays: number };
 };
 
 type ManageResponse = {
@@ -134,6 +135,25 @@ function formatDateLabel(dateKey: string) {
   const [year, month, day] = dateKey.split('-').map(Number);
   return new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
     .format(new Date(Date.UTC(year, month - 1, day)));
+}
+
+function MonthStats({ stats }: { stats?: ManageRow['monthStats'] }) {
+  if (!stats) return <span className="text-xs text-gray-300 dark:text-zinc-600">—</span>;
+  const items = [
+    { key: 'present', label: 'Present', value: stats.presentDays, title: `${stats.presentDays} present days this month`, cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/30' },
+    { key: 'half', label: 'Half', value: stats.halfDays, title: `${stats.halfDays} half days this month`, cls: 'bg-orange-50 text-orange-700 ring-orange-200 dark:bg-orange-500/10 dark:text-orange-400 dark:ring-orange-500/30' },
+    { key: 'leave', label: 'Leave', value: stats.leaveDays, title: `${stats.leaveDays} approved leave days this month`, cls: 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/30' },
+    { key: 'absent', label: 'Absent', value: stats.absentDays, title: `${stats.absentDays} absent days this month`, cls: 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:ring-rose-500/30' },
+  ];
+  return (
+    <div className="flex flex-wrap gap-1">
+      {items.map((item) => (
+        <span key={item.key} title={item.title} className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold ring-1 ring-inset ${item.cls}`}>
+          {item.label} <span className="tabular-nums">{item.value}</span>
+        </span>
+      ))}
+    </div>
+  );
 }
 
 function employeeName(row: Pick<ManageRow, 'user'>) {
@@ -435,15 +455,15 @@ export default function AttendanceManagePanel({
         </div>
 
         {query.isError && <p role="alert" className="px-5 text-sm text-rose-600 dark:text-rose-400">Could not load attendance. {errorMessage(query.error)}</p>}
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[1100px] text-left">
+        <div className="hidden overflow-x-auto md:block">
+          <table className="w-full min-w-[1250px] text-left">
             <thead>
               <tr className="border-y border-gray-100 bg-gray-50/60 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:border-zinc-800 dark:bg-[#1B1B1D]/60 dark:text-zinc-500">
-                <th className="px-4 py-3">Employee</th><th className="px-4 py-3">Shift</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">First Punch</th><th className="px-4 py-3">Punch Out</th><th className="px-4 py-3">Verification Photo</th><th className="px-4 py-3">Hours</th><th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-3">Employee</th><th className="px-4 py-3">Shift</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">First Punch</th><th className="px-4 py-3">Punch Out</th><th className="px-4 py-3">Verification Photo</th><th className="px-4 py-3">Hours</th><th className="px-4 py-3">This Month</th><th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {query.isPending && <tr><td colSpan={8} className="px-4 py-10 text-center text-sm text-gray-400 dark:text-zinc-500">Loading attendance…</td></tr>}
+              {query.isPending && <tr><td colSpan={9} className="px-4 py-10 text-center text-sm text-gray-400 dark:text-zinc-500">Loading attendance…</td></tr>}
               {rows.map((row) => {
                 const verifyUrl = [...row.sessions].reverse().find((s) => s.checkInPhotoUrl)?.checkInPhotoUrl
                   ?? [...row.sessions].reverse().find((s) => s.checkOutPhotoUrl)?.checkOutPhotoUrl
@@ -477,6 +497,7 @@ export default function AttendanceManagePanel({
                     />
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-gray-700 dark:text-zinc-300">{row.sessionsCount ? formatDuration(row.workingMinutes) : '—'}</td>
+                  <td className="px-4 py-3"><MonthStats stats={row.monthStats} /></td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-1.5">
                       {!['present', 'working'].includes(row.status) && (
@@ -500,9 +521,62 @@ export default function AttendanceManagePanel({
                 </tr>
                 );
               })}
-              {!query.isPending && !rows.length && <tr><td colSpan={8} className="px-4 py-12 text-center text-sm text-gray-400 dark:text-zinc-500">No employees match these filters.</td></tr>}
+              {!query.isPending && !rows.length && <tr><td colSpan={9} className="px-4 py-12 text-center text-sm text-gray-400 dark:text-zinc-500">No employees match these filters.</td></tr>}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile card list */}
+        <div className="space-y-3 px-4 pb-4 md:hidden">
+          {query.isPending && <p className="py-8 text-center text-sm text-gray-400 dark:text-zinc-500">Loading attendance…</p>}
+          {rows.map((row) => {
+            const verifyUrl = [...row.sessions].reverse().find((s) => s.checkInPhotoUrl)?.checkInPhotoUrl
+              ?? [...row.sessions].reverse().find((s) => s.checkOutPhotoUrl)?.checkOutPhotoUrl
+              ?? null;
+            return (
+              <div key={row.user.id} className="rounded-xl border border-gray-200 bg-white p-3.5 dark:border-zinc-800 dark:bg-[#111827]">
+                <div className="flex items-center gap-2.5">
+                  <UserAvatar user={row.user} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-gray-800 dark:text-zinc-200">{employeeName(row)}</p>
+                    <p className="truncate text-[11px] text-gray-400 dark:text-zinc-500">{row.user.department?.name ?? 'No department'}</p>
+                  </div>
+                  <StatusPill status={row.status} />
+                </div>
+                <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-zinc-400">
+                  <span>Punch in <b className="font-semibold text-gray-700 dark:text-zinc-200">{formatTime(row.firstCheckIn, zone)}</b></span>
+                  <span>Punch out <b className="font-semibold text-gray-700 dark:text-zinc-200">{row.isOngoing ? 'Ongoing' : formatTime(row.lastCheckOut, zone)}</b></span>
+                  <span>Hours <b className="font-semibold text-gray-700 dark:text-zinc-200">{row.sessionsCount ? formatDuration(row.workingMinutes) : '—'}</b></span>
+                  <ProtectedThumb url={verifyUrl} onSelect={onSelectPhoto} className="ml-auto h-8 w-8 rounded-md border border-gray-200 dark:border-zinc-700" />
+                </div>
+                <div className="mt-2.5"><MonthStats stats={row.monthStats} /></div>
+                {!!row.flags.length && (
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {row.flags.map((flag) => <span key={flag} className="rounded-md bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-600 dark:bg-zinc-800 dark:text-zinc-400">{flag}</span>)}
+                  </div>
+                )}
+                <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-gray-100 pt-3 dark:border-zinc-800">
+                  {!['present', 'working'].includes(row.status) && (
+                    <Button type="button" size="sm" variant="outline" onClick={() => setEditor({ userId: row.user.id, date: row.date, lock: true, status: 'present' })} className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-500/30 dark:text-emerald-400">
+                      <UserCheck className="h-3.5 w-3.5" />Mark Present
+                    </Button>
+                  )}
+                  <Button type="button" size="sm" variant="outline" onClick={() => setEditor({ userId: row.user.id, date: row.date, lock: true })}>
+                    <Pencil className="h-3.5 w-3.5" />Edit
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" disabled={!row.sessionsCount} onClick={() => setSessionsRow(row)} aria-label={`History for ${employeeName(row)}`}>
+                    <History className="h-3.5 w-3.5" />History
+                  </Button>
+                  {row.isOngoing && (
+                    <Button type="button" size="sm" variant="outline" onClick={() => setForceRow(row)} className="border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400">
+                      <LogOut className="h-3.5 w-3.5" />Force Out
+                    </Button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          {!query.isPending && !rows.length && <p className="rounded-xl border border-dashed border-gray-200 py-10 text-center text-sm text-gray-400 dark:border-zinc-800 dark:text-zinc-500">No employees match these filters.</p>}
         </div>
       </CardContent>
 

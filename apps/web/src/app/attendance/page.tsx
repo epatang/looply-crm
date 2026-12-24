@@ -89,6 +89,7 @@ type AttendanceReportRow = {
   presentDays: number;
   absentDays: number;
   halfDays: number;
+  leaveDays?: number;
   lateDays: number;
   onTimeDays: number;
   workingMinutes: number;
@@ -530,6 +531,8 @@ export default function AttendancePage() {
     : todaySessions.length
       ? 'checked_out'
       : (todayMetrics?.status ?? 'absent');
+  // 10:30 AM IST cutoff: a late punch-in shows the Half Day pill even mid-shift.
+  const badgeStatus: string = today?.metrics?.checkInAfterCutoff ? 'half_day' : liveStatus;
   const activeCheckIn = activeSession?.checkIn ?? null;
 
   // Tick every second only while a session is open; punching out clears the
@@ -694,7 +697,7 @@ export default function AttendancePage() {
                     <div className="min-w-0">
                       <p className="truncate text-base font-bold text-gray-900 dark:text-zinc-100">{user?.firstName} {user?.lastName}</p>
                       <p className="mt-0.5 truncate text-xs text-gray-500 dark:text-zinc-400">{displayRole} · {shiftLabel} ({tzBadge(timeZone)})</p>
-                      <div className="mt-1.5"><StatusBadge status={liveStatus} /></div>
+                      <div className="mt-1.5"><StatusBadge status={badgeStatus} /></div>
                     </div>
                   </div>
                   <div className="shrink-0 text-right">
@@ -704,6 +707,21 @@ export default function AttendancePage() {
                     </p>
                   </div>
                 </div>
+                {monthly && (
+                  <div className="mt-4 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-zinc-500">This month</span>
+                    {([
+                      ['Present', monthly.presentDays, 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/30'],
+                      ['Half days', monthly.halfDays, 'bg-orange-50 text-orange-700 ring-orange-200 dark:bg-orange-500/10 dark:text-orange-400 dark:ring-orange-500/30'],
+                      ['Leaves', monthly.leaveDays ?? 0, 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/30'],
+                      ['Absent', monthly.absentDays, 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:ring-rose-500/30'],
+                    ] as const).map(([label, n, cls]) => (
+                      <span key={label} className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold ring-1 ring-inset', cls)}>
+                        {label} <span className="tabular-nums">{n}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
                 <div className="mt-5 grid grid-cols-2 gap-3.5">
                   <button
                     type="button"
@@ -1014,7 +1032,28 @@ export default function AttendancePage() {
         </div>
       )}
 
-      {cameraAction && <AttendanceCamera action={cameraAction} onClose={() => setCameraAction(null)} onComplete={(fresh) => { setCameraAction(null); if (fresh) queryClient.setQueryData(['attendance-today'], fresh); invalidateAttendance(); }} onSync={() => { setCameraAction(null); invalidateAttendance(); }} />}
+      {cameraAction && <AttendanceCamera action={cameraAction} onClose={() => setCameraAction(null)} onComplete={(fresh: any) => {
+        const wasCheckOut = cameraAction === 'check-out';
+        setCameraAction(null);
+        if (!fresh) { invalidateAttendance(); return; }
+        queryClient.setQueryData(['attendance-today'], fresh);
+        invalidateAttendance();
+        const tz = fresh.timeZone || timeZone;
+        const sessions: AttendanceSession[] = fresh.sessions ?? fresh.record?.sessions ?? [];
+        const last = sessions[sessions.length - 1];
+        if (wasCheckOut && last?.checkIn && last?.checkOut) {
+          const totalMin = Math.max(0, Math.round((new Date(last.checkOut).getTime() - new Date(last.checkIn).getTime()) / 60000));
+          toast.success(
+            `Punched out • ${formatTime(last.checkIn, tz)} → ${formatTime(last.checkOut, tz)} • ${formatDuration(totalMin)} total`,
+            fresh.metrics?.checkInAfterCutoff ? 'After the 10:30 AM cutoff — recorded as a half day.' : undefined,
+          );
+        } else if (!wasCheckOut && last?.checkIn) {
+          toast.success(
+            `Punched in at ${formatTime(last.checkIn, tz)} ${tzBadge(tz)} • Photo Verified ✓`,
+            fresh.metrics?.checkInAfterCutoff ? 'After the 10:30 AM cutoff — recorded as a half day.' : 'Live timer started.',
+          );
+        }
+      }} onSync={() => { setCameraAction(null); invalidateAttendance(); }} />}
       {selectedPhoto && <ProtectedPhotoDialog url={selectedPhoto} onClose={() => setSelectedPhoto('')} />}
       {editingRecord && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-gray-950/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="edit-attendance-title">

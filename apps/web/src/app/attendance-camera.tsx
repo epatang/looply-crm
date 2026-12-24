@@ -104,7 +104,8 @@ export default function AttendanceCamera({
       });
       stopCamera();
       if (response.data?.notice) toast.info('Attendance synced', response.data.message);
-      else toast.success(action === 'check-in' ? 'Punched in' : 'Punched out', 'Your attendance photo was securely saved.');
+      // Success feedback (times + hours) is rendered by the parent page so the
+      // punch-in/out toast can include the exact IST punch window.
       onComplete(response.data);
     } catch (error) {
       const message = errorMessage(error, 'Could not save your attendance.');

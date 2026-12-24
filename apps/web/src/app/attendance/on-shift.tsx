@@ -195,15 +195,27 @@ export function OnShiftSlider({
                   <Clock3 className="h-3.5 w-3.5 text-emerald-500" />
                   {formatDuration(liveMinutes(row, tick))}
                 </span>
-                {verified ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/30">
-                    <BadgeCheck className="h-3 w-3" /> Verified
-                  </span>
-                ) : (
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500 ring-1 ring-inset ring-slate-200 dark:bg-zinc-800 dark:text-zinc-400 dark:ring-zinc-700">
-                    Unverified
-                  </span>
-                )}
+                <span className="flex items-center gap-1">
+                  {row.status === 'half_day' && (
+                    <span className="inline-flex items-center rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-bold text-orange-600 ring-1 ring-inset ring-orange-200 dark:bg-orange-500/10 dark:text-orange-400 dark:ring-orange-500/30">
+                      Half Day
+                    </span>
+                  )}
+                  {row.status === 'late' && (
+                    <span className="inline-flex items-center rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600 ring-1 ring-inset ring-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:ring-rose-500/30">
+                      Late
+                    </span>
+                  )}
+                  {verified ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/30">
+                      <BadgeCheck className="h-3 w-3" /> Verified
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500 ring-1 ring-inset ring-slate-200 dark:bg-zinc-800 dark:text-zinc-400 dark:ring-zinc-700">
+                      Unverified
+                    </span>
+                  )}
+                </span>
               </div>
             </div>
           );
