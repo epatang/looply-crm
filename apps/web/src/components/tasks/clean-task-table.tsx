@@ -123,7 +123,8 @@ export function CleanTaskTable({
 }) {
   const isManagerViewer = isManagerRole(viewerRole);
   const hidden = (c: string) => !!hideCols?.has(c);
-  const colSpan = 8 - (['assignee', 'approval', 'priority', 'progress'] as const).filter(hidden).length;
+  const TOGGLEABLE_COLS = ['assignee', 'status', 'approval', 'priority', 'due', 'progress'] as const;
+  const colSpan = 8 - TOGGLEABLE_COLS.filter(hidden).length;
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -198,9 +199,9 @@ export function CleanTaskTable({
             </span>
           ) : <span className="text-xs text-zinc-400 dark:text-zinc-500">Unassigned</span>}
         </td>}
-        <td className={cn(tdCls, 'w-[130px] min-w-[130px]')}>
+        {!hidden('status') && <td className={cn(tdCls, 'w-[130px] min-w-[130px]')}>
           <StatusBadgePopover task={t} isManagerViewer={isManagerViewer} viewerRole={viewerRole} viewerId={viewerId} onStatus={onStatus} onReview={onReview} />
-        </td>
+        </td>}
         {!hidden('approval') && <td className={cn(tdCls, 'w-[130px] min-w-[130px]')}>
           {onQuickUpdate && t.status === 'changes_requested' ? (
             <button
@@ -221,10 +222,10 @@ export function CleanTaskTable({
             {pri.label}
           </span>
         </td>}
-        <td className={cn(tdCls, 'w-[130px] min-w-[130px] whitespace-nowrap')}>
+        {!hidden('due') && <td className={cn(tdCls, 'w-[130px] min-w-[130px] whitespace-nowrap')}>
           <span className="text-[12px] font-medium text-slate-600 dark:text-zinc-300">{due.date}</span>
           {due.sub && <span className={cn('block text-[10px]', due.subCls)}>{due.sub}</span>}
-        </td>
+        </td>}
         {!hidden('progress') && <td className={cn(tdCls, 'w-[130px] min-w-[130px]')}>
           <div className="flex items-center gap-2">
             <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-200 dark:bg-zinc-700">
@@ -281,10 +282,10 @@ export function CleanTaskTable({
                 </span>
               </th>
               {!hidden('assignee') && <th className={cn(thCls, 'w-[150px] min-w-[150px]')}>Assignee</th>}
-              <th className={cn(thCls, 'w-[130px] min-w-[130px]')}>Status</th>
+              {!hidden('status') && <th className={cn(thCls, 'w-[130px] min-w-[130px]')}>Status</th>}
               {!hidden('approval') && <th className={cn(thCls, 'w-[130px] min-w-[130px]')}>Approval</th>}
               {!hidden('priority') && <th className={cn(thCls, 'w-[100px] min-w-[100px]')}>Priority</th>}
-              <th className={cn(thCls, 'w-[130px] min-w-[130px]')}>Due Date</th>
+              {!hidden('due') && <th className={cn(thCls, 'w-[130px] min-w-[130px]')}>Due Date</th>}
               {!hidden('progress') && <th className={cn(thCls, 'w-[130px] min-w-[130px]')}>Progress</th>}
               <th className={cn(thCls, 'w-[44px] min-w-[44px]')}></th>
             </tr>

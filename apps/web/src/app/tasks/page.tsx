@@ -120,6 +120,64 @@ function TaskMenu({ task, manager, canDelete, onEdit, onDelete, onQuickUpdate }:
   );
 }
 
+// Portal-anchored dropdown for the filter toolbar — escapes the toolbar's
+// overflow-x-auto scroll container so menus are never clipped.
+function ToolbarMenu({ open, anchorRef, width, estHeight = 280, onClose, children, className }: {
+  open: boolean;
+  anchorRef: React.RefObject<HTMLButtonElement | null>;
+  width: number;
+  estHeight?: number;
+  onClose: () => void;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+
+  useEffect(() => {
+    if (!open) { setPos(null); return; }
+    const r = anchorRef.current?.getBoundingClientRect();
+    if (!r) return;
+    const w = Math.min(width, window.innerWidth - 16);
+    const left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8));
+    let top = r.bottom + 8;
+    if (top + estHeight > window.innerHeight - 8) top = Math.max(8, r.top - estHeight - 8);
+    setPos({ top, left });
+  }, [open, anchorRef, width, estHeight]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      const el = e.target as Node;
+      if (menuRef.current?.contains(el)) return;
+      if (anchorRef.current?.contains(el)) return;
+      onClose();
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('pointerdown', onDown, true);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onClose);
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onClose);
+    };
+  }, [open, onClose, anchorRef]);
+
+  if (!open || !pos || typeof document === 'undefined') return null;
+  return createPortal(
+    <div
+      ref={menuRef}
+      data-tasks-menu
+      className={cn('fixed z-[9999] animate-scale-in overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#111827]', className)}
+      style={{ top: pos.top, left: pos.left, width: Math.min(width, window.innerWidth - 16), maxHeight: 'calc(100vh - 16px)' }}
+    >
+      {children}
+    </div>,
+    document.body,
+  );
+}
+
 function TasksPageInner() {
   const { role, user } = useAuth();
   const manager = isManager(role);
@@ -165,6 +223,12 @@ function TasksPageInner() {
   const [showCols, setShowCols] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [hideCols, setHideCols] = useState<Set<string>>(new Set());
+  const [advPriority, setAdvPriority] = useState('all');
+  const [advApproval, setAdvApproval] = useState('all');
+  const [advDue, setAdvDue] = useState('all');
+  const [advScope, setAdvScope] = useState('all');
+  const colsBtnRef = useRef<HTMLButtonElement>(null);
+  const filtersBtnRef = useRef<HTMLButtonElement>(null);
   const [workflowChoice, setWorkflowChoice] = useState<'standard' | 'review' | 'client'>('review');
   const approvalView: 'all' | 'toApprove' | 'raised' =
     searchParams.get('approval') === 'toApprove' ? 'toApprove' : searchParams.get('approval') === 'raised' ? 'raised' : 'all';
@@ -617,6 +681,25 @@ function TasksPageInner() {
     const today = new Date(); today.setHours(0, 0, 0, 0);
     return due.getTime() < today.getTime();
   };
+  // Approval lifecycle bucket — mirrors the Approval column badge in CleanTaskTable.
+  const approvalBucket = (t: any): 'not_submitted' | 'pending_review' | 'changes_requested' | 'approved' => {
+    if (DONE_STATUSES.includes(t.status) || normStatus(t.approvalStatus) === 'APPROVED') return 'approved';
+    const s = normStatus(t.status);
+    const a = normStatus(t.approvalStatus);
+    if (s === 'CHANGESREQUESTED' || a === 'CHANGESREQUESTED') return 'changes_requested';
+    if (['INREVIEW', 'CLIENTREVIEW', 'PENDINGREVIEW', 'PENDINGAPPROVAL'].includes(s) || a === 'PENDINGREVIEW' || a === 'PENDING') return 'pending_review';
+    return 'not_submitted';
+  };
+  const dueBucket = (t: any): 'overdue' | 'today' | 'week' | 'none' | null => {
+    if (!t.deadline) return 'none';
+    const due = new Date(t.deadline); due.setHours(0, 0, 0, 0);
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const diff = Math.round((due.getTime() - today.getTime()) / 86400000);
+    if (diff < 0) return isDoneTask(t) ? null : 'overdue';
+    if (diff === 0) return 'today';
+    if (diff <= 7) return 'week';
+    return null;
+  };
   // Single source of truth for KPI cards and the table rows they filter to.
   const matchesKpiFilter = (t: any, kpiKey: KpiKey) => {
     if (kpiKey === 'all') return true;
@@ -630,6 +713,12 @@ function TasksPageInner() {
       if (activeKpi !== null && !matchesKpiFilter(t, activeKpi)) return false;
       if (selfOnly && !isSelfTask(t)) return false;
       if (indOnly && !t.isIndividual) return false;
+      // Advanced Filters popover — priority / approval / due-date / scope
+      if (advPriority !== 'all' && (t.priority ?? 'medium') !== advPriority) return false;
+      if (advApproval !== 'all' && approvalBucket(t) !== advApproval) return false;
+      if (advDue !== 'all' && dueBucket(t) !== advDue) return false;
+      if (advScope === 'individual' && !t.isIndividual) return false;
+      if (advScope === 'team' && !!t.isIndividual) return false;
       // Default "All Task Statuses" auto-hides completed/approved; an active KPI
       // selection is authoritative so its counted rows always render.
       if (status === 'all' && activeKpi === null && DONE_STATUSES.includes(t.status)) return false;
@@ -672,7 +761,15 @@ function TasksPageInner() {
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks, effectiveQuick, ownerId, groupTab, completionMember, status, selfOnly, indOnly, viewTab, dueFrom, dueTo, user?.id, activeKpi]);
+  }, [tasks, effectiveQuick, ownerId, groupTab, completionMember, status, selfOnly, indOnly, viewTab, dueFrom, dueTo, user?.id, activeKpi, advPriority, advApproval, advDue, advScope]);
+
+  // Active-filter count + reset for the Filters popover
+  const advFilterCount = [advPriority, advApproval, advDue, advScope].filter((v) => v !== 'all').length
+    + (selfOnly ? 1 : 0) + (indOnly ? 1 : 0) + (quick ? 1 : 0);
+  const clearAdvFilters = () => {
+    setAdvPriority('all'); setAdvApproval('all'); setAdvDue('all'); setAdvScope('all');
+    setSelfOnly(false); setIndOnly(false); setQuick(null);
+  };
 
   // 6 pastel KPI cards + view-tab counts — same bucket aggregation as the
   // Task Status Distribution donut so every number matches 1:1.
@@ -906,6 +1003,7 @@ function TasksPageInner() {
       setQuick(null);
       setSelfOnly(false);
       setIndOnly(false);
+      setAdvPriority('all'); setAdvApproval('all'); setAdvDue('all'); setAdvScope('all');
       setDueFrom('');
       setDueTo('');
       setShowDateFilter(false);
@@ -1093,7 +1191,7 @@ function TasksPageInner() {
           {tasks.length > 0 && displayTasks.length === 0 && (
             <button
               type="button"
-              onClick={() => { setSearch(''); setStatus('all'); setProjectId('all'); setDepartmentId('all'); setOwnerId('all'); setCompletionMember('all'); setQuick(null); setViewTab('all'); setSelfOnly(false); setIndOnly(false); setActiveKpi(null); setDueFrom(''); setDueTo(''); router.replace('/tasks'); }}
+              onClick={() => { setSearch(''); setStatus('all'); setProjectId('all'); setDepartmentId('all'); setOwnerId('all'); setCompletionMember('all'); setQuick(null); setViewTab('all'); setSelfOnly(false); setIndOnly(false); setActiveKpi(null); clearAdvFilters(); setDueFrom(''); setDueTo(''); router.replace('/tasks'); }}
               className="shrink-0 text-xs font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
             >
               Reset filters
@@ -1101,54 +1199,108 @@ function TasksPageInner() {
           )}
           {/* Status filter is the single source of truth: All hides completed; Completed shows the archive */}
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
-            <div className="relative">
-              <button type="button" onClick={() => { setShowCols((v) => !v); setShowFilters(false); }} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 shadow-sm transition hover:border-emerald-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
-                Columns <ChevronDown className="h-3 w-3 text-slate-400" />
-              </button>
-              {showCols && (
-                <div className="absolute right-0 top-full z-40 mt-1.5 w-44 rounded-xl border border-slate-200 bg-white p-2 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
-                  <p className="px-1 pb-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">Toggle columns</p>
-                  {(['assignee', 'approval', 'priority', 'progress'] as const).map((c) => (
-                    <label key={c} className="flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:text-zinc-300 dark:hover:bg-zinc-800">
-                      <input
-                        type="checkbox"
-                        checked={!hideCols.has(c)}
-                        onChange={() => setHideCols((s) => { const n = new Set(s); n.has(c) ? n.delete(c) : n.add(c); return n; })}
-                        className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600"
-                      />
-                      {c === 'assignee' ? 'Assignee' : c === 'approval' ? 'Approval' : c === 'priority' ? 'Priority' : 'Progress'}
-                    </label>
-                  ))}
-                </div>
+            <button
+              ref={colsBtnRef}
+              type="button"
+              onClick={() => { setShowCols((v) => !v); setShowFilters(false); }}
+              aria-expanded={showCols}
+              className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 shadow-sm transition hover:border-emerald-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+            >
+              Columns <ChevronDown className="h-3 w-3 text-slate-400" />
+            </button>
+            <ToolbarMenu open={showCols} anchorRef={colsBtnRef} width={224} estHeight={300} onClose={() => setShowCols(false)} className="p-2">
+              <div className="flex items-center justify-between px-1.5 pb-1.5">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400 dark:text-zinc-500">Toggle columns</p>
+                {hideCols.size > 0 && (
+                  <button type="button" onClick={() => setHideCols(new Set())} className="text-[10px] font-semibold text-emerald-600 hover:underline dark:text-emerald-400">Reset Columns</button>
+                )}
+              </div>
+              {([
+                ['assignee', 'Assignee'],
+                ['status', 'Status'],
+                ['approval', 'Approval'],
+                ['priority', 'Priority'],
+                ['due', 'Due Date'],
+                ['progress', 'Progress'],
+              ] as const).map(([c, label]) => (
+                <label key={c} className="flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:text-zinc-300 dark:hover:bg-zinc-800">
+                  <input
+                    type="checkbox"
+                    checked={!hideCols.has(c)}
+                    onChange={() => setHideCols((s) => { const n = new Set(s); n.has(c) ? n.delete(c) : n.add(c); return n; })}
+                    className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600"
+                  />
+                  {label}
+                </label>
+              ))}
+            </ToolbarMenu>
+            <button
+              ref={filtersBtnRef}
+              type="button"
+              onClick={() => { setShowFilters((v) => !v); setShowCols(false); }}
+              aria-expanded={showFilters}
+              className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 shadow-sm transition hover:border-emerald-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+            >
+              Filters
+              {advFilterCount > 0 && (
+                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-600 px-1 text-[9px] font-bold tabular-nums text-white">{advFilterCount}</span>
               )}
-            </div>
-            <div className="relative">
-              <button type="button" onClick={() => { setShowFilters((v) => !v); setShowCols(false); }} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 shadow-sm transition hover:border-emerald-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
-                Filters <ChevronDown className="h-3 w-3 text-slate-400" />
-              </button>
-              {showFilters && (
-                <div className="absolute right-0 top-full z-40 mt-1.5 w-52 rounded-xl border border-slate-200 bg-white p-2 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
-                  <p className="px-1 pb-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">Quick filters</p>
-                  {([
-                    ['all', 'All statuses'],
-                    ['active', 'Active only'],
-                    ['done', 'Completed'],
-                    ['overdue', 'Overdue'],
-                  ] as const).map(([k, label]) => (
-                    <button key={k} type="button" onClick={() => { setQuick(k === 'all' ? null : k); setShowFilters(false); }} className={cn('flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-medium transition', (k === 'all' ? !quick : effectiveQuick === k) ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'text-slate-600 hover:bg-slate-50 dark:text-zinc-300 dark:hover:bg-zinc-800')}>
-                      {label}{(k === 'all' ? !quick : effectiveQuick === k) && <CheckCircle2 className="h-3.5 w-3.5" />}
-                    </button>
-                  ))}
-                  <div className="my-1.5 border-t border-slate-100 dark:border-zinc-800" />
-                  <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:text-zinc-300 dark:hover:bg-zinc-800">
-                    <input type="checkbox" checked={selfOnly} onChange={(e) => setSelfOnly(e.target.checked)} className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600" /> Self Assigned
+              <ChevronDown className="h-3 w-3 text-slate-400" />
+            </button>
+            <ToolbarMenu open={showFilters} anchorRef={filtersBtnRef} width={384} estHeight={430} onClose={() => setShowFilters(false)} className="p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400 dark:text-zinc-500">Advanced filters</p>
+                {advFilterCount > 0 && (
+                  <button type="button" onClick={clearAdvFilters} className="text-[11px] font-semibold text-rose-500 hover:underline dark:text-rose-400">Clear All</button>
+                )}
+              </div>
+              <div className="space-y-3">
+                {([
+                  ['Priority', advPriority, setAdvPriority, [
+                    ['all', 'All priorities'], ['urgent', 'Urgent'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low'],
+                  ]],
+                  ['Approval Status', advApproval, setAdvApproval, [
+                    ['all', 'All approval states'], ['not_submitted', 'Not Submitted'], ['pending_review', 'Pending Review'], ['changes_requested', 'Changes Requested'], ['approved', 'Approved'],
+                  ]],
+                  ['Due Date', advDue, setAdvDue, [
+                    ['all', 'Any due date'], ['overdue', 'Overdue'], ['today', 'Due Today'], ['week', 'This Week'], ['none', 'No Deadline'],
+                  ]],
+                  ['Task Scope', advScope, setAdvScope, [
+                    ['all', 'All tasks'], ['team', 'Team / Project Tasks'], ['individual', 'Private / Individual Tasks'],
+                  ]],
+                ] as const).map(([label, value, setter, options]) => (
+                  <label key={label} className="block">
+                    <span className="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-zinc-400">{label}</span>
+                    <select
+                      value={value}
+                      onChange={(e) => setter(e.target.value)}
+                      className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                    >
+                      {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>
                   </label>
-                  <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:text-zinc-300 dark:hover:bg-zinc-800">
-                    <input type="checkbox" checked={indOnly} onChange={(e) => setIndOnly(e.target.checked)} className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600" /> Individual Tasks
-                  </label>
-                </div>
-              )}
-            </div>
+                ))}
+              </div>
+              <div className="mt-3 space-y-1 border-t border-slate-100 pt-3 dark:border-zinc-800">
+                <p className="pb-1 text-[10px] font-bold uppercase tracking-wide text-slate-400 dark:text-zinc-500">Quick filters</p>
+                {([
+                  ['all', 'All statuses'],
+                  ['active', 'Active only'],
+                  ['done', 'Completed'],
+                  ['overdue', 'Overdue'],
+                ] as const).map(([k, label]) => (
+                  <button key={k} type="button" onClick={() => setQuick(k === 'all' ? null : k)} className={cn('flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-medium transition', (k === 'all' ? !quick : effectiveQuick === k) ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'text-slate-600 hover:bg-slate-50 dark:text-zinc-300 dark:hover:bg-zinc-800')}>
+                    {label}{(k === 'all' ? !quick : effectiveQuick === k) && <CheckCircle2 className="h-3.5 w-3.5" />}
+                  </button>
+                ))}
+                <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:text-zinc-300 dark:hover:bg-zinc-800">
+                  <input type="checkbox" checked={selfOnly} onChange={(e) => setSelfOnly(e.target.checked)} className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600" /> Self Assigned
+                </label>
+                <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:text-zinc-300 dark:hover:bg-zinc-800">
+                  <input type="checkbox" checked={indOnly} onChange={(e) => setIndOnly(e.target.checked)} className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600" /> Individual Tasks
+                </label>
+              </div>
+            </ToolbarMenu>
           </div>
         </CardContent>
       </Card>
