@@ -26,12 +26,6 @@ import { existsSync, mkdirSync, renameSync, writeFileSync } from 'fs';
 import { extname, join, resolve, sep } from 'path';
 import type { Response } from 'express';
 import { Prisma } from '@prisma/client';
-import {
-  generateAuthenticationOptions,
-  generateRegistrationOptions,
-  verifyAuthenticationResponse,
-  verifyRegistrationResponse,
-} from '@simplewebauthn/server';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { HR_ROLES, MANAGER_ROLES, hasAnyRole, RolesGuard } from '../common/roles';
 import { PrismaService } from '../prisma/prisma.service';
@@ -110,37 +104,10 @@ function normalizeSettings(settings: any): AttendancePolicy {
   };
 }
 
-const WEBAUTHN_CHALLENGE_TTL_MS = 5 * 60 * 1000;
-
 @Injectable()
 export class AttendanceService {
-  /** Short-lived WebAuthn challenges keyed by `${kind}:${userId}` (single-instance API). */
-  private readonly webauthnChallenges = new Map<string, { challenge: string; expiresAt: number }>();
-
   constructor(private readonly prisma: PrismaService) {
     mkdirSync(ATTENDANCE_DIR, { recursive: true });
-  }
-
-  /** Relying-party config derived from the deployed frontend origin (HTTPS in prod). */
-  private webauthnConfig() {
-    const raw = (process.env.WEBAUTHN_ORIGIN || (process.env.CORS_ORIGINS || '').split(',')[0] || 'http://localhost:3000').trim();
-    const url = new URL(raw.includes('://') ? raw : `https://${raw}`);
-    return { origin: url.origin, rpID: url.hostname, rpName: 'Looply CRM' };
-  }
-
-  private storeChallenge(key: string, challenge: string) {
-    const now = Date.now();
-    for (const [existingKey, entry] of this.webauthnChallenges) {
-      if (entry.expiresAt < now) this.webauthnChallenges.delete(existingKey);
-    }
-    this.webauthnChallenges.set(key, { challenge, expiresAt: now + WEBAUTHN_CHALLENGE_TTL_MS });
-  }
-
-  private takeChallenge(key: string): string | null {
-    const entry = this.webauthnChallenges.get(key);
-    this.webauthnChallenges.delete(key);
-    if (!entry || entry.expiresAt < Date.now()) return null;
-    return entry.challenge;
   }
 
   /**
@@ -426,8 +393,7 @@ export class AttendanceService {
     };
   }
 
-  async checkIn(user: any, file: PhotoFile, verificationMethod?: 'BIOMETRIC_FINGERPRINT' | null) {
-    const biometric = verificationMethod === 'BIOMETRIC_FINGERPRINT';
+  async checkIn(user: any, file: PhotoFile) {
     const { timeZone, settings } = await this.context(user.organizationId);
     await this.closeStaleSessions(user.organizationId, timeZone, settings, user.id);
     const existingOpen = await this.prisma.attendanceSession.findFirst({
@@ -437,12 +403,12 @@ export class AttendanceService {
     if (existingOpen) return this.syncedToday(user, 'already_punched_in');
     const now = new Date();
     const dateKey = getLocalDateKey(now, timeZone);
-    const photoKey = biometric ? null : this.savePhoto(user.organizationId, file);
+    const photoKey = this.savePhoto(user.organizationId, file);
     let attached = false;
     try {
       const record = await this.findOrCreateRecord(user.id, user.organizationId, dateKey, timeZone);
       if (record.sessions.some((session) => !session.checkOut)) {
-        if (photoKey) await this.removePhoto(photoKey);
+        await this.removePhoto(photoKey);
         return this.syncedToday(user, 'already_punched_in');
       }
       const session = await this.prisma.attendanceSession.create({
@@ -452,7 +418,6 @@ export class AttendanceService {
           userId: user.id,
           checkIn: now,
           checkInPhotoKey: photoKey,
-          ...(biometric ? { verificationMethod: 'BIOMETRIC_FINGERPRINT' } : {}),
         },
       });
       attached = true;
@@ -460,11 +425,10 @@ export class AttendanceService {
       await this.audit(user.organizationId, user.id, 'attendance.check_in', record.id, {
         sessionId: session.id,
         checkIn: now.toISOString(),
-        verificationMethod: biometric ? 'BIOMETRIC_FINGERPRINT' : 'CAMERA_BLINK',
       });
       return this.today(user);
     } catch (error) {
-      if (!attached && photoKey) await this.removePhoto(photoKey);
+      if (!attached) await this.removePhoto(photoKey);
       // Lost a race with another punch-in (one open session per user is enforced in the DB).
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         return this.syncedToday(user, 'already_punched_in');
@@ -508,145 +472,6 @@ export class AttendanceService {
     }
   }
 
-  async webauthnStatus(user: any) {
-    const count = await this.prisma.webAuthnCredential.count({ where: { userId: user.id } });
-    return { registered: count > 0, count };
-  }
-
-  async webauthnRegisterOptions(user: any) {
-    const { rpID, rpName } = this.webauthnConfig();
-    const existing = await this.prisma.webAuthnCredential.findMany({
-      where: { userId: user.id },
-      select: { credentialId: true, transports: true },
-    });
-    const options = await generateRegistrationOptions({
-      rpName,
-      rpID,
-      userName: user.email,
-      userDisplayName: `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || user.email,
-      userID: new TextEncoder().encode(user.id),
-      attestationType: 'none',
-      authenticatorSelection: {
-        authenticatorAttachment: 'platform',
-        userVerification: 'required',
-        residentKey: 'preferred',
-      },
-      excludeCredentials: existing.map((credential) => ({
-        id: credential.credentialId,
-        transports: credential.transports as never,
-      })),
-      supportedAlgorithmIDs: [-7, -257],
-    });
-    this.storeChallenge(`reg:${user.id}`, options.challenge);
-    return options;
-  }
-
-  async webauthnRegister(user: any, body: any) {
-    const { origin, rpID } = this.webauthnConfig();
-    const challenge = this.takeChallenge(`reg:${user.id}`);
-    if (!challenge) throw new BadRequestException('Registration session expired. Please try again.');
-    let verification;
-    try {
-      verification = await verifyRegistrationResponse({
-        response: body?.response,
-        expectedChallenge: challenge,
-        expectedOrigin: origin,
-        expectedRPID: rpID,
-      });
-    } catch {
-      throw new BadRequestException('Fingerprint registration could not be verified. Please try again.');
-    }
-    if (!verification.verified || !verification.registrationInfo) {
-      throw new BadRequestException('Fingerprint registration failed. Please try again.');
-    }
-    const { credential } = verification.registrationInfo;
-    const publicKey = Buffer.from(credential.publicKey).toString('base64url');
-    const transports = (credential.transports ?? []) as string[];
-    const counter = Number(credential.counter ?? 0);
-    const deviceName = typeof body?.deviceName === 'string' ? body.deviceName.trim().slice(0, 80) || null : null;
-    await this.prisma.webAuthnCredential.upsert({
-      where: { credentialId: credential.id },
-      create: {
-        userId: user.id,
-        credentialId: credential.id,
-        publicKey,
-        counter: BigInt(counter),
-        transports,
-        deviceName,
-      },
-      update: {
-        userId: user.id,
-        publicKey,
-        counter: BigInt(counter),
-        transports,
-        lastUsedAt: new Date(),
-        ...(deviceName ? { deviceName } : {}),
-      },
-    });
-    await this.audit(user.organizationId, user.id, 'attendance.webauthn_registered', user.id, {
-      credentialId: credential.id,
-      deviceName,
-    });
-    return this.webauthnStatus(user);
-  }
-
-  async webauthnAuthOptions(user: any) {
-    const credentials = await this.prisma.webAuthnCredential.findMany({ where: { userId: user.id } });
-    if (!credentials.length) {
-      throw new BadRequestException('No fingerprint is registered for this account yet.');
-    }
-    const { rpID } = this.webauthnConfig();
-    const options = await generateAuthenticationOptions({
-      rpID,
-      userVerification: 'required',
-      allowCredentials: credentials.map((credential) => ({
-        id: credential.credentialId,
-        transports: credential.transports as never,
-      })),
-    });
-    this.storeChallenge(`auth:${user.id}`, options.challenge);
-    return options;
-  }
-
-  async webauthnCheckIn(user: any, body: any) {
-    const challenge = this.takeChallenge(`auth:${user.id}`);
-    if (!challenge) throw new BadRequestException('Verification session expired. Please try again.');
-    const responseId = typeof body?.response?.id === 'string' ? body.response.id : null;
-    const stored = await this.prisma.webAuthnCredential.findFirst({
-      where: {
-        userId: user.id,
-        ...(responseId ? { credentialId: responseId } : {}),
-      },
-    });
-    if (!stored) throw new BadRequestException('No registered fingerprint found for this account.');
-    const { origin, rpID } = this.webauthnConfig();
-    let verification;
-    try {
-      verification = await verifyAuthenticationResponse({
-        response: body?.response,
-        expectedChallenge: challenge,
-        expectedOrigin: origin,
-        expectedRPID: rpID,
-        credential: {
-          id: stored.credentialId,
-          publicKey: new Uint8Array(Buffer.from(stored.publicKey, 'base64url')),
-          counter: Number(stored.counter),
-          transports: stored.transports as never,
-        },
-      });
-    } catch {
-      throw new BadRequestException('Fingerprint verification failed. Please try again.');
-    }
-    if (!verification.verified) {
-      throw new BadRequestException('Fingerprint verification failed. Please try again.');
-    }
-    await this.prisma.webAuthnCredential.update({
-      where: { id: stored.id },
-      data: { counter: BigInt(verification.authenticationInfo.newCounter), lastUsedAt: new Date() },
-    });
-    return this.checkIn(user, undefined, 'BIOMETRIC_FINGERPRINT');
-  }
-
   private serializeSession(session: any) {
     return {
       id: session.id,
@@ -655,7 +480,6 @@ export class AttendanceService {
       checkInPhotoUrl: this.photoUrl(session.id, 'check-in', session.checkInPhotoKey),
       checkOutPhotoUrl: this.photoUrl(session.id, 'check-out', session.checkOutPhotoKey),
       source: session.source,
-      verificationMethod: session.verificationMethod ?? null,
     };
   }
 
@@ -1922,31 +1746,6 @@ export class AttendanceController {
   }))
   checkOut(@Request() req: any, @UploadedFile() photo: PhotoFile) {
     return this.attendance.checkOut(req.user, photo);
-  }
-
-  @Get('webauthn/status')
-  webauthnStatus(@Request() req: any) {
-    return this.attendance.webauthnStatus(req.user);
-  }
-
-  @Post('webauthn/register/options')
-  webauthnRegisterOptions(@Request() req: any) {
-    return this.attendance.webauthnRegisterOptions(req.user);
-  }
-
-  @Post('webauthn/register')
-  webauthnRegister(@Request() req: any, @Body() body: any) {
-    return this.attendance.webauthnRegister(req.user, body);
-  }
-
-  @Post('webauthn/auth/options')
-  webauthnAuthOptions(@Request() req: any) {
-    return this.attendance.webauthnAuthOptions(req.user);
-  }
-
-  @Post('webauthn/check-in')
-  webauthnCheckIn(@Request() req: any, @Body() body: any) {
-    return this.attendance.webauthnCheckIn(req.user, body);
   }
 
   @Get()

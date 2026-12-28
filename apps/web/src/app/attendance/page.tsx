@@ -10,7 +10,6 @@ import {
   Clock3,
   Download,
   FileClock,
-  Fingerprint,
   Image as ImageIcon,
   LogIn,
   LogOut,
@@ -43,7 +42,6 @@ type AttendanceSession = {
   checkInPhotoUrl: string | null;
   checkOutPhotoUrl: string | null;
   source: string;
-  verificationMethod?: string | null;
 };
 
 type AttendanceRecord = {
@@ -643,12 +641,10 @@ export default function AttendancePage() {
     ?? [...todaySessions].reverse().find((s) => s.checkInPhotoUrl)?.checkInPhotoUrl
     ?? [...todaySessions].reverse().find((s) => s.checkOutPhotoUrl)?.checkOutPhotoUrl
     ?? null;
-  const biometricVerified = activeSession?.verificationMethod === 'BIOMETRIC_FINGERPRINT'
-    || (!activeSession && [...todaySessions].some((s) => s.verificationMethod === 'BIOMETRIC_FINGERPRINT'));
   const clockLabel = `${new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone }).format(clock)}, ${new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone }).format(clock)} • ${istTime} ${tzBadge(timeZone)}`;
 
   return (
-    <div className="w-full min-w-0 max-w-full space-y-5 overflow-x-hidden animate-fade-in">
+    <div className="space-y-5 animate-fade-in">
       <div>
         <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400 dark:text-zinc-500">
           People Operations <span className="mx-1 text-slate-300 dark:text-zinc-600">/</span> Attendance
@@ -672,7 +668,7 @@ export default function AttendancePage() {
         </div>
       </div>
 
-      <div className="no-scrollbar -mx-1 flex max-w-full items-center gap-2 overflow-x-auto px-1 pb-1">
+      <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -698,10 +694,10 @@ export default function AttendancePage() {
 
       {(tab === 'overview' || tab === 'dashboard') && (
         <div className="space-y-5">
-          <div className="grid min-w-0 gap-5 lg:grid-cols-2">
-            <Card className="card-premium min-w-0">
+          <div className="grid gap-5 lg:grid-cols-2">
+            <Card className="card-premium">
               <CardContent className="p-5 sm:p-6">
-                <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                <div className="flex items-start justify-between gap-4">
                   <div className="flex min-w-0 items-center gap-3.5">
                     <div className="relative shrink-0">
                       <UserAvatar user={user ?? null} className="h-14 w-14" textClassName="text-sm" />
@@ -709,28 +705,28 @@ export default function AttendancePage() {
                         <span className="absolute -bottom-1 -right-1 flex h-5 items-center justify-center rounded-full bg-emerald-500 px-1 text-[8px] font-extrabold uppercase text-white ring-2 ring-white dark:ring-[#111827]">Live</span>
                       )}
                     </div>
-                    <div className="min-w-0 break-words">
-                      <p className="text-base font-bold text-gray-900 dark:text-zinc-100">{user?.firstName} {user?.lastName}</p>
-                      <p className="mt-0.5 text-xs text-gray-500 dark:text-zinc-400">{displayRole} · {shiftLabel} ({tzBadge(timeZone)})</p>
+                    <div className="min-w-0">
+                      <p className="truncate text-base font-bold text-gray-900 dark:text-zinc-100">{user?.firstName} {user?.lastName}</p>
+                      <p className="mt-0.5 truncate text-xs text-gray-500 dark:text-zinc-400">{displayRole} · {shiftLabel} ({tzBadge(timeZone)})</p>
                       <div className="mt-1.5"><StatusBadge status={badgeStatus} /></div>
                     </div>
                   </div>
-                  <div className="shrink-0 text-left sm:text-right">
+                  <div className="shrink-0 text-right">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-zinc-500">Live timer</p>
-                    <p className={cn('mt-0.5 text-2xl font-bold tabular-nums tracking-tight sm:text-3xl', liveStatus === 'working' ? 'text-emerald-500' : 'text-gray-900 dark:text-zinc-100')}>
+                    <p className={cn('mt-0.5 text-3xl font-bold tabular-nums tracking-tight', liveStatus === 'working' ? 'text-emerald-500' : 'text-gray-900 dark:text-zinc-100')}>
                       {formatClockDuration(liveSeconds)}
                     </p>
                   </div>
                 </div>
-                <div className="mt-5 grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="mt-5 grid grid-cols-2 gap-3.5">
                   <button
                     type="button"
                     onClick={() => setCameraAction('check-in')}
                     disabled={todayQuery.isPending || !!activeSession}
-                    className="flex min-h-[52px] w-full flex-col items-center justify-center rounded-xl bg-[#0D9468] px-4 py-3 text-center text-white transition-colors hover:bg-[#0A7A55] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="flex h-16 flex-col items-center justify-center rounded-xl bg-[#0D9468] text-white transition-colors hover:bg-[#0A7A55] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <span className="flex items-center gap-2 text-sm font-bold"><LogIn className="h-4 w-4" />Punch In</span>
-                    <span className="mt-0.5 max-w-full whitespace-normal px-2 text-[11px] font-medium text-emerald-50/90">
+                    <span className="mt-0.5 max-w-full truncate px-2 text-[11px] font-medium text-emerald-50/90">
                       {activeSession ? `Punched in at ${formatTime(activeSession.checkIn, timeZone)}` : 'Photo-verified punch in'}
                     </span>
                   </button>
@@ -738,14 +734,14 @@ export default function AttendancePage() {
                     type="button"
                     onClick={() => setCameraAction('check-out')}
                     disabled={todayQuery.isPending || !activeSession}
-                    className="flex min-h-[52px] w-full flex-col items-center justify-center rounded-xl bg-gradient-to-r from-[#F97316] to-[#EF4444] px-4 py-3 text-center text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="flex h-16 flex-col items-center justify-center rounded-xl bg-gradient-to-r from-[#F97316] to-[#EF4444] text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <span className="flex items-center gap-2 text-sm font-bold"><LogOut className="h-4 w-4" />Punch Out &amp; End Session</span>
-                    <span className="mt-0.5 max-w-full whitespace-normal px-2 text-[11px] font-medium text-white/85">{activeSession ? 'End shift & verify photo' : 'No active session'}</span>
+                    <span className="mt-0.5 max-w-full truncate px-2 text-[11px] font-medium text-white/85">{activeSession ? 'End shift & verify photo' : 'No active session'}</span>
                   </button>
                 </div>
                 {/* My Attendance & Leave Summary — visible to every role */}
-                <div className="mt-4 grid w-full min-w-0 grid-cols-2 gap-2.5">
+                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
                   {([
                     ['Present Days', monthly?.presentDays ?? 0, 'text-emerald-600 dark:text-emerald-400'],
                     ['Half Days', monthly?.halfDays ?? 0, 'text-orange-600 dark:text-orange-400'],
@@ -753,7 +749,7 @@ export default function AttendancePage() {
                     ['Absent Days', monthly?.absentDays ?? 0, 'text-rose-600 dark:text-rose-400'],
                     ['Leave Balance', today?.leaveBalance ?? null, 'text-sky-600 dark:text-sky-400'],
                   ] as const).map(([label, value, cls], index) => (
-                    <div key={label} className={cn('min-w-0 rounded-xl bg-gray-50/80 p-3 dark:bg-[#1B1B1D]/80', index === 4 && 'col-span-2 sm:col-span-1')}>
+                    <div key={label} className={cn('rounded-xl bg-gray-50/80 px-3 py-2.5 dark:bg-[#1B1B1D]/80', index === 4 && 'col-span-2 sm:col-span-1')}>
                       <p className="text-[9.5px] font-bold uppercase tracking-wider text-gray-400 dark:text-zinc-500">{label}</p>
                       <p className={cn('mt-0.5 text-lg font-extrabold tabular-nums', cls)}>
                         {value === null ? 'N/A' : typeof value === 'number' && label === 'Leave Balance' ? `${value} left` : value}
@@ -761,21 +757,17 @@ export default function AttendancePage() {
                     </div>
                   ))}
                 </div>
-                <div className="mt-4 flex min-w-0 items-center gap-3 border-t border-gray-100 pt-4 dark:border-zinc-800">
-                  {biometricVerified ? (
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/30"><Fingerprint className="h-4 w-4" /></span>
-                  ) : todayPhoto ? (
+                <div className="mt-4 flex items-center gap-3 border-t border-gray-100 pt-4 dark:border-zinc-800">
+                  {todayPhoto ? (
                     <ProtectedThumb url={todayPhoto} onSelect={setSelectedPhoto} className="h-10 w-10 shrink-0 rounded-lg border border-gray-200 object-cover dark:border-zinc-700" />
                   ) : (
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-300 dark:bg-zinc-800 dark:text-zinc-600"><ImageIcon className="h-4 w-4" /></span>
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-medium text-gray-500 dark:text-zinc-400">
-                      {biometricVerified
-                        ? <>Fingerprint Verified ✓ · {formatTime(todaySessions[0]?.checkIn ?? null, timeZone)} {tzBadge(timeZone)} · secured by device biometrics</>
-                        : todayPhoto
-                          ? <>Verification snapshot · {formatTime(todaySessions[0]?.checkIn ?? null, timeZone)} {tzBadge(timeZone)} • Photo Verified ✓ · <button type="button" onClick={() => todayPhoto && setSelectedPhoto(todayPhoto)} className="font-semibold text-emerald-600 hover:underline dark:text-emerald-400">tap to enlarge</button></>
-                          : 'No verification photo yet today'}
+                      {todayPhoto
+                        ? <>Verification snapshot · {formatTime(todaySessions[0]?.checkIn ?? null, timeZone)} {tzBadge(timeZone)} • Photo Verified ✓ · <button type="button" onClick={() => todayPhoto && setSelectedPhoto(todayPhoto)} className="font-semibold text-emerald-600 hover:underline dark:text-emerald-400">tap to enlarge</button></>
+                        : 'No verification photo yet today'}
                     </p>
                     {!!today?.sessions?.length && (
                       <p className="mt-0.5 truncate text-[10.5px] text-gray-400 dark:text-zinc-500">
@@ -795,7 +787,7 @@ export default function AttendancePage() {
             </Card>
 
             {canViewTeam ? (
-              <Card className="card-premium min-w-0">
+              <Card className="card-premium">
                 <CardHeader className="flex-row items-start justify-between gap-3 pb-3">
                   <div>
                     <CardTitle>Live Team Presence</CardTitle>
@@ -809,7 +801,7 @@ export default function AttendancePage() {
                   ) : isHr && dashboardQuery.isError && manageTodayQuery.isError ? (
                     <p role="alert" className="py-8 text-sm text-rose-600 dark:text-rose-400">Could not load team attendance.</p>
                   ) : (
-                    <div className="grid w-full min-w-0 grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-3">
                       {presenceMetrics.map((m) => (
                         <div key={m.key} className="flex items-center justify-between gap-2 rounded-xl border border-gray-100 bg-gray-50/60 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
                           <div className="min-w-0">
@@ -824,10 +816,10 @@ export default function AttendancePage() {
                 </CardContent>
               </Card>
             ) : (
-              <Card className="card-premium min-w-0">
+              <Card className="card-premium">
                 <CardHeader className="pb-3"><CardTitle>This month</CardTitle><p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">{monthly?.totalWorkingDays ?? 0} scheduled working days to date</p></CardHeader>
                 <CardContent>
-                  <div className="grid w-full min-w-0 grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-3">
                     <div className="rounded-xl bg-gray-50/80 p-3 dark:bg-[#1B1B1D]/80"><p className="text-xs text-gray-500 dark:text-zinc-400">Present days</p><p className="mt-1 text-xl font-semibold text-gray-900 dark:text-zinc-100">{monthly?.presentDays ?? 0}</p></div>
                     <div className="rounded-xl bg-gray-50/80 p-3 dark:bg-[#1B1B1D]/80"><p className="text-xs text-gray-500 dark:text-zinc-400">Attendance</p><p className="mt-1 text-xl font-semibold text-brand-700 dark:text-brand-300">{monthly?.attendancePercentage ?? 0}%</p></div>
                     <div className="rounded-xl bg-gray-50/80 p-3 dark:bg-[#1B1B1D]/80"><p className="text-xs text-gray-500 dark:text-zinc-400">Working hours</p><p className="mt-1 text-xl font-semibold text-gray-900 dark:text-zinc-100">{formatDuration(monthly?.workingMinutes ?? 0)}</p></div>
@@ -842,7 +834,7 @@ export default function AttendancePage() {
 
           {canViewTeam && (
             <>
-              <Card className="card-premium min-w-0">
+              <Card className="card-premium">
                 <CardContent className="p-5">
                   <OnShiftSlider rows={onShiftRows} timeZone={timeZone} onSelectPhoto={setSelectedPhoto} />
                 </CardContent>
@@ -954,7 +946,7 @@ export default function AttendancePage() {
               <CardContent>
                 <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); submitCorrection.mutate(); }}>
                   <label className="block space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Attendance date<DateTimePicker mode="date" value={correctionDateValue} onChange={setCorrectionDate} className="h-10" /></label>
-                  <div className="grid w-full min-w-0 grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-3">
                     <label className="block space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Requested punch in<DateTimePicker mode="time" value={correctionCheckIn} onChange={setCorrectionCheckIn} className="h-10" /></label>
                     <label className="block space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Requested punch out<DateTimePicker mode="time" value={correctionCheckOut} onChange={setCorrectionCheckOut} className="h-10" /></label>
                   </div>
@@ -1073,9 +1065,8 @@ export default function AttendancePage() {
             fresh.metrics?.checkInAfterCutoff ? 'After the 10:30 AM cutoff — recorded as a half day.' : undefined,
           );
         } else if (!wasCheckOut && last?.checkIn) {
-          const verifiedBy = last?.verificationMethod === 'BIOMETRIC_FINGERPRINT' ? 'Fingerprint' : 'Photo';
           toast.success(
-            `Punched in at ${formatTime(last.checkIn, tz)} ${tzBadge(tz)} • ${verifiedBy} Verified ✓`,
+            `Punched in at ${formatTime(last.checkIn, tz)} ${tzBadge(tz)} • Photo Verified ✓`,
             fresh.metrics?.checkInAfterCutoff ? 'After the 10:30 AM cutoff — recorded as a half day.' : 'Live timer started.',
           );
         }
@@ -1092,7 +1083,7 @@ export default function AttendancePage() {
               if (editCheckOut) values.checkOutTime = editCheckOut;
               editAttendance.mutate({ id: editingRecord.id, values });
             }}>
-              <div className="grid w-full min-w-0 grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <label className="space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Punch in<DateTimePicker mode="time" value={editCheckIn} onChange={setEditCheckIn} className="h-10" /></label>
                 <label className="space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Punch out<DateTimePicker mode="time" value={editCheckOut} onChange={setEditCheckOut} className="h-10" /></label>
               </div>
