@@ -422,7 +422,7 @@ export default function AttendanceManagePanel({
   const summary = data?.summary ?? {};
 
   return (
-    <Card className="card-premium">
+    <Card className="card-premium min-w-0 max-w-full">
       <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 pb-3">
         <div>
           <CardTitle>{title}</CardTitle>

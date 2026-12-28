@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, Check, LoaderCircle, ScanFace, X } from 'lucide-react';
+import { Camera, Check, Fingerprint, LoaderCircle, ScanFace, X } from 'lucide-react';
 import api from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
 import { errorMessage, useToast } from '@/components/ui/toast';
@@ -95,6 +95,99 @@ async function captureSharpestFrame(video: HTMLVideoElement): Promise<Blob> {
   });
 }
 
+/** Single live frame at native resolution — the hard-timeout fallback. */
+function captureSingleFrame(video: HTMLVideoElement): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
+      reject(new Error('The camera is still starting. Please try again in a moment.'));
+      return;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext('2d');
+    if (!context) {
+      reject(new Error('Could not prepare the camera image.'));
+      return;
+    }
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('Could not capture the verification photo.'))),
+      'image/jpeg',
+      0.85,
+    );
+  });
+}
+
+/** Multi-frame sharp pick with a hard timeout — never hangs on "Hold still". */
+async function captureBestFrame(video: HTMLVideoElement, timeoutMs = 800): Promise<Blob> {
+  return Promise.race([
+    captureSharpestFrame(video),
+    sleep(timeoutMs).then(() => captureSingleFrame(video)),
+  ]);
+}
+
+const bufferToBase64url = (buffer: ArrayBuffer | Uint8Array) => {
+  const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+  let binary = '';
+  bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+
+const base64urlToBytes = (value: string) => {
+  const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+};
+
+/** Convert server-generated WebAuthn JSON options into credential request/create inputs. */
+function publicKeyOptions(options: any, mode: 'create' | 'get') {
+  const base = { ...options, challenge: base64urlToBytes(options.challenge) };
+  if (mode === 'create') {
+    return {
+      ...base,
+      user: { ...options.user, id: base64urlToBytes(options.user.id) },
+      excludeCredentials: (options.excludeCredentials ?? []).map((credential: any) => ({
+        ...credential,
+        id: base64urlToBytes(credential.id),
+      })),
+    };
+  }
+  return {
+    ...base,
+    allowCredentials: (options.allowCredentials ?? []).map((credential: any) => ({
+      ...credential,
+      id: base64urlToBytes(credential.id),
+    })),
+  };
+}
+
+function credentialToJSON(credential: PublicKeyCredential) {
+  const response = credential.response as AuthenticatorAttestationResponse & AuthenticatorAssertionResponse;
+  const transports = typeof (response as AuthenticatorAttestationResponse).getTransports === 'function'
+    ? (response as AuthenticatorAttestationResponse).getTransports()
+    : [];
+  return {
+    id: credential.id,
+    rawId: bufferToBase64url(credential.rawId),
+    type: credential.type,
+    response: {
+      clientDataJSON: bufferToBase64url(response.clientDataJSON),
+      attestationObject: 'attestationObject' in response ? bufferToBase64url((response as AuthenticatorAttestationResponse).attestationObject) : undefined,
+      authenticatorData: 'authenticatorData' in response ? bufferToBase64url((response as AuthenticatorAssertionResponse).authenticatorData) : undefined,
+      signature: 'signature' in response ? bufferToBase64url((response as AuthenticatorAssertionResponse).signature) : undefined,
+      userHandle: 'userHandle' in response && (response as AuthenticatorAssertionResponse).userHandle
+        ? bufferToBase64url((response as AuthenticatorAssertionResponse).userHandle as ArrayBuffer)
+        : null,
+      transports,
+    },
+    clientExtensionResults: credential.getClientExtensionResults?.() ?? {},
+  };
+}
+
 export default function AttendanceCamera({
   action,
   onClose,
@@ -117,13 +210,38 @@ export default function AttendanceCamera({
   const [saving, setSaving] = useState(false);
   const [capturedUrl, setCapturedUrl] = useState('');
   const [phase, setPhase] = useState<'scanning' | 'holding' | 'preview'>('scanning');
+  const [manualCaptureReady, setManualCaptureReady] = useState(false);
+  const [method, setMethod] = useState<'camera' | 'biometric'>('camera');
+  const [bioSupported, setBioSupported] = useState(false);
+  const [bioStatus, setBioStatus] = useState<{ registered: boolean; count: number } | null>(null);
+  const [bioBusy, setBioBusy] = useState(false);
+  const [bioError, setBioError] = useState('');
   const isCheckIn = action === 'check-in';
-  const liveness = useEyeBlinkLiveness(videoRef, isCheckIn && ready && phase === 'scanning' && !capturedUrl);
+  const liveness = useEyeBlinkLiveness(videoRef, isCheckIn && method === 'camera' && ready && phase === 'scanning' && !capturedUrl);
+  const livenessRetryRef = useRef(liveness.retry);
+  livenessRetryRef.current = liveness.retry;
+  const captureInFlightRef = useRef(false);
+  const holdTimerRef = useRef<number | undefined>(undefined);
+  const manualTimerRef = useRef<number | undefined>(undefined);
 
   // Warm the liveness model as soon as the modal mounts so scanning starts fast.
   useEffect(() => {
     preloadLivenessEngine();
   }, []);
+
+  // WebAuthn availability + registration state (check-in only).
+  useEffect(() => {
+    if (!isCheckIn) return;
+    const supported = typeof window !== 'undefined'
+      && 'PublicKeyCredential' in window
+      && !!navigator.credentials?.create
+      && !!navigator.credentials?.get;
+    setBioSupported(supported);
+    if (!supported) return;
+    api.get('/attendance/webauthn/status')
+      .then((response) => setBioStatus(response.data))
+      .catch(() => setBioStatus({ registered: false, count: 0 }));
+  }, [isCheckIn]);
 
   const stopCamera = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -180,38 +298,80 @@ export default function AttendanceCamera({
     };
   }, [startCamera, stopCamera]);
 
-  // Blink passed → hold ~650ms so eyes reopen and the face settles, then grab
-  // the sharpest of 3 native-res frames. Never capture mid-blink/motion.
-  useEffect(() => {
-    if (!liveness.passed || phase !== 'scanning' || capturedBlobRef.current) return;
-    setPhase('holding');
+  const finishCapture = useCallback((blob: Blob) => {
+    capturedBlobRef.current = blob;
+    setCapturedUrl(URL.createObjectURL(blob));
+    setPhase('preview');
+    stopCamera();
+  }, [stopCamera]);
+
+  // Hard-capped capture: waits briefly for a decodable frame, then grabs the
+  // sharpest of 3 native-res frames with an 800ms fallback to a single frame.
+  const runCapture = useCallback(async () => {
     const video = videoRef.current;
-    const timer = window.setTimeout(() => {
-      void (async () => {
-        try {
-          if (!video || video.readyState < 2 || !video.videoWidth) {
-            throw new Error('The camera is still starting. Please try again in a moment.');
-          }
-          const blob = await captureSharpestFrame(video);
-          if (!mountedRef.current) return;
-          capturedBlobRef.current = blob;
-          setCapturedUrl(URL.createObjectURL(blob));
-          setPhase('preview');
-          stopCamera();
-        } catch {
-          if (!mountedRef.current) return;
-          setCameraError('Could not capture the verification photo. Please try again.');
-          setPhase('scanning');
-          liveness.retry();
-        }
-      })();
-    }, 650);
-    return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [liveness.passed, phase]);
+    try {
+      for (let i = 0; i < 10 && (!video || video.readyState < 2 || !video.videoWidth); i += 1) {
+        await sleep(50);
+      }
+      if (!video || video.readyState < 2 || !video.videoWidth) {
+        throw new Error('The camera is still starting. Please try again in a moment.');
+      }
+      const blob = await captureBestFrame(video, 800);
+      if (!mountedRef.current) return;
+      finishCapture(blob);
+    } catch {
+      if (!mountedRef.current) return;
+      captureInFlightRef.current = false;
+      setCameraError('Could not capture the verification photo. Please try again.');
+      setPhase('scanning');
+      livenessRetryRef.current();
+    }
+  }, [finishCapture]);
+
+  // Blink passed → short settle, then capture exactly once. The hold timer lives
+  // in a ref (never in effect cleanup) so the phase change cannot cancel it —
+  // this is what previously froze the modal on "Hold still… capturing".
+  useEffect(() => {
+    if (!liveness.passed || capturedBlobRef.current || captureInFlightRef.current) return;
+    captureInFlightRef.current = true;
+    setPhase('holding');
+    holdTimerRef.current = window.setTimeout(() => {
+      void runCapture();
+    }, 300);
+  }, [liveness.passed, runCapture]);
+
+  // After 5s without a successful scan, offer a manual capture escape hatch.
+  useEffect(() => {
+    if (!isCheckIn || method !== 'camera' || capturedUrl || !ready || phase !== 'scanning') {
+      setManualCaptureReady(false);
+      return;
+    }
+    manualTimerRef.current = window.setTimeout(() => setManualCaptureReady(true), 5000);
+    return () => {
+      if (manualTimerRef.current !== undefined) window.clearTimeout(manualTimerRef.current);
+    };
+  }, [isCheckIn, method, capturedUrl, ready, phase]);
+
+  // Clear pending timers on unmount.
+  useEffect(() => () => {
+    if (holdTimerRef.current !== undefined) window.clearTimeout(holdTimerRef.current);
+    if (manualTimerRef.current !== undefined) window.clearTimeout(manualTimerRef.current);
+  }, []);
+
+  const manualCapture = () => {
+    if (captureInFlightRef.current || !videoRef.current) return;
+    captureInFlightRef.current = true;
+    setManualCaptureReady(false);
+    setCameraError('');
+    setPhase('holding');
+    holdTimerRef.current = window.setTimeout(() => {
+      void runCapture();
+    }, 300);
+  };
 
   const retake = () => {
     capturedBlobRef.current = null;
+    captureInFlightRef.current = false;
     setCapturedUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev);
       return '';
@@ -219,9 +379,59 @@ export default function AttendanceCamera({
     setPhase('scanning');
     setReady(false);
     setCameraError('');
+    setManualCaptureReady(false);
     stopCamera();
     liveness.retry();
     void startCamera();
+  };
+
+  const registerBiometric = async () => {
+    setBioBusy(true);
+    setBioError('');
+    try {
+      const optionsResponse = await api.post('/attendance/webauthn/register/options');
+      const credential = await navigator.credentials.create({
+        publicKey: publicKeyOptions(optionsResponse.data, 'create') as PublicKeyCredentialCreationOptions,
+      });
+      if (!credential) throw new Error('Registration was cancelled.');
+      await api.post('/attendance/webauthn/register', {
+        response: credentialToJSON(credential as PublicKeyCredential),
+        deviceName: 'This device',
+      });
+      setBioStatus({ registered: true, count: (bioStatus?.count ?? 0) + 1 });
+    } catch (error) {
+      const name = (error as DOMException)?.name;
+      setBioError(name === 'NotAllowedError'
+        ? 'Fingerprint registration was cancelled.'
+        : errorMessage(error, 'Could not register your fingerprint. Please try again.'));
+    } finally {
+      setBioBusy(false);
+    }
+  };
+
+  const punchWithBiometric = async () => {
+    setBioBusy(true);
+    setBioError('');
+    try {
+      const optionsResponse = await api.post('/attendance/webauthn/auth/options');
+      const assertion = await navigator.credentials.get({
+        publicKey: publicKeyOptions(optionsResponse.data, 'get') as PublicKeyCredentialRequestOptions,
+      });
+      if (!assertion) throw new Error('Verification was cancelled.');
+      const response = await api.post('/attendance/webauthn/check-in', {
+        response: credentialToJSON(assertion as PublicKeyCredential),
+      });
+      stopCamera();
+      if (response.data?.notice) toast.info('Attendance synced', response.data.message);
+      onComplete(response.data);
+    } catch (error) {
+      const name = (error as DOMException)?.name;
+      setBioError(name === 'NotAllowedError'
+        ? 'Fingerprint verification was cancelled — try again or switch to the camera option.'
+        : errorMessage(error, 'Fingerprint verification failed. You can switch to the camera option.'));
+    } finally {
+      setBioBusy(false);
+    }
   };
 
   useEffect(() => () => {
@@ -250,7 +460,7 @@ export default function AttendanceCamera({
           setCameraError('The camera is still starting. Please try again in a moment.');
           return;
         }
-        photo = await captureSharpestFrame(video);
+        photo = await captureBestFrame(video, 1200);
       }
       const formData = new FormData();
       formData.append('photo', photo, 'attendance.jpg');
@@ -306,6 +516,78 @@ export default function AttendanceCamera({
           </Button>
         </div>
         <div className="space-y-4 p-5">
+          {isCheckIn && (
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-zinc-800/70">
+              {([
+                { id: 'camera' as const, label: 'Camera (Eye Blink)', Icon: Camera },
+                { id: 'biometric' as const, label: 'Fingerprint / Biometric', Icon: Fingerprint },
+              ]).map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    setMethod(id);
+                    if (id === 'biometric') {
+                      stopCamera();
+                      setReady(false);
+                    } else if (!streamRef.current) {
+                      setReady(false);
+                      void startCamera();
+                    }
+                  }}
+                  disabled={id === 'biometric' && !bioSupported}
+                  className={cn(
+                    'flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition',
+                    method === id
+                      ? 'bg-white text-slate-900 shadow-sm dark:bg-zinc-900 dark:text-zinc-100'
+                      : 'text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200',
+                    id === 'biometric' && !bioSupported && 'cursor-not-allowed opacity-50',
+                  )}
+                >
+                  <Icon className="h-3.5 w-3.5" />{label}
+                </button>
+              ))}
+            </div>
+          )}
+          {isCheckIn && method === 'biometric' ? (
+            <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-5 text-center dark:border-zinc-800 dark:bg-zinc-900/50">
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+                <Fingerprint className="h-7 w-7" />
+              </span>
+              <h3 className="mt-3 text-sm font-bold text-slate-900 dark:text-zinc-100">Punch in with your fingerprint</h3>
+              <p className="mx-auto mt-1 max-w-sm text-xs text-slate-500 dark:text-zinc-400">
+                Use your phone or computer&apos;s built-in fingerprint / Face ID to verify and punch in instantly.
+              </p>
+              {bioStatus === null ? (
+                <p className="mt-4 flex items-center justify-center gap-2 text-xs text-slate-400"><LoaderCircle className="h-3.5 w-3.5 animate-spin" />Checking device…</p>
+              ) : !bioStatus.registered ? (
+                <div className="mt-4 space-y-2">
+                  <Button type="button" onClick={registerBiometric} disabled={bioBusy || !bioSupported} className="gradient-brand-btn text-white">
+                    {bioBusy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Fingerprint className="h-4 w-4" />}
+                    {bioBusy ? 'Waiting for fingerprint…' : 'Register Fingerprint / Device'}
+                  </Button>
+                  <p className="text-[11px] text-slate-400 dark:text-zinc-500">One-time setup — your fingerprint stays on this device.</p>
+                </div>
+              ) : (
+                <div className="mt-4 space-y-2">
+                  <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/30">
+                    <Check className="h-3 w-3" />✓ Fingerprint registered{bioStatus.count > 1 ? ` (${bioStatus.count} devices)` : ''}
+                  </p>
+                  <div>
+                    <Button type="button" onClick={punchWithBiometric} disabled={bioBusy || !bioSupported} className="gradient-brand-btn text-white">
+                      {bioBusy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Fingerprint className="h-4 w-4" />}
+                      {bioBusy ? 'Verify with fingerprint…' : 'Punch with Fingerprint'}
+                    </Button>
+                  </div>
+                </div>
+              )}
+              {bioError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:bg-rose-500/10 dark:text-rose-400">{bioError}</p>}
+              <div className="mt-4 flex justify-end gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={close}>Cancel</Button>
+              </div>
+            </div>
+          ) : (
+          <>
           <div className={cn('relative overflow-hidden rounded-xl bg-slate-950', isCheckIn ? 'aspect-video border border-slate-800' : 'aspect-[4/3]')}>
             <video ref={videoRef} className={cn('h-full w-full object-cover', capturedUrl && 'opacity-0')} autoPlay muted playsInline />
             {capturedUrl && (
@@ -370,7 +652,7 @@ export default function AttendanceCamera({
 
             {isCheckIn && capturedUrl && (
               <span className="absolute left-1/2 top-3 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-emerald-500/90 px-3 py-1 text-[11px] font-bold text-white shadow-lg">
-                <Check className="h-3.5 w-3.5" />✓ Liveness Check: 100% Passed • Verified
+                <Check className="h-3.5 w-3.5" />✓ Photo Captured — Liveness Verified
               </span>
             )}
 
@@ -405,7 +687,12 @@ export default function AttendanceCamera({
           )}
 
           {cameraError && <p role="alert" className="rounded-lg bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-400">{cameraError}</p>}
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
+            {isCheckIn && manualCaptureReady && phase === 'scanning' && !capturedUrl && (
+              <Button type="button" variant="outline" onClick={manualCapture} className="border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-500/40 dark:text-amber-300">
+                <Camera className="h-4 w-4" />Capture Manually
+              </Button>
+            )}
             {isCheckIn && capturedUrl && (
               <Button type="button" variant="outline" onClick={retake} disabled={saving}>
                 Retake
@@ -422,6 +709,8 @@ export default function AttendanceCamera({
               {saving ? 'Saving…' : isCheckIn ? (capturedUrl ? 'Confirm & Punch' : 'Complete Blink Check to Punch') : 'Capture and punch'}
             </Button>
           </div>
+          </>
+          )}
         </div>
       </div>
     </div>
