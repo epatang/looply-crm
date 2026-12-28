@@ -6,7 +6,7 @@ import api from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
 import { errorMessage, useToast } from '@/components/ui/toast';
 import { cn } from '@/lib/utils';
-import { useEyeBlinkLiveness } from './attendance/liveness';
+import { preloadLivenessEngine, useEyeBlinkLiveness } from './attendance/liveness';
 
 const SCAN_KEYFRAMES = `
 @keyframes liveness-scan-y {
@@ -19,22 +19,78 @@ const SCAN_KEYFRAMES = `
 }
 `;
 
-function grabFrame(video: HTMLVideoElement): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    const scale = Math.min(1, 1600 / Math.max(video.videoWidth, video.videoHeight));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(video.videoWidth * scale);
-    canvas.height = Math.round(video.videoHeight * scale);
-    const context = canvas.getContext('2d');
-    if (!context) {
-      reject(new Error('Could not prepare the camera image.'));
-      return;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Variance of the Laplacian kernel over a downsampled grayscale frame — higher = sharper. */
+function laplacianVariance(image: ImageData): number {
+  const { width, height, data } = image;
+  const gray = new Float32Array(width * height);
+  for (let i = 0, j = 0; i < data.length; i += 4, j += 1) {
+    gray[j] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+  }
+  let sum = 0;
+  let sumSq = 0;
+  let count = 0;
+  const step = 3;
+  for (let y = 1; y < height - 1; y += step) {
+    for (let x = 1; x < width - 1; x += step) {
+      const i = y * width + x;
+      const lap = 4 * gray[i] - gray[i - 1] - gray[i + 1] - gray[i - width] - gray[i + width];
+      sum += lap;
+      sumSq += lap * lap;
+      count += 1;
     }
-    context.drawImage(video, 0, 0, canvas.width, canvas.height);
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('Could not capture the camera image.'))),
+  }
+  if (!count) return 0;
+  const mean = sum / count;
+  return sumSq / count - mean * mean;
+}
+
+/**
+ * Capture the sharpest of 3 consecutive frames at the camera's native
+ * resolution so motion blur from a blink/head movement is never saved.
+ */
+async function captureSharpestFrame(video: HTMLVideoElement): Promise<Blob> {
+  if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
+    throw new Error('The camera is still starting. Please try again in a moment.');
+  }
+  const width = video.videoWidth;
+  const height = video.videoHeight;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  if (!context) {
+    throw new Error('Could not prepare the camera image.');
+  }
+  const samples: ImageData[] = [];
+  for (let i = 0; i < 3; i += 1) {
+    context.drawImage(video, 0, 0, width, height);
+    samples.push(context.getImageData(0, 0, width, height));
+    if (i < 2) await sleep(150);
+  }
+  let best = 0;
+  let bestScore = -Infinity;
+  samples.forEach((sample, index) => {
+    const score = laplacianVariance(sample);
+    if (score > bestScore) {
+      bestScore = score;
+      best = index;
+    }
+  });
+  const out = document.createElement('canvas');
+  out.width = width;
+  out.height = height;
+  const outContext = out.getContext('2d');
+  if (!outContext) {
+    throw new Error('Could not prepare the camera image.');
+  }
+  outContext.putImageData(samples[best], 0, 0);
+  return new Promise((resolve, reject) => {
+    out.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('Could not capture the verification photo.'))),
       'image/jpeg',
-      0.86,
+      0.88,
     );
   });
 }
@@ -52,78 +108,121 @@ export default function AttendanceCamera({
   onSync: () => void;
 }) {
   const toast = useToast();
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const capturedBlobRef = useRef<Blob | null>(null);
+  const mountedRef = useRef(true);
   const [cameraError, setCameraError] = useState('');
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [capturedUrl, setCapturedUrl] = useState('');
+  const [phase, setPhase] = useState<'scanning' | 'holding' | 'preview'>('scanning');
   const isCheckIn = action === 'check-in';
-  const liveness = useEyeBlinkLiveness(videoRef, isCheckIn && ready && !capturedUrl);
+  const liveness = useEyeBlinkLiveness(videoRef, isCheckIn && ready && phase === 'scanning' && !capturedUrl);
+
+  // Warm the liveness model as soon as the modal mounts so scanning starts fast.
+  useEffect(() => {
+    preloadLivenessEngine();
+  }, []);
 
   const stopCamera = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    const openCamera = async () => {
-      if (!window.isSecureContext && window.location.hostname !== 'localhost') {
-        setCameraError('Camera access requires a secure HTTPS connection.');
+  const startCamera = useCallback(async () => {
+    if (!window.isSecureContext && window.location.hostname !== 'localhost') {
+      setCameraError('Camera access requires a secure HTTPS connection.');
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError('This browser does not support camera access.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: 'user' },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+          frameRate: { ideal: 30 },
+        },
+        audio: false,
+      });
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
         return;
       }
-      if (!navigator.mediaDevices?.getUserMedia) {
-        setCameraError('This browser does not support camera access.');
-        return;
+      streamRef.current = stream;
+      const video = videoRef.current;
+      if (video) {
+        video.srcObject = stream;
+        await video.play();
+        if (mountedRef.current) setReady(true);
       }
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 960 } },
-          audio: false,
-        });
-        if (!active) {
-          stream.getTracks().forEach((track) => track.stop());
-          return;
-        }
-        streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          await videoRef.current.play();
-          setReady(true);
-        }
-      } catch (error) {
-        if (!active) return;
-        const name = (error as DOMException)?.name;
-        setCameraError(name === 'NotAllowedError' || name === 'PermissionDeniedError'
-          ? 'Camera permission was denied. Allow camera access in your browser settings and try again.'
-          : name === 'NotFoundError'
-            ? 'No camera was found on this device.'
-            : 'Could not open the camera. Check that it is not being used by another app.');
-      }
-    };
-    void openCamera();
-    return () => {
-      active = false;
-      stopCamera();
-    };
-  }, [stopCamera]);
+    } catch (error) {
+      if (!mountedRef.current) return;
+      const name = (error as DOMException)?.name;
+      setCameraError(name === 'NotAllowedError' || name === 'PermissionDeniedError'
+        ? 'Camera permission was denied. Allow camera access in your browser settings and try again.'
+        : name === 'NotFoundError'
+          ? 'No camera was found on this device.'
+          : 'Could not open the camera. Check that it is not being used by another app.');
+    }
+  }, []);
 
-  // Blink passed → freeze the verification frame, stop the webcam, unlock punch.
   useEffect(() => {
-    if (!liveness.passed || capturedBlobRef.current) return;
-    const video = videoRef.current;
-    if (!video || !video.videoWidth) return;
-    void grabFrame(video).then((blob) => {
-      capturedBlobRef.current = blob;
-      setCapturedUrl(URL.createObjectURL(blob));
+    mountedRef.current = true;
+    void startCamera();
+    return () => {
+      mountedRef.current = false;
       stopCamera();
-    }).catch(() => {
-      setCameraError('Could not capture the verification photo. Please try again.');
-    });
+    };
+  }, [startCamera, stopCamera]);
+
+  // Blink passed → hold ~650ms so eyes reopen and the face settles, then grab
+  // the sharpest of 3 native-res frames. Never capture mid-blink/motion.
+  useEffect(() => {
+    if (!liveness.passed || phase !== 'scanning' || capturedBlobRef.current) return;
+    setPhase('holding');
+    const video = videoRef.current;
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        try {
+          if (!video || video.readyState < 2 || !video.videoWidth) {
+            throw new Error('The camera is still starting. Please try again in a moment.');
+          }
+          const blob = await captureSharpestFrame(video);
+          if (!mountedRef.current) return;
+          capturedBlobRef.current = blob;
+          setCapturedUrl(URL.createObjectURL(blob));
+          setPhase('preview');
+          stopCamera();
+        } catch {
+          if (!mountedRef.current) return;
+          setCameraError('Could not capture the verification photo. Please try again.');
+          setPhase('scanning');
+          liveness.retry();
+        }
+      })();
+    }, 650);
+    return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [liveness.passed]);
+  }, [liveness.passed, phase]);
+
+  const retake = () => {
+    capturedBlobRef.current = null;
+    setCapturedUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return '';
+    });
+    setPhase('scanning');
+    setReady(false);
+    setCameraError('');
+    stopCamera();
+    liveness.retry();
+    void startCamera();
+  };
 
   useEffect(() => () => {
     if (capturedUrl) URL.revokeObjectURL(capturedUrl);
@@ -147,11 +246,11 @@ export default function AttendanceCamera({
         photo = capturedBlobRef.current;
       } else {
         const video = videoRef.current;
-        if (!video || !video.videoWidth || !video.videoHeight) {
+        if (!video) {
           setCameraError('The camera is still starting. Please try again in a moment.');
           return;
         }
-        photo = await grabFrame(video);
+        photo = await captureSharpestFrame(video);
       }
       const formData = new FormData();
       formData.append('photo', photo, 'attendance.jpg');
@@ -180,7 +279,7 @@ export default function AttendanceCamera({
     }
   };
 
-  const punchReady = isCheckIn ? !!capturedUrl : ready;
+  const punchReady = isCheckIn ? phase === 'preview' : ready && phase === 'scanning';
   const livenessBadge = liveness.status === 'passed'
     ? 'bg-emerald-500/90 text-white'
     : liveness.status === 'error'
@@ -221,7 +320,7 @@ export default function AttendanceCamera({
               </div>
             )}
 
-            {isCheckIn && ready && !capturedUrl && (
+            {isCheckIn && ready && phase === 'scanning' && !capturedUrl && (
               <>
                 {/* Digital scan mesh */}
                 <div
@@ -256,6 +355,19 @@ export default function AttendanceCamera({
               </>
             )}
 
+            {isCheckIn && phase === 'holding' && !capturedUrl && (
+              <>
+                {/* Green steady frame while the sharp capture settles */}
+                <div className="pointer-events-none absolute inset-0 rounded-xl border-2 border-emerald-400" style={{ boxShadow: '0 0 0 9999px rgba(6,78,59,0.25), 0 0 18px 2px rgba(16,185,129,0.5)' }} />
+                {(['left-5 top-5 border-l-4 border-t-4 rounded-tl-xl', 'right-5 top-5 border-r-4 border-t-4 rounded-tr-xl', 'left-5 bottom-5 border-l-4 border-b-4 rounded-bl-xl', 'right-5 bottom-5 border-r-4 border-b-4 rounded-br-xl'] as const).map((cls) => (
+                  <span key={cls} className={cn('pointer-events-none absolute h-9 w-9 border-emerald-300', cls)} />
+                ))}
+                <span className="absolute bottom-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-2 rounded-full bg-emerald-500/90 px-3 py-1.5 text-[11px] font-bold text-white shadow-lg backdrop-blur-sm">
+                  <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> Hold still… capturing
+                </span>
+              </>
+            )}
+
             {isCheckIn && capturedUrl && (
               <span className="absolute left-1/2 top-3 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-emerald-500/90 px-3 py-1 text-[11px] font-bold text-white shadow-lg">
                 <Check className="h-3.5 w-3.5" />✓ Liveness Check: 100% Passed • Verified
@@ -266,34 +378,48 @@ export default function AttendanceCamera({
           </div>
 
           {isCheckIn && !capturedUrl && (
-            <p className={cn(
+            <div className={cn(
               'flex items-center gap-2 rounded-lg px-3 py-2 text-sm',
-              liveness.status === 'passed'
+              phase === 'holding' || liveness.status === 'passed'
                 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
                 : liveness.status === 'error'
                   ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400'
                   : 'bg-cyan-50 text-cyan-800 dark:bg-cyan-500/10 dark:text-cyan-300',
             )}>
-              {liveness.status === 'loading' || liveness.status === 'scanning'
-                ? <ScanFace className="h-4 w-4 shrink-0 animate-pulse" />
-                : liveness.status === 'passed'
-                  ? <Check className="h-4 w-4 shrink-0" />
-                  : <X className="h-4 w-4 shrink-0" />}
-              {liveness.message}
-            </p>
+              {phase === 'holding'
+                ? <LoaderCircle className="h-4 w-4 shrink-0 animate-spin" />
+                : liveness.status === 'loading' || liveness.status === 'scanning'
+                  ? <ScanFace className="h-4 w-4 shrink-0 animate-pulse" />
+                  : liveness.status === 'passed'
+                    ? <Check className="h-4 w-4 shrink-0" />
+                    : <X className="h-4 w-4 shrink-0" />}
+              <span className="flex-1">
+                {phase === 'holding' ? 'Blink passed! Hold still… capturing your photo' : liveness.message}
+              </span>
+              {liveness.status === 'error' && (
+                <Button type="button" variant="outline" size="sm" className="h-7 shrink-0 px-2.5 text-xs" onClick={liveness.retry}>
+                  Retry
+                </Button>
+              )}
+            </div>
           )}
 
           {cameraError && <p role="alert" className="rounded-lg bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-400">{cameraError}</p>}
           <div className="flex justify-end gap-2">
+            {isCheckIn && capturedUrl && (
+              <Button type="button" variant="outline" onClick={retake} disabled={saving}>
+                Retake
+              </Button>
+            )}
             <Button type="button" variant="outline" onClick={close}>Cancel</Button>
             <Button
               type="button"
               onClick={capture}
-              disabled={!punchReady || saving || (isCheckIn && liveness.status === 'error')}
+              disabled={!punchReady || saving || (isCheckIn && (liveness.status === 'error' || phase === 'holding'))}
               className="gradient-brand-btn text-white"
             >
               {saving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <><Camera className="h-4 w-4" /><Check className="h-4 w-4" /></>}
-              {saving ? 'Saving…' : isCheckIn ? (capturedUrl ? '✓ Capture and Punch' : 'Complete Blink Check to Punch') : 'Capture and punch'}
+              {saving ? 'Saving…' : isCheckIn ? (capturedUrl ? 'Confirm & Punch' : 'Complete Blink Check to Punch') : 'Capture and punch'}
             </Button>
           </div>
         </div>
