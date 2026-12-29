@@ -753,7 +753,7 @@ export default function AttendancePage() {
                     ['Absent Days', monthly?.absentDays ?? 0, 'text-rose-600 dark:text-rose-400'],
                     ['Leave Balance', today?.leaveBalance ?? null, 'text-sky-600 dark:text-sky-400'],
                   ] as const).map(([label, value, cls], index) => (
-                    <div key={label} className={cn('min-w-0 rounded-xl bg-gray-50/80 p-3 dark:bg-[#1B1B1D]/80', index === 4 && 'col-span-2 sm:col-span-1')}>
+                    <div key={label} className={cn('min-w-0 rounded-xl bg-gray-50/80 p-3 dark:bg-[#1B1B1D]/80', index === 4 && 'col-span-2')}>
                       <p className="text-[9.5px] font-bold uppercase tracking-wider text-gray-400 dark:text-zinc-500">{label}</p>
                       <p className={cn('mt-0.5 text-lg font-extrabold tabular-nums', cls)}>
                         {value === null ? 'N/A' : typeof value === 'number' && label === 'Leave Balance' ? `${value} left` : value}
