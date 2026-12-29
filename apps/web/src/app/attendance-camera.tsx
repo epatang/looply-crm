@@ -140,6 +140,63 @@ async function captureBestFrame(video: HTMLVideoElement, timeoutMs = 800): Promi
   ]);
 }
 
+/**
+ * Downscale + recompress the verification photo before upload — max 720px
+ * wide JPEG at q0.75 keeps payloads ~50–150KB so Nginx/Express never reject
+ * them with 413 Payload Too Large. Falls back to the original blob on failure.
+ */
+async function compressPhotoForUpload(blob: Blob, maxWidth = 720, quality = 0.75): Promise<Blob> {
+  try {
+    if (typeof createImageBitmap === 'function') {
+      const bitmap = await createImageBitmap(blob);
+      const srcWidth = bitmap.width;
+      const srcHeight = bitmap.height;
+      const scale = Math.min(1, maxWidth / srcWidth);
+      if (scale >= 1 && blob.size <= 400 * 1024) {
+        bitmap.close();
+        return blob;
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(srcWidth * scale));
+      canvas.height = Math.max(1, Math.round(srcHeight * scale));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) { bitmap.close(); return blob; }
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      return await new Promise<Blob>((resolve) => {
+        canvas.toBlob((out) => resolve(out ?? blob), 'image/jpeg', quality);
+      });
+    }
+    // Fallback for browsers without createImageBitmap
+    const url = URL.createObjectURL(blob);
+    try {
+      const img = new Image();
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error('decode'));
+        img.src = url;
+      });
+      const srcWidth = img.naturalWidth;
+      const srcHeight = img.naturalHeight;
+      const scale = Math.min(1, maxWidth / srcWidth);
+      if (scale >= 1 && blob.size <= 400 * 1024) return blob;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(srcWidth * scale));
+      canvas.height = Math.max(1, Math.round(srcHeight * scale));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return blob;
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      return await new Promise<Blob>((resolve) => {
+        canvas.toBlob((out) => resolve(out ?? blob), 'image/jpeg', quality);
+      });
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  } catch {
+    return blob;
+  }
+}
+
 const bufferToBase64url = (buffer: ArrayBuffer | Uint8Array) => {
   const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
   let binary = '';
@@ -475,6 +532,9 @@ export default function AttendanceCamera({
         }
         photo = await captureBestFrame(video, 900);
       }
+      // Compress before upload — keeps the multipart payload small enough that
+      // Nginx/Express never reject it with 413 Payload Too Large.
+      photo = await compressPhotoForUpload(photo);
       const formData = new FormData();
       formData.append('photo', photo, 'attendance.jpg');
       const response = await api.post(`/attendance/${action}`, formData, {
@@ -486,8 +546,10 @@ export default function AttendanceCamera({
       // punch-in/out toast can include the exact IST punch window.
       onComplete(response.data);
     } catch (error) {
-      const message = errorMessage(error, 'Could not save your attendance.');
       const status = (error as { response?: { status?: number } })?.response?.status;
+      const message = status === 413
+        ? 'The photo was too large for the server. It has been compressed automatically — please try again.'
+        : errorMessage(error, 'Could not save your attendance.');
       toast.error('Attendance was not saved', message);
       // A 4xx means the request no longer matches the server state: release the
       // camera and re-sync the buttons instead of leaving the user stuck here.
