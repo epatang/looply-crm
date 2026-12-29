@@ -78,6 +78,15 @@ async function captureSharpestFrame(video: HTMLVideoElement): Promise<Blob> {
       best = index;
     }
   });
+  // Mirror horizontally so the saved photo matches the selfie-style preview.
+  const tmp = document.createElement('canvas');
+  tmp.width = width;
+  tmp.height = height;
+  const tmpContext = tmp.getContext('2d');
+  if (!tmpContext) {
+    throw new Error('Could not prepare the camera image.');
+  }
+  tmpContext.putImageData(samples[best], 0, 0);
   const out = document.createElement('canvas');
   out.width = width;
   out.height = height;
@@ -85,7 +94,9 @@ async function captureSharpestFrame(video: HTMLVideoElement): Promise<Blob> {
   if (!outContext) {
     throw new Error('Could not prepare the camera image.');
   }
-  outContext.putImageData(samples[best], 0, 0);
+  outContext.translate(width, 0);
+  outContext.scale(-1, 1);
+  outContext.drawImage(tmp, 0, 0, width, height);
   return new Promise((resolve, reject) => {
     out.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error('Could not capture the verification photo.'))),
@@ -110,6 +121,8 @@ function captureSingleFrame(video: HTMLVideoElement): Promise<Blob> {
       reject(new Error('Could not prepare the camera image.'));
       return;
     }
+    context.translate(canvas.width, 0);
+    context.scale(-1, 1);
     context.drawImage(video, 0, 0, canvas.width, canvas.height);
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error('Could not capture the verification photo.'))),
@@ -310,13 +323,13 @@ export default function AttendanceCamera({
   const runCapture = useCallback(async () => {
     const video = videoRef.current;
     try {
-      for (let i = 0; i < 10 && (!video || video.readyState < 2 || !video.videoWidth); i += 1) {
+      for (let i = 0; i < 6 && (!video || video.readyState < 2 || !video.videoWidth); i += 1) {
         await sleep(50);
       }
       if (!video || video.readyState < 2 || !video.videoWidth) {
         throw new Error('The camera is still starting. Please try again in a moment.');
       }
-      const blob = await captureBestFrame(video, 800);
+      const blob = await captureBestFrame(video, 700);
       if (!mountedRef.current) return;
       finishCapture(blob);
     } catch {
@@ -460,7 +473,7 @@ export default function AttendanceCamera({
           setCameraError('The camera is still starting. Please try again in a moment.');
           return;
         }
-        photo = await captureBestFrame(video, 1200);
+        photo = await captureBestFrame(video, 900);
       }
       const formData = new FormData();
       formData.append('photo', photo, 'attendance.jpg');
@@ -589,7 +602,7 @@ export default function AttendanceCamera({
           ) : (
           <>
           <div className={cn('relative overflow-hidden rounded-xl bg-slate-950', isCheckIn ? 'aspect-video border border-slate-800' : 'aspect-[4/3]')}>
-            <video ref={videoRef} className={cn('h-full w-full object-cover', capturedUrl && 'opacity-0')} autoPlay muted playsInline />
+            <video ref={videoRef} className={cn('-scale-x-100 h-full w-full object-cover', capturedUrl && 'opacity-0')} autoPlay muted playsInline />
             {capturedUrl && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={capturedUrl} alt="Blink-verified attendance capture" className="absolute inset-0 h-full w-full object-cover" />

@@ -35,6 +35,7 @@ import {
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { HR_ROLES, MANAGER_ROLES, hasAnyRole, RolesGuard } from '../common/roles';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import {
   calculateDailyAttendance,
   displayAttendanceStatus,
@@ -117,7 +118,10 @@ export class AttendanceService {
   /** Short-lived WebAuthn challenges keyed by `${kind}:${userId}` (single-instance API). */
   private readonly webauthnChallenges = new Map<string, { challenge: string; expiresAt: number }>();
 
-  constructor(private readonly prisma: PrismaService) {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {
     mkdirSync(ATTENDANCE_DIR, { recursive: true });
   }
 
@@ -426,6 +430,30 @@ export class AttendanceService {
     };
   }
 
+  /** Real-time admin/HR alert on every punch — chime + toast via notification:new. */
+  private async notifyPunch(user: any, kind: 'in' | 'out', timeZone: string) {
+    try {
+      const roleNames = [...new Set([...HR_ROLES, ...MANAGER_ROLES])];
+      const recipients = (await this.notifications.userIdsWithRoles(user.organizationId, roleNames))
+        .filter((id) => id !== user.id);
+      if (!recipients.length) return;
+      const who = [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || user.email || 'An employee';
+      const method = kind === 'in' ? 'punch-in' : 'punch-out';
+      const time = new Intl.DateTimeFormat('en-IN', {
+        timeZone, hour: '2-digit', minute: '2-digit', hour12: true,
+      }).format(new Date());
+      await this.notifications.notifyMany(
+        recipients,
+        'attendance_punch',
+        `${who} ${method === 'punch-in' ? 'punched in' : 'punched out'}`,
+        `${who} ${method} at ${time}.`,
+        '/attendance',
+      );
+    } catch {
+      // Notification delivery must never block or fail a punch.
+    }
+  }
+
   async checkIn(user: any, file: PhotoFile, verificationMethod?: 'BIOMETRIC_FINGERPRINT' | null) {
     const biometric = verificationMethod === 'BIOMETRIC_FINGERPRINT';
     const { timeZone, settings } = await this.context(user.organizationId);
@@ -462,6 +490,7 @@ export class AttendanceService {
         checkIn: now.toISOString(),
         verificationMethod: biometric ? 'BIOMETRIC_FINGERPRINT' : 'CAMERA_BLINK',
       });
+      void this.notifyPunch(user, 'in', timeZone);
       return this.today(user);
     } catch (error) {
       if (!attached && photoKey) await this.removePhoto(photoKey);
@@ -501,6 +530,7 @@ export class AttendanceService {
         sessionId: openSession.id,
         checkOut: now.toISOString(),
       });
+      void this.notifyPunch(user, 'out', timeZone);
       return this.today(user);
     } catch (error) {
       if (!attached) await this.removePhoto(photoKey);
