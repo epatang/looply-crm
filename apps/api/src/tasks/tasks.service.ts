@@ -33,6 +33,7 @@ const TASK_CREATE_FIELDS = new Set([
   'clientApprovalRequired', 'approvalChain', 'requiresApproval', 'clientVisible',
   'startDate', 'deadline', 'estimatedHours', 'projectId', 'departmentId',
   'moduleId', 'isIndividual', 'isSelfTask', 'approverId', 'workNote', 'deliverableUrl',
+  'isRecurring', 'recurrenceRule', 'recurrenceEndDate',
 ]);
 
 /** Compact user payload for peer-assignment rows (real avatars + role badges). */
@@ -62,6 +63,31 @@ function peerUser(u: any) {
 
 function isAdminRoleNames(roleNames: string[]) {
   return roleNames.includes('Admin') || roleNames.includes('Super Admin');
+}
+
+const RECURRENCE_RULES = new Set(['DAILY', 'WEEKDAYS', 'WEEKLY', 'MONTHLY']);
+
+/** Advance a deadline by one recurrence step, preserving the time-of-day. */
+function advanceRecurrence(from: Date, rule?: string | null): Date {
+  const d = new Date(from);
+  if (rule === 'WEEKDAYS') {
+    do { d.setDate(d.getDate() + 1); } while (d.getDay() === 0 || d.getDay() === 6);
+  } else if (rule === 'WEEKLY') {
+    d.setDate(d.getDate() + 7);
+  } else if (rule === 'MONTHLY') {
+    const day = d.getDate();
+    d.setMonth(d.getMonth() + 1);
+    if (d.getDate() !== day) d.setDate(0); // clamp e.g. Jan 31 → Feb 28
+  } else {
+    d.setDate(d.getDate() + 1); // DAILY (and safe default)
+  }
+  return d;
+}
+
+function endOfDay(date: Date): Date {
+  const d = new Date(date);
+  d.setHours(23, 59, 59, 999);
+  return d;
 }
 
 /**
@@ -374,6 +400,13 @@ export class TasksService {
       const value = (dto as any)[key];
       if (value !== undefined) fields[key] = value;
     }
+    // Recurrence requires a rule; a valid rule implies the task is recurring.
+    if (!fields.recurrenceRule) {
+      fields.isRecurring = false;
+      fields.recurrenceEndDate = null;
+    } else {
+      fields.isRecurring = true;
+    }
     // Day-offset tasks auto-compute their due date from the start date
     let deadline = fields.deadline;
     if (dayOffset && fields.startDate) {
@@ -455,11 +488,105 @@ export class TasksService {
     return this.findOne(task.id, organizationId);
   }
 
+  /**
+   * Recurring-task materializer: for every recurrence series, walks forward from
+   * the latest occurrence and creates the next task whenever its deadline has
+   * arrived (<= end of today) and the series hasn't passed recurrenceEndDate.
+   * Runs on task-list loads — no cron needed, and the deadline-equality check
+   * makes re-runs idempotent (never duplicates an occurrence for the same date).
+   */
+  private async materializeRecurring(organizationId: string) {
+    const recurring = await this.prisma.task.findMany({
+      where: {
+        organizationId,
+        isRecurring: true,
+        recurrenceRule: { in: [...RECURRENCE_RULES] },
+      },
+      include: { assignees: { select: { userId: true } } },
+      orderBy: { deadline: 'asc' },
+      take: 500,
+    });
+    if (!recurring.length) return;
+
+    // Group occurrences into series — root task has parentTaskId null, every
+    // spawned copy points back at the root id.
+    const series = new Map<string, any[]>();
+    for (const t of recurring) {
+      const key = t.parentTaskId ?? t.id;
+      const list = series.get(key) ?? [];
+      list.push(t);
+      series.set(key, list);
+    }
+
+    const todayEnd = endOfDay(new Date());
+    for (const [seriesKey, tasks] of series) {
+      tasks.sort((a, b) => new Date(a.deadline ?? 0).getTime() - new Date(b.deadline ?? 0).getTime());
+      let latest = tasks[tasks.length - 1];
+      for (let guard = 0; guard < 62 && latest?.deadline; guard += 1) {
+        const next = advanceRecurrence(new Date(latest.deadline), latest.recurrenceRule);
+        if (latest.recurrenceEndDate && next > endOfDay(latest.recurrenceEndDate)) break;
+        if (next > todayEnd) break;
+        // Same series already has an occurrence at this exact deadline → stop.
+        if (tasks.some((t) => t.deadline && new Date(t.deadline).getTime() === next.getTime())) break;
+
+        const assigneeIds = latest.assignees.map((a: any) => a.userId);
+        const created = await this.prisma.task.create({
+          data: {
+            title: latest.title,
+            description: latest.description,
+            status: 'todo',
+            priority: latest.priority,
+            category: latest.category,
+            taskType: latest.taskType,
+            clientApprovalRequired: latest.clientApprovalRequired,
+            approvalChain: latest.approvalChain,
+            requiresApproval: latest.requiresApproval,
+            clientVisible: latest.clientVisible,
+            estimatedHours: latest.estimatedHours,
+            projectId: latest.projectId,
+            departmentId: latest.departmentId,
+            moduleId: latest.moduleId,
+            isIndividual: latest.isIndividual,
+            isSelfTask: latest.isSelfTask,
+            approverId: latest.approverId,
+            startDate: next,
+            deadline: next,
+            progress: taskProgress('todo'),
+            isRecurring: true,
+            recurrenceRule: latest.recurrenceRule,
+            recurrenceEndDate: latest.recurrenceEndDate,
+            parentTaskId: seriesKey,
+            organizationId,
+            taskNumber: await this.generateTaskNumber(),
+            createdById: latest.createdById,
+          },
+        });
+        if (assigneeIds.length) {
+          await this.prisma.taskAssignee.createMany({
+            data: assigneeIds.map((userId: string) => ({ taskId: created.id, userId })),
+            skipDuplicates: true,
+          });
+          await this.notifications.notifyMany(
+            assigneeIds.filter((id: string) => id !== latest.createdById),
+            'task_assigned',
+            'Recurring task spawned',
+            `"${created.title}" repeats ${String(latest.recurrenceRule ?? '').toLowerCase()} — new occurrence due ${next.toLocaleDateString()}`,
+            `/tasks/${created.id}`,
+            { taskId: created.id, ...(created.projectId ? { projectId: created.projectId } : {}) },
+          ).catch(() => {});
+        }
+        tasks.push({ ...created, deadline: next, assignees: latest.assignees });
+        latest = tasks[tasks.length - 1];
+      }
+    }
+  }
+
   async findAll(query: any, user: any) {
     const organizationId = user.organizationId;
     const { status, priority, projectId, departmentId, assigneeId, category, moduleId, search, overdue, individual, page = 1, limit = 50, approverId, createdById } = query;
 
     await this.escalateOverdue(user);
+    await this.materializeRecurring(organizationId).catch(() => {});
 
     const where: any = { OR: [{ organizationId }, { project: { organizationId } }] };
     // Private 1-on-1 tasks are restricted to Admin/Super Admin, the assignee,

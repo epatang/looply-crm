@@ -468,6 +468,12 @@ model Task {
   carriedForwardAt DateTime?
   dayOffset    Int?
   cycle        Int?
+  isRecurring       Boolean   @default(false)
+  recurrenceRule    String?
+  recurrenceEndDate DateTime?
+  parentTaskId      String?
+  parentTask        Task?     @relation("TaskRecurrences", fields: [parentTaskId], references: [id], onDelete: SetNull)
+  recurrences       Task[]    @relation("TaskRecurrences")
   workNote     String?
   deliverableUrl String?
   creativeStage Int      @default(0)
@@ -488,6 +494,7 @@ model Task {
   @@index([status])
   @@index([deadline])
   @@index([organizationId])
+  @@index([parentTaskId])
 }
 
 model TaskAssignee {

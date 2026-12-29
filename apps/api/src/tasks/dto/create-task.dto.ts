@@ -98,4 +98,17 @@ export class CreateTaskDto {
   @IsOptional()
   @IsString()
   deliverableUrl?: string;
+
+  /** Recurring task: repeats on the given rule until recurrenceEndDate (optional). */
+  @IsOptional()
+  @IsBoolean()
+  isRecurring?: boolean;
+
+  @IsOptional()
+  @IsEnum(['DAILY', 'WEEKDAYS', 'WEEKLY', 'MONTHLY'])
+  recurrenceRule?: string;
+
+  @IsOptional()
+  @IsDateString()
+  recurrenceEndDate?: string;
 }

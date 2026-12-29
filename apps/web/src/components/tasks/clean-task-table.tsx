@@ -36,6 +36,13 @@ const PRIORITY_STYLE: Record<string, { label: string; cls: string }> = {
   low: { label: 'Low', cls: 'bg-slate-200 text-slate-600 dark:bg-zinc-700 dark:text-zinc-300' },
 };
 
+const RECURRENCE_LABELS: Record<string, string> = {
+  DAILY: 'Daily',
+  WEEKDAYS: 'Weekdays',
+  WEEKLY: 'Weekly',
+  MONTHLY: 'Monthly',
+};
+
 function dueParts(t: any): { date: string; sub: string; subCls: string } {
   if (!t.deadline) return { date: '—', sub: '', subCls: '' };
   const d = new Date(t.deadline);
@@ -178,12 +185,17 @@ export function CleanTaskTable({
             {circleFor(t)}
             <div className="min-w-0">
               <Link href={`/tasks/${t.id}`} className="block truncate text-[13px] font-semibold text-slate-900 hover:text-emerald-700 dark:text-zinc-100 dark:hover:text-emerald-400">{t.title}</Link>
-              <div className="mt-0.5">
+              <div className="mt-0.5 flex flex-wrap items-center gap-1">
                 {t.isIndividual ? (
                   <span className="inline-flex items-center gap-1 rounded-md bg-violet-50 px-1.5 py-px text-[10px] font-bold text-violet-600 ring-1 ring-inset ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/30"><Lock className="h-2.5 w-2.5" /> Private Task</span>
                 ) : t.project?.name ? (
-                  <span className="block truncate text-[11px] text-slate-400 dark:text-zinc-500">{t.project.name}</span>
+                  <span className="truncate text-[11px] text-slate-400 dark:text-zinc-500">{t.project.name}</span>
                 ) : null}
+                {t.isRecurring && (
+                  <span className="inline-flex items-center gap-0.5 rounded-md bg-sky-50 px-1.5 py-px text-[10px] font-bold text-sky-600 ring-1 ring-inset ring-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/30" title="Recurring task">
+                    ↻ {RECURRENCE_LABELS[t.recurrenceRule] ?? 'Recurring'}
+                  </span>
+                )}
               </div>
             </div>
           </div>

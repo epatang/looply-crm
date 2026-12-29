@@ -229,6 +229,8 @@ function TasksPageInner() {
   const [advScope, setAdvScope] = useState('all');
   const colsBtnRef = useRef<HTMLButtonElement>(null);
   const filtersBtnRef = useRef<HTMLButtonElement>(null);
+  const [overduePanelOpen, setOverduePanelOpen] = useState(false);
+  const [openOverdueEmp, setOpenOverdueEmp] = useState<string | null>(null);
   const [workflowChoice, setWorkflowChoice] = useState<'standard' | 'review' | 'client'>('review');
   const approvalView: 'all' | 'toApprove' | 'raised' =
     searchParams.get('approval') === 'toApprove' ? 'toApprove' : searchParams.get('approval') === 'raised' ? 'raised' : 'all';
@@ -330,6 +332,7 @@ function TasksPageInner() {
     requiresApproval: true, clientVisible: false, assigneeIds: [] as string[], approverId: '', approvalChain: false,
     taskType: 'general', clientApprovalRequired: false, isSelfTask: false, isIndividual: false,
     startDate: '', durationDays: '', estimatedCost: '', tags: [] as string[], notes: '', dependsOnIds: [] as string[],
+    recurrence: 'none', recurrenceEnd: '',
   };
   const [form, setForm] = useState(emptyForm);
 
@@ -433,6 +436,8 @@ function TasksPageInner() {
       tags: Array.isArray((task as any).tags) ? (task as any).tags : [],
       notes: (task as any).notes ?? (task as any).workNote ?? '',
       dependsOnIds: Array.isArray((task as any).dependsOnIds) ? (task as any).dependsOnIds : [],
+      recurrence: (task as any).recurrenceRule ?? ((task as any).isRecurring ? 'DAILY' : 'none'),
+      recurrenceEnd: (task as any).recurrenceEndDate ? String((task as any).recurrenceEndDate).slice(0, 10) : '',
     });
     setApprovalFlow(task.approvalChain ? 'multi' : task.requiresApproval ? 'admin' : 'none');
     approverTouched.current = true;
@@ -504,6 +509,9 @@ function TasksPageInner() {
       tags: form.tags.length ? form.tags : undefined,
       dependsOnIds: form.dependsOnIds.length ? form.dependsOnIds : undefined,
       workNote: [notes, attachFiles.length ? `Attachments: ${attachFiles.map((f) => f.name).join(', ')}` : ''].filter(Boolean).join('\n') || undefined,
+      isRecurring: form.recurrence !== 'none',
+      recurrenceRule: form.recurrence === 'none' ? null : form.recurrence,
+      recurrenceEndDate: form.recurrence !== 'none' && form.recurrenceEnd ? new Date(`${form.recurrenceEnd}T23:59:59`).toISOString() : null,
     };
   };
 
@@ -769,6 +777,49 @@ function TasksPageInner() {
   const clearAdvFilters = () => {
     setAdvPriority('all'); setAdvApproval('all'); setAdvDue('all'); setAdvScope('all');
     setSelfOnly(false); setIndOnly(false); setQuick(null);
+  };
+
+  // Overdue-by-employee rollup (managers) — deadline < now, not completed/done.
+  const overdueByEmployee = useMemo(() => {
+    const now = Date.now();
+    const byUser = new Map<string, { user: any; items: any[] }>();
+    const unassigned: any[] = [];
+    for (const t of tasks) {
+      if (DONE_STATUSES.includes(t.status) || t.status === 'cancelled') continue;
+      if (!t.deadline || new Date(t.deadline).getTime() >= now) continue;
+      const assignees: any[] = t.assignees ?? [];
+      if (!assignees.length) { unassigned.push(t); continue; }
+      for (const a of assignees) {
+        const u = a.user ?? a;
+        const id = a.userId ?? u?.id;
+        if (!id) continue;
+        const entry = byUser.get(id) ?? { user: u, items: [] as any[] };
+        entry.items.push(t);
+        byUser.set(id, entry);
+      }
+    }
+    const list = [...byUser.values()]
+      .map((e) => ({ ...e, items: [...e.items].sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime()) }))
+      .sort((a, b) => b.items.length - a.items.length);
+    const un = unassigned.sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime());
+    return { list, unassigned: un, total: list.reduce((s, e) => s + e.items.length, 0) + un.length };
+  }, [tasks]);
+
+  const daysOverdueLabel = (t: any) => {
+    const days = Math.floor((Date.now() - new Date(t.deadline).getTime()) / 86400000);
+    return days <= 0 ? 'Due today' : `${days}d overdue`;
+  };
+
+  // One click → filter the whole task list to this employee's overdue tasks.
+  const jumpToEmployeeOverdue = (userId: string | null) => {
+    setGroupTab('employee');
+    setGroupTouched(true);
+    setOwnerId(userId ?? '__none');
+    setQuick('overdue');
+    setViewTab('all');
+    setSelfOnly(false);
+    setIndOnly(false);
+    setActiveKpi(null);
   };
 
   // 6 pastel KPI cards + view-tab counts — same bucket aggregation as the
@@ -1128,14 +1179,99 @@ function TasksPageInner() {
             {tab.label} <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${tab.active ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>{tab.count}</span>
           </button>
         ))}
+        {manager && (
+          <button
+            type="button"
+            onClick={() => setOverduePanelOpen((v) => !v)}
+            className={cn('ml-auto flex shrink-0 items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-sm transition-all focus:outline-none', overduePanelOpen ? 'border-[1.5px] border-rose-500 bg-rose-50/90 font-semibold text-rose-700 shadow-sm dark:border-rose-500 dark:bg-rose-950/50 dark:text-rose-300' : 'border-rose-200 bg-rose-50/80 font-medium text-rose-700 shadow-xs hover:border-rose-300 hover:shadow-sm dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300')}
+          >
+            <Clock className="h-3 w-3" /> Overdue by Employee <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-xs font-bold tabular-nums">{overdueByEmployee.total}</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setIndOnly((v) => !v)}
-          className={cn('ml-auto flex shrink-0 items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-sm transition-all focus:outline-none', indOnly ? 'border-[1.5px] border-purple-500 bg-purple-50/90 font-semibold text-purple-700 shadow-sm dark:border-purple-500 dark:bg-purple-950/50 dark:text-purple-300' : 'border-purple-200 bg-purple-50/80 font-medium text-purple-700 shadow-xs hover:border-purple-300 hover:shadow-sm dark:border-purple-800 dark:bg-purple-950/40 dark:text-purple-300')}
+          className={cn('flex shrink-0 items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-sm transition-all focus:outline-none', indOnly ? 'border-[1.5px] border-purple-500 bg-purple-50/90 font-semibold text-purple-700 shadow-sm dark:border-purple-500 dark:bg-purple-950/50 dark:text-purple-300' : 'border-purple-200 bg-purple-50/80 font-medium text-purple-700 shadow-xs hover:border-purple-300 hover:shadow-sm dark:border-purple-800 dark:bg-purple-950/40 dark:text-purple-300')}
         >
           <Lock className="h-3 w-3" /> Individual Tasks <span className="rounded-full bg-purple-500/15 px-2 py-0.5 text-xs font-bold tabular-nums">{indCount}</span>
         </button>
       </div>
+
+      {/* Overdue Tasks — Employee Wise collapsible panel (managers) */}
+      {overduePanelOpen && manager && (
+        <Card className="card-premium animate-scale-in border-rose-200/80 dark:border-rose-500/30">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-bold text-gray-900 dark:text-zinc-100">Overdue Tasks — Employee Wise</p>
+              <button type="button" onClick={() => setOverduePanelOpen(false)} className="rounded-lg p-1 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-200" aria-label="Close overdue panel"><X className="h-4 w-4" /></button>
+            </div>
+            {overdueByEmployee.total === 0 ? (
+              <p className="mt-3 text-sm text-gray-400 dark:text-zinc-500">No overdue tasks right now.</p>
+            ) : (
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {[
+                  ...overdueByEmployee.list.map((e) => ({ key: `u-${e.user?.id}`, user: e.user, items: e.items })),
+                  ...(overdueByEmployee.unassigned.length ? [{ key: '__unassigned', user: null, items: overdueByEmployee.unassigned }] : []),
+                ].map((emp) => {
+                  const open = openOverdueEmp === emp.key;
+                  const empId = emp.user?.id ?? null;
+                  return (
+                    <div key={emp.key} className="min-w-0 rounded-xl border border-gray-100 bg-gray-50/60 dark:border-zinc-800 dark:bg-zinc-900/60">
+                      <div className="flex w-full items-center gap-2.5 p-2.5">
+                        <button type="button" onClick={() => jumpToEmployeeOverdue(empId)} className="flex min-w-0 flex-1 items-center gap-2.5 text-left" title="Show this employee's overdue tasks">
+                          {emp.user ? (
+                            <UserAvatar user={emp.user} size="sm" />
+                          ) : (
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-200 text-gray-500 dark:bg-zinc-700 dark:text-zinc-300"><UserPlus className="h-4 w-4" /></span>
+                          )}
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[13px] font-semibold text-gray-800 dark:text-zinc-200">{emp.user ? fullName(emp.user) : 'Unassigned'}</span>
+                            <span className="block truncate text-[10.5px] text-gray-400 dark:text-zinc-500">{emp.user?.employeeProfile?.designation ?? ''}</span>
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => jumpToEmployeeOverdue(empId)}
+                          className="shrink-0 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-bold tabular-nums text-rose-700 transition hover:bg-rose-200 dark:bg-rose-500/15 dark:text-rose-400 dark:hover:bg-rose-500/25"
+                          title="Filter task list to this employee's overdue tasks"
+                        >
+                          {emp.items.length} overdue
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setOpenOverdueEmp((k) => (k === emp.key ? null : emp.key))}
+                          className="shrink-0 rounded-lg p-1 text-gray-400 transition hover:bg-gray-200 hover:text-gray-600 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
+                          aria-label={open ? 'Collapse' : 'Expand'}
+                          aria-expanded={open}
+                        >
+                          <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} />
+                        </button>
+                      </div>
+                      {open && (
+                        <div className="space-y-1 border-t border-gray-100 px-3 py-2 dark:border-zinc-800">
+                          {emp.items.map((t: any) => (
+                            <div key={t.id} className="flex items-center gap-2 rounded-lg px-1.5 py-1.5 hover:bg-white/70 dark:hover:bg-zinc-800/60">
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-[12px] font-medium text-gray-700 dark:text-zinc-300">{t.title}</p>
+                                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10.5px] text-gray-400 dark:text-zinc-500">
+                                  <span className="truncate">{t.project?.name ?? 'No project'}</span>
+                                  <PriorityBadge priority={t.priority} />
+                                  <span className="font-semibold text-rose-500 dark:text-rose-400">{daysOverdueLabel(t)}</span>
+                                </p>
+                              </div>
+                              <span className="shrink-0 text-[10.5px] font-medium text-gray-400 dark:text-zinc-500">{fmtDate(t.deadline)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Unified filter toolbar */}
       <Card className="card-premium card-hover-premium animate-scale-in">
@@ -1410,6 +1546,11 @@ function TasksPageInner() {
                         ) : task.project?.name ? (
                           <p className="mt-0.5 truncate text-[11px] text-slate-400 dark:text-zinc-500">{task.project.name}</p>
                         ) : null}
+                        {task.isRecurring && (
+                          <span className="mt-1 ml-1 inline-flex items-center gap-0.5 rounded-md bg-sky-50 px-1.5 py-px text-[10px] font-bold text-sky-600 ring-1 ring-inset ring-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/30" title="Recurring task">
+                            ↻ {({ DAILY: 'Daily', WEEKDAYS: 'Weekdays', WEEKLY: 'Weekly', MONTHLY: 'Monthly' } as Record<string, string>)[task.recurrenceRule] ?? 'Recurring'}
+                          </span>
+                        )}
                         <p className="text-[11px] text-gray-400 dark:text-zinc-500 mt-1">{task.taskNumber}</p>
                         <div className="mt-2.5 flex items-center justify-between">
                           <PriorityBadge priority={task.priority} />
@@ -1609,6 +1750,40 @@ function TasksPageInner() {
                       <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-zinc-500" />
                     </div>
                   </div>
+                </div>
+
+                {/* Row 2b — Recurring Task */}
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+                  <div>
+                    <label className="mb-1.5 flex h-5 items-center gap-1.5 text-sm font-medium text-gray-700 dark:text-zinc-300">
+                      <RotateCcw className="h-3.5 w-3.5 text-slate-400" />
+                      Repeat
+                    </label>
+                    <div className="relative">
+                      <select value={form.recurrence} onChange={(e) => setForm({ ...form, recurrence: e.target.value })} className="h-10 w-full appearance-none rounded-xl border border-slate-200 bg-white py-2 pl-3 pr-8 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100">
+                        <option value="none">None (One-time)</option>
+                        <option value="DAILY">Daily</option>
+                        <option value="WEEKDAYS">Weekdays (Mon–Fri)</option>
+                        <option value="WEEKLY">Weekly</option>
+                        <option value="MONTHLY">Monthly</option>
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-zinc-500" />
+                    </div>
+                  </div>
+                  {form.recurrence !== 'none' && (
+                    <div>
+                      <label className="mb-1.5 flex h-5 items-center gap-1.5 text-sm font-medium text-gray-700 dark:text-zinc-300">
+                        <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
+                        Repeat Until <span className="text-[10px] font-normal text-slate-400">(optional)</span>
+                      </label>
+                      <input type="date" value={form.recurrenceEnd} onChange={(e) => setForm({ ...form, recurrenceEnd: e.target.value })} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-100" />
+                    </div>
+                  )}
+                  {form.recurrence !== 'none' && (
+                    <p className="flex items-end pb-1 text-[11px] leading-snug text-slate-400 dark:text-zinc-500 sm:col-span-1">
+                      A new copy of this task will be created automatically on the schedule.
+                    </p>
+                  )}
                 </div>
 
                 {form.isIndividual && (() => {
