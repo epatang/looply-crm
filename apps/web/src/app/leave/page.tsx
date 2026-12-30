@@ -8,17 +8,50 @@ import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/ui/badge';
 import { fmtDate, fullName } from '@/lib/format';
 import { useAuth } from '@/lib/auth-context';
-import { Plus, X, CalendarOff, Palmtree } from 'lucide-react';
+import { UserAvatar } from '@/components/ui/user-avatar';
+import { cn } from '@/lib/utils';
+import { Plus, X, CalendarOff, Palmtree, Lock, Search } from 'lucide-react';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 
+type BalanceRow = {
+  user: { id: string; firstName?: string; lastName?: string; email?: string; avatar?: string | null; department?: { id: string; name: string } | null };
+  persona: string;
+  roles: string[];
+  employmentStatus: string;
+  quota: number | null;
+  taken: number;
+  pendingRequests: number;
+  pendingDays: number;
+  remaining: number | null;
+};
+
+type LeaveBalancesResponse = {
+  departments: { id: string; name: string }[];
+  roles: string[];
+  summary: { totalStaff: number; totalQuota: number; totalTaken: number; totalPending: number; totalRemaining: number };
+  rows: BalanceRow[];
+};
+
+type MyLeaveSummary = { remaining: number | null; taken: number; pendingRequests: number; pendingDays: number; quota: number | null };
+
+const INPUT = 'h-9 rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none focus:border-brand-400 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-200';
+
+function balanceName(user: BalanceRow['user']) {
+  return `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || user.email || 'Employee';
+}
+
 export default function LeavePage() {
-  const { role, user } = useAuth();
+  const { role, user, hasRole } = useAuth();
   const canDecide = role === 'admin' || role === 'hr';
+  // Team-wide leave balances are restricted to Admin / Super Admin only.
+  const isAdminOnly = hasRole('Admin', 'Super Admin');
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState('');
   const [form, setForm] = useState({ type: 'casual', startDate: '', endDate: '', reason: '' });
   const [holidayForm, setHolidayForm] = useState({ name: '', date: '' });
+  const [balanceSearch, setBalanceSearch] = useState('');
+  const [balancePersona, setBalancePersona] = useState('');
 
   const { data: leaves, isLoading } = useQuery({
     queryKey: ['leave'],
@@ -27,6 +60,25 @@ export default function LeavePage() {
   const { data: holidays } = useQuery({
     queryKey: ['holidays'],
     queryFn: () => api.get('/leave/holidays').then((r) => r.data),
+  });
+  const { data: balances, isLoading: balancesLoading, isError: balancesError } = useQuery<LeaveBalancesResponse>({
+    queryKey: ['leave-balances'],
+    queryFn: () => api.get('/leave/balances').then((r) => r.data as LeaveBalancesResponse),
+    enabled: isAdminOnly,
+  });
+  const { data: mySummary } = useQuery<MyLeaveSummary>({
+    queryKey: ['leave-my-summary'],
+    queryFn: () => api.get('/leave/my-summary').then((r) => r.data as MyLeaveSummary),
+    enabled: !isAdminOnly,
+  });
+
+  const balanceRows = (balances?.rows ?? []).filter((row) => {
+    const term = balanceSearch.trim().toLowerCase();
+    if (term && !`${row.user.firstName ?? ''} ${row.user.lastName ?? ''} ${row.user.email ?? ''} ${row.persona}`.toLowerCase().includes(term)) return false;
+    if (!balancePersona) return true;
+    if (balancePersona.startsWith('dept:')) return row.user.department?.name === balancePersona.slice(5);
+    if (balancePersona.startsWith('role:')) return row.roles.includes(balancePersona.slice(5));
+    return true;
   });
 
   const invalidate = () => { queryClient.invalidateQueries({ queryKey: ['leave'] }); queryClient.invalidateQueries({ queryKey: ['holidays'] }); };
@@ -55,6 +107,21 @@ export default function LeavePage() {
         </div>
         <Button onClick={() => setShowForm(true)} className="w-full shrink-0 gradient-brand-btn text-white border-0 rounded-xl sm:w-auto"><Plus className="h-4 w-4 mr-1" /> Apply for leave</Button>
       </div>
+
+      {!isAdminOnly && mySummary && (
+        <div className="grid min-w-0 grid-cols-3 gap-3">
+          {([
+            ['My Leave Balance', mySummary.remaining === null ? 'N/A' : `${mySummary.remaining} left`, 'text-brand-700 dark:text-brand-300'],
+            ['Leaves Taken', mySummary.taken, 'text-violet-600 dark:text-violet-400'],
+            ['Pending', mySummary.pendingRequests, 'text-amber-600 dark:text-amber-400'],
+          ] as const).map(([label, value, cls]) => (
+            <div key={label} className="min-w-0 rounded-xl border border-gray-200/80 bg-white p-3 text-center dark:border-zinc-800 dark:bg-[#111827]">
+              <p className={cn('truncate text-lg font-extrabold tabular-nums', cls)}>{value}</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-zinc-500">{label}</p>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="grid min-w-0 gap-5 lg:grid-cols-3">
         <Card className="card-premium min-w-0 lg:col-span-2">
@@ -109,6 +176,118 @@ export default function LeavePage() {
           </CardContent>
         </Card>
       </div>
+
+      {isAdminOnly && (
+        <Card className="card-premium min-w-0 max-w-full">
+          <CardHeader className="min-w-0 flex-row flex-wrap items-start justify-between gap-3 pb-3">
+            <div className="min-w-0">
+              <CardTitle className="flex min-w-0 flex-wrap items-center gap-2 text-base font-semibold">
+                <CalendarOff className="h-4 w-4 shrink-0 text-brand-600 dark:text-brand-400" /> Employee Leave Balances
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-inset ring-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/40">
+                  <Lock className="h-3 w-3" /> Admin Only
+                </span>
+              </CardTitle>
+              <p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">
+                {balances ? `${balances.summary.totalStaff} employees · ${balances.summary.totalRemaining} days remaining` : 'Team-wide leave quota and usage'}
+              </p>
+            </div>
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <label className="relative">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-400 dark:text-zinc-500" />
+                <input value={balanceSearch} onChange={(e) => setBalanceSearch(e.target.value)} placeholder="Search Employee..." className={`${INPUT} w-44 pl-8`} />
+              </label>
+              <select aria-label="Filter by persona" value={balancePersona} onChange={(e) => setBalancePersona(e.target.value)} className={INPUT}>
+                <option value="">All</option>
+                {(balances?.departments ?? []).map((d) => <option key={d.id} value={`dept:${d.name}`}>{d.name}</option>)}
+                {(balances?.roles ?? []).filter((r) => r !== 'Employee').map((r) => <option key={r} value={`role:${r}`}>{r}</option>)}
+              </select>
+            </div>
+          </CardHeader>
+          <CardContent className="min-w-0 p-0">
+            {balancesError && <p role="alert" className="px-5 text-sm text-rose-600 dark:text-rose-400">Could not load leave balances.</p>}
+            {/* Desktop table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[860px] text-left">
+                <thead>
+                  <tr className="border-y border-gray-100 bg-gray-50/60 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:border-zinc-800 dark:bg-[#1B1B1D]/60 dark:text-zinc-500">
+                    <th className="px-5 py-3">Employee</th>
+                    <th className="px-4 py-3">Persona / Department</th>
+                    <th className="px-4 py-3">Total Quota</th>
+                    <th className="px-4 py-3">Leaves Taken</th>
+                    <th className="px-4 py-3">Pending Requests</th>
+                    <th className="px-4 py-3">Remaining Balance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {balancesLoading && <tr><td colSpan={6} className="px-5 py-10 text-center text-sm text-gray-400 dark:text-zinc-500">Loading leave balances…</td></tr>}
+                  {balanceRows.map((row) => (
+                    <tr key={row.user.id} className="border-b border-gray-50 transition-colors hover:bg-gray-50/50 dark:border-zinc-800/60 dark:hover:bg-[#1B1B1D]/50">
+                      <td className="px-5 py-3">
+                        <div className="flex items-center gap-2.5">
+                          <UserAvatar user={row.user} size="sm" />
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-gray-800 dark:text-zinc-200">{balanceName(row.user)}</p>
+                            <p className="truncate text-[11px] text-gray-400 dark:text-zinc-500">{row.roles[0] ?? row.user.email}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="truncate text-sm text-gray-700 dark:text-zinc-300">{row.persona}</p>
+                        <p className="truncate text-[11px] text-gray-400 dark:text-zinc-500">{row.user.department?.name ?? 'No department'}</p>
+                      </td>
+                      <td className="px-4 py-3"><span className="text-sm font-semibold tabular-nums text-gray-700 dark:text-zinc-300">{row.quota ?? '—'}</span></td>
+                      <td className="px-4 py-3"><span className="text-sm tabular-nums text-violet-600 dark:text-violet-400">{row.taken}d</span></td>
+                      <td className="px-4 py-3">
+                        {row.pendingRequests > 0
+                          ? <span className="inline-flex items-center rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] font-bold text-amber-700 ring-1 ring-inset ring-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/30">{row.pendingRequests} req{row.pendingRequests === 1 ? '' : 's'} · {row.pendingDays}d</span>
+                          : <span className="text-sm text-gray-300 dark:text-zinc-600">—</span>}
+                      </td>
+                      <td className="px-4 py-3">
+                        {row.remaining === null
+                          ? <span className="text-xs text-gray-400 dark:text-zinc-500">N/A</span>
+                          : <span className={cn('text-sm font-bold tabular-nums', row.remaining <= 3 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400')}>{row.remaining} left</span>}
+                      </td>
+                    </tr>
+                  ))}
+                  {!balancesLoading && !balanceRows.length && <tr><td colSpan={6} className="px-5 py-12 text-center text-sm text-gray-400 dark:text-zinc-500">No employees match these filters.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+            {/* Mobile cards */}
+            <div className="grid gap-3 px-5 pb-5 sm:grid-cols-2 xl:hidden">
+              {balancesLoading && <p className="py-8 text-center text-sm text-gray-400 dark:text-zinc-500 sm:col-span-2">Loading leave balances…</p>}
+              {balanceRows.map((row) => (
+                <div key={row.user.id} className="rounded-xl border border-gray-200 bg-white p-3.5 dark:border-zinc-800 dark:bg-[#111827]">
+                  <div className="flex items-center gap-2.5">
+                    <UserAvatar user={row.user} size="sm" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-gray-800 dark:text-zinc-200">{balanceName(row.user)}</p>
+                      <p className="truncate text-[11px] text-gray-400 dark:text-zinc-500">{row.persona} · {row.user.department?.name ?? 'No department'}</p>
+                    </div>
+                    {row.remaining !== null && (
+                      <span className={cn('text-[11px] font-bold tabular-nums', row.remaining <= 3 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400')}>{row.remaining} left</span>
+                    )}
+                  </div>
+                  <div className="mt-2.5 grid grid-cols-4 gap-1.5 text-center">
+                    {([
+                      ['Quota', row.quota ?? '—', 'text-gray-700 dark:text-zinc-300'],
+                      ['Taken', row.taken, 'text-violet-600 dark:text-violet-400'],
+                      ['Pending', row.pendingRequests, 'text-amber-600 dark:text-amber-400'],
+                      ['Left', row.remaining ?? '—', 'text-emerald-600 dark:text-emerald-400'],
+                    ] as const).map(([label, value, cls]) => (
+                      <div key={label} className="rounded-lg bg-gray-50 px-1 py-1.5 dark:bg-zinc-900/60">
+                        <p className={cn('truncate text-sm font-extrabold tabular-nums', cls)}>{value}</p>
+                        <p className="text-[9px] font-bold uppercase tracking-wide text-gray-400 dark:text-zinc-500">{label}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              {!balancesLoading && !balanceRows.length && <p className="rounded-xl border border-dashed border-gray-200 py-10 text-center text-sm text-gray-400 dark:border-zinc-800 dark:text-zinc-500 sm:col-span-2">No employees match these filters.</p>}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4 animate-fade-in" onClick={() => setShowForm(false)}>
