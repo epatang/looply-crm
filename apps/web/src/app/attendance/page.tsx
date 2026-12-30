@@ -32,6 +32,7 @@ import { cn } from '@/lib/utils';
 import { OnShiftSlider, FacePile, type OnShiftRow } from './on-shift';
 import { ProtectedThumb } from './photo-thumb';
 import TeamLeaveSummary from './team-summary';
+import LeavePersonaView from './leave-persona';
 
 const AttendanceCamera = dynamic(() => import('../attendance-camera'), { ssr: false });
 const AttendanceManagePanel = dynamic(() => import('./attendance-manage-panel'), { ssr: false });
@@ -344,10 +345,12 @@ function PhotoButton({ url, label, onSelect }: { url: string | null; label: stri
 }
 
 export default function AttendancePage() {
-  const { role, user } = useAuth();
+  const { role, user, hasRole } = useAuth();
   const isHr = role === 'admin' || role === 'hr';
   const isManager = role === 'manager';
   const canViewTeam = isHr || isManager;
+  // Team-wide leave balances are restricted to Admin / Super Admin only.
+  const isAdminOnly = hasRole('Admin', 'Super Admin');
   const queryClient = useQueryClient();
   const toast = useToast();
   const [tab, setTab] = useState(canViewTeam ? 'dashboard' : 'overview');
@@ -536,7 +539,7 @@ export default function AttendancePage() {
     : todaySessions.length
       ? 'checked_out'
       : (todayMetrics?.status ?? 'absent');
-  // 10:30 AM IST cutoff: a late punch-in shows the Half Day pill even mid-shift.
+  // 11:00 AM IST cutoff: a late punch-in shows the Half Day pill even mid-shift.
   const badgeStatus: string = today?.metrics?.checkInAfterCutoff ? 'half_day' : liveStatus;
   const activeCheckIn = activeSession?.checkIn ?? null;
 
@@ -579,6 +582,7 @@ export default function AttendancePage() {
       { id: 'dashboard', label: 'Dashboard', icon: CalendarDays },
       { id: 'manage', label: 'Manage attendance', icon: UserCog },
       { id: 'team-leave', label: 'Team Leave & Summary', icon: Users },
+      ...(isAdminOnly ? [{ id: 'leave-personas', label: 'Leave Personas', icon: Users }] : []),
       { id: 'records', label: 'Records', icon: FileClock },
       { id: 'reports', label: 'Monthly reports', icon: Download },
       { id: 'corrections', label: 'Corrections', icon: ShieldCheck },
@@ -864,6 +868,10 @@ export default function AttendancePage() {
         <TeamLeaveSummary timeZone={timeZone} onSelectPhoto={setSelectedPhoto} />
       )}
 
+      {tab === 'leave-personas' && isAdminOnly && (
+        <LeavePersonaView timeZone={timeZone} />
+      )}
+
       {tab === 'reports' && isHr && (
         <Card className="card-premium">
           <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
@@ -1070,13 +1078,13 @@ export default function AttendancePage() {
           const totalMin = Math.max(0, Math.round((new Date(last.checkOut).getTime() - new Date(last.checkIn).getTime()) / 60000));
           toast.success(
             `Punched out • ${formatTime(last.checkIn, tz)} → ${formatTime(last.checkOut, tz)} • ${formatDuration(totalMin)} total`,
-            fresh.metrics?.checkInAfterCutoff ? 'After the 10:30 AM cutoff — recorded as a half day.' : undefined,
+            fresh.metrics?.checkInAfterCutoff ? 'After the 11:00 AM cutoff — recorded as a half day.' : undefined,
           );
         } else if (!wasCheckOut && last?.checkIn) {
           const verifiedBy = last?.verificationMethod === 'BIOMETRIC_FINGERPRINT' ? 'Fingerprint' : 'Photo';
           toast.success(
             `Punched in at ${formatTime(last.checkIn, tz)} ${tzBadge(tz)} • ${verifiedBy} Verified ✓`,
-            fresh.metrics?.checkInAfterCutoff ? 'After the 10:30 AM cutoff — recorded as a half day.' : 'Live timer started.',
+            fresh.metrics?.checkInAfterCutoff ? 'After the 11:00 AM cutoff — recorded as a half day.' : 'Live timer started.',
           );
         }
       }} onSync={() => { setCameraAction(null); invalidateAttendance(); }} />}

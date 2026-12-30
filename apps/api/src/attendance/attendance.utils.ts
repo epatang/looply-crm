@@ -30,12 +30,12 @@ export interface DailyAttendanceMetrics {
   status: string;
   isHalfDay: boolean;
   isOngoing: boolean;
-  /** True when the first punch-in landed after the 10:30 org-local cutoff. */
+  /** True when the first punch-in landed after the 11:00 org-local cutoff. */
   checkInAfterCutoff: boolean;
 }
 
 /** Punch-in cutoff (org-local HH:mm): after this, the day is a half day. */
-export const HALF_DAY_CHECK_IN_CUTOFF = '10:30';
+export const HALF_DAY_CHECK_IN_CUTOFF = '11:00';
 
 const dateFormatterCache = new Map<string, Intl.DateTimeFormat>();
 
@@ -199,7 +199,7 @@ export function calculateDailyAttendance(
     }
   }
 
-  // Hard rule: any punch-in after 10:30 org-local time marks the day as a
+  // Hard rule: any punch-in after 11:00 org-local time marks the day as a
   // half day, regardless of how long the employee ends up working.
   const checkInCutoff = localDateTimeToUtc(dateKey, HALF_DAY_CHECK_IN_CUTOFF, timeZone);
   const checkInAfterCutoff = !!firstCheckIn && firstCheckIn.getTime() > checkInCutoff.getTime();
@@ -283,7 +283,7 @@ export function displayAttendanceStatus(input: {
 }): string {
   const { override, metrics, policy, isToday, onLeave, workingDay } = input;
   if (override) return override;
-  // Punch-in after the 10:30 cutoff shows as Half Day even while the session runs.
+  // Punch-in after the 11:00 cutoff shows as Half Day even while the session runs.
   if (metrics.checkInAfterCutoff) return 'half_day';
   if (metrics.isOngoing) return 'working';
   if (metrics.firstCheckIn) {

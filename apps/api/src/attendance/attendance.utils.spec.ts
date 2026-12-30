@@ -65,7 +65,7 @@ describe('attendance utilities', () => {
     const open = calculateDailyAttendance([{ checkIn, checkOut: null }], '2026-12-17', now, tz, policy);
     const none = calculateDailyAttendance([], '2026-12-17', now, tz, policy);
 
-    // 18:20 is after the 10:30 cutoff → half day, but still "checked out" live.
+    // 18:20 is after the 11:00 cutoff → half day, but still "checked out" live.
     expect(closed.status).toBe('half_day');
     expect(closed.checkInAfterCutoff).toBe(true);
     expect(liveAttendanceStatus(closed)).toBe('checked_out');
@@ -83,7 +83,7 @@ describe('attendance utilities', () => {
     expect(() => localDateTimeToUtc('2026-03-08', '02:30', 'America/New_York')).toThrow(RangeError);
   });
 
-  it('marks punch-ins after the 10:30 cutoff as half days', () => {
+  it('marks punch-ins after the 11:00 cutoff as half days', () => {
     const makeSession = (time: string) => [{
       checkIn: localDateTimeToUtc('2026-05-04', time, 'UTC'),
       checkOut: null,
@@ -94,7 +94,14 @@ describe('attendance utilities', () => {
     expect(onTime.status).toBe('on_time');
     expect(onTime.checkInAfterCutoff).toBe(false);
 
-    const late = calculateDailyAttendance(makeSession('10:31'), '2026-05-04', now, 'UTC', policy);
+    // Punch-ins up to and including 11:00 stay present (not half day).
+    for (const t of ['10:59', '11:00']) {
+      const boundary = calculateDailyAttendance(makeSession(t), '2026-05-04', now, 'UTC', policy);
+      expect(boundary.checkInAfterCutoff).toBe(false);
+      expect(boundary.isHalfDay).toBe(false);
+    }
+
+    const late = calculateDailyAttendance(makeSession('11:01'), '2026-05-04', now, 'UTC', policy);
     expect(late.status).toBe('half_day');
     expect(late.checkInAfterCutoff).toBe(true);
     expect(late.isHalfDay).toBe(true);

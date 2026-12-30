@@ -33,7 +33,7 @@ import {
   verifyRegistrationResponse,
 } from '@simplewebauthn/server';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { HR_ROLES, MANAGER_ROLES, hasAnyRole, RolesGuard } from '../common/roles';
+import { HR_ROLES, MANAGER_ROLES, PRIVILEGED_ROLES, hasAnyRole, RolesGuard } from '../common/roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import {
@@ -117,6 +117,8 @@ const WEBAUTHN_CHALLENGE_TTL_MS = 5 * 60 * 1000;
 export class AttendanceService {
   /** Short-lived WebAuthn challenges keyed by `${kind}:${userId}` (single-instance API). */
   private readonly webauthnChallenges = new Map<string, { challenge: string; expiresAt: number }>();
+  /** `${organizationId}:${dateKey}` pairs already recalculated against the current policy. */
+  private readonly recalcedDays = new Set<string>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -306,6 +308,32 @@ export class AttendanceService {
   }
 
   /**
+   * Re-writes today's stored record metrics once per org-local day so policy
+   * changes (e.g. the 11:00 AM half-day cutoff) apply to punches that were
+   * recorded under an older rule without waiting for the next check-in/out.
+   */
+  private async recalcTodayRecords(organizationId: string, timeZone: string, settings: AttendancePolicy) {
+    const todayKey = getLocalDateKey(new Date(), timeZone);
+    const guardKey = `${organizationId}:${todayKey}`;
+    if (this.recalcedDays.has(guardKey)) return;
+    this.recalcedDays.add(guardKey);
+    const { start, end } = this.bounds(todayKey, timeZone);
+    const records = await this.prisma.attendanceRecord.findMany({
+      where: { user: { organizationId }, date: { gte: start, lt: end } },
+      include: { sessions: { orderBy: { checkIn: 'asc' }, select: { checkIn: true, checkOut: true } } },
+    });
+    for (const record of records) {
+      await this.updateRecordMetrics(
+        record.id,
+        todayKey,
+        timeZone,
+        settings,
+        record.sessions.map((session) => ({ checkIn: session.checkIn, checkOut: session.checkOut })),
+      );
+    }
+  }
+
+  /**
    * Close every session still open from a previous local (IST) day. The database
    * allows only one open session per user, so a forgotten punch-out would
    * otherwise block every future punch-in with "already have an open session".
@@ -348,6 +376,7 @@ export class AttendanceService {
   async today(user: any) {
     const { timeZone, settings } = await this.context(user.organizationId);
     await this.closeStaleSessions(user.organizationId, timeZone, settings, user.id);
+    await this.recalcTodayRecords(user.organizationId, timeZone, settings);
     const now = new Date();
     const dateKey = getLocalDateKey(now, timeZone);
     const { start, end } = this.bounds(dateKey, timeZone);
@@ -744,7 +773,8 @@ export class AttendanceService {
     if (!isHr && query.userId && !scopeIds.includes(query.userId)) {
       throw new ForbiddenException('You may only view your own attendance records.');
     }
-    const { timeZone } = await this.context(user.organizationId);
+    const { timeZone, settings } = await this.context(user.organizationId);
+    await this.recalcTodayRecords(user.organizationId, timeZone, settings);
     const where: Prisma.AttendanceRecordWhereInput = {
       user: { organizationId: user.organizationId },
     };
@@ -1153,6 +1183,139 @@ export class AttendanceService {
         (filter === 'low_balance' && row.leaveBalance !== null && row.leaveBalance <= LOW_BALANCE_THRESHOLD)),
     );
     return { month, timeZone, lowBalanceThreshold: LOW_BALANCE_THRESHOLD, summary, departments, rows };
+  }
+
+  /**
+   * Admin/Super-Admin-only persona-wise leave view: every active employee with
+   * their department, role persona, current leave status and a balance
+   * breakdown (total left plus approved leave days taken this year split by
+   * type, pending and upcoming approved days).
+   */
+  async leavePersona(user: any, query: any) {
+    if (!hasAnyRole(user, PRIVILEGED_ROLES)) {
+      throw new ForbiddenException('Only Admin or Super Admin can view the leave persona summary.');
+    }
+    const { timeZone } = await this.context(user.organizationId);
+    const now = new Date();
+    const todayKey = getLocalDateKey(now, timeZone);
+    const yearKey = todayKey.slice(0, 4);
+    const yearStart = localDateTimeToUtc(`${yearKey}-01-01`, '00:00', timeZone);
+    const nextYearStart = localDateTimeToUtc(`${Number(yearKey) + 1}-01-01`, '00:00', timeZone);
+    const todayStart = localDateTimeToUtc(todayKey, '00:00', timeZone);
+    const { end: tomorrowStart } = this.bounds(todayKey, timeZone);
+
+    const [users, leaves] = await Promise.all([
+      this.prisma.user.findMany({
+        where: { organizationId: user.organizationId, isActive: true },
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          email: true,
+          avatar: true,
+          department: { select: { id: true, name: true } },
+          roles: { select: { role: { select: { name: true } } } },
+          employeeProfile: { select: { designation: true, employmentStatus: true, leaveBalance: true } },
+        },
+        orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
+      }),
+      this.prisma.leaveRequest.findMany({
+        where: {
+          user: { organizationId: user.organizationId, isActive: true },
+          startDate: { lt: nextYearStart },
+          endDate: { gte: yearStart },
+        },
+        select: { userId: true, type: true, startDate: true, endDate: true, days: true, status: true },
+      }),
+    ]);
+
+    const leavesByUser = new Map<string, typeof leaves>();
+    for (const leave of leaves) {
+      const list = leavesByUser.get(leave.userId) ?? [];
+      list.push(leave);
+      leavesByUser.set(leave.userId, list);
+    }
+
+    const rows = users.map((employee) => {
+      const roleNames = [...new Set(employee.roles.map((ur) => ur.role?.name).filter((n): n is string => !!n))];
+      const breakdown = { casual: 0, sick: 0, earned: 0, unpaid: 0, other: 0 };
+      let leavesTaken = 0;
+      let pendingDays = 0;
+      let upcomingDays = 0;
+      let onLeave = false;
+      let hasPending = false;
+      let hasApprovedUpcoming = false;
+      let nextLeave: { type: string; startDate: Date; endDate: Date; days: number } | null = null;
+
+      for (const leave of leavesByUser.get(employee.id) ?? []) {
+        if (leave.status === 'approved') {
+          if (leave.startDate < tomorrowStart && leave.endDate >= todayStart) onLeave = true;
+          if (leave.startDate >= tomorrowStart) {
+            hasApprovedUpcoming = true;
+            upcomingDays += leave.days;
+            if (!nextLeave || leave.startDate < nextLeave.startDate) {
+              nextLeave = { type: leave.type, startDate: leave.startDate, endDate: leave.endDate, days: leave.days };
+            }
+          }
+          leavesTaken += leave.days;
+          const type = (leave.type || 'casual').toLowerCase();
+          if (type === 'casual' || type === 'sick' || type === 'earned' || type === 'unpaid') breakdown[type] += leave.days;
+          else breakdown.other += leave.days;
+        } else if (leave.status === 'pending') {
+          hasPending = true;
+          pendingDays += leave.days;
+        }
+      }
+
+      const leaveStatus = onLeave ? 'on_leave' : hasPending ? 'pending' : hasApprovedUpcoming ? 'approved' : 'active';
+      return {
+        user: {
+          id: employee.id,
+          firstName: employee.firstName,
+          lastName: employee.lastName,
+          email: employee.email,
+          avatar: employee.avatar,
+          department: employee.department,
+        },
+        persona: employee.employeeProfile?.designation ?? roleNames[0] ?? employee.department?.name ?? 'Employee',
+        roles: roleNames,
+        employmentStatus: employee.employeeProfile?.employmentStatus ?? 'active',
+        leaveStatus,
+        leave: {
+          totalLeft: employee.employeeProfile?.leaveBalance ?? null,
+          leavesTaken,
+          ...breakdown,
+          pendingDays,
+          upcomingDays,
+          nextLeave: nextLeave
+            ? { type: nextLeave.type, startDate: nextLeave.startDate, endDate: nextLeave.endDate, days: nextLeave.days }
+            : null,
+        },
+      };
+    });
+
+    const persona = typeof query.persona === 'string' ? query.persona.trim().toLowerCase() : '';
+    const status = typeof query.status === 'string' ? query.status.trim().toLowerCase() : '';
+    const filtered = rows.filter((row) =>
+      (!persona ||
+        (persona === 'none' ? !row.user.department : row.user.department?.name.toLowerCase() === persona)) &&
+      (!status || row.leaveStatus === status),
+    );
+
+    const departments = [...new Map(rows
+      .filter((row) => row.user.department?.id)
+      .map((row) => [row.user.department!.id, row.user.department!])).values()]
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const personas = [...new Set(rows.map((row) => row.persona))].sort((a, b) => a.localeCompare(b));
+    const summary = {
+      totalStaff: rows.length,
+      onLeave: rows.filter((row) => row.leaveStatus === 'on_leave').length,
+      pending: rows.filter((row) => row.leaveStatus === 'pending').length,
+      approved: rows.filter((row) => row.leaveStatus === 'approved').length,
+      active: rows.filter((row) => row.leaveStatus === 'active').length,
+      totalLeaveBalance: rows.reduce((sum, row) => sum + (row.leave.totalLeft ?? 0), 0),
+    };
+    return { timeZone, year: yearKey, summary, departments, personas, rows: filtered };
   }
 
   async getSettings(user: any) {
@@ -2007,6 +2170,11 @@ export class AttendanceController {
   @Get('team-summary')
   teamSummary(@Request() req: any, @Query() query: any) {
     return this.attendance.teamSummary(req.user, query);
+  }
+
+  @Get('leave-persona')
+  leavePersona(@Request() req: any, @Query() query: any) {
+    return this.attendance.leavePersona(req.user, query);
   }
 
   @Get('report')
