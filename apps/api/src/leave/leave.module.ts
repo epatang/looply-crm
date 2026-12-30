@@ -1,8 +1,11 @@
-import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Injectable, Module, NotFoundException, Param, Post, Put, Query, Request, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Injectable, Module, NotFoundException, Param, Patch, Post, Put, Query, Request, UseGuards } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard, Roles, HR_ROLES, PRIVILEGED_ROLES, hasAnyRole } from '../common/roles';
 import { NotificationsService } from '../notifications/notifications.service';
+
+/** Default annual leave quota applied when an employee has no profile/balance yet. */
+const DEFAULT_LEAVE_QUOTA = 20;
 
 @Injectable()
 export class LeaveService {
@@ -99,6 +102,7 @@ export class LeaveService {
           avatar: true,
           department: { select: { id: true, name: true } },
           roles: { select: { role: { select: { name: true } } } },
+          clientProfile: { select: { id: true } },
           employeeProfile: { select: { designation: true, employmentStatus: true, leaveBalance: true } },
         },
         orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
@@ -118,9 +122,14 @@ export class LeaveService {
       }
       statsByUser.set(request.userId, stats);
     }
-    const rows = users.map((employee) => {
+    // Internal staff only — portal clients never appear in leave balances.
+    const staff = users.filter((employee) =>
+      !employee.clientProfile &&
+      !employee.roles.some((ur) => ur.role?.name?.toLowerCase() === 'client'),
+    );
+    const rows = staff.map((employee) => {
       const stats = statsByUser.get(employee.id) ?? { taken: 0, pendingRequests: 0, pendingDays: 0 };
-      const remaining = employee.employeeProfile?.leaveBalance ?? null;
+      const remaining = employee.employeeProfile?.leaveBalance ?? DEFAULT_LEAVE_QUOTA;
       const roleNames = [...new Set(employee.roles.map((ur) => ur.role?.name).filter((n): n is string => !!n))];
       return {
         user: {
@@ -134,7 +143,7 @@ export class LeaveService {
         persona: employee.employeeProfile?.designation ?? roleNames[0] ?? employee.department?.name ?? 'Employee',
         roles: roleNames,
         employmentStatus: employee.employeeProfile?.employmentStatus ?? 'active',
-        quota: remaining === null ? null : remaining + stats.taken,
+        quota: remaining + stats.taken,
         taken: stats.taken,
         pendingRequests: stats.pendingRequests,
         pendingDays: stats.pendingDays,
@@ -178,14 +187,39 @@ export class LeaveService {
         pendingDays += request.days;
       }
     }
-    const remaining = profile?.leaveBalance ?? null;
+    const remaining = profile?.leaveBalance ?? DEFAULT_LEAVE_QUOTA;
     return {
       remaining,
       taken,
       pendingRequests,
       pendingDays,
-      quota: remaining === null ? null : remaining + taken,
+      quota: remaining + taken,
     };
+  }
+
+  /** Admin / Super Admin: set an employee's remaining leave balance directly. */
+  async setBalance(user: any, userId: string, days: number) {
+    if (!hasAnyRole(user, PRIVILEGED_ROLES)) {
+      throw new ForbiddenException('Only Admin or Super Admin can update leave balances.');
+    }
+    if (!Number.isInteger(days) || days < 0 || days > 365) {
+      throw new BadRequestException('Leave balance must be a whole number between 0 and 365.');
+    }
+    const target = await this.prisma.user.findFirst({
+      where: { id: userId, organizationId: user.organizationId, isActive: true },
+      select: { id: true },
+    });
+    if (!target) throw new NotFoundException('Employee not found');
+    const profile = await this.prisma.employeeProfile.upsert({
+      where: { userId: target.id },
+      update: { leaveBalance: days },
+      create: {
+        userId: target.id,
+        employeeId: `EMP-${target.id.replace(/-/g, '').slice(0, 12).toUpperCase()}`,
+        leaveBalance: days,
+      },
+    });
+    return { userId: target.id, leaveBalance: profile.leaveBalance };
   }
 
   holidays(organizationId: string) {
@@ -231,6 +265,11 @@ export class LeaveController {
   @Get('my-summary')
   mySummary(@Request() req: any) {
     return this.leave.mySummary(req.user);
+  }
+
+  @Patch('balances/:userId')
+  setBalance(@Request() req: any, @Param('userId') userId: string, @Body() body: any) {
+    return this.leave.setBalance(req.user, userId, Number(body?.leaveBalance));
   }
 
   @Get('holidays')

@@ -10,7 +10,7 @@ import { fmtDate, fullName } from '@/lib/format';
 import { useAuth } from '@/lib/auth-context';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { cn } from '@/lib/utils';
-import { Plus, X, CalendarOff, Palmtree, Lock, Search } from 'lucide-react';
+import { Plus, X, CalendarOff, Palmtree, Lock, Search, Pencil } from 'lucide-react';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 
 type BalanceRow = {
@@ -18,11 +18,11 @@ type BalanceRow = {
   persona: string;
   roles: string[];
   employmentStatus: string;
-  quota: number | null;
+  quota: number;
   taken: number;
   pendingRequests: number;
   pendingDays: number;
-  remaining: number | null;
+  remaining: number;
 };
 
 type LeaveBalancesResponse = {
@@ -32,7 +32,7 @@ type LeaveBalancesResponse = {
   rows: BalanceRow[];
 };
 
-type MyLeaveSummary = { remaining: number | null; taken: number; pendingRequests: number; pendingDays: number; quota: number | null };
+type MyLeaveSummary = { remaining: number; taken: number; pendingRequests: number; pendingDays: number; quota: number };
 
 const INPUT = 'h-9 rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none focus:border-brand-400 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-200';
 
@@ -52,6 +52,7 @@ export default function LeavePage() {
   const [holidayForm, setHolidayForm] = useState({ name: '', date: '' });
   const [balanceSearch, setBalanceSearch] = useState('');
   const [balancePersona, setBalancePersona] = useState('');
+  const [quotaEdit, setQuotaEdit] = useState<{ id: string; name: string; value: string } | null>(null);
 
   const { data: leaves, isLoading } = useQuery({
     queryKey: ['leave'],
@@ -73,6 +74,8 @@ export default function LeavePage() {
   });
 
   const balanceRows = (balances?.rows ?? []).filter((row) => {
+    // Safety net — backend already excludes portal clients.
+    if (row.roles.some((r) => r.toLowerCase() === 'client')) return false;
     const term = balanceSearch.trim().toLowerCase();
     if (term && !`${row.user.firstName ?? ''} ${row.user.lastName ?? ''} ${row.user.email ?? ''} ${row.persona}`.toLowerCase().includes(term)) return false;
     if (!balancePersona) return true;
@@ -97,6 +100,13 @@ export default function LeavePage() {
     onSuccess: () => { invalidate(); setHolidayForm({ name: '', date: '' }); },
   });
   const removeHoliday = useMutation({ mutationFn: (id: string) => api.delete(`/leave/holidays/${id}`), onSuccess: invalidate });
+  const setQuota = useMutation({
+    mutationFn: ({ id, days }: { id: string; days: number }) => api.patch(`/leave/balances/${id}`, { leaveBalance: days }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['leave-balances'] });
+      setQuotaEdit(null);
+    },
+  });
 
   return (
     <div className="space-y-5 animate-fade-in">
@@ -111,7 +121,7 @@ export default function LeavePage() {
       {!isAdminOnly && mySummary && (
         <div className="grid min-w-0 grid-cols-3 gap-3">
           {([
-            ['My Leave Balance', mySummary.remaining === null ? 'N/A' : `${mySummary.remaining} left`, 'text-brand-700 dark:text-brand-300'],
+            ['My Leave Balance', `${mySummary.remaining} left`, 'text-brand-700 dark:text-brand-300'],
             ['Leaves Taken', mySummary.taken, 'text-violet-600 dark:text-violet-400'],
             ['Pending', mySummary.pendingRequests, 'text-amber-600 dark:text-amber-400'],
           ] as const).map(([label, value, cls]) => (
@@ -207,22 +217,23 @@ export default function LeavePage() {
             {balancesError && <p role="alert" className="px-5 text-sm text-rose-600 dark:text-rose-400">Could not load leave balances.</p>}
             {/* Desktop table */}
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[860px] text-left">
+              <table className="w-full text-left">
                 <thead>
                   <tr className="border-y border-gray-100 bg-gray-50/60 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:border-zinc-800 dark:bg-[#1B1B1D]/60 dark:text-zinc-500">
-                    <th className="px-5 py-3">Employee</th>
-                    <th className="px-4 py-3">Persona / Department</th>
-                    <th className="px-4 py-3">Total Quota</th>
-                    <th className="px-4 py-3">Leaves Taken</th>
-                    <th className="px-4 py-3">Pending Requests</th>
-                    <th className="px-4 py-3">Remaining Balance</th>
+                    <th className="px-4 py-2.5">Employee</th>
+                    <th className="px-4 py-2.5">Persona</th>
+                    <th className="px-4 py-2.5 text-right">Quota</th>
+                    <th className="px-4 py-2.5 text-right">Taken</th>
+                    <th className="px-4 py-2.5 text-right">Pending</th>
+                    <th className="px-4 py-2.5 text-right">Remaining</th>
+                    <th className="px-4 py-2.5 text-right"><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {balancesLoading && <tr><td colSpan={6} className="px-5 py-10 text-center text-sm text-gray-400 dark:text-zinc-500">Loading leave balances…</td></tr>}
+                  {balancesLoading && <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-gray-400 dark:text-zinc-500">Loading leave balances…</td></tr>}
                   {balanceRows.map((row) => (
                     <tr key={row.user.id} className="border-b border-gray-50 transition-colors hover:bg-gray-50/50 dark:border-zinc-800/60 dark:hover:bg-[#1B1B1D]/50">
-                      <td className="px-5 py-3">
+                      <td className="px-4 py-2.5">
                         <div className="flex items-center gap-2.5">
                           <UserAvatar user={row.user} size="sm" />
                           <div className="min-w-0">
@@ -231,25 +242,36 @@ export default function LeavePage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2.5">
                         <p className="truncate text-sm text-gray-700 dark:text-zinc-300">{row.persona}</p>
-                        <p className="truncate text-[11px] text-gray-400 dark:text-zinc-500">{row.user.department?.name ?? 'No department'}</p>
+                        {row.user.department && <p className="truncate text-[11px] text-gray-400 dark:text-zinc-500">{row.user.department.name}</p>}
                       </td>
-                      <td className="px-4 py-3"><span className="text-sm font-semibold tabular-nums text-gray-700 dark:text-zinc-300">{row.quota ?? '—'}</span></td>
-                      <td className="px-4 py-3"><span className="text-sm tabular-nums text-violet-600 dark:text-violet-400">{row.taken}d</span></td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2.5 text-right"><span className="text-sm font-semibold tabular-nums text-gray-700 dark:text-zinc-300">{row.quota}d</span></td>
+                      <td className="px-4 py-2.5 text-right"><span className="text-sm tabular-nums text-violet-600 dark:text-violet-400">{row.taken}d</span></td>
+                      <td className="px-4 py-2.5 text-right">
                         {row.pendingRequests > 0
-                          ? <span className="inline-flex items-center rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] font-bold text-amber-700 ring-1 ring-inset ring-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/30">{row.pendingRequests} req{row.pendingRequests === 1 ? '' : 's'} · {row.pendingDays}d</span>
-                          : <span className="text-sm text-gray-300 dark:text-zinc-600">—</span>}
+                          ? <span className="inline-flex items-center rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] font-bold text-amber-700 ring-1 ring-inset ring-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/30">{row.pendingRequests} · {row.pendingDays}d</span>
+                          : <span className="text-sm tabular-nums text-gray-300 dark:text-zinc-600">0</span>}
                       </td>
-                      <td className="px-4 py-3">
-                        {row.remaining === null
-                          ? <span className="text-xs text-gray-400 dark:text-zinc-500">N/A</span>
-                          : <span className={cn('text-sm font-bold tabular-nums', row.remaining <= 3 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400')}>{row.remaining} left</span>}
+                      <td className="px-4 py-2.5 text-right">
+                        <span className={cn('text-sm font-bold tabular-nums', row.remaining <= 3 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400')}>{row.remaining} left</span>
+                        <div className="ml-auto mt-1 h-1.5 w-16 overflow-hidden rounded-full bg-gray-100 dark:bg-zinc-800">
+                          <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${Math.min(100, Math.round((row.remaining / Math.max(row.quota, 1)) * 100))}%` }} />
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5 text-right">
+                        <button
+                          type="button"
+                          aria-label={`Edit leave quota for ${balanceName(row.user)}`}
+                          onClick={() => setQuotaEdit({ id: row.user.id, name: balanceName(row.user), value: String(row.remaining) })}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-500/10 dark:hover:text-brand-400"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
                       </td>
                     </tr>
                   ))}
-                  {!balancesLoading && !balanceRows.length && <tr><td colSpan={6} className="px-5 py-12 text-center text-sm text-gray-400 dark:text-zinc-500">No employees match these filters.</td></tr>}
+                  {!balancesLoading && !balanceRows.length && <tr><td colSpan={7} className="px-5 py-12 text-center text-sm text-gray-400 dark:text-zinc-500">No employees match these filters.</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -262,24 +284,32 @@ export default function LeavePage() {
                     <UserAvatar user={row.user} size="sm" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-gray-800 dark:text-zinc-200">{balanceName(row.user)}</p>
-                      <p className="truncate text-[11px] text-gray-400 dark:text-zinc-500">{row.persona} · {row.user.department?.name ?? 'No department'}</p>
+                      <p className="truncate text-[11px] text-gray-400 dark:text-zinc-500">{row.user.department ? `${row.persona} · ${row.user.department.name}` : row.persona}</p>
                     </div>
-                    {row.remaining !== null && (
-                      <span className={cn('text-[11px] font-bold tabular-nums', row.remaining <= 3 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400')}>{row.remaining} left</span>
-                    )}
+                    <span className={cn('text-[11px] font-bold tabular-nums', row.remaining <= 3 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400')}>{row.remaining} left</span>
                   </div>
                   <div className="mt-2.5 grid grid-cols-4 gap-1.5 text-center">
                     {([
-                      ['Quota', row.quota ?? '—', 'text-gray-700 dark:text-zinc-300'],
-                      ['Taken', row.taken, 'text-violet-600 dark:text-violet-400'],
+                      ['Quota', `${row.quota}d`, 'text-gray-700 dark:text-zinc-300'],
+                      ['Taken', `${row.taken}d`, 'text-violet-600 dark:text-violet-400'],
                       ['Pending', row.pendingRequests, 'text-amber-600 dark:text-amber-400'],
-                      ['Left', row.remaining ?? '—', 'text-emerald-600 dark:text-emerald-400'],
+                      ['Left', `${row.remaining}d`, 'text-emerald-600 dark:text-emerald-400'],
                     ] as const).map(([label, value, cls]) => (
                       <div key={label} className="rounded-lg bg-gray-50 px-1 py-1.5 dark:bg-zinc-900/60">
                         <p className={cn('truncate text-sm font-extrabold tabular-nums', cls)}>{value}</p>
                         <p className="text-[9px] font-bold uppercase tracking-wide text-gray-400 dark:text-zinc-500">{label}</p>
                       </div>
                     ))}
+                  </div>
+                  <div className="mt-2.5 flex items-center justify-between border-t border-gray-100 pt-2.5 dark:border-zinc-800">
+                    <span className="text-[10px] font-bold uppercase tracking-wide text-gray-400 dark:text-zinc-500">Remaining balance</span>
+                    <button
+                      type="button"
+                      onClick={() => setQuotaEdit({ id: row.user.id, name: balanceName(row.user), value: String(row.remaining) })}
+                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-brand-600 hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-500/10"
+                    >
+                      <Pencil className="h-3 w-3" /> Set quota
+                    </button>
                   </div>
                 </div>
               ))}
@@ -313,6 +343,47 @@ export default function LeavePage() {
                 <div className="flex gap-3">
                   <Button type="button" variant="outline" className="flex-1 rounded-xl" onClick={() => setShowForm(false)}>Cancel</Button>
                   <Button type="submit" disabled={apply.isPending} className="flex-1 gradient-brand-btn text-white border-0 rounded-xl">{apply.isPending ? 'Submitting...' : 'Submit request'}</Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {quotaEdit && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4 animate-fade-in" onClick={() => setQuotaEdit(null)}>
+          <Card className="w-full max-w-sm animate-scale-in shadow-2xl" onClick={(e: any) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-6 pt-5 pb-3">
+              <h2 className="text-lg font-semibold">Set leave quota</h2>
+              <button onClick={() => setQuotaEdit(null)} className="rounded-lg p-1.5 text-gray-400 dark:text-zinc-500 hover:bg-gray-100 dark:bg-zinc-800"><X className="h-5 w-5" /></button>
+            </div>
+            <CardContent>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const days = Number(quotaEdit.value);
+                  if (Number.isInteger(days) && days >= 0 && days <= 365) setQuota.mutate({ id: quotaEdit.id, days });
+                }}
+                className="space-y-4"
+              >
+                <div>
+                  <p className="text-sm font-medium text-gray-800 dark:text-zinc-200">{quotaEdit.name}</p>
+                  <p className="mt-0.5 text-xs text-gray-500 dark:text-zinc-400">Remaining leave balance in days (0–365).</p>
+                </div>
+                <input
+                  type="number"
+                  min={0}
+                  max={365}
+                  step={1}
+                  autoFocus
+                  value={quotaEdit.value}
+                  onChange={(e) => setQuotaEdit({ ...quotaEdit, value: e.target.value })}
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm dark:border-zinc-800"
+                />
+                {setQuota.isError && <p className="text-xs text-rose-600 dark:text-rose-400">Could not update the leave balance.</p>}
+                <div className="flex gap-3">
+                  <Button type="button" variant="outline" className="flex-1 rounded-xl" onClick={() => setQuotaEdit(null)}>Cancel</Button>
+                  <Button type="submit" disabled={setQuota.isPending} className="flex-1 gradient-brand-btn text-white border-0 rounded-xl">{setQuota.isPending ? 'Saving...' : 'Save'}</Button>
                 </div>
               </form>
             </CardContent>
