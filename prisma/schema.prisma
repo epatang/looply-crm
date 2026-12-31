@@ -898,6 +898,7 @@ model AttendanceSettings {
   organization           Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   officeStartTime        String   @default("10:30")
   officeEndTime          String   @default("19:00")
+  halfDayCutoffTime      String   @default("11:00")
   gracePeriodMinutes     Int      @default(15)
   breakDeductionMinutes Int      @default(0)
   fullDayMinimumMinutes Int      @default(510)

@@ -66,6 +66,7 @@ type AttendanceRecord = {
 type AttendancePolicy = {
   officeStartTime: string;
   officeEndTime: string;
+  halfDayCutoffTime: string;
   gracePeriodMinutes: number;
   breakDeductionMinutes: number;
   fullDayMinimumMinutes: number;
@@ -452,11 +453,23 @@ export default function AttendancePage() {
     mutationFn: (settings: AttendancePolicy) => api.put('/attendance/settings', settings).then((response) => response.data),
     onSuccess: (settings) => {
       queryClient.setQueryData(['attendance-settings'], settings);
+      void queryClient.invalidateQueries({ queryKey: ['attendance-today'] });
       void queryClient.invalidateQueries({ queryKey: ['attendance-dashboard'] });
       void queryClient.invalidateQueries({ queryKey: ['attendance-report'] });
       toast.success('Attendance policy saved');
     },
     onError: (error) => toast.error('Could not save attendance settings', errorMessage(error)),
+  });
+  const saveShift = useMutation({
+    mutationFn: (settings: AttendancePolicy) => api.put('/attendance/settings', settings).then((response) => response.data),
+    onSuccess: (settings) => {
+      queryClient.setQueryData(['attendance-settings'], settings);
+      setSettingsForm(null);
+      void queryClient.invalidateQueries({ queryKey: ['attendance-today'] });
+      void queryClient.invalidateQueries({ queryKey: ['attendance-dashboard'] });
+      toast.success('Office shift updated successfully');
+    },
+    onError: (error) => toast.error('Could not save shift settings', errorMessage(error)),
   });
   const submitCorrection = useMutation({
     mutationFn: () => api.post('/attendance/corrections', {
@@ -1006,6 +1019,38 @@ export default function AttendancePage() {
       )}
 
       {tab === 'settings' && isHr && (
+        <div className="space-y-5">
+          {isAdminOnly && (
+            <Card className="card-premium">
+              <CardHeader>
+                <CardTitle className="flex flex-wrap items-center gap-2">
+                  Office Shift &amp; Timing Settings
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-inset ring-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/40">
+                    <ShieldCheck className="h-3 w-3" /> Admin Only
+                  </span>
+                </CardTitle>
+                <p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">Punch-in after the half-day cutoff is automatically marked Half Day.</p>
+              </CardHeader>
+              <CardContent>
+                {settingsQuery.isError && <p role="alert" className="mb-4 text-sm text-rose-600 dark:text-rose-400">Could not load attendance settings. {errorMessage(settingsQuery.error)}</p>}
+                {!activeSettings ? (
+                  <p className="text-sm text-gray-400 dark:text-zinc-500">{settingsQuery.isPending ? 'Loading settings…' : 'Settings unavailable.'}</p>
+                ) : (
+                  <form
+                    className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end"
+                    onSubmit={(event) => { event.preventDefault(); saveShift.mutate(activeSettings); }}
+                  >
+                    <label className="space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Office start<DateTimePicker mode="time" value={activeSettings.officeStartTime} onChange={(v) => setSettingsForm({ ...activeSettings, officeStartTime: v })} className="h-10" /></label>
+                    <label className="space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Office end<DateTimePicker mode="time" value={activeSettings.officeEndTime} onChange={(v) => setSettingsForm({ ...activeSettings, officeEndTime: v })} className="h-10" /></label>
+                    <label className="space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Half-day cutoff<DateTimePicker mode="time" value={activeSettings.halfDayCutoffTime ?? '11:00'} onChange={(v) => setSettingsForm({ ...activeSettings, halfDayCutoffTime: v })} className="h-10" /></label>
+                    <Button type="submit" disabled={saveShift.isPending} className="gradient-brand-btn h-10 text-white">
+                      {saveShift.isPending ? 'Saving…' : 'Save Shift Settings'}
+                    </Button>
+                  </form>
+                )}
+              </CardContent>
+            </Card>
+          )}
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
           <Card className="card-premium">
             <CardHeader><CardTitle>Attendance policy</CardTitle><p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">Policy is applied using the organization time zone: {activeSettings?.timeZone ?? '…'}</p></CardHeader>
@@ -1014,8 +1059,6 @@ export default function AttendancePage() {
               {!activeSettings && settingsQuery.isPending ? <p className="text-sm text-gray-400 dark:text-zinc-500">Loading settings…</p> : activeSettings && (
                 <form className="space-y-5" onSubmit={(event) => { event.preventDefault(); updateSettings.mutate(activeSettings); }}>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Office start<DateTimePicker mode="time" value={activeSettings.officeStartTime} onChange={(v) => setSettingsForm({ ...activeSettings, officeStartTime: v })} className="h-10" /></label>
-                    <label className="space-y-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Office end<DateTimePicker mode="time" value={activeSettings.officeEndTime} onChange={(v) => setSettingsForm({ ...activeSettings, officeEndTime: v })} className="h-10" /></label>
                     <NumberInput label="Grace period (minutes)" value={activeSettings.gracePeriodMinutes} onChange={(value) => setSettingsForm({ ...activeSettings, gracePeriodMinutes: value })} />
                     <NumberInput label="Break deduction (minutes)" value={activeSettings.breakDeductionMinutes} onChange={(value) => setSettingsForm({ ...activeSettings, breakDeductionMinutes: value })} />
                     <NumberInput label="Minimum full-day hours (minutes)" value={activeSettings.fullDayMinimumMinutes} onChange={(value) => setSettingsForm({ ...activeSettings, fullDayMinimumMinutes: value })} />
@@ -1063,6 +1106,7 @@ export default function AttendancePage() {
             </CardContent>
           </Card>
         </div>
+        </div>
       )}
 
       {cameraAction && <AttendanceCamera action={cameraAction} onClose={() => setCameraAction(null)} onComplete={(fresh: any) => {
@@ -1074,17 +1118,19 @@ export default function AttendancePage() {
         const tz = fresh.timeZone || timeZone;
         const sessions: AttendanceSession[] = fresh.sessions ?? fresh.record?.sessions ?? [];
         const last = sessions[sessions.length - 1];
+        const cutoffLabel = formatShiftTime(fresh.settings?.halfDayCutoffTime || today?.settings?.halfDayCutoffTime || '11:00');
+        const halfDayNote = `After the ${cutoffLabel} cutoff — recorded as a half day.`;
         if (wasCheckOut && last?.checkIn && last?.checkOut) {
           const totalMin = Math.max(0, Math.round((new Date(last.checkOut).getTime() - new Date(last.checkIn).getTime()) / 60000));
           toast.success(
             `Punched out • ${formatTime(last.checkIn, tz)} → ${formatTime(last.checkOut, tz)} • ${formatDuration(totalMin)} total`,
-            fresh.metrics?.checkInAfterCutoff ? 'After the 11:00 AM cutoff — recorded as a half day.' : undefined,
+            fresh.metrics?.checkInAfterCutoff ? halfDayNote : undefined,
           );
         } else if (!wasCheckOut && last?.checkIn) {
           const verifiedBy = last?.verificationMethod === 'BIOMETRIC_FINGERPRINT' ? 'Fingerprint' : 'Photo';
           toast.success(
             `Punched in at ${formatTime(last.checkIn, tz)} ${tzBadge(tz)} • ${verifiedBy} Verified ✓`,
-            fresh.metrics?.checkInAfterCutoff ? 'After the 11:00 AM cutoff — recorded as a half day.' : 'Live timer started.',
+            fresh.metrics?.checkInAfterCutoff ? halfDayNote : 'Live timer started.',
           );
         }
       }} onSync={() => { setCameraAction(null); invalidateAttendance(); }} />}

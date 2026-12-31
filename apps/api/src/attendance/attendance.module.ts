@@ -98,6 +98,7 @@ function normalizeSettings(settings: any): AttendancePolicy {
   return {
     officeStartTime: settings.officeStartTime,
     officeEndTime: settings.officeEndTime,
+    halfDayCutoffTime: settings.halfDayCutoffTime,
     gracePeriodMinutes: settings.gracePeriodMinutes,
     breakDeductionMinutes: settings.breakDeductionMinutes,
     fullDayMinimumMinutes: settings.fullDayMinimumMinutes,
@@ -435,6 +436,7 @@ export class AttendanceService {
       settings: {
         officeStartTime: settings.officeStartTime,
         officeEndTime: settings.officeEndTime,
+        halfDayCutoffTime: settings.halfDayCutoffTime,
         gracePeriodMinutes: settings.gracePeriodMinutes,
         breakDeductionMinutes: settings.breakDeductionMinutes,
       },
@@ -1330,8 +1332,15 @@ export class AttendanceService {
     const current = await this.prisma.attendanceSettings.findUnique({ where: { organizationId: user.organizationId } });
     const values = { ...current, ...body };
     const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
-    if (!timePattern.test(values.officeStartTime) || !timePattern.test(values.officeEndTime)) {
+    if (!timePattern.test(values.officeStartTime) || !timePattern.test(values.officeEndTime) || !timePattern.test(values.halfDayCutoffTime)) {
       throw new BadRequestException('Office times must use 24-hour HH:mm format.');
+    }
+    // Shift timings are admin-only: HR may save other policy fields, but any
+    // change to start/end/cutoff requires Admin or Super Admin.
+    const timingChanged = ['officeStartTime', 'officeEndTime', 'halfDayCutoffTime']
+      .some((key) => values[key] !== current?.[key]);
+    if (timingChanged && !hasAnyRole(user, PRIVILEGED_ROLES)) {
+      throw new ForbiddenException('Only Admin or Super Admin can change office shift timings.');
     }
     const startMinute = Number(values.officeStartTime.slice(0, 2)) * 60 + Number(values.officeStartTime.slice(3));
     const endMinute = Number(values.officeEndTime.slice(0, 2)) * 60 + Number(values.officeEndTime.slice(3));
@@ -1362,6 +1371,7 @@ export class AttendanceService {
         organizationId: user.organizationId,
         officeStartTime: values.officeStartTime,
         officeEndTime: values.officeEndTime,
+        halfDayCutoffTime: values.halfDayCutoffTime,
         gracePeriodMinutes: values.gracePeriodMinutes,
         breakDeductionMinutes: values.breakDeductionMinutes,
         fullDayMinimumMinutes: values.fullDayMinimumMinutes,
@@ -1376,6 +1386,7 @@ export class AttendanceService {
       update: {
         officeStartTime: values.officeStartTime,
         officeEndTime: values.officeEndTime,
+        halfDayCutoffTime: values.halfDayCutoffTime,
         gracePeriodMinutes: values.gracePeriodMinutes,
         breakDeductionMinutes: values.breakDeductionMinutes,
         fullDayMinimumMinutes: values.fullDayMinimumMinutes,

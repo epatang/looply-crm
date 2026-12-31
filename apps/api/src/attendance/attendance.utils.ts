@@ -1,6 +1,8 @@
 export interface AttendancePolicy {
   officeStartTime: string;
   officeEndTime: string;
+  /** Org-local HH:mm punch-in cutoff; after this the day is a half day. */
+  halfDayCutoffTime: string;
   gracePeriodMinutes: number;
   breakDeductionMinutes: number;
   fullDayMinimumMinutes: number;
@@ -199,9 +201,10 @@ export function calculateDailyAttendance(
     }
   }
 
-  // Hard rule: any punch-in after 11:00 org-local time marks the day as a
-  // half day, regardless of how long the employee ends up working.
-  const checkInCutoff = localDateTimeToUtc(dateKey, HALF_DAY_CHECK_IN_CUTOFF, timeZone);
+  // Hard rule: any punch-in after the configured org-local cutoff marks the
+  // day as a half day, regardless of how long the employee ends up working.
+  const cutoffTime = policy.halfDayCutoffTime || HALF_DAY_CHECK_IN_CUTOFF;
+  const checkInCutoff = localDateTimeToUtc(dateKey, cutoffTime, timeZone);
   const checkInAfterCutoff = !!firstCheckIn && firstCheckIn.getTime() > checkInCutoff.getTime();
   if (checkInAfterCutoff) status = 'half_day';
 

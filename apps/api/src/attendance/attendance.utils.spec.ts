@@ -16,6 +16,7 @@ import {
 const policy: AttendancePolicy = {
   officeStartTime: '10:30',
   officeEndTime: '19:00',
+  halfDayCutoffTime: '11:00',
   gracePeriodMinutes: 15,
   breakDeductionMinutes: 0,
   fullDayMinimumMinutes: 510,
