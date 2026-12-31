@@ -10,7 +10,7 @@ import {
   Clock3,
   Download,
   FileClock,
-  Fingerprint,
+
   Image as ImageIcon,
   LogIn,
   LogOut,
@@ -660,8 +660,7 @@ export default function AttendancePage() {
     ?? [...todaySessions].reverse().find((s) => s.checkInPhotoUrl)?.checkInPhotoUrl
     ?? [...todaySessions].reverse().find((s) => s.checkOutPhotoUrl)?.checkOutPhotoUrl
     ?? null;
-  const biometricVerified = activeSession?.verificationMethod === 'BIOMETRIC_FINGERPRINT'
-    || (!activeSession && [...todaySessions].some((s) => s.verificationMethod === 'BIOMETRIC_FINGERPRINT'));
+
   const clockLabel = `${new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone }).format(clock)}, ${new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone }).format(clock)} • ${istTime} ${tzBadge(timeZone)}`;
 
   return (
@@ -673,7 +672,7 @@ export default function AttendancePage() {
         <div className="mt-1 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Attendance</h1>
-            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Next-gen biometric photo verification, real-time tracking &amp; team presence insights</p>
+            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Next-gen photo-verified punch-in, real-time tracking &amp; team presence insights</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
@@ -779,20 +778,16 @@ export default function AttendancePage() {
                   ))}
                 </div>
                 <div className="mt-4 flex min-w-0 items-center gap-3 border-t border-gray-100 pt-4 dark:border-zinc-800">
-                  {biometricVerified ? (
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/30"><Fingerprint className="h-4 w-4" /></span>
-                  ) : todayPhoto ? (
+                  {todayPhoto ? (
                     <ProtectedThumb url={todayPhoto} onSelect={setSelectedPhoto} className="h-10 w-10 shrink-0 rounded-lg border border-gray-200 object-cover dark:border-zinc-700" />
                   ) : (
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-300 dark:bg-zinc-800 dark:text-zinc-600"><ImageIcon className="h-4 w-4" /></span>
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-medium text-gray-500 dark:text-zinc-400">
-                      {biometricVerified
-                        ? <>Fingerprint Verified ✓ · {formatTime(todaySessions[0]?.checkIn ?? null, timeZone)} {tzBadge(timeZone)} · secured by device biometrics</>
-                        : todayPhoto
-                          ? <>Verification snapshot · {formatTime(todaySessions[0]?.checkIn ?? null, timeZone)} {tzBadge(timeZone)} • Photo Verified ✓ · <button type="button" onClick={() => todayPhoto && setSelectedPhoto(todayPhoto)} className="font-semibold text-emerald-600 hover:underline dark:text-emerald-400">tap to enlarge</button></>
-                          : 'No verification photo yet today'}
+                      {todayPhoto
+                        ? <>Verification snapshot · {formatTime(todaySessions[0]?.checkIn ?? null, timeZone)} {tzBadge(timeZone)} • Photo Verified ✓ · <button type="button" onClick={() => todayPhoto && setSelectedPhoto(todayPhoto)} className="font-semibold text-emerald-600 hover:underline dark:text-emerald-400">tap to enlarge</button></>
+                        : 'No verification photo yet today'}
                     </p>
                     {!!today?.sessions?.length && (
                       <p className="mt-0.5 truncate text-[10.5px] text-gray-400 dark:text-zinc-500">
@@ -1127,9 +1122,8 @@ export default function AttendancePage() {
             fresh.metrics?.checkInAfterCutoff ? halfDayNote : undefined,
           );
         } else if (!wasCheckOut && last?.checkIn) {
-          const verifiedBy = last?.verificationMethod === 'BIOMETRIC_FINGERPRINT' ? 'Fingerprint' : 'Photo';
           toast.success(
-            `Punched in at ${formatTime(last.checkIn, tz)} ${tzBadge(tz)} • ${verifiedBy} Verified ✓`,
+            `Punched in at ${formatTime(last.checkIn, tz)} ${tzBadge(tz)} • Photo Verified ✓`,
             fresh.metrics?.checkInAfterCutoff ? halfDayNote : 'Live timer started.',
           );
         }
