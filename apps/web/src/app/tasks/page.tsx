@@ -728,8 +728,9 @@ function TasksPageInner() {
       if (advScope === 'individual' && !t.isIndividual) return false;
       if (advScope === 'team' && !!t.isIndividual) return false;
       // Default "All Task Statuses" auto-hides completed/approved; an active KPI
-      // selection is authoritative so its counted rows always render.
-      if (status === 'all' && activeKpi === null && DONE_STATUSES.includes(t.status)) return false;
+      // selection is authoritative so its counted rows always render. My Tasks
+      // always shows every task assigned to me — including completed ones.
+      if (viewTab !== 'mine' && status === 'all' && activeKpi === null && DONE_STATUSES.includes(t.status)) return false;
       if (status === 'completed' && !DONE_STATUSES.includes(t.status)) return false;
       if (status === 'pending_approval' && !['in_review', 'changes_requested', 'approved'].includes(t.status)) return false;
       if (effectiveQuick === 'done' && !DONE_STATUSES.includes(t.status)) return false;
@@ -841,10 +842,12 @@ function TasksPageInner() {
       todo: counts.todo, progress: counts.progress, review: counts.review, done: counts.done,
       donePct,
       overdue,
-      mine: list.filter((t) => (t.assignees ?? []).some((a: any) => (a.userId ?? a.user?.id) === user?.id)).length,
-      byMe: list.filter((t) => (t.createdById ?? t.creator?.id ?? t.createdBy?.id) === user?.id).length,
+      // View-tab badges show the exact rendered count while that tab is active
+      // (displayTasks already applies every active filter for that view).
+      mine: viewTab === 'mine' ? displayTasks.length : list.filter((t) => (t.assignees ?? []).some((a: any) => (a.userId ?? a.user?.id) === user?.id)).length,
+      byMe: viewTab === 'byMe' ? displayTasks.length : list.filter((t) => (t.createdById ?? t.creator?.id ?? t.createdBy?.id) === user?.id).length,
       approval: list.filter((t) => ['in_review', 'client_review'].includes(t.status)).length,
-      today: list.filter((t) => t.deadline && new Date(t.deadline).toDateString() === new Date().toDateString()).length,
+      today: viewTab === 'today' ? displayTasks.length : list.filter((t) => t.deadline && new Date(t.deadline).toDateString() === new Date().toDateString()).length,
       // Last-7-day completion sparkline + week-over-week delta for KPI cards
       spark: (() => {
         const out: number[] = [];
@@ -863,7 +866,7 @@ function TasksPageInner() {
       })(),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks, user?.id]);
+  }, [tasks, user?.id, displayTasks, viewTab]);
 
   // Owner filter options — every assignee across the loaded task set
   const ownerOptions = useMemo(() => {
@@ -1163,12 +1166,12 @@ function TasksPageInner() {
       {/* View tabs — individual elevated pill buttons, strictly one active */}
       <div className="flex items-center gap-2 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {([
-          { key: 'all', label: 'All Tasks', count: kpiStats.total, active: viewTab === 'all' && !quick && !selfOnly && !indOnly && approvalView === 'all', onClick: () => { setViewTab('all'); setQuick(null); setSelfOnly(false); setIndOnly(false); setStatus('all'); router.replace('/tasks'); } },
-          { key: 'mine', label: 'My Tasks', count: kpiStats.mine, active: viewTab === 'mine', onClick: () => { setViewTab('mine'); setQuick(null); setSelfOnly(false); setIndOnly(false); router.replace('/tasks'); } },
-          { key: 'byMe', label: 'Assigned by Me', count: kpiStats.byMe, active: viewTab === 'byMe', onClick: () => { setViewTab('byMe'); setQuick(null); setSelfOnly(false); setIndOnly(false); router.replace('/tasks'); } },
-          { key: 'approval', label: 'Needs My Approval', count: kpiStats.approval, active: approvalView !== 'all', onClick: () => { setViewTab('all'); setQuick(null); setSelfOnly(false); setIndOnly(false); router.replace('/tasks?approval=toApprove'); } },
-          { key: 'overdue', label: 'Overdue', count: kpiStats.overdue, active: effectiveQuick === 'overdue' && viewTab === 'all' && !selfOnly && !indOnly && approvalView === 'all', onClick: () => { setViewTab('all'); setQuick('overdue'); setSelfOnly(false); setIndOnly(false); router.replace('/tasks'); } },
-          { key: 'today', label: 'Due Today', count: kpiStats.today, active: viewTab === 'today', onClick: () => { setViewTab('today'); setQuick(null); setSelfOnly(false); setIndOnly(false); router.replace('/tasks'); } },
+          { key: 'all', label: 'All Tasks', count: kpiStats.total, active: viewTab === 'all' && !quick && !selfOnly && !indOnly && approvalView === 'all', onClick: () => { setViewTab('all'); setQuick(null); setSelfOnly(false); setIndOnly(false); setStatus('all'); setOwnerId('all'); setProjectId('all'); setDepartmentId('all'); setCompletionMember('all'); setActiveKpi(null); router.replace('/tasks'); } },
+          { key: 'mine', label: 'My Tasks', count: kpiStats.mine, active: viewTab === 'mine', onClick: () => { setViewTab('mine'); setQuick(null); setSelfOnly(false); setIndOnly(false); setStatus('all'); setOwnerId('all'); setProjectId('all'); setDepartmentId('all'); setCompletionMember('all'); setActiveKpi(null); router.replace('/tasks'); } },
+          { key: 'byMe', label: 'Assigned by Me', count: kpiStats.byMe, active: viewTab === 'byMe', onClick: () => { setViewTab('byMe'); setQuick(null); setSelfOnly(false); setIndOnly(false); setStatus('all'); setOwnerId('all'); setProjectId('all'); setDepartmentId('all'); setCompletionMember('all'); setActiveKpi(null); router.replace('/tasks'); } },
+          { key: 'approval', label: 'Needs My Approval', count: kpiStats.approval, active: approvalView !== 'all', onClick: () => { setViewTab('all'); setQuick(null); setSelfOnly(false); setIndOnly(false); setOwnerId('all'); setCompletionMember('all'); setActiveKpi(null); router.replace('/tasks?approval=toApprove'); } },
+          { key: 'overdue', label: 'Overdue', count: kpiStats.overdue, active: effectiveQuick === 'overdue' && viewTab === 'all' && !selfOnly && !indOnly && approvalView === 'all', onClick: () => { setViewTab('all'); setQuick('overdue'); setSelfOnly(false); setIndOnly(false); setOwnerId('all'); setCompletionMember('all'); setActiveKpi(null); router.replace('/tasks'); } },
+          { key: 'today', label: 'Due Today', count: kpiStats.today, active: viewTab === 'today', onClick: () => { setViewTab('today'); setQuick(null); setSelfOnly(false); setIndOnly(false); setStatus('all'); setOwnerId('all'); setProjectId('all'); setDepartmentId('all'); setCompletionMember('all'); setActiveKpi(null); router.replace('/tasks'); } },
         ] as const).map((tab) => (
           <button
             key={tab.key}

@@ -124,7 +124,7 @@ export function buildGroups(mode: string, tasks: any[], users: any[]): ZGroup[] 
       } else if (['in_review', 'client_review'].includes(t.status)) {
         ensure('__queue', 'Review Queue', 'Pending strategist review').tasks.push(t);
       } else {
-        ensure('__other', 'Other Tasks').tasks.push(t);
+        ensure('__other', 'Direct / No Strategist', 'Assigned directly — no strategist').tasks.push(t);
       }
     } else if (mode === 'manager') {
       const mid = t.project?.managerId ?? t.project?.leadId;
