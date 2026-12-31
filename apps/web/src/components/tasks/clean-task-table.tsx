@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
@@ -108,7 +108,7 @@ const tdCls = 'border-r border-slate-200 px-3.5 py-2.5 align-middle dark:border-
 
 export function CleanTaskTable({
   tasks, groupBy = 'tasklist', flat = true, users = [], canEdit,
-  viewerRole, viewerId, onEdit, onDelete, onStatus, onRetrieve, onReview, onSubmitApproval, onBulkDelete, hideCols, onQuickUpdate,
+  viewerRole, viewerId, onEdit, onDelete, onStatus, onRetrieve, onReview, onSubmitApproval, onBulkDelete, hideCols, onQuickUpdate, extraMeta,
 }: {
   tasks: any[];
   groupBy?: string;
@@ -127,6 +127,8 @@ export function CleanTaskTable({
   hideCols?: Set<string>;
   /** Opens the quick-update drawer — offered on "..." menu + Changes Requested pill. */
   onQuickUpdate?: (t: any) => void;
+  /** Optional extra chip rendered under the task title (e.g. "Assigned by …"). */
+  extraMeta?: (t: any) => ReactNode;
 }) {
   const isManagerViewer = isManagerRole(viewerRole);
   const hidden = (c: string) => !!hideCols?.has(c);
@@ -196,6 +198,7 @@ export function CleanTaskTable({
                     ↻ {RECURRENCE_LABELS[t.recurrenceRule] ?? 'Recurring'}
                   </span>
                 )}
+                {extraMeta?.(t)}
               </div>
             </div>
           </div>

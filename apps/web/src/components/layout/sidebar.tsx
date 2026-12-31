@@ -34,6 +34,7 @@ import {
   MessageCircle,
   UserRoundCog,
   ClipboardList,
+  ListChecks,
   Video,
   Search,
   Zap,
@@ -67,6 +68,7 @@ export function navFor(role: string, opts?: { hrProjects?: boolean }): NavSectio
             { name: 'Chat', href: '/chat', icon: MessageCircle },
             { name: 'Tasks', href: '/tasks', icon: CheckSquare },
             { name: 'Individual Tasks', href: '/individual-tasks', icon: ClipboardList },
+            { name: 'My Tasks', href: '/my-tasks', icon: ListChecks },
             { name: 'Projects', href: '/projects', icon: FolderKanban },
             { name: 'Meetings', href: '/meetings', icon: Video },
             { name: 'Client access', href: '/client-accounts', icon: UserRoundCog },
@@ -303,6 +305,13 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
   const navigation = useMemo(() => navFor(role, { hrProjects: user?.projectAccessStatus === 'approved' }), [role, user?.projectAccessStatus]);
   const home = homeFor(role);
   const { data: navStats } = useDashboardNavStats();
+  const { tasks: workspaceTasks } = useWorkspaceTasks();
+  const myTasksBadge = useMemo(
+    () => workspaceTasks.filter((t) =>
+      isOpen(t) && (t.assignees ?? []).some((a: any) => (a.userId ?? a.user?.id) === user?.id),
+    ).length,
+    [workspaceTasks, user?.id],
+  );
   const cycle = useCycleCompletion(role);
   const projectRows = useSidebarProjects();
   const [activeMeetings, setActiveMeetings] = useState(0);
@@ -347,6 +356,7 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
     '/creative': navStats?.approvals?.pendingCreatives,
     '/video': navStats?.approvals?.pendingVideos,
     '/leave': role === 'admin' || role === 'hr' ? navStats?.hr?.pendingLeave : undefined,
+    '/my-tasks': role === 'admin' ? myTasksBadge : undefined,
   };
 
   const roleLabel = role === 'hr' ? 'HR' : role.charAt(0).toUpperCase() + role.slice(1);
