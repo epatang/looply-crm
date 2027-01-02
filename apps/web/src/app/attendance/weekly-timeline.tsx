@@ -334,12 +334,19 @@ export default function WeeklyTimeline({
   const loading = recordQueries.some((q) => q.isPending);
 
   const segments = [
-    { label: 'Payable Days', value: footer.payable, cls: 'text-blue-600 dark:text-blue-400' },
-    { label: 'Present', value: footer.present, cls: 'text-emerald-600 dark:text-emerald-400' },
-    { label: 'Half Day', value: footer.half, cls: 'text-amber-600 dark:text-amber-400' },
-    { label: 'Paid Leave', value: footer.leave, cls: 'text-violet-600 dark:text-violet-400' },
-    { label: 'Holidays', value: footer.holiday, cls: 'text-teal-600 dark:text-teal-400' },
-    { label: 'Weekend', value: footer.weekend, cls: 'text-amber-600 dark:text-amber-500' },
+    { label: 'Payable Days', value: footer.payable, cls: 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300' },
+    { label: 'Present', value: footer.present, cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' },
+    { label: 'Half Day', value: footer.half, cls: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' },
+    { label: 'Paid Leave', value: footer.leave, cls: 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300' },
+    { label: 'Holidays', value: footer.holiday, cls: 'bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300' },
+    { label: 'Weekend', value: footer.weekend, cls: 'bg-amber-200 text-amber-900 dark:bg-amber-500/20 dark:text-amber-300' },
+  ];
+
+  const legend = [
+    { label: 'On Time', dot: 'bg-emerald-500' },
+    { label: 'Half-Day', dot: 'bg-amber-500' },
+    { label: 'Absent', dot: 'bg-rose-400' },
+    { label: 'Weekend', dot: 'bg-amber-300' },
   ];
 
   return (
@@ -392,6 +399,15 @@ export default function WeeklyTimeline({
         </div>
       )}
 
+      {/* Inline legend */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-slate-100 px-4 py-2 dark:border-zinc-800 sm:px-5">
+        {legend.map((l) => (
+          <span key={l.label} className="flex items-center gap-1.5 text-[10.5px] font-semibold text-slate-500 dark:text-zinc-400">
+            <span className={cn('h-2 w-2 rounded-full', l.dot)} />{l.label}
+          </span>
+        ))}
+      </div>
+
       {/* Day rows — thin timeline track + status pill */}
       <div className="divide-y divide-slate-100 dark:divide-zinc-800/70">
         {loading && (
@@ -414,8 +430,14 @@ export default function WeeklyTimeline({
             {/* Thin timeline track with centered status pill */}
             <div className="relative flex h-8 min-w-0 items-center">
               <div className={cn('absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full', r.track.line)} />
-              <div className={cn('relative mx-auto max-w-full truncate rounded-full px-2.5 py-1 text-center text-[10px] font-bold shadow-sm', r.track.pill)}>
-                {r.track.label}
+              <div className={cn('relative mx-auto flex max-w-full items-center gap-1 truncate rounded-full px-2.5 py-1 text-center text-[10px] font-bold shadow-sm', r.track.pill)}>
+                {r.isToday && r.kind === 'record' && !r.checkOut && (
+                  <span className="relative flex h-1.5 w-1.5 shrink-0">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-white" />
+                  </span>
+                )}
+                <span className="truncate">{r.track.label}</span>
               </div>
             </div>
 
@@ -425,12 +447,12 @@ export default function WeeklyTimeline({
         ))}
       </div>
 
-      {/* Summary footer */}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 bg-slate-50/70 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900/50 sm:px-5">
+      {/* Summary footer — colored pill badges */}
+      <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900/50 sm:px-5">
         {segments.map((s) => (
-          <p key={s.label} className="text-[11.5px] font-medium text-slate-500 dark:text-zinc-400">
-            {s.label}: <span className={cn('font-bold tabular-nums', s.cls)}>{s.value} {s.value === 1 ? 'Day' : 'Days'}</span>
-          </p>
+          <span key={s.label} className={cn('rounded-full px-2.5 py-1 text-[10.5px] font-bold tabular-nums', s.cls)}>
+            {s.label}: {s.value} {s.value === 1 ? 'Day' : 'Days'}
+          </span>
         ))}
       </div>
     </div>

@@ -6,13 +6,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarDays,
+  Camera,
   Check,
   Clock3,
   Download,
   FileClock,
 
   Image as ImageIcon,
-  LogIn,
   LogOut,
   Search,
   Settings2,
@@ -29,7 +29,8 @@ import { UserAvatar } from '@/components/ui/user-avatar';
 import { errorMessage, useToast } from '@/components/ui/toast';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { cn } from '@/lib/utils';
-import { OnShiftSlider, FacePile, type OnShiftRow } from './on-shift';
+import { OnShiftSlider, type OnShiftRow } from './on-shift';
+import PresenceDonut from './presence-donut';
 import { ProtectedThumb } from './photo-thumb';
 import TeamLeaveSummary from './team-summary';
 import LeavePersonaView from './leave-persona';
@@ -546,7 +547,6 @@ export default function AttendancePage() {
   const shiftLabel = today?.settings
     ? `Office Shift ${formatShiftTime(today.settings.officeStartTime)} – ${formatShiftTime(today.settings.officeEndTime)}`
     : 'Office Shift';
-  const displayRole = role === 'hr' ? 'HR' : role.charAt(0).toUpperCase() + role.slice(1);
 
   // Live working duration: completed session seconds + real-time elapsed on the open
   // session, computed from the stored UTC punch-in instant so refreshes never drift.
@@ -563,8 +563,6 @@ export default function AttendancePage() {
     : todaySessions.length
       ? 'checked_out'
       : (todayMetrics?.status ?? 'absent');
-  // 11:00 AM IST cutoff: a late punch-in shows the Half Day pill even mid-shift.
-  const badgeStatus: string = today?.metrics?.checkInAfterCutoff ? 'half_day' : liveStatus;
   const activeCheckIn = activeSession?.checkIn ?? null;
 
   // Tick every second only while a session is open; punching out clears the
@@ -584,18 +582,11 @@ export default function AttendancePage() {
     () => manageRows.filter((r) => r.isOngoing),
     [manageRows],
   );
-  const presenceMetrics = useMemo(() => {
-    const working = manageRows.filter((r) => r.isOngoing);
-    const punched = manageRows.filter((r) => !!r.firstCheckIn);
-    const late = manageRows.filter((r) => r.status === 'late' || r.status === 'half_day');
-    const notIn = manageRows.filter((r) => !r.firstCheckIn && !['off', 'on_leave'].includes(r.status));
-    return [
-      { key: 'working', label: 'Currently Working', count: dashboard?.currentlyWorking ?? working.length, users: working.map((r) => r.user), valueCls: 'text-emerald-600 dark:text-emerald-400', muted: false },
-      { key: 'present', label: 'Present Today', count: dashboard?.presentToday ?? punched.length, users: punched.map((r) => r.user), valueCls: 'text-sky-600 dark:text-sky-400', muted: false },
-      { key: 'late', label: 'Late Arrivals', count: dashboard?.lateArrivals ?? late.length, users: late.map((r) => r.user), valueCls: 'text-amber-600 dark:text-amber-400', muted: false },
-      { key: 'out', label: 'Not Punched In', count: dashboard?.notPunchedIn ?? notIn.length, users: notIn.map((r) => r.user), valueCls: 'text-rose-600 dark:text-rose-400', muted: true },
-    ];
-  }, [manageRows, dashboard]);
+  // Sparkline for the Presence KPI card — last 7 recorded days' hours (real data).
+  const presenceSpark = useMemo(
+    () => [...history].slice(0, 7).reverse().map((r: AttendanceRecord) => r.totalHours ?? 0),
+    [history],
+  );
   // Workforce insight cards — org-wide for HR (dashboard API), scoped for managers.
   const insightCards = useMemo(() => {
     if (isHr && dashboard) {
@@ -603,9 +594,9 @@ export default function AttendancePage() {
       const pct = total ? Math.round((dashboard.presentToday / total) * 100) : 0;
       return [
         { label: "Today's Presence", value: `${dashboard.presentToday} / ${dashboard.totalEmployees}`, sub: `${pct}% Present`, badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', icon: Users, iconCls: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400' },
-        { label: 'On Time', value: `${dashboard.onTimeEmployees} Employees`, sub: 'On-time arrivals today', badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', icon: Check, iconCls: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400' },
-        { label: 'Late Arrivals', value: `${dashboard.lateArrivals} Employees`, sub: `After the ${formatShiftTime(activeSettings?.halfDayCutoffTime ?? '11:00')} cutoff`, badge: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300', icon: Clock3, iconCls: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400' },
-        { label: 'On Leave', value: `${dashboard.onLeaveToday ?? 0} Approved`, sub: 'Approved leave today', badge: 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300', icon: CalendarDays, iconCls: 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400' },
+        { label: 'On-Time Arrivals', value: `${dashboard.onTimeEmployees} Employees`, sub: `Punched in by ${formatShiftTime(activeSettings?.halfDayCutoffTime || '11:00')} cutoff`, badge: 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300', icon: Check, iconCls: 'bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-400' },
+        { label: 'Late Arrivals', value: `${dashboard.lateArrivals} Employees`, sub: `After the ${formatShiftTime(activeSettings?.halfDayCutoffTime || '11:00')} cutoff`, badge: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300', icon: Clock3, iconCls: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400' },
+        { label: 'Approved Leaves', value: `${dashboard.onLeaveToday ?? 0} Approved`, sub: 'Approved leave today', badge: 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300', icon: CalendarDays, iconCls: 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400' },
       ];
     }
     if (canViewTeam) {
@@ -616,9 +607,9 @@ export default function AttendancePage() {
       const pct = rows.length ? Math.round((present / rows.length) * 100) : 0;
       return [
         { label: "Today's Presence", value: `${present} / ${rows.length}`, sub: `${pct}% Present`, badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', icon: Users, iconCls: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400' },
-        { label: 'On Time', value: `${Math.max(0, present - late)} Employees`, sub: 'On-time arrivals today', badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', icon: Check, iconCls: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400' },
+        { label: 'On-Time Arrivals', value: `${Math.max(0, present - late)} Employees`, sub: 'Punched in by cutoff', badge: 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300', icon: Check, iconCls: 'bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-400' },
         { label: 'Late Arrivals', value: `${late} Employees`, sub: 'Late / half-day today', badge: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300', icon: Clock3, iconCls: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400' },
-        { label: 'On Leave', value: `${onLeave} Today`, sub: 'On approved leave', badge: 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300', icon: CalendarDays, iconCls: 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400' },
+        { label: 'Approved Leaves', value: `${onLeave} Today`, sub: 'On approved leave', badge: 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300', icon: CalendarDays, iconCls: 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400' },
       ];
     }
     return [];
@@ -798,6 +789,17 @@ export default function AttendancePage() {
                     </div>
                     <p className="mt-3 text-lg font-extrabold tabular-nums text-slate-900 dark:text-zinc-100">{card.value}</p>
                     <p className="mt-0.5 text-[10.5px] font-medium text-slate-400 dark:text-zinc-500">{card.sub}</p>
+                    {card.label === "Today's Presence" && presenceSpark.length > 1 && (
+                      <div className="mt-2.5 flex h-7 items-end gap-1">
+                        {presenceSpark.map((h, i) => (
+                          <span
+                            key={i}
+                            className="w-1.5 rounded-sm bg-emerald-400/80 dark:bg-emerald-500/70"
+                            style={{ height: `${Math.max(12, Math.min(100, (h / Math.max(...presenceSpark, 0.1)) * 100))}%` }}
+                          />
+                        ))}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -810,8 +812,8 @@ export default function AttendancePage() {
               <div className="flex min-w-0 items-center gap-3">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400"><Clock3 className="h-5 w-5" /></span>
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-slate-900 dark:text-zinc-100">Office Shift {formatShiftTime(activeSettings?.officeStartTime)} – {formatShiftTime(activeSettings?.officeEndTime)} ({tzBadge(timeZone)})</p>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400">Half-Day Cutoff: {formatShiftTime(activeSettings?.halfDayCutoffTime ?? '11:00')} · punch-in after this is marked Half Day</p>
+                  <p className="text-sm font-bold text-slate-900 dark:text-zinc-100">Office Shift {formatShiftTime(activeSettings?.officeStartTime || '10:30')} – {formatShiftTime(activeSettings?.officeEndTime || '19:00')} ({tzBadge(timeZone)})</p>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400">Half-Day Cutoff: {formatShiftTime(activeSettings?.halfDayCutoffTime || '11:00')} · punch-in after this is marked Half Day</p>
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -827,16 +829,17 @@ export default function AttendancePage() {
                       <span className="relative inline-flex h-3 w-3 rounded-full bg-white" />
                     </span>
                   )}
-                  <LogIn className="h-4 w-4" />
-                  {activeSession ? `Check-in • ${formatClockDuration(liveSeconds)}` : 'Check-in'}
+                  <Camera className="h-4 w-4" />
+                  Punch In
                 </button>
                 <button
                   type="button"
                   onClick={() => setCameraAction('check-out')}
                   disabled={todayQuery.isPending || !activeSession}
-                  className="flex items-center gap-2 rounded-xl border border-rose-300 bg-white px-5 py-2.5 text-sm font-bold text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-500/40 dark:bg-transparent dark:text-rose-400 dark:hover:bg-rose-500/10"
+                  className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-red-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-rose-500/25 transition hover:from-rose-600 hover:to-red-600 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <LogOut className="h-4 w-4" />Check-out
+                  <LogOut className="h-4 w-4" />
+                  {activeSession ? `Punch Out • ${formatClockDuration(liveSeconds)}` : 'Punch Out'}
                 </button>
               </div>
             </CardContent>
@@ -844,68 +847,40 @@ export default function AttendancePage() {
 
           {user?.id && <WeeklyTimeline userId={user.id} timeZone={timeZone} settings={activeSettings} metrics={workforceMetrics} />}
 
-          <div className="grid min-w-0 gap-5 lg:grid-cols-2">
+          {canViewTeam ? (
+            <>
+              <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+                <PresenceDonut
+                  rows={manageRows}
+                  dateLabel={dashboard?.date ? formatDate(dashboard.date, timeZone) : formatDate(clock, timeZone)}
+                />
+                <Card className="card-premium min-w-0">
+                  <CardContent className="p-5">
+                    <OnShiftSlider rows={onShiftRows} timeZone={timeZone} onSelectPhoto={setSelectedPhoto} />
+                  </CardContent>
+                </Card>
+              </div>
+              <AttendanceManagePanel
+                timeZone={timeZone}
+                shiftLabel={shiftLabel}
+                title="Team Attendance Overview & Records"
+                showDatePicker={false}
+                onSelectPhoto={setSelectedPhoto}
+                onChanged={invalidateAttendance}
+              />
+            </>
+          ) : (
             <Card className="card-premium min-w-0">
-              <CardContent className="p-5 sm:p-6">
-                <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                  <div className="flex min-w-0 items-center gap-3.5">
-                    <div className="relative shrink-0">
-                      <UserAvatar user={user ?? null} className="h-14 w-14" textClassName="text-sm" />
-                      {liveStatus === 'working' && (
-                        <span className="absolute -bottom-1 -right-1 flex h-5 items-center justify-center rounded-full bg-emerald-500 px-1 text-[8px] font-extrabold uppercase text-white ring-2 ring-white dark:ring-[#111827]">Live</span>
-                      )}
-                    </div>
-                    <div className="min-w-0 break-words">
-                      <p className="text-base font-bold text-gray-900 dark:text-zinc-100">{user?.firstName} {user?.lastName}</p>
-                      <p className="mt-0.5 text-xs text-gray-500 dark:text-zinc-400">{displayRole} · {shiftLabel} ({tzBadge(timeZone)})</p>
-                      <div className="mt-1.5"><StatusBadge status={badgeStatus} /></div>
-                    </div>
-                  </div>
-                  <div className="shrink-0 text-left sm:text-right">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-zinc-500">Live timer</p>
-                    <p className={cn('mt-0.5 text-2xl font-bold tabular-nums tracking-tight sm:text-3xl', liveStatus === 'working' ? 'text-emerald-500' : 'text-gray-900 dark:text-zinc-100')}>
-                      {formatClockDuration(liveSeconds)}
-                    </p>
-                  </div>
-                </div>
-                <div className="mt-5 grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    onClick={() => setCameraAction('check-in')}
-                    disabled={todayQuery.isPending || !!activeSession}
-                    className="flex min-h-[52px] w-full flex-col items-center justify-center rounded-xl bg-[#0D9468] px-4 py-3 text-center text-white transition-colors hover:bg-[#0A7A55] disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    <span className="flex items-center gap-2 text-sm font-bold"><LogIn className="h-4 w-4" />Punch In</span>
-                    <span className="mt-0.5 max-w-full whitespace-normal px-2 text-[11px] font-medium text-emerald-50/90">
-                      {activeSession ? `Punched in at ${formatTime(activeSession.checkIn, timeZone)}` : 'Photo-verified punch in'}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCameraAction('check-out')}
-                    disabled={todayQuery.isPending || !activeSession}
-                    className="flex min-h-[52px] w-full flex-col items-center justify-center rounded-xl bg-gradient-to-r from-[#F97316] to-[#EF4444] px-4 py-3 text-center text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    <span className="flex items-center gap-2 text-sm font-bold"><LogOut className="h-4 w-4" />Punch Out &amp; End Session</span>
-                    <span className="mt-0.5 max-w-full whitespace-normal px-2 text-[11px] font-medium text-white/85">{activeSession ? 'End shift & verify photo' : 'No active session'}</span>
-                  </button>
-                </div>
-                {/* My Attendance & Leave Summary — visible to every role */}
-                <div className="mt-4 grid w-full min-w-0 grid-cols-2 gap-2.5">
-                  {([
-                    ['Present Days', monthly?.presentDays ?? 0, 'text-emerald-600 dark:text-emerald-400'],
-                    ['Half Days', monthly?.halfDays ?? 0, 'text-orange-600 dark:text-orange-400'],
-                    ['Leaves Taken', monthly?.leaveDays ?? 0, 'text-violet-600 dark:text-violet-400'],
-                    ['Absent Days', monthly?.absentDays ?? 0, 'text-rose-600 dark:text-rose-400'],
-                    ['Leave Balance', today?.leaveBalance ?? null, 'text-sky-600 dark:text-sky-400'],
-                  ] as const).map(([label, value, cls], index) => (
-                    <div key={label} className={cn('min-w-0 rounded-xl bg-gray-50/80 p-3 dark:bg-[#1B1B1D]/80', index === 4 && 'col-span-2')}>
-                      <p className="text-[9.5px] font-bold uppercase tracking-wider text-gray-400 dark:text-zinc-500">{label}</p>
-                      <p className={cn('mt-0.5 text-lg font-extrabold tabular-nums', cls)}>
-                        {value === null ? 'N/A' : typeof value === 'number' && label === 'Leave Balance' ? `${value} left` : value}
-                      </p>
-                    </div>
-                  ))}
+              <CardHeader className="pb-3"><CardTitle>This month</CardTitle><p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">{monthly?.totalWorkingDays ?? 0} scheduled working days to date</p></CardHeader>
+              <CardContent>
+                <div className="grid w-full min-w-0 grid-cols-2 gap-3">
+                  <div className="rounded-xl bg-gray-50/80 p-3 dark:bg-[#1B1B1D]/80"><p className="text-xs text-gray-500 dark:text-zinc-400">Present days</p><p className="mt-1 text-xl font-semibold text-gray-900 dark:text-zinc-100">{monthly?.presentDays ?? 0}</p></div>
+                  <div className="rounded-xl bg-gray-50/80 p-3 dark:bg-[#1B1B1D]/80"><p className="text-xs text-gray-500 dark:text-zinc-400">Attendance</p><p className="mt-1 text-xl font-semibold text-brand-700 dark:text-brand-300">{monthly?.attendancePercentage ?? 0}%</p></div>
+                  <div className="rounded-xl bg-gray-50/80 p-3 dark:bg-[#1B1B1D]/80"><p className="text-xs text-gray-500 dark:text-zinc-400">Working hours</p><p className="mt-1 text-xl font-semibold text-gray-900 dark:text-zinc-100">{formatDuration(monthly?.workingMinutes ?? 0)}</p></div>
+                  <div className="rounded-xl bg-gray-50/80 p-3 dark:bg-[#1B1B1D]/80"><p className="text-xs text-gray-500 dark:text-zinc-400">This week</p><p className="mt-1 text-xl font-semibold text-gray-900 dark:text-zinc-100">{formatDuration(today?.weeklyMinutes ?? 0)}</p></div>
+                  <div className="rounded-xl bg-gray-50/80 p-3 dark:bg-[#1B1B1D]/80"><p className="text-xs text-gray-500 dark:text-zinc-400">Half days</p><p className="mt-1 text-xl font-semibold text-orange-700 dark:text-orange-400">{monthly?.halfDays ?? 0}<span className="ml-1 text-[11px] font-normal text-gray-400 dark:text-zinc-500">· {monthly?.halfDayDeductionEquivalent ?? 0} day deduction</span></p></div>
+                  <div className="rounded-xl bg-gray-50/80 p-3 dark:bg-[#1B1B1D]/80"><p className="text-xs text-gray-500 dark:text-zinc-400">Late days</p><p className="mt-1 text-xl font-semibold text-amber-700 dark:text-amber-400">{monthly?.lateDays ?? 0}</p></div>
+                  <div className="col-span-2 rounded-xl bg-gray-50/80 p-3 dark:bg-[#1B1B1D]/80"><p className="text-xs text-gray-500 dark:text-zinc-400">Leave balance</p><p className="mt-1 text-xl font-semibold text-sky-700 dark:text-sky-400">{today?.leaveBalance ?? 'N/A'}{today?.leaveBalance != null ? ' left' : ''}</p></div>
                 </div>
                 <div className="mt-4 flex min-w-0 items-center gap-3 border-t border-gray-100 pt-4 dark:border-zinc-800">
                   {todayPhoto ? (
@@ -935,69 +910,6 @@ export default function AttendancePage() {
                 </div>
               </CardContent>
             </Card>
-
-            {canViewTeam ? (
-              <Card className="card-premium min-w-0">
-                <CardHeader className="flex-row items-start justify-between gap-3 pb-3">
-                  <div>
-                    <CardTitle>Live Team Presence</CardTitle>
-                    <p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">Today, {dashboard?.date ? formatDate(dashboard.date, timeZone) : formatDate(clock, timeZone)} · {dashboard?.totalEmployees ?? manageRows.length} employees</p>
-                  </div>
-                  <Users className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-                </CardHeader>
-                <CardContent>
-                  {manageTodayQuery.isPending ? (
-                    <p className="py-8 text-sm text-gray-400 dark:text-zinc-500">Loading attendance summary…</p>
-                  ) : isHr && dashboardQuery.isError && manageTodayQuery.isError ? (
-                    <p role="alert" className="py-8 text-sm text-rose-600 dark:text-rose-400">Could not load team attendance.</p>
-                  ) : (
-                    <div className="grid w-full min-w-0 grid-cols-2 gap-3">
-                      {presenceMetrics.map((m) => (
-                        <div key={m.key} className="flex items-center justify-between gap-2 rounded-xl border border-gray-100 bg-gray-50/60 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
-                          <div className="min-w-0">
-                            <p className="truncate text-[11px] font-medium text-gray-500 dark:text-zinc-400">{m.label}</p>
-                            <p className={cn('mt-0.5 text-xl font-extrabold tabular-nums', m.valueCls)}>{m.count}</p>
-                          </div>
-                          <FacePile users={m.users} muted={m.muted} />
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            ) : (
-              <Card className="card-premium min-w-0">
-                <CardHeader className="pb-3"><CardTitle>This month</CardTitle><p className="mt-1 text-xs text-gray-500 dark:text-zinc-400">{monthly?.totalWorkingDays ?? 0} scheduled working days to date</p></CardHeader>
-                <CardContent>
-                  <div className="grid w-full min-w-0 grid-cols-2 gap-3">
-                    <div className="rounded-xl bg-gray-50/80 p-3 dark:bg-[#1B1B1D]/80"><p className="text-xs text-gray-500 dark:text-zinc-400">Present days</p><p className="mt-1 text-xl font-semibold text-gray-900 dark:text-zinc-100">{monthly?.presentDays ?? 0}</p></div>
-                    <div className="rounded-xl bg-gray-50/80 p-3 dark:bg-[#1B1B1D]/80"><p className="text-xs text-gray-500 dark:text-zinc-400">Attendance</p><p className="mt-1 text-xl font-semibold text-brand-700 dark:text-brand-300">{monthly?.attendancePercentage ?? 0}%</p></div>
-                    <div className="rounded-xl bg-gray-50/80 p-3 dark:bg-[#1B1B1D]/80"><p className="text-xs text-gray-500 dark:text-zinc-400">Working hours</p><p className="mt-1 text-xl font-semibold text-gray-900 dark:text-zinc-100">{formatDuration(monthly?.workingMinutes ?? 0)}</p></div>
-                    <div className="rounded-xl bg-gray-50/80 p-3 dark:bg-[#1B1B1D]/80"><p className="text-xs text-gray-500 dark:text-zinc-400">This week</p><p className="mt-1 text-xl font-semibold text-gray-900 dark:text-zinc-100">{formatDuration(today?.weeklyMinutes ?? 0)}</p></div>
-                    <div className="rounded-xl bg-gray-50/80 p-3 dark:bg-[#1B1B1D]/80"><p className="text-xs text-gray-500 dark:text-zinc-400">Half days</p><p className="mt-1 text-xl font-semibold text-orange-700 dark:text-orange-400">{monthly?.halfDays ?? 0}<span className="ml-1 text-[11px] font-normal text-gray-400 dark:text-zinc-500">· {monthly?.halfDayDeductionEquivalent ?? 0} day deduction</span></p></div>
-                    <div className="rounded-xl bg-gray-50/80 p-3 dark:bg-[#1B1B1D]/80"><p className="text-xs text-gray-500 dark:text-zinc-400">Late days</p><p className="mt-1 text-xl font-semibold text-amber-700 dark:text-amber-400">{monthly?.lateDays ?? 0}</p></div>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-          </div>
-
-          {canViewTeam && (
-            <>
-              <Card className="card-premium min-w-0">
-                <CardContent className="p-5">
-                  <OnShiftSlider rows={onShiftRows} timeZone={timeZone} onSelectPhoto={setSelectedPhoto} />
-                </CardContent>
-              </Card>
-              <AttendanceManagePanel
-                timeZone={timeZone}
-                shiftLabel={shiftLabel}
-                title="Team Attendance Overview & Records"
-                showDatePicker={false}
-                onSelectPhoto={setSelectedPhoto}
-                onChanged={invalidateAttendance}
-              />
-            </>
           )}
         </div>
       )}
@@ -1275,7 +1187,7 @@ export default function AttendancePage() {
                 </span>
                 <h2 id="punch-success-title" className="mt-4 text-lg font-extrabold tracking-tight">Check In Success!</h2>
                 <p className="mt-1 text-xs font-medium text-emerald-50/90">
-                  Face verified • Checked in at {formatTime(punchSuccess.checkIn, timeZone)} {tzBadge(timeZone)}
+                  Face verified &amp; checked in successfully
                 </p>
               </div>
               <div className="relative flex items-center justify-center overflow-hidden bg-slate-100 p-5 dark:bg-zinc-900">
