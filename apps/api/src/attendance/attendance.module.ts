@@ -928,6 +928,7 @@ export class AttendanceService {
       lateArrivals,
       onTimeEmployees,
       halfDays,
+      onLeaveToday: onLeaveIds.size,
       currentlyWorking,
       notPunchedIn: absentToday,
       lateEmployees,
