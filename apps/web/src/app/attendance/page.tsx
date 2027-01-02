@@ -625,6 +625,37 @@ export default function AttendancePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isHr, dashboard, canViewTeam, manageRows]);
 
+  // Workforce metrics strip inside the weekly timeline card (same sources as insight cards).
+  const workforceMetrics = useMemo(() => {
+    if (isHr && dashboard) {
+      const total = dashboard.totalEmployees || 0;
+      return {
+        present: dashboard.presentToday,
+        total,
+        pct: total ? Math.round((dashboard.presentToday / total) * 100) : 0,
+        onTime: dashboard.onTimeEmployees,
+        late: dashboard.lateArrivals,
+        onLeave: dashboard.onLeaveToday ?? 0,
+      };
+    }
+    if (canViewTeam) {
+      const rows = manageRows;
+      const present = rows.filter((r) => r.firstCheckIn).length;
+      const late = rows.filter((r) => r.status === 'late' || r.status === 'half_day').length;
+      const onLeave = rows.filter((r) => r.status === 'on_leave').length;
+      return {
+        present,
+        total: rows.length,
+        pct: rows.length ? Math.round((present / rows.length) * 100) : 0,
+        onTime: Math.max(0, present - late),
+        late,
+        onLeave,
+      };
+    }
+    return null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHr, dashboard, canViewTeam, manageRows]);
+
   const report = useMemo(
     () => tab === 'reports' ? (reportQuery.data ?? []) : (dashboard?.monthly ?? []),
     [tab, reportQuery.data, dashboard?.monthly],
@@ -811,7 +842,7 @@ export default function AttendancePage() {
             </CardContent>
           </Card>
 
-          {user?.id && <WeeklyTimeline userId={user.id} timeZone={timeZone} settings={activeSettings} />}
+          {user?.id && <WeeklyTimeline userId={user.id} timeZone={timeZone} settings={activeSettings} metrics={workforceMetrics} />}
 
           <div className="grid min-w-0 gap-5 lg:grid-cols-2">
             <Card className="card-premium min-w-0">
@@ -1231,6 +1262,12 @@ export default function AttendancePage() {
       {punchSuccess && (
         <div className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="punch-success-title">
           <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-emerald-200/60 bg-white shadow-2xl dark:border-emerald-500/30 dark:bg-[#111113]">
+            <div className="flex items-center gap-2 border-b border-emerald-100 bg-emerald-50/70 px-6 py-3 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#059669] text-white">
+                <Check className="h-3.5 w-3.5" />
+              </span>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-zinc-100">Photo-Verified Attendance</h2>
+            </div>
             <div className="grid sm:grid-cols-2">
               <div className="bg-[#059669] p-6 text-white">
                 <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 ring-2 ring-white/40">

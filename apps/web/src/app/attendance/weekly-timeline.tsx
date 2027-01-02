@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import api from '@/lib/api-client';
@@ -9,6 +9,16 @@ import { cn } from '@/lib/utils';
 type PolicyBits = {
   weeklyOffDays?: string[];
   firstSaturdayOff?: boolean;
+  halfDayCutoffTime?: string;
+};
+
+export type WorkforceMetrics = {
+  present: number;
+  total: number;
+  pct: number;
+  onTime: number;
+  late: number;
+  onLeave: number;
 };
 
 type DayRecord = {
@@ -45,7 +55,15 @@ function fmtTime(iso: string | null | undefined, timeZone: string) {
   return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone }).format(d);
 }
 
-function fmtDayLabel(dateKey: string, timeZone: string) {
+function fmtShiftTime(hhmm?: string | null) {
+  if (!hhmm) return '—';
+  const [h, m] = hhmm.split(':').map(Number);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return hhmm;
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${suffix}`;
+}
+
+function fmtDayLabel(dateKey: string) {
   const d = new Date(`${dateKey}T12:00:00Z`);
   return {
     dow: new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' }).format(d),
@@ -58,55 +76,93 @@ function weekdayName(dateKey: string) {
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
 }
 
+function isWeekend(dateKey: string) {
+  const dow = weekdayName(dateKey);
+  return dow === 'Saturday' || dow === 'Sunday';
+}
+
 function isFirstSaturday(dateKey: string) {
   const [y, m, d] = dateKey.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay() === 6 && d <= 7;
 }
 
-function hoursLabel(totalHours: number | null, sessions: { checkIn: string; checkOut: string | null }[]) {
+/** "08:38 Hrs worked" — HH:MM, matching the reference timeline. */
+function hoursLabel(totalHours: number | null, sessions: { checkIn: string; checkOut: string | null }[], nowMs: number) {
   let minutes = 0;
-  if (typeof totalHours === 'number' && Number.isFinite(totalHours)) minutes = Math.round(totalHours * 60);
-  else {
-    for (const s of sessions) {
-      if (!s.checkOut) continue;
-      minutes += Math.max(0, Math.round((new Date(s.checkOut).getTime() - new Date(s.checkIn).getTime()) / 60000));
-    }
+  const open = sessions.find((s) => !s.checkOut);
+  if (typeof totalHours === 'number' && Number.isFinite(totalHours) && totalHours > 0) {
+    minutes = Math.round(totalHours * 60);
+  } else if (open?.checkIn) {
+    const start = new Date(open.checkIn).getTime();
+    if (!Number.isNaN(start)) minutes = Math.max(0, Math.floor((nowMs - start) / 60000));
+  } else {
+    minutes = sessions.reduce((sum, s) => {
+      if (!s.checkOut) return sum;
+      return sum + Math.max(0, Math.round((new Date(s.checkOut).getTime() - new Date(s.checkIn).getTime()) / 60000));
+    }, 0);
   }
-  if (!minutes) return '00:00 Hrs worked';
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return h ? `${h}h ${String(m).padStart(2, '0')}m worked` : `${m}m worked`;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} Hrs worked`;
 }
 
-type TrackStyle = { bar: string; text: string; label: string };
+type TrackStyle = {
+  /** soft colour for the thin timeline line */
+  line: string;
+  /** solid pill classes */
+  pill: string;
+  label: string;
+};
 
 function dayTrack(day: {
   kind: 'off' | 'holiday' | 'leave' | 'absent' | 'scheduled' | 'record';
   record?: DayRecord | null;
   holidayName?: string;
+  isToday?: boolean;
+  isWeekendDay?: boolean;
+  checkInLabel?: string;
+  cutoffLabel?: string;
 }): TrackStyle {
   switch (day.kind) {
     case 'holiday':
-      return { bar: 'bg-teal-400', text: 'text-white', label: `Holiday${day.holidayName ? ` · ${day.holidayName}` : ''}` };
+      return {
+        line: 'bg-teal-300/70 dark:bg-teal-400/50',
+        pill: 'bg-teal-500 text-white',
+        label: `Holiday${day.holidayName ? ` · ${day.holidayName}` : ''}`,
+      };
     case 'off':
-      return { bar: 'bg-amber-400', text: 'text-amber-950', label: 'Weekend (Off-day)' };
+      return {
+        line: 'bg-amber-300/70 dark:bg-amber-400/40',
+        pill: day.isWeekendDay ? 'bg-amber-300 text-amber-950' : 'bg-amber-400 text-white',
+        label: day.isWeekendDay ? 'Weekend (Off-day)' : 'Weekly Off',
+      };
     case 'leave':
-      return { bar: 'bg-violet-500', text: 'text-white', label: 'Paid Leave' };
+      return { line: 'bg-violet-300/70 dark:bg-violet-400/50', pill: 'bg-violet-500 text-white', label: 'Paid Leave' };
     case 'scheduled':
-      return { bar: 'bg-slate-300 dark:bg-zinc-700', text: 'text-slate-500 dark:text-zinc-400', label: 'Scheduled' };
+      return { line: 'bg-slate-300/80 dark:bg-zinc-600/60', pill: 'bg-slate-200 text-slate-600 dark:bg-zinc-700 dark:text-zinc-300', label: 'Scheduled' };
     case 'absent':
-      return { bar: 'bg-rose-500', text: 'text-white', label: 'Absent' };
+      return { line: 'bg-rose-300/70 dark:bg-rose-400/40', pill: 'bg-rose-500 text-white', label: 'Absent' };
     default: {
       const r = day.record!;
-      const status = String(r.status ?? '').toLowerCase();
+      const status = String(r.statusOverride ?? r.status ?? '').toLowerCase();
+      const inLabel = day.checkInLabel ? ` (${day.checkInLabel})` : '';
+      const todayTag = day.isToday ? ' (Today)' : '';
       if (status === 'half_day' || r.halfDay) {
-        return { bar: 'bg-amber-500', text: 'text-white', label: 'Half-Day (Late)' };
+        return {
+          line: 'bg-amber-400/70 dark:bg-amber-500/50',
+          pill: 'bg-amber-500 text-white',
+          label: `Half-Day (Late > ${day.cutoffLabel ?? 'cutoff'})${todayTag}`,
+        };
       }
-      if (status === 'on_leave') return { bar: 'bg-violet-500', text: 'text-white', label: 'On Leave' };
-      if (status === 'cancelled') return { bar: 'bg-slate-400', text: 'text-white', label: 'Cancelled' };
-      if (status === 'absent') return { bar: 'bg-rose-500', text: 'text-white', label: 'Absent' };
+      if (status === 'on_leave') return { line: 'bg-violet-300/70 dark:bg-violet-400/50', pill: 'bg-violet-500 text-white', label: `On Leave${todayTag}` };
+      if (status === 'cancelled') return { line: 'bg-slate-300/80 dark:bg-zinc-600/60', pill: 'bg-slate-300 text-slate-700 dark:bg-zinc-700 dark:text-zinc-300', label: `Cancelled${todayTag}` };
+      if (status === 'absent') return { line: 'bg-rose-300/70 dark:bg-rose-400/40', pill: 'bg-rose-500 text-white', label: `Absent${todayTag}` };
       const late = (r.lateMinutes ?? 0) > 0 || ['late', 'slightly_late'].includes(status);
-      return { bar: 'bg-emerald-500', text: 'text-white', label: late ? 'Present • Late' : 'Present • On Time' };
+      return {
+        line: 'bg-emerald-400/70 dark:bg-emerald-500/50',
+        pill: 'bg-emerald-500 text-white',
+        label: late ? `Present • Late${inLabel}${todayTag}` : `Present • On Time${inLabel}${todayTag}`,
+      };
     }
   }
 }
@@ -115,14 +171,22 @@ export default function WeeklyTimeline({
   userId,
   timeZone,
   settings,
+  metrics,
 }: {
   userId: string;
   timeZone: string;
   settings?: PolicyBits | null;
+  metrics?: WorkforceMetrics | null;
 }) {
   const [weekOffset, setWeekOffset] = useState(0);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
-  // Current org-local date → Sunday-start week containing it.
+  // Tick every 30s so an ongoing shift's "Hrs worked" stays live.
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const { days, rangeLabel } = useMemo(() => {
     const todayKey = dateKeyInZone(new Date(), timeZone);
     const [y, m, d] = todayKey.split('-').map(Number);
@@ -133,8 +197,11 @@ export default function WeeklyTimeline({
       dt.setUTCDate(dt.getUTCDate() + i);
       return dt.toISOString().slice(0, 10);
     });
-    const label = `${fmtDayLabel(list[0], timeZone).day} ${new Date(`${list[0]}T12:00:00Z`).getUTCFullYear()} – ${fmtDayLabel(list[6], timeZone).day} ${new Date(`${list[6]}T12:00:00Z`).getUTCFullYear()}`;
-    return { days: list, rangeLabel: label, todayKey };
+    const first = fmtDayLabel(list[0]);
+    const last = fmtDayLabel(list[6]);
+    const yr = new Date(`${list[6]}T12:00:00Z`).getUTCFullYear();
+    return { days: list, rangeLabel: `${first.day} – ${last.day} ${yr}` };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeZone, weekOffset]);
 
   const months = useMemo(() => [...new Set(days.map((k) => k.slice(0, 7)))], [days]);
@@ -193,11 +260,13 @@ export default function WeeklyTimeline({
       }
     }
     return map;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recordQueries, timeZone]);
 
   const todayKey = dateKeyInZone(new Date(), timeZone);
   const offDays = useMemo(() => settings?.weeklyOffDays ?? [], [settings?.weeklyOffDays]);
   const firstSatOff = !!settings?.firstSaturdayOff;
+  const cutoffLabel = fmtShiftTime(settings?.halfDayCutoffTime ?? '11:00');
 
   const rows = useMemo(() => days.map((dateKey) => {
     const holidayName = holidayMap.get(dateKey);
@@ -212,23 +281,38 @@ export default function WeeklyTimeline({
     else if (leaveKeys.has(dateKey)) kind = 'leave';
     else if (dateKey > todayKey) kind = 'scheduled';
     else if (!record) kind = 'absent';
-    const track = dayTrack({ kind, record, holidayName });
     const sessions = record?.sessions ?? [];
     const checkIn = sessions[0]?.checkIn ?? record?.checkIn ?? null;
     const checkOut = sessions[sessions.length - 1]?.checkOut ?? record?.checkOut ?? null;
-    return {
-      dateKey,
-      ...fmtDayLabel(dateKey, timeZone),
+    const isToday = dateKey === todayKey;
+    const weekendDay = isWeekend(dateKey);
+    const track = dayTrack({
       kind,
       record,
+      holidayName,
+      isToday,
+      isWeekendDay: weekendDay,
+      checkInLabel: checkIn ? fmtTime(checkIn, timeZone) : undefined,
+      cutoffLabel,
+    });
+    return {
+      dateKey,
+      ...fmtDayLabel(dateKey),
+      kind,
+      isToday,
       track,
       checkIn,
       checkOut,
-      hours: kind === 'record' ? hoursLabel(record?.totalHours ?? null, sessions) : '00:00 Hrs worked',
-      isToday: dateKey === todayKey,
+      hours: kind === 'record'
+        ? hoursLabel(
+          record?.totalHours ?? null,
+          sessions.length ? sessions : (record?.checkIn ? [{ checkIn: record.checkIn, checkOut: record.checkOut }] : []),
+          nowMs,
+        )
+        : '00:00 Hrs worked',
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [days, holidayMap, offDays, firstSatOff, recordsByDay, leaveKeys, todayKey, timeZone]);
+  }), [days, holidayMap, offDays, firstSatOff, recordsByDay, leaveKeys, todayKey, cutoffLabel, nowMs, timeZone]);
 
   const footer = useMemo(() => {
     const c = { payable: 0, present: 0, half: 0, leave: 0, holiday: 0, weekend: 0 };
@@ -236,14 +320,16 @@ export default function WeeklyTimeline({
       if (r.kind === 'holiday') c.holiday++;
       else if (r.kind === 'off') c.weekend++;
       else if (r.kind === 'leave') c.leave++;
-      else if (r.kind === 'record' && r.record) {
-        const status = String(r.record.statusOverride ?? r.record.status ?? '').toLowerCase();
-        if (status === 'half_day' || r.record.halfDay) { c.half++; c.payable++; }
+      else if (r.kind === 'record') {
+        const rec = recordsByDay.get(r.dateKey);
+        if (!rec) continue;
+        const status = String(rec.statusOverride ?? rec.status ?? '').toLowerCase();
+        if (status === 'half_day' || rec.halfDay) { c.half++; c.payable++; }
         else if (!['absent', 'on_leave', 'cancelled'].includes(status)) { c.present++; c.payable++; }
       }
     }
     return c;
-  }, [rows]);
+  }, [rows, recordsByDay]);
 
   const loading = recordQueries.some((q) => q.isPending);
 
@@ -287,7 +373,26 @@ export default function WeeklyTimeline({
         </div>
       </div>
 
-      {/* Rows */}
+      {/* Top metrics row (workforce presence) */}
+      {metrics && (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 border-b border-slate-100 px-4 py-2.5 dark:border-zinc-800 sm:px-5">
+          <span className="text-[12px] font-semibold text-slate-700 dark:text-zinc-200">
+            <span className="text-base font-extrabold tabular-nums text-slate-900 dark:text-zinc-100">{metrics.present} / {metrics.total}</span>
+            {' '}<span className="text-slate-400 dark:text-zinc-500">({metrics.pct}% Present Today)</span>
+          </span>
+          <span className="text-[11.5px] font-medium text-slate-500 dark:text-zinc-400">
+            <span className="font-bold text-emerald-600 dark:text-emerald-400">{metrics.onTime} Employees</span> · On-time
+          </span>
+          <span className="text-[11.5px] font-medium text-slate-500 dark:text-zinc-400">
+            <span className="font-bold text-amber-600 dark:text-amber-400">{metrics.late} Employees</span> · Late &gt; {cutoffLabel}
+          </span>
+          <span className="text-[11.5px] font-medium text-slate-500 dark:text-zinc-400">
+            <span className="font-bold text-violet-600 dark:text-violet-400">{metrics.onLeave} Approved</span> · On Leave
+          </span>
+        </div>
+      )}
+
+      {/* Day rows — thin timeline track + status pill */}
       <div className="divide-y divide-slate-100 dark:divide-zinc-800/70">
         {loading && (
           <div className="flex items-center justify-center gap-2 py-8 text-xs text-slate-400"><Loader2 className="h-4 w-4 animate-spin" />Loading week…</div>
@@ -296,7 +401,7 @@ export default function WeeklyTimeline({
           <div
             key={r.dateKey}
             className={cn(
-              'grid grid-cols-[64px_64px_1fr_64px_92px] items-center gap-2 px-4 py-3 sm:grid-cols-[92px_76px_1fr_76px_110px] sm:px-5',
+              'grid grid-cols-[58px_60px_1fr_60px_86px] items-center gap-2 px-4 py-3.5 sm:grid-cols-[88px_72px_1fr_72px_104px] sm:px-5',
               r.isToday && 'bg-emerald-50/50 dark:bg-emerald-500/5',
             )}
           >
@@ -305,9 +410,15 @@ export default function WeeklyTimeline({
               <p className="text-[10.5px] text-slate-400 dark:text-zinc-500">{r.day}</p>
             </div>
             <p className="text-right text-[12px] font-semibold tabular-nums text-slate-600 dark:text-zinc-300">{r.kind === 'record' ? fmtTime(r.checkIn, timeZone) : '— —'}</p>
-            <div className={cn('flex h-9 min-w-0 items-center justify-center rounded-lg px-3 text-center text-[11px] font-bold shadow-sm', r.track.bar, r.track.text)}>
-              <span className="truncate">{r.track.label}</span>
+
+            {/* Thin timeline track with centered status pill */}
+            <div className="relative flex h-8 min-w-0 items-center">
+              <div className={cn('absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full', r.track.line)} />
+              <div className={cn('relative mx-auto max-w-full truncate rounded-full px-2.5 py-1 text-center text-[10px] font-bold shadow-sm', r.track.pill)}>
+                {r.track.label}
+              </div>
             </div>
+
             <p className="text-right text-[12px] font-semibold tabular-nums text-slate-600 dark:text-zinc-300">{r.kind === 'record' ? fmtTime(r.checkOut, timeZone) : '— —'}</p>
             <p className="text-right text-[11px] font-semibold tabular-nums text-slate-500 dark:text-zinc-400">{r.hours}</p>
           </div>
