@@ -372,6 +372,7 @@ export default function AttendancePage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [cameraAction, setCameraAction] = useState<'check-in' | 'check-out' | null>(null);
   const [punchSuccess, setPunchSuccess] = useState<{ photo: string | null; checkIn: string | null } | null>(null);
+  const [timelineUserId, setTimelineUserId] = useState<string | null>(null);
   const [selectedPhoto, setSelectedPhoto] = useState('');
   const [editingRecord, setEditingRecord] = useState<AttendanceRecord | null>(null);
   const [editCheckIn, setEditCheckIn] = useState('');
@@ -450,6 +451,9 @@ export default function AttendancePage() {
     enabled: isHr && tab === 'settings',
   });
   const today = todayQuery.data;
+  // Policy for display (timeline + punch bar): full settings for HR, otherwise
+  // the policy embedded in /attendance/today which every role can read.
+  const displaySettings = settingsQuery.data ?? today?.settings ?? null;
   const activeSettings = settingsForm ?? settingsQuery.data ?? null;
   const correctionDateValue = correctionDate || today?.date || todayKeyInZone(today?.timeZone || activeSettings?.timeZone || IST_TIME_ZONE);
 
@@ -578,6 +582,19 @@ export default function AttendancePage() {
 
   // Team presence derived from today's manage rows (avatars + punch state).
   const manageRows = useMemo(() => manageTodayQuery.data?.rows ?? [], [manageTodayQuery.data]);
+  // Employee options for the admin-only timeline inspector.
+  const timelineUsers = useMemo(() => {
+    const map = new Map<string, { id: string; name: string }>();
+    if (user?.id) {
+      map.set(user.id, { id: user.id, name: [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email || 'You' });
+    }
+    for (const row of manageRows) {
+      if (!map.has(row.user.id)) {
+        map.set(row.user.id, { id: row.user.id, name: [row.user.firstName, row.user.lastName].filter(Boolean).join(' ') || row.user.email || 'Employee' });
+      }
+    }
+    return [...map.values()];
+  }, [manageRows, user]);
   const onShiftRows = useMemo<OnShiftRow[]>(
     () => manageRows.filter((r) => r.isOngoing),
     [manageRows],
@@ -812,8 +829,8 @@ export default function AttendancePage() {
               <div className="flex min-w-0 items-center gap-3">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400"><Clock3 className="h-5 w-5" /></span>
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-slate-900 dark:text-zinc-100">Office Shift {formatShiftTime(activeSettings?.officeStartTime || '10:30')} – {formatShiftTime(activeSettings?.officeEndTime || '19:00')} ({tzBadge(timeZone)})</p>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400">Half-Day Cutoff: {formatShiftTime(activeSettings?.halfDayCutoffTime || '11:00')} · punch-in after this is marked Half Day</p>
+                  <p className="text-sm font-bold text-slate-900 dark:text-zinc-100">Office Shift {formatShiftTime(displaySettings?.officeStartTime || '10:30')} – {formatShiftTime(displaySettings?.officeEndTime || '19:00')} ({tzBadge(timeZone)})</p>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400">Half-Day Cutoff: {formatShiftTime(displaySettings?.halfDayCutoffTime || '11:00')} · punch-in after this is marked Half Day</p>
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -845,7 +862,17 @@ export default function AttendancePage() {
             </CardContent>
           </Card>
 
-          {user?.id && <WeeklyTimeline userId={user.id} timeZone={timeZone} settings={activeSettings} metrics={workforceMetrics} />}
+          {user?.id && (
+            <WeeklyTimeline
+              userId={isAdminOnly && timelineUserId ? timelineUserId : user.id}
+              timeZone={timeZone}
+              settings={displaySettings}
+              metrics={workforceMetrics}
+              userOptions={isAdminOnly ? timelineUsers : undefined}
+              selectedUserId={isAdminOnly ? (timelineUserId ?? user.id) : undefined}
+              onSelectUser={isAdminOnly ? setTimelineUserId : undefined}
+            />
+          )}
 
           {canViewTeam ? (
             <>

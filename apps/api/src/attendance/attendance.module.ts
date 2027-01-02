@@ -407,6 +407,8 @@ export class AttendanceService {
         halfDayCutoffTime: settings.halfDayCutoffTime,
         gracePeriodMinutes: settings.gracePeriodMinutes,
         breakDeductionMinutes: settings.breakDeductionMinutes,
+        weeklyOffDays: settings.weeklyOffDays,
+        firstSaturdayOff: settings.firstSaturdayOff,
       },
       record: record ? this.serializeRecord(record) : null,
       sessions: (record ? this.serializeRecord(record).sessions : []),

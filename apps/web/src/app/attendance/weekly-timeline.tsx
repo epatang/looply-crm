@@ -115,7 +115,7 @@ type TrackStyle = {
 };
 
 function dayTrack(day: {
-  kind: 'off' | 'holiday' | 'leave' | 'absent' | 'scheduled' | 'record';
+  kind: 'off' | 'holiday' | 'leave' | 'absent' | 'scheduled' | 'pending' | 'record';
   record?: DayRecord | null;
   holidayName?: string;
   isToday?: boolean;
@@ -142,6 +142,8 @@ function dayTrack(day: {
       return { line: 'bg-slate-300/80 dark:bg-zinc-600/60', pill: 'bg-slate-200 text-slate-600 dark:bg-zinc-700 dark:text-zinc-300', label: 'Scheduled' };
     case 'absent':
       return { line: 'bg-rose-300/70 dark:bg-rose-400/40', pill: 'bg-rose-500 text-white', label: 'Absent' };
+    case 'pending':
+      return { line: 'bg-sky-300/70 dark:bg-sky-400/40', pill: 'bg-sky-500 text-white', label: 'Not Punched In' };
     default: {
       const r = day.record!;
       const status = String(r.statusOverride ?? r.status ?? '').toLowerCase();
@@ -172,11 +174,17 @@ export default function WeeklyTimeline({
   timeZone,
   settings,
   metrics,
+  userOptions,
+  selectedUserId,
+  onSelectUser,
 }: {
   userId: string;
   timeZone: string;
   settings?: PolicyBits | null;
   metrics?: WorkforceMetrics | null;
+  userOptions?: { id: string; name: string }[];
+  selectedUserId?: string;
+  onSelectUser?: (id: string) => void;
 }) {
   const [weekOffset, setWeekOffset] = useState(0);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -275,12 +283,12 @@ export default function WeeklyTimeline({
     const isFirstSat = firstSatOff && isFirstSaturday(dateKey);
     const isOff = isHoliday || isWeeklyOff || isFirstSat;
     const record = recordsByDay.get(dateKey) ?? null;
-    let kind: 'off' | 'holiday' | 'leave' | 'absent' | 'scheduled' | 'record' = 'record';
+    let kind: 'off' | 'holiday' | 'leave' | 'absent' | 'scheduled' | 'pending' | 'record' = 'record';
     if (isHoliday) kind = 'holiday';
     else if (isOff) kind = 'off';
     else if (leaveKeys.has(dateKey)) kind = 'leave';
     else if (dateKey > todayKey) kind = 'scheduled';
-    else if (!record) kind = 'absent';
+    else if (!record) kind = dateKey === todayKey ? 'pending' : 'absent';
     const sessions = record?.sessions ?? [];
     const checkIn = sessions[0]?.checkIn ?? record?.checkIn ?? null;
     const checkOut = sessions[sessions.length - 1]?.checkOut ?? record?.checkOut ?? null;
@@ -319,7 +327,7 @@ export default function WeeklyTimeline({
     for (const r of rows) {
       if (r.kind === 'holiday') c.holiday++;
       else if (r.kind === 'off') c.weekend++;
-      else if (r.kind === 'leave') c.leave++;
+      else if (r.kind === 'leave') { c.leave++; c.payable++; }
       else if (r.kind === 'record') {
         const rec = recordsByDay.get(r.dateKey);
         if (!rec) continue;
@@ -347,6 +355,7 @@ export default function WeeklyTimeline({
     { label: 'Half-Day', dot: 'bg-amber-500' },
     { label: 'Absent', dot: 'bg-rose-400' },
     { label: 'Weekend', dot: 'bg-amber-300' },
+    { label: 'Pending', dot: 'bg-sky-400' },
   ];
 
   return (
@@ -377,6 +386,18 @@ export default function WeeklyTimeline({
             aria-label="Next week"
             className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-50 disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
           ><ChevronRight className="h-4 w-4" /></button>
+          {userOptions && userOptions.length > 1 && onSelectUser && (
+            <select
+              aria-label="View employee timeline"
+              value={selectedUserId ?? userId}
+              onChange={(e) => onSelectUser(e.target.value)}
+              className="h-8 max-w-[150px] rounded-lg border border-slate-200 bg-white px-2 text-[11.5px] font-semibold text-slate-600 outline-none transition hover:border-slate-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+            >
+              {userOptions.map((u) => (
+                <option key={u.id} value={u.id}>{u.name}</option>
+              ))}
+            </select>
+          )}
         </div>
       </div>
 
